@@ -1,0 +1,32 @@
+# Overfall
+
+**A live mixing groovebox for VIBE FM, churned where the currents meet.**
+
+An overfall is the rough water where two currents run into each other. Overfall does that with club music: layers that
+play by themselves while you ride them, blend one style into the next and call the drop.
+
+Overfall is a native VIBE FM firmware: one `.wasm` that runs in the VIBE FM Playground in the browser, as a plugin in
+your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE FM SDK.
+
+## Status
+
+In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.0.x is the skeleton: the
+build and vibe-check pass, the keys play a plain saw. The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Build
+
+You need git, Node.js 22 and Zig 0.13.0 (`zig` on the PATH, or `pip install ziglang==0.13.0`).
+
+```sh
+sh tools/build.sh
+```
+
+This fetches the VIBE FM SDK at the commit in `tools/sdk.rev` into `.sdk/`, builds `build/overfall.wasm` and
+`build/overfall.zip` and runs `vibe-check`. Drop the `.wasm` onto the device in the VIBE FM Playground, or the `.zip`
+onto the VIBE FM VST window.
+
+## Licence
+
+Overfall is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, see [LICENSE](LICENSE)).
+The VIBE FM SDK it builds with is Apache-2.0 by Sven Trogus (zvenson) and is fetched at build time, not kept here.
+"VIBE FM" is a registered trademark of its owner.

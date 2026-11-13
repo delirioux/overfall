@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 delirioux
+# Runs Zig from the pip wheel (pip install ziglang==0.13.0) when no zig is on the PATH.
+exec python3 -m ziglang "$@"

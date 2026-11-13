@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Builds Overfall with the pinned VIBE FM SDK (tools/sdk.rev), runs vibe-check and keeps the .wasm and .zip as an
+# artifact of the run.
+name: build
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Zig 0.13.0
+        run: pip install --break-system-packages ziglang==0.13.0
+      - name: Build and vibe-check
+        run: sh tools/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overfall
+          path: |
+            build/overfall.wasm
+            build/overfall.zip
