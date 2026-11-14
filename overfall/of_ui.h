@@ -28,13 +28,13 @@ static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
 static int u_shift;
-static int u_padmode = PM_MUTE;
+static int u_padmode = PM_PLAY;          /* PLAY until the band runs: the pads sound from the start (house rule 1) */
 static uint32_t u_gen;                    /* PUB.gen seen last */
 static float u_level[OF_LAYERS], u_pan[OF_LAYERS], u_pump[OF_LAYERS], u_energy[OF_LAYERS];
 static uint8_t u_mute[OF_LAYERS], u_solo[OF_LAYERS];
 static uint64_t u_pad_down[16];
 static int u_pad_note[16];
-static uint8_t u_playing = 1;
+static uint8_t u_playing;
 static const char *u_toast;
 static uint64_t u_toast_until;
 static int u_top;                         /* first row shown in the layer list */
@@ -80,6 +80,12 @@ static const uint8_t PAD_DRUM[16] = { 36, 38, 39, 42, 46, 45, 48, 37, 70, 36, 38
 
 static void ui_init(void)
 {
+  u_playing = (uint8_t)(SET.autostart != 0);
+  /* the keys start on a layer with notes: the first keyed one */
+  { static const uint8_t PREF[] = { R_CHORDS, R_PLUCK, R_LEAD, R_PAD, R_BASS };
+    for (int k = 0, done = 0; k < 5 && !done; k++) for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] == PREF[k]) { u_sel = i; done = 1; break; } }
+  if (u_playing) u_padmode = PM_MUTE;
+  else { u_toast = "PLAY STARTS THE BAND"; u_toast_until = (uint64_t)(SR * 4.0f); }
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SCENE" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
@@ -222,7 +228,10 @@ void vibe_on_event(const vibe_event *e)
     switch (e->id) {
     case VB_REC: c_open(); u_page = PG_CATCH; break;
     case VB_F2: c_open(); u_page = PG_CATCH; break;
-    case VB_PLAY: u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); break;
+    case VB_PLAY:
+      u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
+      { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it */
+      break;
     case VB_STOP: u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f); break;
     case VB_F1:
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }

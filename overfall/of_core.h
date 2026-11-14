@@ -35,7 +35,7 @@ enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC
 enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_COUNT };
 
 static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
-static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYSICAL", "WAVE" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
@@ -263,9 +263,10 @@ typedef struct {
   int32_t form;                          /* enum of_form */
   int32_t keychg;                        /* 1 = the last chorus goes up a step */
   int32_t all_scales;                    /* 1 = the rarer scales too */
+  int32_t autostart;                     /* 1 = the band starts by itself; 0 = it waits for PLAY (keys and pads play) */
 } of_settings;
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
-static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0 };
+static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0, 0 };
 
 /* ---- small helpers -------------------------------------------------------------------------------------------- */
 static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }

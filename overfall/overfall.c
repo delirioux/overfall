@@ -710,7 +710,11 @@ void vibe_on_init(float sample_rate)
   of_settings st;
   int sr_ = vibe_store_read("settings", &st, sizeof st);
   if (sr_ == (int)sizeof st) SET = st;
-  else if (sr_ >= 16) { SET.tempo_min = st.tempo_min; SET.tempo_max = st.tempo_max; SET.key = st.key; SET.mood = st.mood; }   /* from before the song form */
+  else if (sr_ >= 16) {                                    /* from an older version: what it had */
+    SET.tempo_min = st.tempo_min; SET.tempo_max = st.tempo_max; SET.key = st.key; SET.mood = st.mood;
+    if (sr_ >= 28) { SET.form = st.form; SET.keychg = st.keychg; SET.all_scales = st.all_scales; }
+  }
+  a_playing = (uint8_t)(SET.autostart != 0);                 /* the band waits for PLAY, unless asked to start */
   comp_new(starts * 2654435761u ^ 0x0F4E7A11u);
   song_new(starts * 2654435761u ^ 0x0F4E7A11u);
   publish_session();

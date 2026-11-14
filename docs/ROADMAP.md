@@ -40,6 +40,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Input type per input on LIVE (SHIFT + INPUT): LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
 - [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
 - [x] MENU: a row that opens the VIBE's firmware library
+- [x] At start the band waits for PLAY (MENU > AT START), so settings come first; the keys and pads play at once
+  (house rule 1): the pads start in PLAY mode and the keys on the first keyed layer
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
 - [x] Samples, more: KIT loads a folder as a drum kit (drums known by name) or, with note names, as a multisampled
   instrument; SLICED cuts a loop where it hits and plays the slices on their steps at any tempo; favourites; sort
