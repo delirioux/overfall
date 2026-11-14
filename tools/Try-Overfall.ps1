@@ -1,11 +1,14 @@
 <#
-  Try-Overfall.ps1 – version 1.1.0
+  Try-Overfall.ps1 – version 1.2.0
   SPDX-License-Identifier: GPL-3.0-only
   Copyright (C) 2026 delirioux
 
   Changelog
     1.0.0  (2026-11-14)  First version: update the clone, build Overfall, open the VIBE FM emulator with it.
     1.1.0  (2026-11-14)  Opens the emulator straight on Overfall (?fw=overfall) instead of its firmware menu.
+    1.2.0  (2026-11-14)  Windows PowerShell 5.1 stopped when a tool wrote to stderr (Python's traceback while checking
+                         for Zig, pip's and git's notes): native tools now run with errors judged by their exit code.
+                         The Zig check no longer raises a traceback at all.
 
   Tries Overfall on this Windows computer: updates this clone (the branch it is on), builds Overfall with the VIBE FM
   SDK and starts the SDK's emulator in your browser. The emulator is free to use on your own computer, not to be hosted
@@ -28,6 +31,14 @@ $Repo = Split-Path -Parent $PSScriptRoot
 function Write-Step([string]$Text) { Write-Host "== $Text" -ForegroundColor Cyan }
 function Stop-WithMessage([string]$Text) { Write-Host $Text -ForegroundColor Red; Read-Host 'Press Enter to close'; exit 1 }
 
+# Run a native tool; its stderr is shown, not taken as a PowerShell error (Windows PowerShell 5.1 does that under
+# 'Stop'). Success is the tool's exit code, in $LASTEXITCODE.
+function Invoke-Native([scriptblock]$Block) {
+  $old = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & $Block } finally { $ErrorActionPreference = $old }
+}
+
 # ---- the tools ---------------------------------------------------------------------------------------------------
 Write-Step 'Checking the tools'
 $git = Get-Command git -ErrorAction SilentlyContinue
@@ -44,7 +55,7 @@ $probe = 'import sys; print(sys.executable)'
 foreach ($cand in @('py', 'python')) {
   if (-not (Get-Command $cand -ErrorAction SilentlyContinue)) { continue }
   try {
-    if ($cand -eq 'py') { $exe = & py -3 -c $probe 2>$null } else { $exe = & python -c $probe 2>$null }
+    if ($cand -eq 'py') { $exe = Invoke-Native { & py -3 -c $probe 2>$null } } else { $exe = Invoke-Native { & python -c $probe 2>$null } }
     if ($LASTEXITCODE -eq 0 -and $exe -and (Test-Path ($exe | Select-Object -First 1).Trim())) { $python = ($exe | Select-Object -First 1).Trim(); break }
   } catch { }
 }
@@ -54,10 +65,11 @@ Write-Host "bash:   $bash"
 Write-Host "python: $python"
 
 # Zig 0.13.0 from pip, into the user profile
-& $python -c 'import ziglang' 2>$null
+# asks without an import error: exit code 0 when ziglang is there, 1 when not
+Invoke-Native { & $python -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('ziglang') else 1)" }
 if ($LASTEXITCODE -ne 0) {
   Write-Step 'Installing Zig 0.13.0 (pip, user profile)'
-  & $python -m pip install --user --quiet ziglang==0.13.0
+  Invoke-Native { & $python -m pip install --user --quiet ziglang==0.13.0 }
   if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Installing Zig with pip failed.' }
 }
 
@@ -65,13 +77,13 @@ if ($LASTEXITCODE -ne 0) {
 Set-Location $Repo
 if (-not $NoPull) {
   Write-Step 'Updating this clone'
-  & git pull --ff-only
+  Invoke-Native { & git pull --ff-only }
   if ($LASTEXITCODE -ne 0) { Write-Host '(could not update – trying what is here)' -ForegroundColor Yellow }
 }
 
 Write-Step 'Building Overfall'
 $env:OF_PYTHON = $python -replace '\\', '/'
-& $bash -lc "cd '$($Repo -replace '\\', '/')' && sh tools/build.sh --no-check"
+Invoke-Native { & $bash -lc "cd '$($Repo -replace '\\', '/')' && sh tools/build.sh --no-check" }
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The build failed – see the messages above.' }
 
 # ---- the emulator -------------------------------------------------------------------------------------------------
