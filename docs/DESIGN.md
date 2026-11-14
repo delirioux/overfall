@@ -60,6 +60,9 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
   quick grab of the live input on a pad press, without CATCH's analysis.
 - **Processing:** everything the audio layer has (pitch, speed, chop, reverse, filter, tape, the pedalboard), plus
   Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects.
+- **Names:** a new sample (a CATCH take, a grab, a resample) is named from what Overfall hears – kind, pitch or key,
+  tempo – such as VOX_Am_122, BASS_A1, KICK_01, LOOP_92 or MIX_Dm_122. When unsure: TAKE_03 plus what it does know.
+  Always editable with DATA.
 - **Without samples** Overfall plays fully synthesised: sample layers are an extra, never a requirement.
 - Samples share the firmware's 64 MB with everything else; they are held as 16-bit.
 
@@ -84,7 +87,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 ## The main screen
 
 Studio-hardware look in sea teal and foam on deep blue-black. Top bar: key, chord and the next chord, song section,
-tempo, play state, LOAD. The active layers as a list (name, engine, this bar's steps, level, place in Siren Space, mute
+tempo, play state, LOAD and sample memory (MEM). The active layers as a list (name, engine, this bar's steps, level, place in Siren Space, mute
 and solo). The stereo meter always on the right. Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
 FX · SEQ) open from the list.
 
@@ -93,6 +96,10 @@ FX · SEQ) open from the list.
 CATCH while recording and after the take; LIVE, the input channel's pedalboard:
 
 ![CATCH recording](mockups/catch-rec.png) ![CATCH result](mockups/catch-result.png) ![LIVE](mockups/live.png)
+
+The sample browser and the sample editor:
+
+![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
 ## Rules over everything
 
