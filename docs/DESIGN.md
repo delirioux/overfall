@@ -29,7 +29,8 @@ it.
 - **How it writes is the player's choice:** evolve slowly, keep inventing, or write once and hold.
 - **Song form is the player's choice:** run a whole song by itself (intro, build, break, drop, end) or loop until pushed on.
 - **Harmony:** every key, major and minor, the church modes and exotic scales. By default it favours what sounds good.
-- **Feel instead of genre:** energy, density, swing, groove, brightness, mood and complexity.
+- **Feel instead of genre, per layer:** energy, density, swing, groove, brightness, mood and complexity. A change
+  glides and lands on the next bar line. TO ALL copies one layer's feel onto every layer.
 
 ## 3. Your input
 
@@ -79,6 +80,8 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 ## 5. Perform and keep
 
 - **Pad modes:** play, mute, drop/fill and scene.
+- **Scenes are song sections** (intro, verse, build, chorus, break, drop, bridge, end), stored from the current state,
+  on the pads, launched on the next bar, and chained into song orders that AUTO plays by itself.
 - **Song form** by hand or left to run.
 - **The DAW:** follows the song position, every main control is a parameter the DAW can automate, and each layer can
   send its notes out on its own MIDI channel.
@@ -114,6 +117,11 @@ reflections. By hand, the 16 pads are a 4 × 4 floor plan: press a pad and the s
 over turns its AUTO off.
 
 ![SPACE](mockups/space.png)
+
+FEEL works on one layer: seven faders, four at a time on the knobs. SCENE shows the song order to scale and the
+sections on the pads.
+
+![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
 
 ## Rules over everything
 
