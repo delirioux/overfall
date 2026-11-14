@@ -108,6 +108,13 @@ part evolves.
 
 ![Layer SOUND](mockups/layer-sound.png) ![Layer SEQ](mockups/layer-seq.png)
 
+SPACE shows Siren Space from above: you in the centre, the layers as dots with trails, and a height bar beside it.
+Movements: still, orbit, sway and fly-by (with a small Doppler bend). The room has free controls: size, damping, early
+reflections. By hand, the 16 pads are a 4 × 4 floor plan: press a pad and the selected layer moves there; taking a layer
+over turns its AUTO off.
+
+![SPACE](mockups/space.png)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.
