@@ -70,8 +70,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] Sessions saved on the device; audio takes saved as files through media
 - [ ] EXPORT: the song as a file of its own (".overfall": session, parts, feel, form, pedals, the samples it uses) and
   as WAV to finish the mix elsewhere – the whole song from its first bar to its end (the form played once), or N bars;
-  the stereo mix, and stems (one WAV per layer, the same length, effects on or dry), 32-bit float (24-bit as a
-  choice) at the rate Overfall runs at – 44.1 kHz only by a careful conversion, offered as a choice; written into the media's
+  the stereo mix, and stems (one WAV per layer, the same length, effects on or dry), in a format named by its
+  use: STUDIO (32-bit float, as Overfall runs – for mixing and mastering, the default), MUSIC (24-bit, 44.1 kHz –
+  streaming and distribution), VIDEO (24-bit, 48 kHz – film, YouTube, broadcast), CD (16-bit, 44.1 kHz, dithered);
+  a rate that differs from the running one is converted carefully; written into the media's
   "VIBE FM/overfall/" folder (the card or a stick on the VIBE, the chosen folder in the browser, the media folder in
   the plugin), a piece per frame so nothing clicks
 - [ ] IMPORT: a ".overfall" song back, from the browser (dropped onto the window) or from the media
