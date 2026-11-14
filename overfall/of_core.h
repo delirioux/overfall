@@ -32,10 +32,10 @@ int strcmp(const char *a, const char *b);
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
 enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
-enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_COUNT };
+enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_COUNT };
 
 static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
-static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
@@ -73,9 +73,16 @@ typedef struct {
   float drive;
 } dr_patch;
 
+/* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
+enum { SM_HIT, SM_PLAY };
+typedef struct {
+  uint8_t smp, mode;              /* the sample (of_samples.h), SM_* */
+  float root;                     /* the note the sample sounds at (PLAY) */
+} sm_patch;
+
 typedef struct {
   uint8_t engine;
-  union { an_patch an; fm_patch fm; dr_patch dr; } p;
+  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; } p;
 } of_patch;
 
 /* ---- parts ---------------------------------------------------------------------------------------------------- */
@@ -100,6 +107,9 @@ typedef struct {
   uint32_t seed;
   uint8_t au;                    /* R_AUDIO: its slot in the audio pool */
   uint8_t bar0;                  /* R_AUDIO: the bar of the cycle the take started on */
+  uint8_t smp_src, smp;          /* R_AUDIO: 1 = it plays sample smp as a loop (else a CATCH take) */
+  uint16_t loop_steps;           /* R_AUDIO from a sample: the loop's length in steps */
+  float loop_bpm;                /* R_AUDIO from a sample: the loop's own tempo */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -135,7 +145,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -169,6 +179,7 @@ typedef struct {
   volatile uint8_t voices;
   volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
   volatile uint8_t au_free;               /* free slots for audio takes */
+  volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
 } of_pub;
 static of_pub PUB;
 

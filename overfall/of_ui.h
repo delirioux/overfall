@@ -23,7 +23,7 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
@@ -88,6 +88,7 @@ static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_catchui.h"
 #include "of_menu.h"
 #include "of_liveui.h"
+#include "of_sampleui.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
@@ -136,8 +137,10 @@ void vibe_on_event(const vibe_event *e)
   u_sync();
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = !u_help; return; }
+  if (e->type == VIBE_EV_MEDIA) { sb_media(e); return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
+    else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
     else if (u_page == PG_MENU || u_page == PG_LIVE) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
@@ -162,6 +165,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
+  if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   switch (e->type) {
   case VIBE_EV_NOTE:
@@ -193,7 +197,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_STOP: u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f); break;
     case VB_F1:
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
-      else toast("SHIFT + ADD: A NEW GROOVE");
+      else { sb_open(); u_page = PG_SAMPLES; }
       break;
     case VB_F3: live_open(); u_page = PG_LIVE; break;
     case VB_F4: case VB_F5: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
@@ -394,7 +398,7 @@ static void update_leds(void)
 static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
   "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
-  "SHIFT + TOP PADS", "pad mode: play, mute", "SHIFT + ADD", "a new groove",
+  "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
   "PLAY / STOP", "start, stop", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
@@ -407,6 +411,13 @@ static const char *const HELP_LIVE[] = {
   "KNOBS 1-4", "the selected pedal", "ADD / SHIFT + ADD", "add the next pedal / remove this one",
   "MOVE / SHIFT + MOVE", "move it right / left", "BYPASS", "this pedal on or off",
   "DRY", "skip all pedals", "RETURN", "back to the layers",
+};
+
+static const char *const HELP_SAMPLES[] = {
+  "DATA", "walk the list", "ENTER / DATA PUSH", "open, or hear the file",
+  "LOAD", "the file as a new layer", "KNOB 4 LOAD AS", "loop, hit, or played as a bass .. texture",
+  "KNOB 1 PREVIEW", "off, as it is, in the band's tempo", "KNOB 2", "the preview's level",
+  "SOURCE", "back to the sources", "RETURN", "a folder up / back to the layers",
 };
 
 static const char *const HELP_MENU[] = {
@@ -433,12 +444,13 @@ void vibe_on_draw(uint16_t *fb)
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
     else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
     else if (u_page == PG_LIVE) vg_controls("LIVE", HELP_LIVE, (int)(sizeof HELP_LIVE / sizeof HELP_LIVE[0] / 2));
+    else if (u_page == PG_SAMPLES) vg_controls("SAMPLES", HELP_SAMPLES, (int)(sizeof HELP_SAMPLES / sizeof HELP_SAMPLES[0] / 2));
     else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
     return;
   }
   if (u_page != PG_MAIN) {
     draw_topbar();
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else draw_menu();
     if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;
       vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);
@@ -457,7 +469,7 @@ void vibe_on_draw(uint16_t *fb)
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  vg_text(PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   int step = PUB.step;

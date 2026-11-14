@@ -10,6 +10,7 @@
 #define OF_AUDIO_H
 #include "of_core.h"
 #include "of_catch.h"
+#include "of_samples.h"
 
 #define AU_SLOTS 3
 #define AU_CHUNK 48000                  /* samples copied per block */
@@ -35,7 +36,7 @@ static void au_gc(void)
   for (int s = 0; s < AU_SLOTS; s++) {
     if (!AU[s].used) continue;
     int held = 0;
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO && S.L[i].au == s) held = 1;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO && !S.L[i].smp_src && S.L[i].au == s) held = 1;
     if (!held) AU[s].used = 0;
   }
   au_publish();
@@ -70,24 +71,11 @@ static void au_copy(void)
 /* one audio layer for a sub-block: pos = the sequencer's position in steps at its first sample */
 static void au_render(const of_layer *ly, float *b, int m, double pos, float sps)
 {
+  if (ly->smp_src) { smp_loop_render(ly, b, m, pos, sps); return; }
   const of_au *a = &AU[ly->au % AU_SLOTS];
-  if (!a->used || !a->copied) return;
-  const int16_t *p = au_pool[ly->au % AU_SLOTS];
-  float rsps = a->rate * 60.0f / a->bpm / 4.0f;           /* the take's samples per step */
-  double L = (double)((ly->bars ? ly->bars : OF_BARS) * OF_STEPS);
-  float fade = a->rate * 0.003f;                          /* 3 ms at the loop's edges */
-  for (int k = 0; k < m; k++) {
-    double q = pos + k / sps - ly->bar0 * OF_STEPS;
-    q -= L * (double)(int64_t)(q / L); if (q < 0.0) q += L;
-    float fi = a->lat + (float)q * rsps;
-    uint32_t i = (uint32_t)fi;
-    if (i + 1 >= a->copied) continue;
-    float fr = fi - (float)i;
-    float y = (p[i] + (p[i + 1] - p[i]) * fr) * (1.0f / 32768.0f);
-    float e1 = (float)q * rsps / fade, e2 = (float)(L - q) * rsps / fade;
-    float g = e1 < e2 ? e1 : e2; if (g > 1.0f) g = 1.0f;
-    b[k] += y * g;
-  }
+  if (!a->used) return;
+  loop_render(au_pool[ly->au % AU_SLOTS], a->copied, a->rate, a->bpm, a->lat,
+              (double)((ly->bars ? ly->bars : OF_BARS) * OF_STEPS), ly->bar0, b, m, pos, sps);
 }
 
 #endif

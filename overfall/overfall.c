@@ -44,6 +44,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
+    PUB.smp[i] = ly->engine == E_SAMPLE ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp : 255;
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
   }
@@ -215,6 +216,32 @@ static void apply_cmd(const of_cmdmsg *m)
       publish_session();
     }
     break;
+  case C_SAMPLE_MAKE: {
+    /* a sample as a new layer: m->b low 4 bits = how (0 LOOP, 1 HIT, 2.. a role to PLAY it as), high = the loop's bars */
+    if (ly->role || m->a >= sm_n) break;
+    int as = m->b & 15;
+    if (as == 0) {
+      memset(ly, 0, sizeof *ly);
+      ly->role = R_AUDIO; ly->smp_src = 1; ly->smp = m->a; ly->bars = OF_BARS;
+      ly->loop_steps = (uint16_t)((1 << ((m->b >> 4) & 3)) * OF_STEPS); ly->loop_bpm = m->f > 20.0f ? m->f : S.h.bpm;
+      for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
+      ly->feel[F_SWING] = 0.0f;
+      ly->level = 0.66f; ly->rev = 0.12f; ly->pump = 0.10f; ly->pan = 0.0f; ly->width = 0.15f; ly->dly = 0.05f;
+    } else {
+      static const uint8_t AS_ROLE[8] = { 0, R_PERC, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_TEXTURE };
+      int role = AS_ROLE[as & 7];
+      float base[F_COUNT]; for (int f = 0; f < F_COUNT; f++) base[f] = 0.5f;
+      for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) { for (int f = 0; f < F_COUNT; f++) base[f] = S.L[i].feel[f]; break; }
+      uint32_t r = S.seed ^ (uint32_t)(li * 7919 + m->a * 104729);
+      layer_setup(li, role, &r, base);
+      ly->patch.engine = E_SAMPLE; ly->engine = E_SAMPLE;
+      ly->patch.p.sm.smp = m->a; ly->patch.p.sm.mode = role == R_PERC ? SM_HIT : SM_PLAY;
+      ly->patch.p.sm.root = m->f > 0.0f ? m->f : 60.0f;
+      gen_layer(li);
+    }
+    publish_session();
+    break; }
+  case C_PREVIEW: if (m->a == 255) PV.on = 0; else pv_start(m->a, m->f, m->b / 255.0f); break;
   case C_AUDIO_MAKE: {
     /* the last take, kept as sound */
     if (ly->role) break;
@@ -322,6 +349,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       }
       if (ly->patch.engine == E_ANALOG) { an_render(v, &ly->patch.p.an, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_FM) { fm_render(v, &ly->patch.p.fm, ly->feel, lbuf[v->layer], m); nfm++; }
+      else if (ly->patch.engine == E_SAMPLE) { sm_render(v, &ly->patch.p.sm, lbuf[v->layer], m); nv++; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {
@@ -384,6 +412,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float rl, rr;
       reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
+      if (PV.on) { float pv = pv_tick(); L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       master_tick(&L, &R);
       L += click; R += click;

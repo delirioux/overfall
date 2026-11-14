@@ -88,6 +88,8 @@ typedef struct {
   vd_noise nz;
   /* fm */
   float oph[4], oenv[4], fb_prev;
+  /* sample */
+  double spos;
 } of_voice;
 
 typedef struct {
@@ -149,7 +151,12 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   float f = vd_mtof((float)note);
   v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held;
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
-  if (ly->patch.engine == E_ANALOG) {
+  if (ly->patch.engine == E_SAMPLE) {
+    v->freq = f; v->spos = 0.0;
+    if (ly->patch.p.sm.mode == SM_HIT) v->gate = -1;    /* a hit plays to its end */
+    vd_env_set(&v->amp, 0.001f, 0.05f, 1.0f, 0.12f, SR);
+    vd_env_gate(&v->amp, 1);
+  } else if (ly->patch.engine == E_ANALOG) {
     const an_patch *p = &ly->patch.p.an;
     if (!legato || p->glide <= 0.0f) v->freq = f;
     if (!legato) {
