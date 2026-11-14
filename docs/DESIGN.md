@@ -79,7 +79,10 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 
 ## 5. Perform and keep
 
-- **Pad modes:** play, mute, drop/fill and scene.
+- **Pad modes:** hold SHIFT and the top row of pads picks the mode: PLAY (the selected layer in its scale, or a drum
+  kit), MUTE (pad = layer; tap mutes, hold solos), DROP / FILL (fills and risers, drops of 1, 2 or 4 bars and a break,
+  beat repeats and tape stop, one-shots) and SCENE (the song sections). The pads light in role colours; the screen stays
+  teal. SEQ (steps) and SPACE (floor plan) take the pads over while they are open.
 - **Scenes are song sections** (intro, verse, build, chorus, break, drop, bridge, end), stored from the current state,
   on the pads, launched on the next bar, and chained into song orders that AUTO plays by itself.
 - **Song form** by hand or left to run.
@@ -122,6 +125,10 @@ FEEL works on one layer: seven faders, four at a time on the knobs. SCENE shows 
 sections on the pads.
 
 ![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
+
+The pad modes, SHIFT held, with the DROP / FILL map:
+
+![Pads](mockups/pads.png)
 
 ## Rules over everything
 
