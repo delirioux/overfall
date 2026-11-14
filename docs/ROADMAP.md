@@ -40,6 +40,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] DAW parameters, song position, MIDI out per layer
 - [ ] FOCUS: every control reachable with DATA + ENTER
 
+## 0.45 The web face
+
+- [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
+
 ## 0.5 The entry
 
 - [ ] Logo and `icon.png` (16:9)
@@ -49,6 +53,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] Manual and cheat sheet
 
 ## After the contest
+
+- [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
 - [ ] Saving single layers and sounds for other sessions
 - [ ] Siren Space on more than two speakers, once the hosts offer more outputs

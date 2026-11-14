@@ -130,6 +130,19 @@ The pad modes, SHIFT held, with the DROP / FILL map:
 
 ![Pads](mockups/pads.png)
 
+## The web face
+
+A second, bigger face for Overfall: the same studio look, colours and names as the device, laid out for a computer
+screen. Tabs: OVERVIEW (all 16 layers as a mixer, Siren Space to drag in, the stereo meters, the song order and its
+sections), then SOUND, SEQ, SAMPLES, CATCH, LIVE and FEEL with more room and the mouse.
+
+- **Before the contest:** as Overfall's own Editor page in VIBE FM VST and the browser emulator (SDK 16), talking to the
+  firmware through `window.vibe`. Optional by the SDK's rules: Overfall stays fully playable without it.
+- **After the contest:** the same page standalone, controlling the VIBE hardware over USB-MIDI with Web MIDI and SysEx
+  (Chrome and Edge).
+
+![Web face, OVERVIEW](mockups/web-overview.png)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.
