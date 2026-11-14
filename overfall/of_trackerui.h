@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the AMIGA page (SOUND, K1, on a sample layer): the tracker's tricks – fewer bits, a lower rate, the
+ * Overfall – the TRACKER page (SOUND, K1, on a sample layer): the tracker's tricks – fewer bits, a lower rate, the
  * arpeggio (0xy), the slide from the last note, ping-pong while a key is held, retrigger on 16ths or 32nds. Control.
  */
-#ifndef OF_AMIGAUI_H
-#define OF_AMIGAUI_H
+#ifndef OF_TRACKERUI_H
+#define OF_TRACKERUI_H
 
 typedef struct { float bits, rate, slide; int arp, pp, retrig; } of_amui;
 static of_amui u_am[OF_LAYERS];
@@ -13,9 +13,9 @@ static const char *const ARP_NAME[5] = { "OFF", "0 4 7", "0 3 7", "0 7 12", "0 1
 static const char *const RT_NAME[3] = { "OFF", "1/16", "1/32" };
 
 static void am_ui_new(int l) { memset(&u_am[l], 0, sizeof u_am[l]); }
-static void am_send(int l, int what, float v) { cmd_send(C_AMIGA, (uint8_t)l, (uint8_t)what, 0, v); }
+static void am_send(int l, int what, float v) { cmd_send(C_TRACKER, (uint8_t)l, (uint8_t)what, 0, v); }
 
-static int amiga_event(const vibe_event *e)
+static int tracker_event(const vibe_event *e)
 {
   int l = u_sel;
   of_amui *a = &u_am[l];
@@ -38,12 +38,12 @@ static int amiga_event(const vibe_event *e)
   }
 }
 
-static void draw_amiga(void)
+static void draw_tracker(void)
 {
   int l = u_sel;
   const of_amui *a = &u_am[l];
   char b[32];
-  vg_text("AMIGA", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("TRACKER", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; const char *nm = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE";
     for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }

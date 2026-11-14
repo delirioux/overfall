@@ -99,7 +99,7 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
     d = &sm_pool[s->off]; len = s->len;
     step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
   }
-  /* AMIGA: arpeggio and slide move the pitch once a sub-block */
+  /* TRACKER: arpeggio and slide move the pitch once a sub-block */
   float semi = v->am_sl;
   if (ly->am_arp) {
     static const int8_t ARP[5][3] = { { 0, 0, 0 }, { 0, 4, 7 }, { 0, 3, 7 }, { 0, 7, 12 }, { 0, 12, 12 } };

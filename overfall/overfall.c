@@ -199,7 +199,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (m->a < OF_PEDALS && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < OF_PEDALS && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
     break;
-  case C_AMIGA:
+  case C_TRACKER:
     if (ly->engine != E_SAMPLE) break;
     switch (m->a) {
     case 0: ly->am_bits = vd_clamp(m->f, 0.0f, 1.0f); break;

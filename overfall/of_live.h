@@ -316,7 +316,7 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
     y = w;
     break; }
   case PD_CRUSH: {
-    /* the Amiga's grit: fewer bits (16 .. 2), a lower rate held between samples, a push into the converter */
+    /* the old samplers' grit: fewer bits (16 .. 2), a lower rate held between samples, a push into the converter */
     float drv = 1.0f + p[2] * 6.0f;
     float xi = vd_tanh(x * drv) / (p[2] > 0.01f ? vd_tanh(drv) : 1.0f);
     float hold = vd_exp2(p[1] * 5.0f);                   /* 1 .. 32 samples */

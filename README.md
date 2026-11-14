@@ -22,7 +22,7 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Your input:** CATCH turns a sung or played phrase into notes, key and chords, an audio layer or a sample; LIVE puts
   the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
   key and chords from you.
-- **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, Amiga-style tricks.
+- **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, tracker tricks.
 - **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
 - **Connections:** MIDI in and out per layer, clock in and out, CV and gate, a pedal set per layer, private headphones.
 

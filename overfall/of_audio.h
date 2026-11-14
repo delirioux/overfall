@@ -4,7 +4,7 @@
  * Overfall – the audio layer: a CATCH take kept as sound instead of notes. Audio flow only.
  * The take is copied from rec_buf into a slot of its own, a slice per block so no block runs long. It plays locked to
  * the bar: the read position follows the sequencer, so at another tempo it plays faster or slower, pitch and all –
- * varispeed, the way a tracker on the Amiga does it.
+ * varispeed, the way the old trackers did it.
  */
 #ifndef OF_AUDIO_H
 #define OF_AUDIO_H

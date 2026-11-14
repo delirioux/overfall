@@ -120,7 +120,7 @@ typedef struct {
   /* sample */
   double spos;
   uint8_t sus;                         /* let go while the sustain pedal was down: rings until it comes up */
-  float am_hold, am_hph, am_t, am_sl;  /* AMIGA: crush hold and phase, arp time, slide (semitones left) */
+  float am_hold, am_hph, am_t, am_sl;  /* TRACKER: crush hold and phase, arp time, slide (semitones left) */
   int8_t am_dir; int32_t am_rt; uint8_t am_rtn;   /* ping-pong direction, retrigger clock and count */
   /* physical (the delay line is pm_buf[voice]) */
   int32_t pm_w; float pm_lp, pm_lp2, pm_t, pm_len;
@@ -150,8 +150,8 @@ static float sec_bright;                /* the song form's sweep (a build), adde
 #include "of_engines.h"
 static uint32_t voice_clock;
 /* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
-static float a_step_samples = 6000.0f;  /* a 16th, in samples, set every block (AMIGA's retrigger) */
-static uint8_t sm_last[OF_LAYERS];      /* the last note a sample layer played (AMIGA's slide) */
+static float a_step_samples = 6000.0f;  /* a 16th, in samples, set every block (TRACKER's retrigger) */
+static uint8_t sm_last[OF_LAYERS];      /* the last note a sample layer played (TRACKER's slide) */
 
 static int drum_type(int note)
 {

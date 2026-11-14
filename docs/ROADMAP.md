@@ -50,7 +50,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   by name or size; drag & drop onto the plugin or browser window
 - [x] Sampling: CATCH takes as samples (SHIFT + SEED), RESAMPLE 4 bars of the mix (SHIFT: the selected layer) into a
   loop layer, GRAB the input's last seconds (silence trimmed) – each named by what Overfall hears and saved as a WAV
-- [x] Amiga-style extras: the AMIGA page on sample layers (bits, rate, arpeggio 0xy, slide, ping-pong while held,
+- [x] Tracker-style extras: the TRACKER page on sample layers (bits, rate, arpeggio 0xy, slide, ping-pong while held,
   retrigger) and a CRUSH pedal for every board
 
 ## 0.3 The rest of the band

@@ -63,7 +63,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 - **Sources:** WAV files from media; CATCH takes saved as samples; resampling Overfall's own output or one layer; and a
   quick grab of the live input on a pad press, without CATCH's analysis.
 - **Processing:** everything the audio layer has (pitch, speed, chop, reverse, filter, tape, the pedalboard), plus
-  Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects.
+  Tracker-style extras: bit and rate crushing, ping-pong loops, tracker effects.
 - **Names:** a new sample (a CATCH take, a grab, a resample) is named from what Overfall hears – kind, pitch or key,
   tempo – such as VOX_Am_122, BASS_A1, KICK_01, LOOP_92 or MIX_Dm_122. When unsure: TAKE_03 plus what it does know.
   Always editable with DATA.
@@ -181,7 +181,7 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   CC out per layer, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per layer; the pedal
   works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
-- **SOUND (K1)** opens TAPE on an audio layer and AMIGA on a sample layer; the synth pages follow.
+- **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer; the synth pages follow.
 - **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
   STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.
