@@ -229,9 +229,9 @@ static char sb_label[48];               /* the source's label, for the path line
 static int sb_n, sb_sel, sb_top, sb_want = 1, sb_skip, sb_asked;
 static int sb_pv = 2;                   /* PREVIEW: 0 off, 1 on, 2 in tempo */
 static float sb_pv_db = -6.0f;
-enum { AS_LOOP, AS_SLICED, AS_HIT, AS_BASS, AS_CHORDS, AS_PAD, AS_LEAD, AS_PLUCK, AS_TEXTURE, AS_COUNT };
+enum { AS_LOOP, AS_SLICED, AS_HIT, AS_BASS, AS_CHORDS, AS_PAD, AS_LEAD, AS_PLUCK, AS_TEXTURE, AS_GRAIN, AS_COUNT };
 static int sb_as = AS_HIT, sb_as_set;   /* LOAD AS; set by hand */
-static int as_cmd(int a) { return a == AS_LOOP ? 0 : a == AS_HIT ? 1 : a - 1; }   /* the audio flow's numbers */
+static int as_cmd(int a) { return a == AS_LOOP ? 0 : a == AS_HIT ? 1 : a == AS_GRAIN ? 11 : a - 1; }   /* the audio flow's numbers */
 static of_wav sb_info;                  /* the selected file's header */
 static int sb_info_for = -1;
 static int sb_loop_bars = 2;            /* the guessed loop: 1 << n bars */
@@ -247,7 +247,7 @@ static int fv_find(const char *path) { fv_load(); for (int i = 0; i < FV.n; i++)
 static int sb_fav_mode(void) { return sb_path[0] == '*'; }
 static int sb_sort;                      /* 0 NAME (as the host lists), 1 SIZE */
 
-static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "TEXTURE" };
+static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "TEXTURE", "GRAIN" };
 
 static int sb_is_wav(const char *n)
 {

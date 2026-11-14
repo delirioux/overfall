@@ -21,6 +21,7 @@ typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
 #define PM(ty, dc, br, bo, hd, dt, rl, vb) { .engine = E_PHYS, .p.pm = { ty, dc, br, bo, hd, dt, rl, vb } }
 #define WT(tb, ps, pe, pd, lr, lp, dt, ct, rs, ea, aa, ad, as, ar) \
   { .engine = E_WAVE, .p.wt = { tb, ps, pe, pd, lr, lp, dt, ct, rs, ea, aa, ad, as, ar } }
+#define GR(sr, sz, dn, sp, ps, sc, dt, aa, ar) { .engine = E_GRAIN, .p.gr = { sr, 0, sz, dn, sp, ps, sc, dt, aa, ar, 0.0f } }
 #define DR(tu, kd, kp, st, ss, hd, ht, drv) { .engine = E_DRUM, .p.dr = { tu, kd, kp, st, ss, hd, ht, drv } }
 
 static const of_preset PRESET[] = {
@@ -92,6 +93,11 @@ static const of_preset PRESET[] = {
   { "ORGAN",      RB(R_CHORDS) | RB(R_PAD), WT(4, 0.6f, 0.0f, 0.5f, 0.0f, 0.0f, 4.0f, 6000.0f, 0.05f, 0.0f, 0.005f, 0.1f, 1.0f, 0.08f) },
   { "SWEEP PAD",  RB(R_PAD) | RB(R_TEXTURE), WT(6, 0.1f, 0.7f, 4.0f, 0.07f, 0.2f, 10.0f, 2200.0f, 0.20f, 0.5f, 1.20f, 2.0f, 0.80f, 2.0f) },
   { "SYNC LEAD",  RB(R_LEAD), WT(6, 0.4f, 0.4f, 0.3f, 0.30f, 0.2f, 5.0f, 5000.0f, 0.20f, 0.4f, 0.005f, 0.2f, 0.80f, 0.2f) },
+  /* grain */
+  { "CLOUD PAD",  RB(R_PAD) | RB(R_TEXTURE), GR(0, 0.120f, 30.0f, 0.30f, 0.2f, 0.05f, 12.0f, 1.0f, 2.0f) },
+  { "CHOIR",      RB(R_PAD) | RB(R_CHORDS), GR(0, 0.080f, 45.0f, 0.10f, 0.5f, 0.02f, 8.0f, 0.4f, 1.2f) },
+  { "GLASS DUST", RB(R_TEXTURE), GR(1, 0.035f, 18.0f, 0.80f, 0.3f, 0.10f, 25.0f, 0.5f, 2.5f) },
+  { "BREATH",     RB(R_TEXTURE) | RB(R_PAD), GR(2, 0.150f, 20.0f, 0.60f, 0.4f, 0.03f, 5.0f, 1.5f, 2.5f) },
   { "BASIC BASS", RB(R_BASS), WT(0, 0.8f, -0.4f, 0.3f, 0.0f, 0.0f, 0.0f, 700.0f, 0.30f, 1.5f, 0.002f, 0.25f, 0.70f, 0.1f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
@@ -119,6 +125,9 @@ typedef struct {
   /* physical (the delay line is pm_buf[voice]) */
   int32_t pm_w; float pm_lp, pm_lp2, pm_t, pm_len;
   float md[4][2], mc[4][2], mg[4];     /* the four resonators: state, coefficients, gains */
+  /* grain */
+  float gp[8], gs[8]; int32_t ga[8], gl[8];   /* each grain: its place in the source, its step, its age, its length */
+  float gnext, gscan;
 } of_voice;
 
 typedef struct {
@@ -188,6 +197,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
   if (ly->patch.engine == E_PHYS) { v->freq = f; pm_on(v, best, &ly->patch.p.pm); }
   else if (ly->patch.engine == E_WAVE) { v->freq = f; wt_on(v, &ly->patch.p.wt); }
+  else if (ly->patch.engine == E_GRAIN) { v->freq = f; gr_on(v, &ly->patch.p.gr); }
   else if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
     v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = 1; v->am_rt = 0; v->am_rtn = 0;

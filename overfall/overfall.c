@@ -15,6 +15,7 @@
 #include "of_song.h"
 #include "of_catch.h"
 #include "of_audio.h"
+#include "of_grain.h"
 #include "of_fx.h"
 #include "of_live.h"
 #include "of_midi.h"
@@ -50,7 +51,8 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
-    PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp : 255;
+    PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp
+               : (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ? ly->patch.p.gr.smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
@@ -361,6 +363,17 @@ static void apply_cmd(const of_cmdmsg *m)
     /* a sample as a new layer: m->b low 4 bits = how (0 LOOP, 1 HIT, 2.. a role to PLAY it as), high = the loop's bars */
     if (ly->role) break;
     int as = m->b & 15;
+    if (as == 11) {                                       /* a sample as a GRAIN cloud: a pad of its pieces */
+      if (m->a >= sm_n) break;
+      float base[F_COUNT]; for (int f = 0; f < F_COUNT; f++) base[f] = 0.5f;
+      uint32_t r = S.seed ^ (uint32_t)(li * 7919 + m->a * 104729 + 29);
+      layer_setup(li, R_PAD, &r, base);
+      ly->patch.engine = E_GRAIN; ly->engine = E_GRAIN;
+      ly->patch.p.gr = (gr_patch){ 3, m->a, 0.10f, 28.0f, 0.35f, 0.3f, 0.04f, 10.0f, 0.8f, 2.0f, m->f };
+      gen_layer(li);
+      publish_session();
+      break;
+    }
     if (as >= 8) {
       /* a kit (8 drums, 9 multisampled as the role in bits 4-7, 10 a sliced loop): m->a = the kit */
       if (m->a >= kit_n) break;
@@ -587,6 +600,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       else if (ly->patch.engine == E_SAMPLE) { sm_render(v, &ly->patch.p.sm, ly, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_PHYS) { pm_render(v, i, &ly->patch.p.pm, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_WAVE) { wt_render(v, &ly->patch.p.wt, ly->feel, lbuf[v->layer], m); nfm++; }
+      else if (ly->patch.engine == E_GRAIN) { gr_render(v, &ly->patch.p.gr, lbuf[v->layer], m); nfm += 2; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {
@@ -722,6 +736,7 @@ void vibe_on_init(float sample_rate)
   board_default(board, &board_n);
   au_publish();
   wt_init();
+  gr_init();
   sp_init();
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
   vibe_outputs(VIBE_OUT_CUE);

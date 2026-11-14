@@ -56,7 +56,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Engines: PHYSICAL (plucked string, marimba, vibraphone, bells, kalimba, flute and pan flute – modelled) and
   WAVE (8 wavetables of 8 frames, made at start: basic, pulse, vowel, digital, organ, glass, sync, growl); 18 new
   sounds; SHIFT + knob 4 picks another sound for the selected layer
-- [ ] Engine: granular (on the cut line)
+- [x] Engine: GRAIN – clouds of up to 8 grains a voice from three sources made at start (voices, glass, breath:
+  CLOUD PAD, CHOIR, GLASS DUST, BREATH) or from a sample (LOAD AS GRAIN)
 - [x] Composer: the song form – LOOP or a form (AUTO, POP, CLUB, HIP HOP, AMBIENT, JAM) of sections (intro, verse,
   pre, chorus, break, build, drop, bridge, outro), each with its players, push, chords and a drum fill into the next;
   the build's roll and sweep; a key change on the last chorus; 13 scales (curated or all); MENU: FORM, SECTION (ENTER:

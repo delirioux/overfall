@@ -235,4 +235,43 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
   if (!v->amp.stage) v->active = 0;
 }
 
+/* ---- GRAIN -------------------------------------------------------------------------------------------------------
+   Three sources of its own, made at start from the wavetables and noise (no samples needed): VOICES (the vowel table
+   swept), GLASS (the glass table with a slow shimmer), BREATH (noise through moving formants). Or a loaded sample. */
+#define GS_N 48000
+static float gr_src[3][GS_N];
+static float gr_win[512];
+static const char *const GRAIN_SRC[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
+
+static void gr_init(void)
+{
+  for (int i = 0; i < 512; i++) gr_win[i] = 0.5f - 0.5f * vd_sin(i / 512.0f + 0.25f);
+  float ph = 0.0f; uint32_t nz = 0x1234567u; float b1 = 0, b2 = 0, b3 = 0, b4 = 0;
+  for (int i = 0; i < GS_N; i++) {
+    float t = i / (float)GS_N;
+    /* voices: 110 Hz through the vowels and back */
+    float pos = (0.5f - 0.5f * vd_sin(t + 0.25f)) * (WT_F - 1); int f0 = (int)pos; if (f0 > WT_F - 2) f0 = WT_F - 2;
+    float a = wt_read(wt_tab[2][f0][0], ph), b = wt_read(wt_tab[2][f0 + 1][0], ph);
+    gr_src[0][i] = a + (b - a) * (pos - f0);
+    float g = wt_read(wt_tab[5][(int)(t * 7.99f)][1], ph * 2.0f - (float)(int)(ph * 2.0f));
+    gr_src[1][i] = g * (0.7f + 0.3f * vd_sin(t * 6.0f));
+    ph += 110.0f / GS_N; if (ph >= 1.0f) ph -= 1.0f;
+    /* breath: noise through two moving band-passes (simple two-pole resonators) */
+    nz ^= nz << 13; nz ^= nz >> 17; nz ^= nz << 5; float n = (float)(int32_t)nz * (1.0f / 2147483648.0f);
+    float fa = (500.0f + 400.0f * vd_sin(t)) / GS_N, fb = (1500.0f + 700.0f * vd_sin(t * 2.0f + 0.3f)) / GS_N;
+    float ra = 0.995f, rb = 0.993f;
+    float ya = n + 2.0f * ra * vd_sin(fa + 0.25f) * b1 - ra * ra * b2; b2 = b1; b1 = ya;
+    float yb = n + 2.0f * rb * vd_sin(fb + 0.25f) * b3 - rb * rb * b4; b4 = b3; b3 = yb;
+    gr_src[2][i] = (ya * 0.004f + yb * 0.006f);
+  }
+}
+
+static void gr_on(of_voice *v, const gr_patch *p)
+{
+  for (int g = 0; g < 8; g++) v->gl[g] = 0;
+  v->gnext = 0.0f; v->gscan = p->pos;
+  vd_env_set(&v->amp, p->aa, 0.2f, 1.0f, p->ar, SR);
+  vd_env_gate(&v->amp, 1);
+}
+
 #endif

@@ -32,10 +32,10 @@ int strcmp(const char *a, const char *b);
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
 enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
-enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_COUNT };
+enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_GRAIN, E_COUNT };
 
 static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
-static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE", "GRAIN" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
@@ -96,6 +96,19 @@ typedef struct {
   float aa, ad, as, ar;          /* the amp */
 } wt_patch;
 
+/* GRAIN: a cloud of short grains from a source – one of Overfall's own, or a sample */
+typedef struct {
+  uint8_t src;                   /* 0 voices, 1 glass, 2 breath (made at start); 3 = the sample smp */
+  uint8_t smp;
+  float size;                    /* s: a grain's length */
+  float density;                 /* grains a second */
+  float spray;                   /* 0..1: how far around the position they are taken */
+  float pos, scan;               /* where in the source (0..1), how fast that moves (turns a second) */
+  float detune;                  /* cents of random pitch per grain */
+  float aa, ar;                  /* the cloud's attack and release */
+  float root;                    /* a sample's own pitch (MIDI), 0 = unknown */
+} gr_patch;
+
 /* a pedal on a board: its type, on, four values (of_live.h names them) */
 typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
 #define OF_PEDALS 10                    /* kinds of pedal (of_live.h PD_COUNT) */
@@ -109,7 +122,7 @@ typedef struct {
 
 typedef struct {
   uint8_t engine;
-  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; pm_patch pm; wt_patch wt; } p;
+  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; pm_patch pm; wt_patch wt; gr_patch gr; } p;
 } of_patch;
 
 /* ---- parts ---------------------------------------------------------------------------------------------------- */
