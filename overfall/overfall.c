@@ -38,6 +38,7 @@ static int a_next;                      /* the next step to fire (may run one pa
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
+static float a_mute_g[OF_LAYERS];       /* muting a layer that is not notes (audio, the input): a short fade */
 static uint32_t a_barno;                /* bar lines passed since the start */
 static uint32_t a_hand_end[OF_LAYERS];  /* a layer played by hand rests its part until this bar line */
 static uint8_t a_cue_ok;                /* the host plays a headphone signal of its own */
@@ -359,10 +360,15 @@ static void apply_cmd(const of_cmdmsg *m)
       st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; st->hand = 1;
     }
     break; }
-  case C_TAKE_KILL:
-    if (ly->role == R_TAKE || ly->role == R_AUDIO) {
+  case C_TAKE_KILL:                                      /* a layer deleted, whatever it is (a = 1: any role; else a take) */
+    if (ly->role == R_TAKE || ly->role == R_AUDIO || (m->a == 1 && ly->role)) {
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) V[i].active = 0;
+      for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }
+      for (int i = 0; i < mo_n; ) { if (mo[i].layer == li) midi_off_now(i, 0); else i++; }
+      if (ly->role == R_INPUT && LV.on && LV.slot == li) LV.on = 0;
+      if (RS.layer == li && (RS.state == RS_WAIT || RS.state == RS_REC)) RS.state = RS_IDLE;
       memset(ly, 0, sizeof *ly);
+      a_hand_end[li] = 0; a_mute_g[li] = 0.0f;
       au_gc();
       publish_session();
     }
@@ -636,6 +642,15 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
       if (cg[i] > 0.0f && ly->mute) g = 0.0f;                 /* cued while muted: the phones only */
+      /* notes stop at a mute by themselves (the sequencer skips the layer); sound that is played straight –
+         an audio layer, a sample loop, the input – is faded out here */
+      if (ly->role == R_AUDIO || ly->role == R_INPUT) {
+        float want = ly->mute ? 0.0f : 1.0f;
+        a_mute_g[i] += (want - a_mute_g[i]) * 0.25f;
+        if (a_mute_g[i] < 0.0005f && ly->mute) a_mute_g[i] = 0.0f;
+        if (a_mute_g[i] > 0.9995f && !ly->mute) a_mute_g[i] = 1.0f;
+        g *= a_mute_g[i];
+      } else a_mute_g[i] = 1.0f;
       if (band_off) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power (the stereo input) */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);

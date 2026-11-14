@@ -260,7 +260,32 @@ void vibe_on_event(const vibe_event *e)
       ob[n++] = (char)('0' + (o + 2) % 10); ob[n] = 0;
       toast(ob);
       break; }
-    case VB_F6: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
+    case VB_F6:
+      if (u_shift) {                                     /* SHIFT + F6: delete the selected layer – press twice */
+        static uint64_t armed; static int armed_for = -1;
+        int l = u_sel;
+        if (!PUB.role[l]) break;
+        if (armed_for == l && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) {
+          if (PUB.role[l] == R_INPUT) u_live_mode = -1;
+          cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f);
+          u_mute[l] = 0; u_solo[l] = 0; u_lboard_n[l] = 0;
+          armed_for = -1;
+          toast("LAYER DELETED");
+          int list[OF_LAYERS], n = active_list(list);
+          for (int i = 0; i < n; i++) if (list[i] != l) { u_sel = list[i]; break; }
+        } else {
+          static char msg[40]; int n = 0;
+          const char *a = "SHIFT + F6 AGAIN: DELETE "; while (*a) msg[n++] = *a++;
+          msg[n++] = (char)('0' + (l + 1) / 10); msg[n++] = (char)('0' + (l + 1) % 10); msg[n++] = ' ';
+          for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p; p++) msg[n++] = *p;
+          msg[n] = 0;
+          toast(msg); armed = vibe_frames(); armed_for = l;
+        }
+        break;
+      }
+      toast("SCENES: COMING SOON (0.4)");
+      break;
+    case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
       toast("COMING SOON");
       break;
     default: break;
@@ -471,7 +496,7 @@ static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
   "KNOBS 1-4", "level, space, pump, energy", "SHIFT + KNOB 4", "another sound for the layer", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
-  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "CATCH or REC", "catch a phrase from the input",
+  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
   "MENU", "settings, system, credits", "HOME", "this overview",
