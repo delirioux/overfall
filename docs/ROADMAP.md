@@ -32,7 +32,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] PEDAL page (MENU): footswitch and expression set per layer, working on the selected layer; AUTO by role (keys:
   sustain + expression, drums: mute + energy, input: CATCH kept as audio hands-free + wah); also solo, bypass, follow,
   tap tempo, play / stop, density, bright, mood, pump
-- [ ] OCT - / + shift the keys; PHONES cue for previews, takes and pre-listening a layer
+- [ ] PHONES cue for previews, takes and pre-listening a layer; the keys' octave (OCT - / +, moved by the host) on screen
+- [ ] Input type per input on LIVE: LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
+- [ ] Pitch bend, mod wheel and aftertouch from MIDI on the keyed layers (and out again with their notes)
+- [ ] MENU: a row that opens the VIBE's firmware library
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
 - [ ] Samples, more: kits, sliced loops, multisampled instruments, favourites, sort, drag & drop
 - [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab
@@ -52,9 +55,18 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
   one layer on CV + GATE (1 V/oct) or GATE as a clock
 - [ ] DAW parameters, song position
-- [ ] FOCUS: every control reachable with DATA + ENTER
+- [ ] The mixer convention: level, pan, mute, solo and select per layer as parameters, so any mixer controller
+  (Mackie Control) works the layers on real faders
+- [ ] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE)
+- [ ] More inputs and outputs on an audio interface (up to IN 16 / OUT 16): more LIVE inputs at once, layers on their
+  own outputs
+- [ ] A controller's BANK - / + (vibe_areas) steps the pages
+- [ ] FOCUS: every control reachable with DATA + ENTER (small controllers such as an MPK mini)
 
 ## 0.45 The web face
+
+- [ ] The stage (SDK 23): a big screen of its own in the plugin and the browser, up to 1280 x 720, drawn by Overfall –
+  the full-screen live view first, before the Editor page
 
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
 - [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
@@ -62,6 +74,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   browser; the browser just shows more at once
 
 ## 0.5 The entry
+
+- [ ] Spotify Connect (the VIBE, Premium): a song from the Spotify app plays through Overfall and FOLLOW can listen to
+  it, so the band picks up its key – listened to only, never recorded or sampled
 
 - [x] Logo and `icon.png` (16:9)
 - [ ] Measured within budget in the browser and with vibe-check
@@ -74,5 +89,5 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
 - [ ] Saving single layers and sounds for other sessions
-- [ ] Siren Space on more than two speakers, once the hosts offer more outputs
+- [ ] Siren Space on more than two speakers (the outputs come in 0.4)
 - [ ] A real CPU meter, if the SDK adds a way to measure it
