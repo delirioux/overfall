@@ -75,7 +75,7 @@ static void au_render(const of_layer *ly, float *b, int m, double pos, float sps
   const of_au *a = &AU[ly->au % AU_SLOTS];
   if (!a->used) return;
   loop_render(au_pool[ly->au % AU_SLOTS], a->copied, a->rate, a->bpm, a->lat,
-              (double)((ly->bars ? ly->bars : OF_BARS) * OF_STEPS), ly->bar0, b, m, pos, sps);
+              (double)((ly->bars ? ly->bars : OF_BARS) * OF_STEPS), ly->bar0, b, m, pos, sps, ly);
 }
 
 #endif

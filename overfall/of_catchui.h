@@ -291,6 +291,7 @@ static int c_make_audio(void)
   if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST"); return 0; }
   int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
   cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
+  u_lboard_n[slot] = 0; tape_ui_new(slot);
   u_sel = slot;
   return 1;
 }

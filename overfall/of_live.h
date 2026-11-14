@@ -25,7 +25,7 @@ static const float PEDAL_DEF[PD_COUNT][4] = {
 static const uint32_t PEDAL_COLOUR[PD_COUNT] = { 0x1C3B44, 0x5A2E1E, 0x4A1E2E, 0x23405A, 0x3E2D5A, 0x4A4230, 0x1E4A3A, 0x2E3A5A, 0x3A3A3A };
 
 #define BOARD_N PD_COUNT
-typedef struct { uint8_t type, on; float p[4]; } of_pedal;
+typedef of_pedal_cfg of_pedal;
 
 typedef struct {
   volatile uint8_t on;                  /* the input channel exists */
@@ -45,13 +45,64 @@ static int board_n;
 static float lv_r[OF_SUB];              /* the right side of a stereo input, beside lbuf[slot] */
 
 /* pedal state, per side */
-static vd_svf pf_svf[2]; static float pd_lp[2][3];
 #define CH_N 2048
-static float ch_buf[2][CH_N]; static int ch_pos; static float ch_ph;
 #define FL_N 1024
-static float fl_buf[2][FL_N]; static int fl_pos; static float fl_ph, fl_fb[2];
 #define TP_N 4096
-static float tp_buf[2][TP_N]; static int tp_pos; static float tp_ph, tp_ph2; static vd_noise tp_nz;
+
+#define VY_W 256
+#define VY_T 240
+#define VY_RING 1024
+#define PS_N 4096
+typedef struct { float buf[PS_N]; int w; float d; } of_shift;
+#define VC_B 14
+
+/* ---- a pedalboard's state: one for LIVE (pbs[0]), one per audio layer. P points at the board being worked; the names
+   below stay as they were, they read P's fields ------------------------------------------------------------------ */
+typedef struct {
+  vd_svf pf_svf_[2]; float pd_lp_[2][3];
+  float ch_buf_[2][CH_N]; int ch_pos_; float ch_ph_;
+  float fl_buf_[2][FL_N]; int fl_pos_; float fl_ph_, fl_fb_[2];
+  float tp_buf_[2][TP_N]; int tp_pos_; float tp_ph_, tp_ph2_; vd_noise tp_nz_;
+  float vy_ring_[VY_RING]; int vy_pos_, vy_d_, vy_dc_, vy_hop_; float vy_acc_;
+  float vy_x_[VY_W + VY_T], vy_dd_[VY_T + 2];
+  float vy_midi_, vy_target_, vy_ratio_;
+  of_shift ps_[2][3];
+  vd_svf vc_m_[VC_B], vc_c_[VC_B][2];
+  float vc_env_[VC_B], vc_ph_[4];
+} of_pbs;
+#define PB_N 6
+static of_pbs pbs[PB_N];
+static of_pbs *P = &pbs[0];
+#define pf_svf (P->pf_svf_)
+#define pd_lp (P->pd_lp_)
+#define ch_buf (P->ch_buf_)
+#define ch_pos (P->ch_pos_)
+#define ch_ph (P->ch_ph_)
+#define fl_buf (P->fl_buf_)
+#define fl_pos (P->fl_pos_)
+#define fl_ph (P->fl_ph_)
+#define fl_fb (P->fl_fb_)
+#define tp_buf (P->tp_buf_)
+#define tp_pos (P->tp_pos_)
+#define tp_ph (P->tp_ph_)
+#define tp_ph2 (P->tp_ph2_)
+#define tp_nz (P->tp_nz_)
+#define vy_ring (P->vy_ring_)
+#define vy_pos (P->vy_pos_)
+#define vy_d (P->vy_d_)
+#define vy_dc (P->vy_dc_)
+#define vy_hop (P->vy_hop_)
+#define vy_acc (P->vy_acc_)
+#define vy_x (P->vy_x_)
+#define vy_dd (P->vy_dd_)
+#define vy_midi (P->vy_midi_)
+#define vy_target (P->vy_target_)
+#define vy_ratio (P->vy_ratio_)
+#define ps (P->ps_)
+#define vc_m (P->vc_m_)
+#define vc_c (P->vc_c_)
+#define vc_env (P->vc_env_)
+#define vc_ph (P->vc_ph_)
 
 static inline float rd_frac(const float *b, int n, int pos, float d)
 {
@@ -114,17 +165,8 @@ static int fw_cycle(void)
 }
 
 /* ---- the voice tools: a real-time pitch tracker, pitch shifters and a vocoder (audio flow) ------------------- */
-#define VY_W 256
-#define VY_T 240
-#define VY_RING 1024
-static float vy_ring[VY_RING];          /* the input, decimated to ~16 kHz */
-static int vy_pos, vy_d = 3, vy_dc, vy_hop;
-static float vy_acc;
-static float vy_x[VY_W + VY_T], vy_dd[VY_T + 2];
-static float vy_midi = -1.0f;           /* the pitch heard now, -1 = none */
-static float vy_target = -1.0f, vy_ratio = 1.0f;
 
-static void vy_init(void) { vy_d = (int)(SR / 16000.0f + 0.5f); if (vy_d < 1) vy_d = 1; vy_pos = 0; vy_dc = 0; vy_acc = 0.0f; vy_hop = 0; vy_midi = -1.0f; }
+static void vy_init(void) { vy_d = (int)(SR / 16000.0f + 0.5f); if (vy_d < 1) vy_d = 1; vy_pos = 0; vy_dc = 0; vy_acc = 0.0f; vy_hop = 0; vy_midi = -1.0f; vy_target = -1.0f; vy_ratio = 1.0f; }
 
 static void vy_detect(void)
 {
@@ -133,7 +175,7 @@ static void vy_detect(void)
   for (int i = 0; i < n; i++) vy_x[i] = vy_ring[(vy_pos - n + i + VY_RING) % VY_RING];
   float e = 0.0f;
   for (int i = 0; i < VY_W; i++) e += vy_x[i] * vy_x[i];
-  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; LV.heard = -1; return; }
+  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; if (P == &pbs[0]) LV.heard = -1; return; }
   int tmin = (int)(fs / 1000.0f), tmax = (int)(fs / 70.0f); if (tmax > VY_T) tmax = VY_T;
   float run = 0.0f; int best = -1;
   vy_dd[0] = 1.0f;
@@ -143,12 +185,11 @@ static void vy_detect(void)
     run += sm; vy_dd[t] = run > 0.0f ? sm * t / run : 1.0f;
     if (t > tmin + 1 && best < 0 && vy_dd[t - 1] < 0.18f && vy_dd[t] > vy_dd[t - 1]) { best = t - 1; break; }
   }
-  if (best < 0) { vy_midi = -1.0f; LV.heard = -1; return; }
+  if (best < 0) { vy_midi = -1.0f; if (P == &pbs[0]) LV.heard = -1; return; }
   float tau = (float)best;
   if (best > 1) { float a = vy_dd[best - 1], b = vy_dd[best], c = vy_dd[best + 1], den = a - 2.0f * b + c; if (den > 1e-9f) tau += 0.5f * (a - c) / den; }
   vy_midi = 69.0f + 12.0f * vd_log2(fs / tau / 440.0f);
-  LV.heard = (int8_t)(vy_midi + 0.5f);
-  fw_hear(vy_midi, e / VY_W);
+  if (P == &pbs[0]) { LV.heard = (int8_t)(vy_midi + 0.5f); fw_hear(vy_midi, e / VY_W); }
 }
 
 /* feed one input sample; runs the tracker every 128 decimated samples (~8 ms) */
@@ -175,9 +216,6 @@ static float scale_snap(float midi)
 }
 
 /* a pitch shifter: two crossfaded taps in a delay line, the window sized to the voice */
-#define PS_N 4096
-typedef struct { float buf[PS_N]; int w; float d; } of_shift;
-static of_shift ps[2][3];               /* [side][autotune, harmony 1, harmony 2] */
 
 static inline float shift_tick(of_shift *s, float x, float ratio, float win)
 {
@@ -193,10 +231,7 @@ static inline float shift_tick(of_shift *s, float x, float ratio, float win)
 }
 
 /* the vocoder: 14 bands on the voice, shaping a carrier made of the band's current chord */
-#define VC_B 14
-static vd_svf vc_m[VC_B], vc_c[VC_B][2];
 static vd_svf_c vc_k[VC_B];
-static float vc_env[VC_B], vc_ph[4];
 static float vc_att, vc_rel;
 static void vc_init(void)
 {
@@ -204,8 +239,17 @@ static void vc_init(void)
   vc_att = vd_coef(0.004f, SR);
 }
 
+static void pb_reset(of_pbs *st)
+{
+  P = st;
+  memset(st, 0, sizeof *st);
+  vy_init(); vc_init();
+  P = &pbs[0];
+}
+
 static void live_reset_state(void)
 {
+  P = &pbs[0];
   memset(ps, 0, sizeof ps); memset(vc_m, 0, sizeof vc_m); memset(vc_c, 0, sizeof vc_c); memset(vc_env, 0, sizeof vc_env);
   vy_init(); vc_init();
   memset(pf_svf, 0, sizeof pf_svf); memset(pd_lp, 0, sizeof pd_lp);
@@ -324,21 +368,68 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
 }
 
 /* fills lbuf[slot] (left or mono) and lv_r for one sub-block */
-static void live_tick(const float *in1, const float *in2, int s0, int m, float *outl)
+/* what a board needs this block: the voice tools, autotune's settings, the time pedals' rates */
+typedef struct { int voice; float at_c, at_amt, at_oct, rate_ch, rate_fl; } of_pbscan;
+static void pb_scan(const of_pedal *bd, int bn, of_pbscan *c)
 {
-  int st = LV.mode == 2;
-  int lv_voice = 0; float at_c = 0.0f, at_amt = 1.0f, at_oct = 0.0f;
-  for (int i = 0; i < board_n; i++) {
-    if (!board[i].on) continue;
-    int t = board[i].type;
-    if (t == PD_AUTOTUNE || t == PD_HARMONY || t == PD_VOCODER) lv_voice = 1;
+  c->voice = 0; c->at_c = 0.0f; c->at_amt = 1.0f; c->at_oct = 0.0f; c->rate_ch = 0.1f; c->rate_fl = 0.05f;
+  for (int i = 0; i < bn; i++) {
+    if (bd[i].type == PD_CHORUS) c->rate_ch = 0.1f + bd[i].p[0] * 3.0f;
+    if (bd[i].type == PD_FLANGER) c->rate_fl = 0.03f + bd[i].p[0] * 1.5f;
+    if (!bd[i].on) continue;
+    int t = bd[i].type;
+    if (t == PD_AUTOTUNE || t == PD_HARMONY || t == PD_VOCODER) c->voice = 1;
     if (t == PD_AUTOTUNE) {
-      at_c = vd_coef(0.002f + (1.0f - board[i].p[0]) * 0.25f, SR);
-      at_amt = board[i].p[1];
-      at_oct = board[i].p[2] < 0.33f ? -12.0f : board[i].p[2] > 0.66f ? 12.0f : 0.0f;
+      c->at_c = vd_coef(0.002f + (1.0f - bd[i].p[0]) * 0.25f, SR);
+      c->at_amt = bd[i].p[1];
+      c->at_oct = bd[i].p[2] < 0.33f ? -12.0f : bd[i].p[2] > 0.66f ? 12.0f : 0.0f;
     }
   }
-  if (LV.follow) lv_voice = 1;
+}
+
+static inline void pb_voice(const of_pbscan *c, float a)
+{
+  vy_feed(a);
+  if (vy_midi > 0.0f) {
+    float t = scale_snap(vy_midi) + c->at_oct;
+    vy_target = vy_target < 0.0f ? t : vy_target + (t - vy_target) * c->at_c;
+    vy_ratio = vd_exp2((vy_midi + (vy_target - vy_midi) * c->at_amt - vy_midi) / 12.0f);
+  } else { vy_ratio = 1.0f; vy_target = -1.0f; }
+}
+
+static inline void pb_advance(const of_pbscan *c)
+{
+  if (++ch_pos >= CH_N) ch_pos = 0;
+  if (++fl_pos >= FL_N) fl_pos = 0;
+  if (++tp_pos >= TP_N) tp_pos = 0;
+  ch_ph += c->rate_ch / SR; if (ch_ph >= 1.0f) ch_ph -= 1.0f;
+  fl_ph += c->rate_fl / SR; if (fl_ph >= 1.0f) fl_ph -= 1.0f;
+  tp_ph += 0.6f / SR; if (tp_ph >= 1.0f) tp_ph -= 1.0f;
+  tp_ph2 += 7.5f / SR; if (tp_ph2 >= 1.0f) tp_ph2 -= 1.0f;
+}
+
+/* an audio layer's own pedalboard, mono, in place */
+static void pb_mono(of_pbs *st, const of_pedal *bd, int bn, float *buf, int m)
+{
+  if (!bn) return;
+  P = st;
+  of_pbscan c; pb_scan(bd, bn, &c);
+  for (int k = 0; k < m; k++) {
+    float a = buf[k];
+    if (c.voice) pb_voice(&c, a);
+    for (int i = 0; i < bn; i++) if (bd[i].on) a = pedal_tick(&bd[i], a, 0);
+    pb_advance(&c);
+    buf[k] = vd_clamp(a, -2.0f, 2.0f);
+  }
+  P = &pbs[0];
+}
+
+static void live_tick(const float *in1, const float *in2, int s0, int m, float *outl)
+{
+  P = &pbs[0];
+  int st = LV.mode == 2;
+  of_pbscan c; pb_scan(board, board_n, &c);
+  int lv_voice = c.voice || LV.follow;
   float pkl = LV.in_l, pkr = LV.in_r, pol = LV.out_l, por = LV.out_r;
   for (int k = 0; k < m; k++) {
     float a = 0.0f, b = 0.0f;
@@ -347,14 +438,7 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
     else { a = in1 ? in1[s0 + k] : 0.0f; b = in2 ? in2[s0 + k] : 0.0f; }
     if (vd_absf(a) > pkl) pkl = vd_absf(a);
     if (st && vd_absf(b) > pkr) pkr = vd_absf(b);
-    if (lv_voice) {
-      vy_feed(a);
-      if (vy_midi > 0.0f) {
-        float t = scale_snap(vy_midi) + at_oct;
-        vy_target = vy_target < 0.0f ? t : vy_target + (t - vy_target) * at_c;
-        vy_ratio = vd_exp2((vy_midi + (vy_target - vy_midi) * at_amt - vy_midi) / 12.0f);
-      } else { vy_ratio = 1.0f; vy_target = -1.0f; }
-    }
+    if (lv_voice) pb_voice(&c, a);
     if (!LV.dry) {
       for (int i = 0; i < board_n; i++) {
         if (!board[i].on) continue;
@@ -362,19 +446,7 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
         if (st) b = pedal_tick(&board[i], b, 1);
       }
     }
-    /* the shared positions and phases of the time-based pedals */
-    if (++ch_pos >= CH_N) ch_pos = 0;
-    if (++fl_pos >= FL_N) fl_pos = 0;
-    if (++tp_pos >= TP_N) tp_pos = 0;
-    float rate_ch = 0.1f, rate_fl = 0.05f, wow = 0.6f;
-    for (int i = 0; i < board_n; i++) {
-      if (board[i].type == PD_CHORUS) rate_ch = 0.1f + board[i].p[0] * 3.0f;
-      if (board[i].type == PD_FLANGER) rate_fl = 0.03f + board[i].p[0] * 1.5f;
-    }
-    ch_ph += rate_ch / SR; if (ch_ph >= 1.0f) ch_ph -= 1.0f;
-    fl_ph += rate_fl / SR; if (fl_ph >= 1.0f) fl_ph -= 1.0f;
-    tp_ph += wow / SR; if (tp_ph >= 1.0f) tp_ph -= 1.0f;
-    tp_ph2 += 7.5f / SR; if (tp_ph2 >= 1.0f) tp_ph2 -= 1.0f;
+    pb_advance(&c);
     if (!st) b = a;
     a = vd_clamp(a, -2.0f, 2.0f); b = vd_clamp(b, -2.0f, 2.0f);
     outl[k] = a; lv_r[k] = b;

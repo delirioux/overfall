@@ -73,6 +73,9 @@ typedef struct {
   float drive;
 } dr_patch;
 
+/* a pedal on a board: its type, on, four values (of_live.h names them) */
+typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
+
 /* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
 enum { SM_HIT, SM_PLAY };
 typedef struct {
@@ -114,7 +117,16 @@ typedef struct {
   uint8_t sustain;               /* the sustain pedal is down on this layer */
   float feel_t[F_COUNT];         /* where a feel control is going (FEEL glides to the next bar) */
   uint8_t feel_pend;
-  uint8_t cue;                   /* heard in the headphones (PHONES), even while muted in the mix */             /* bits: feel controls on their way */
+  uint8_t cue;                   /* heard in the headphones (PHONES), even while muted in the mix */
+  /* R_AUDIO, the TAPE page: how the take or the loop is played */
+  int8_t tp_pitch;               /* semitones */
+  uint8_t tp_keep;               /* 1 = the pitch stays when the tempo changes (else varispeed) */
+  int8_t tp_speed;               /* -1 half, 0 as recorded, 1 double */
+  uint8_t tp_rev, tp_chop;       /* reverse; chop: 0 off, 1 shuffle, 2 stutter, 3 reverse slices */
+  float tp_cut, tp_res;          /* the filter: 0.5 open, below low-pass, above high-pass */
+  uint8_t pb;                    /* its pedalboard state (of_live.h pbs), 0 = none */
+  uint8_t board_n;
+  of_pedal_cfg board[9];         /* its own pedalboard */             /* bits: feel controls on their way */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -150,7 +162,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];

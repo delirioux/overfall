@@ -23,7 +23,7 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
@@ -38,6 +38,9 @@ static uint8_t u_playing = 1;
 static const char *u_toast;
 static uint64_t u_toast_until;
 static int u_top;                         /* first row shown in the layer list */
+static of_pedal_cfg u_lboard[OF_LAYERS][9];   /* the audio layers' own boards, as the control flow keeps them */
+static int u_lboard_n[OF_LAYERS];
+static void tape_ui_new(int l);
 
 static void u_sync(void)
 {
@@ -92,6 +95,7 @@ static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_midiui.h"
 #include "of_pedalui.h"
 #include "of_feelui.h"
+#include "of_tapeui.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
@@ -148,9 +152,10 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
     else if (u_page == PG_MIDI || u_page == PG_PEDAL) u_page = PG_MENU;
-    else if (u_page == PG_FEEL) u_page = PG_MAIN;
+    else if (u_page == PG_FEEL || u_page == PG_TAPE) u_page = PG_MAIN;
+    else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = PG_TAPE; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
-    else if (u_page == PG_MENU || u_page == PG_LIVE) u_page = PG_MAIN;
+    else if (u_page == PG_MENU || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
@@ -174,6 +179,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
+  if (u_page == PG_TAPE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && tape_event(e)) return;
   if (u_page == PG_FEEL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && feel_event(e)) return;
   if (u_page == PG_PEDAL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && pedal_page_event(e)) return;
   if (u_page == PG_MIDI && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && midi_event(e)) return;
@@ -211,7 +217,11 @@ void vibe_on_event(const vibe_event *e)
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
       else { sb_open(); u_page = PG_SAMPLES; }
       break;
-    case VB_F3: live_open(); u_page = PG_LIVE; break;
+    case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
+    case VB_K1:
+      if (PUB.role[u_sel] == R_AUDIO) { u_page = PG_TAPE; break; }
+      toast("SOUND PAGES: COMING SOON");
+      break;
     case VB_F5: u_page = PG_FEEL; break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* CUE: the selected layer in the headphones */
       if (!PUB.role[u_sel]) break;
@@ -226,7 +236,7 @@ void vibe_on_event(const vibe_event *e)
       ob[n++] = (char)('0' + (o + 2) % 10); ob[n] = 0;
       toast(ob);
       break; }
-    case VB_F4: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
+    case VB_F4: case VB_F6: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
       toast("COMING SOON");
       break;
     default: break;
@@ -447,6 +457,13 @@ static const char *const HELP_SAMPLES[] = {
   "SOURCE", "back to the sources", "RETURN", "a folder up / back to the layers",
 };
 
+static const char *const HELP_TAPE[] = {
+  "KNOB 1 PITCH", "semitones, -24 .. +24", "KNOB 2 SPEED", "half, as recorded, double",
+  "KNOBS 3 / 4", "filter (low-pass .. open .. high-pass), resonance", "KEEP PITCH", "the pitch stays at any tempo",
+  "REVERSE / CHOP", "backwards / shuffle, stutter, reversed slices", "PEDALS", "the layer's own pedalboard",
+  "RESET", "everything back", "RETURN", "back to the layers",
+};
+
 static const char *const HELP_FEEL[] = {
   "DATA or < >", "pick a layer", "KNOBS 1-4", "the four controls lit",
   "1-4 / 5-7", "which four the knobs turn", "TO ALL", "this layer's feel on every layer",
@@ -492,6 +509,7 @@ void vibe_on_draw(uint16_t *fb)
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
     else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
     else if (u_page == PG_LIVE) vg_controls("LIVE", HELP_LIVE, (int)(sizeof HELP_LIVE / sizeof HELP_LIVE[0] / 2));
+    else if (u_page == PG_TAPE) vg_controls("TAPE", HELP_TAPE, (int)(sizeof HELP_TAPE / sizeof HELP_TAPE[0] / 2));
     else if (u_page == PG_FEEL) vg_controls("FEEL", HELP_FEEL, (int)(sizeof HELP_FEEL / sizeof HELP_FEEL[0] / 2));
     else if (u_page == PG_PEDAL) vg_controls("PEDAL", HELP_PEDAL, (int)(sizeof HELP_PEDAL / sizeof HELP_PEDAL[0] / 2));
     else if (u_page == PG_MIDI) vg_controls("MIDI, CLOCK & CV", HELP_MIDI, (int)(sizeof HELP_MIDI / sizeof HELP_MIDI[0] / 2));
@@ -501,7 +519,7 @@ void vibe_on_draw(uint16_t *fb)
   }
   if (u_page != PG_MAIN) {
     draw_topbar();
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else draw_menu();
     if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;
       vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);

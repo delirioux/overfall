@@ -20,21 +20,42 @@ static volatile uint32_t sm_n;          /* published samples (one writer: the co
 static uint32_t sm_top;                 /* the control flow's: the pool's next free sample */
 
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
+static inline uint32_t tp_hash(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+
+/* L = the source's length in steps; the layer's TAPE settings (speed, reverse, chop) change where it reads */
 static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm, int32_t lat, double L, int bar0,
-                        float *b, int m, double pos, float sps)
+                        float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
   float rsps = rate * 60.0f / bpm / 4.0f;                 /* the source's samples per step */
   float fade = rate * 0.003f;                             /* 3 ms at the loop's edges */
+  double spd = ly->tp_speed < 0 ? 0.5 : ly->tp_speed > 0 ? 2.0 : 1.0;
+  if (L / spd > OF_CYCLE) spd = 1.0;
+  double Lp = L / spd;                                    /* the loop's length in the band's steps */
   for (int k = 0; k < m; k++) {
     double q = pos + k / sps - bar0 * OF_STEPS;
-    q -= L * (double)(int64_t)(q / L); if (q < 0.0) q += L;
+    q -= Lp * (double)(int64_t)(q / Lp); if (q < 0.0) q += Lp;
+    q *= spd;                                             /* now in the source's steps, 0 .. L */
+    double edge = q;                                      /* for the fades: where in a piece we are */
+    double piece = L;
+    if (ly->tp_chop) {                                    /* slices of an eighth (2 steps) */
+      int n = (int)(q / 2.0), ns = (int)(L / 2.0); if (ns < 1) ns = 1;
+      double in = q - n * 2.0;
+      uint32_t h = tp_hash((uint32_t)n * 2654435761u + ly->seed);
+      int src = n;
+      if (ly->tp_chop == 1) src = (int)(h % (uint32_t)ns);
+      else if (ly->tp_chop == 2) { if ((h & 3) == 0 && n > 0) src = n - 1; if ((h & 7) == 1) { in *= 2.0; if (in >= 2.0) in -= 2.0; } }
+      else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
+      q = src * 2.0 + in; edge = in; piece = 2.0;
+    }
+    if (ly->tp_rev) q = L - q;
+    if (q < 0.0) q = 0.0;
     float fi = lat + (float)q * rsps;
     uint32_t i = (uint32_t)fi;
     if (i + 1 >= avail) continue;
     float fr = fi - (float)i;
     float y = (p[i] + (p[i + 1] - p[i]) * fr) * (1.0f / 32768.0f);
-    float e1 = (float)q * rsps / fade, e2 = (float)(L - q) * rsps / fade;
+    float e1 = (float)edge * rsps / fade, e2 = (float)(piece - edge) * rsps / fade;
     float g = e1 < e2 ? e1 : e2; if (g > 1.0f) g = 1.0f;
     b[k] += y * g;
   }
@@ -45,7 +66,7 @@ static void smp_loop_render(const of_layer *ly, float *b, int m, double pos, flo
   if (ly->smp >= sm_n) return;
   VIBE_ACQUIRE();
   const of_smp *s = &SMP[ly->smp];
-  loop_render(&sm_pool[s->off], s->len, s->rate, ly->loop_bpm, 0, (double)(ly->loop_steps ? ly->loop_steps : 64), 0, b, m, pos, sps);
+  loop_render(&sm_pool[s->off], s->len, s->rate, ly->loop_bpm, 0, (double)(ly->loop_steps ? ly->loop_steps : 64), 0, b, m, pos, sps, ly);
 }
 
 /* ---- a sample voice ------------------------------------------------------------------------------------------- */

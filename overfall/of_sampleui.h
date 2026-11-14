@@ -348,6 +348,7 @@ static void sb_after_load(int idx)
     if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
     float f = sb_as == 0 ? sb_loop_bpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
     cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(sb_as | (sb_loop_bars << 4)), f);
+    u_lboard_n[slot] = 0; tape_ui_new(slot);
     u_sel = slot;
     toast(sb_as == 0 ? "A NEW LOOP LAYER" : sb_as == 1 ? "A NEW HIT LAYER" : "A NEW SAMPLE LAYER");
   }

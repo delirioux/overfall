@@ -139,6 +139,7 @@ static void pedal_work(void)
     int b = CT.bars_done ? CT.bars_done : 1;
     int bars = b <= 4 ? 4 : b <= 8 ? 8 : 16;
     cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
+    u_lboard_n[slot] = 0; tape_ui_new(slot);
     toast("A NEW AUDIO LAYER");
   }
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);

@@ -17,6 +17,7 @@
 #include "of_fx.h"
 #include "of_live.h"
 #include "of_midi.h"
+#include "of_tape.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -143,6 +144,27 @@ static void apply_cmd(const of_cmdmsg *m)
     midi_play_cc(li, 64, m->a ? 1.0f : 0.0f);
     break;
   case C_EXPR: ly->expr_cut = 1.0f - vd_clamp(m->f, 0.0f, 1.0f); midi_play_cc(li, 11, m->f); break;
+  case C_TAPE:                                           /* a TAPE setting: a = which */
+    if (ly->role != R_AUDIO) break;
+    switch (m->a) {
+    case 0: ly->tp_pitch = (int8_t)vd_clamp(m->f, -24.0f, 24.0f); break;
+    case 1: ly->tp_keep = m->f > 0.5f; break;
+    case 2: ly->tp_speed = (int8_t)vd_clamp(m->f, -1.0f, 1.0f); break;
+    case 3: ly->tp_rev = m->f > 0.5f; break;
+    case 4: ly->tp_chop = (uint8_t)vd_clamp(m->f, 0.0f, 3.0f); break;
+    case 5: ly->tp_cut = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 6: ly->tp_res = vd_clamp(m->f, 0.0f, 1.0f); break;
+    default: break;
+    }
+    break;
+  case C_TB_CLEAR: ly->board_n = 0; break;
+  case C_TB_PUT:
+    if (m->a < 9) { of_pedal_cfg *p = &ly->board[m->a]; p->type = m->b & 0x7F; p->on = (m->b & 0x80) != 0; if (m->a >= ly->board_n) ly->board_n = (uint8_t)(m->a + 1); }
+    break;
+  case C_TB_PARAM:
+    if (m->a < 9 && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
+    else if (m->a < 9 && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
+    break;
   case C_CUE: ly->cue = m->a; PUB.cue[li] = m->a; break;
   case C_BEND: a_bend[li] = vd_clamp(m->f, -1.0f, 1.0f);
     if (midi_out_on(li)) { int b = (int)(a_bend[li] * 8191.0f) + 8192; if (b > 16383) b = 16383; if (b < 0) b = 0; vibe_midi_send((uint8_t)(0xE0 | (MS.lay_ch[li] & 15)), (uint8_t)(b & 127), (uint8_t)(b >> 7)); }
@@ -271,6 +293,8 @@ static void apply_cmd(const of_cmdmsg *m)
       for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
       ly->feel[F_SWING] = 0.0f;
       ly->level = 0.66f; ly->rev = 0.12f; ly->pump = 0.10f; ly->pan = 0.0f; ly->width = 0.15f; ly->dly = 0.05f;
+      ly->seed = (uint32_t)a_clock * 2654435761u + (uint32_t)li;
+      tape_defaults(ly);
     } else {
       static const uint8_t AS_ROLE[8] = { 0, R_PERC, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_TEXTURE };
       int role = AS_ROLE[as & 7];
@@ -297,6 +321,8 @@ static void apply_cmd(const of_cmdmsg *m)
     for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
     ly->feel[F_SWING] = 0.0f;
     ly->level = 0.66f; ly->rev = 0.18f; ly->pump = 0.10f; ly->pan = 0.0f; ly->width = 0.15f; ly->dly = 0.10f;
+    ly->seed = (uint32_t)a_clock * 2654435761u + (uint32_t)li;
+    tape_defaults(ly);
     publish_session();
     break; }
   case C_SEED_KEY: S.h.root = (uint8_t)(m->a % 12); S.h.scale = (uint8_t)(m->b % S_COUNT); break;
@@ -435,7 +461,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
     if (lv_on) live_tick(in, in2, s0, m, lbuf[lv_slot]);
-    if (sub_run) for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) au_render(&S.L[i], lbuf[i], m, sub_pos, sps);
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
+      of_layer *al = &S.L[i];
+      if (sub_run) au_render(al, lbuf[i], m, sub_pos, sps);
+      float src_bpm = al->smp_src ? al->loop_bpm : AU[al->au % AU_SLOTS].bpm;
+      tape_fx(al, lbuf[i], m, bpm, src_bpm);
+    }
     int nv = 0, nfm = 0, nd = 0;
     for (int i = 0; i < OF_VOICES; i++) {
       of_voice *v = &V[i];
