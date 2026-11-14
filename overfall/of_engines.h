@@ -1,0 +1,238 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – two more engines, for the voices of of_synth.h:
+ *   PHYSICAL – modelled, not sampled: a plucked string (Karplus-Strong, its loop filter and loss), struck bars and bells
+ *              (four tuned resonators each, their own ratios and decays) and a blown pipe (the jet and bore of a flute).
+ *   WAVETABLE – eight tables of eight frames, made at start by adding harmonics (three band limits against aliasing),
+ *              read at a position that an envelope and an LFO move, two detuned oscillators, a filter.
+ */
+#ifndef OF_ENGINES_H
+#define OF_ENGINES_H
+
+/* ---- PHYSICAL ---------------------------------------------------------------------------------------------------- */
+#define PM_N 2048                       /* delay per voice: the bore 0..1535, the jet 1536.. (blown) */
+static float pm_buf[OF_VOICES][PM_N];
+
+static const float MODE_RATIO[4][4] = {
+  { 1.0f, 3.93f, 9.54f, 16.0f },        /* marimba (bars tuned to near harmonics) */
+  { 1.0f, 4.0f, 10.0f, 17.0f },         /* vibraphone */
+  { 1.0f, 2.756f, 5.404f, 8.933f },     /* bell (a free bar's inharmonic modes) */
+  { 1.0f, 5.95f, 9.8f, 16.4f },         /* kalimba (a tine) */
+};
+static const float MODE_GAIN[4][4] = { { 1.0f, 0.35f, 0.12f, 0.05f }, { 1.0f, 0.4f, 0.15f, 0.06f }, { 1.0f, 0.7f, 0.5f, 0.35f }, { 1.0f, 0.25f, 0.1f, 0.04f } };
+static const float MODE_DECAY[4][4] = { { 1.0f, 0.35f, 0.15f, 0.08f }, { 1.0f, 0.6f, 0.3f, 0.15f }, { 1.0f, 0.75f, 0.55f, 0.4f }, { 1.0f, 0.2f, 0.1f, 0.05f } };
+
+static void pm_on(of_voice *v, int vi, const pm_patch *p)
+{
+  float f = v->freq;
+  v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f;
+  vd_env_set(&v->amp, p->type == PM_BLOWN ? 0.04f + p->hard * 0.1f : 0.0005f, 0.1f, 1.0f, p->release, SR);
+  vd_env_gate(&v->amp, 1);
+  if (p->type == PM_STRING) {
+    /* the string's first shape: a noise burst, softened by brightness and velocity, plucked at a point (a comb) */
+    float len = SR / f; if (len > PM_N - 4) len = PM_N - 4; if (len < 4) len = 4;
+    int n = (int)len;
+    float lp = 0.0f, b = 0.15f + 0.8f * p->bright * (0.5f + 0.5f * v->vel);
+    float *buf = pm_buf[vi];
+    for (int i = 0; i < PM_N; i++) buf[i] = 0.0f;
+    for (int i = 0; i < n; i++) { lp += (vd_noise_next(&v->nz) - lp) * b; buf[i] = lp; }
+    int pick = (int)(n * (0.08f + 0.3f * (1.0f - p->hard)));
+    for (int i = n - 1; i >= pick; i--) buf[i] -= buf[i - pick] * 0.8f;
+    v->pm_w = n;
+  } else if (p->type == PM_BLOWN) {
+    float *buf = pm_buf[vi];
+    for (int i = 0; i < PM_N; i++) buf[i] = 0.0f;
+  } else {
+    int t = p->type - PM_MARIMBA; if (t < 0 || t > 3) t = 0;
+    for (int k = 0; k < 4; k++) {
+      float fk = f * MODE_RATIO[t][k] * (k ? 1.0f + p->detune * 0.01f * k : 1.0f);
+      v->md[k][0] = v->md[k][1] = 0.0f;
+      if (fk > SR * 0.45f) { v->mc[k][0] = v->mc[k][1] = 0.0f; v->mg[k] = 0.0f; continue; }
+      float r = vd_exp2(-1.0f / (p->decay * MODE_DECAY[t][k] * (1.4f - 0.4f * f / 2000.0f) * SR * 0.6931f));
+      float w = 6.2831853f * fk / SR;
+      v->mc[k][0] = 2.0f * r * vd_sin(0.25f + fk / SR); v->mc[k][1] = -r * r;   /* 2r cos w, -r^2 */
+      v->mg[k] = MODE_GAIN[t][k] * (k ? (0.4f + 0.6f * p->bright * v->vel) : 1.0f) * w * 0.5f;
+    }
+  }
+}
+
+static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel, float *out, int n)
+{
+  float *buf = pm_buf[vi];
+  float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
+  float pf = v->freq * lay_pmul[v->layer];
+  float g = 0.0f;
+  if (p->type == PM_STRING) {
+    float len = SR / pf - 0.5f; if (len > PM_N - 4) len = PM_N - 4; if (len < 2) len = 2;
+    v->pm_len = len;
+    g = vd_exp2(-6.9f / (p->decay * pf) * 1.4427f);      /* the loop's loss: -60 dB in `decay` s */
+  }
+  float lpk = 0.2f + 0.75f * bright;
+  float vib = p->vib > 0.0f ? p->vib : 0.0f;
+  for (int i = 0; i < n; i++) {
+    float a = vd_env_next(&v->amp);
+    float y = 0.0f;
+    if (p->type == PM_STRING) {
+      float rp = (float)v->pm_w - v->pm_len; while (rp < 0.0f) rp += PM_N;
+      int i0 = (int)rp; float fr = rp - i0; int i1 = i0 + 1 >= PM_N ? 0 : i0 + 1;
+      float x = buf[i0] + (buf[i1] - buf[i0]) * fr;
+      v->pm_lp += (x - v->pm_lp) * lpk;
+      float fb = v->pm_lp * (v->amp.stage == 3 ? g * 0.985f : g);
+      buf[v->pm_w] = fb;
+      if (++v->pm_w >= PM_N) v->pm_w = 0;
+      /* a little body: the low end of the box */
+      v->pm_lp2 += (x - v->pm_lp2) * 0.04f;
+      y = (x + v->pm_lp2 * p->body * 1.6f) * 4.0f;
+    } else if (p->type == PM_BLOWN) {
+      /* a flute: breath into a jet, the jet onto the bore's reflection (STK's model, in short) */
+      float len = SR / (pf * 0.66667f) - 0.5f;           /* the bore for 2/3 of the note: it overblows a fifth up (as STK) */
+      if (len > 1500.0f) len = 1500.0f; if (len < 4.0f) len = 4.0f;
+      float jl = len * 0.32f; if (jl > 500.0f) jl = 500.0f;
+      float breath = a * (0.75f + 0.2f * v->vel) * (1.0f + vib * 0.08f * vd_sin(v->pm_t * 5.0f));
+      breath *= 1.0f + vd_noise_next(&v->nz) * (0.02f + 0.12f * p->hard);
+      v->pm_t += 1.0f / SR; if (v->pm_t > 1000.0f) v->pm_t -= 1000.0f;
+      int bw = v->pm_w % 1536, jw0 = v->pm_w % 512;
+      float rb = (float)bw - len; while (rb < 0.0f) rb += 1536.0f;
+      int b0 = (int)rb; float bf = rb - b0; int b1 = b0 + 1 >= 1536 ? 0 : b0 + 1;
+      float bore = buf[b0] + (buf[b1] - buf[b0]) * bf;
+      /* the bore's end reflects inverted and softened (a one-pole, pole 0.7 .. brighter less) */
+      float pole = 0.75f - 0.25f * bright;
+      v->pm_lp = (1.0f - pole) * bore + pole * v->pm_lp;
+      float temp = -v->pm_lp;
+      float pd = breath * 1.1f - 0.5f * temp;
+      buf[1536 + jw0] = pd;
+      float rj = (float)jw0 - jl; while (rj < 0.0f) rj += 512.0f;
+      float jet = buf[1536 + ((int)rj % 512)];
+      jet = vd_clamp(jet * (jet * jet - 1.0f), -1.0f, 1.0f);
+      float o = jet + 0.5f * temp;
+      buf[bw] = o;
+      v->pm_w = (v->pm_w + 1) % (1536 * 512);   /* both rings from one counter */
+      v->pm_lp2 += (bore - v->pm_lp2) * 0.002f;           /* the DC the jet leaves, taken out */
+      y = (bore - v->pm_lp2) * 0.45f;
+      a = 1.0f;                                          /* the breath is the envelope */
+      if (v->amp.stage == 0) { v->active = 0; return; }
+    } else {
+      float x = v->pm_t == 0.0f ? 1.0f : 0.0f;           /* the strike */
+      if (v->pm_t < 0.002f) x += vd_noise_next(&v->nz) * p->hard * 0.3f;
+      v->pm_t += 1.0f / SR;
+      for (int k = 0; k < 4; k++) {
+        float s = v->mc[k][0] * v->md[k][0] + v->mc[k][1] * v->md[k][1] + x;
+        v->md[k][1] = v->md[k][0]; v->md[k][0] = s;
+        y += s * v->mg[k] * 4.0f;
+      }
+      if (vib > 0.0f) y *= 1.0f - vib * 0.4f * (0.5f + 0.5f * vd_sin(v->pm_t * 5.5f));   /* the vibraphone's fans */
+      if (v->amp.stage == 3 && a < 0.0005f) { v->active = 0; return; }
+    }
+    out[i] += y * a * v->vel * 0.5f;
+  }
+  if (!v->amp.stage) v->active = 0;
+  if (p->type == PM_STRING && v->pm_t == 0.0f) {
+    /* a string stops on its own: when its loop is silent */
+    float e = 0.0f; for (int k = 0; k < 64; k++) { float q = buf[(v->pm_w + PM_N - 1 - k) % PM_N]; e += q * q; }
+    if (e < 1e-9f) v->active = 0;
+  }
+}
+
+/* ---- WAVETABLE --------------------------------------------------------------------------------------------------- */
+#define WT_T 8
+#define WT_F 8
+#define WT_L 3
+#define WT_N 256
+static float wt_tab[WT_T][WT_F][WT_L][WT_N];
+static const char *const WT_NAME[WT_T] = { "BASIC", "PULSE", "VOWEL", "DIGITAL", "ORGAN", "GLASS", "SYNC", "GROWL" };
+
+/* the k-th harmonic's amplitude in a table's frame (0..1) */
+static float wt_amp(int t, int fr, int h)
+{
+  float x = fr / (float)(WT_F - 1);
+  switch (t) {
+  case 0: {                                              /* sine > triangle > saw > square */
+    float sine = h == 1 ? 1.0f : 0.0f, tri = (h & 1) ? 1.0f / (h * h) : 0.0f, saw = 1.0f / h, sq = (h & 1) ? 1.0f / h : 0.0f;
+    if (x < 0.33f) return of_lerp(sine, tri, x / 0.33f);
+    if (x < 0.66f) return of_lerp(tri, saw, (x - 0.33f) / 0.33f);
+    return of_lerp(saw, sq, (x - 0.66f) / 0.34f); }
+  case 1: { float w = 0.5f - 0.45f * x; return vd_absf(vd_sin(0.5f * h * w) ) * 2.0f / (3.1416f * h); }   /* pulse width 50 .. 5 % */
+  case 2: {                                              /* vowels a e i o u: two formants */
+    static const float F1[5] = { 730, 530, 270, 570, 300 }, F2[5] = { 1090, 1840, 2290, 840, 870 };
+    float p = x * 4.0f; int i = (int)p; if (i > 3) i = 3; float fr2 = p - i;
+    float f1 = of_lerp(F1[i], F1[i + 1], fr2), f2 = of_lerp(F2[i], F2[i + 1], fr2), hf = 130.0f * h;
+    float a = vd_exp2(-((hf - f1) * (hf - f1)) / (2.0f * 90.0f * 90.0f) * 1.4427f) + 0.6f * vd_exp2(-((hf - f2) * (hf - f2)) / (2.0f * 140.0f * 140.0f) * 1.4427f);
+    return a / (1.0f + 0.02f * h); }
+  case 3: {                                              /* digital: harmonics switched in steps, a 1980s wave computer */
+    uint32_t s = (uint32_t)(h * 2654435761u) ^ (uint32_t)(fr * 40503u);
+    s ^= s >> 13; s *= 0x5bd1e995u; s ^= s >> 15;
+    return ((s & 7) < 3 + (fr % 4)) ? 1.0f / (0.6f * h + 0.4f) : 0.0f; }
+  case 4: {                                              /* organ: drawbars, one more each frame */
+    static const int8_t BAR[9] = { 1, 2, 3, 4, 6, 8, 10, 12, 16 };
+    int on = 2 + fr; float a = 0.0f;
+    for (int i = 0; i < 9 && i < on; i++) if (BAR[i] == h) a = 0.8f / (1.0f + i * 0.25f);
+    return a; }
+  case 5: {                                              /* glass: sparse high partials that move up */
+    int c = 4 + fr * 3;
+    return h == 1 ? 0.6f : (h == c || h == c + 5 || h == 2 * c + 1) ? 0.8f / (1.0f + fr * 0.1f) : 0.0f; }
+  case 6: { float c = 2.0f + x * 22.0f; float d = (h - c) / 2.5f; return (1.0f / h) * (0.3f + 2.0f * vd_exp2(-d * d * 1.4427f)); }   /* sync: a peak sweeping up */
+  default: { if (!(h & 1)) return 0.0f; float comb = 0.5f + 0.5f * vd_sin(h * (0.05f + 0.1f * x)); return comb / h; }    /* growl */
+  }
+}
+
+static void wt_init(void)
+{
+  static const int HL[WT_L] = { 64, 16, 4 };
+  for (int t = 0; t < WT_T; t++) for (int f = 0; f < WT_F; f++) {
+    float amp[65];
+    for (int h = 1; h <= 64; h++) amp[h] = wt_amp(t, f, h);
+    for (int l = 0; l < WT_L; l++) {
+      float *w = wt_tab[t][f][l], peak = 0.0f;
+      for (int i = 0; i < WT_N; i++) w[i] = 0.0f;
+      for (int h = 1; h <= HL[l]; h++) { if (amp[h] == 0.0f) continue; for (int i = 0; i < WT_N; i++) w[i] += amp[h] * vd_sin((float)(h * i % WT_N) / WT_N); }
+      for (int i = 0; i < WT_N; i++) if (vd_absf(w[i]) > peak) peak = vd_absf(w[i]);
+      if (peak > 0.0f) for (int i = 0; i < WT_N; i++) w[i] /= peak;
+    }
+  }
+}
+
+static inline float wt_read(const float *w, float ph)
+{
+  float p = ph * WT_N; int i = (int)p; float f = p - i;
+  return w[i & (WT_N - 1)] + (w[(i + 1) & (WT_N - 1)] - w[i & (WT_N - 1)]) * f;
+}
+
+static void wt_on(of_voice *v, const wt_patch *p)
+{
+  v->ph1 = 0.0f; v->ph2 = 0.5f; v->flt.ic1 = v->flt.ic2 = 0.0f;
+  vd_env_set(&v->amp, p->aa, p->ad, p->as, p->ar, SR);
+  vd_env_set(&v->fenv, 0.002f, p->pos_decay, 0.0f, p->pos_decay, SR);
+  vd_env_gate(&v->amp, 1); vd_env_gate(&v->fenv, 1);
+  v->pm_t = 0.0f;
+}
+
+static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *out, int n)
+{
+  float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.5f);
+  for (int s0 = 0; s0 < n; s0 += OF_SUB) {
+    int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    float pf = v->freq * lay_pmul[v->layer];
+    int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
+    v->pm_t += m / SR;
+    float lfo = vd_sin(v->pm_t * p->lfo_rate);
+    float pos = vd_clamp(p->pos + p->pos_env * v->fenv.level + p->lfo_pos * lfo, 0.0f, 1.0f) * (WT_F - 1);
+    int f0 = (int)pos; if (f0 > WT_F - 2) f0 = WT_F - 2; float ff = pos - f0;
+    const float *wa = wt_tab[p->table % WT_T][f0][lvl], *wb = wt_tab[p->table % WT_T][f0 + 1][lvl];
+    float dt1 = pf / SR, dt2 = pf * vd_exp2(p->detune / 1200.0f) / SR;
+    float cut = vd_clamp(p->cutoff * bright * vd_exp2(p->env_amt * v->fenv.level) * (1.0f + 2.0f * lay_at[v->layer]), 40.0f, SR * 0.45f);
+    vd_svf_set(&v->fc, cut, 0.5f + p->res * 6.0f, SR);
+    for (int i = 0; i < m; i++) {
+      float x = of_lerp(wt_read(wa, v->ph1), wt_read(wb, v->ph1), ff);
+      if (p->detune > 0.0f) x = 0.6f * (x + of_lerp(wt_read(wa, v->ph2), wt_read(wb, v->ph2), ff));
+      v->ph1 += dt1; if (v->ph1 >= 1.0f) v->ph1 -= 1.0f;
+      v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+      vd_svf_out o = vd_svf_tick(&v->flt, &v->fc, x);
+      float a = vd_env_next(&v->amp); vd_env_next(&v->fenv);
+      out[s0 + i] += o.lp * a * v->vel * 0.42f;
+    }
+  }
+  if (!v->amp.stage) v->active = 0;
+}
+
+#endif

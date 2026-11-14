@@ -18,6 +18,9 @@ typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
   { .engine = E_ANALOG, .p.an = { w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl } }
 #define FM(al, r1, r2, r3, r4, l1, l2, l3, l4, d1, d2, d3, d4, s1, s2, s3, s4, fb, at, rl, vb) \
   { .engine = E_FM, .p.fm = { al, { r1, r2, r3, r4 }, { l1, l2, l3, l4 }, { d1, d2, d3, d4 }, { s1, s2, s3, s4 }, fb, at, rl, vb } }
+#define PM(ty, dc, br, bo, hd, dt, rl, vb) { .engine = E_PHYS, .p.pm = { ty, dc, br, bo, hd, dt, rl, vb } }
+#define WT(tb, ps, pe, pd, lr, lp, dt, ct, rs, ea, aa, ad, as, ar) \
+  { .engine = E_WAVE, .p.wt = { tb, ps, pe, pd, lr, lp, dt, ct, rs, ea, aa, ad, as, ar } }
 #define DR(tu, kd, kp, st, ss, hd, ht, drv) { .engine = E_DRUM, .p.dr = { tu, kd, kp, st, ss, hd, ht, drv } }
 
 static const of_preset PRESET[] = {
@@ -70,6 +73,26 @@ static const of_preset PRESET[] = {
                                 1.80f, 1.0f, 0.90f, 2.5f, 0.0f, 0.0f) },
   { "DRIFT",      RB(R_TEXTURE), AN(0, 0, 0.07f, 25.0f, 0.5f, 0.15f, 700.0f, 0.55f, 1.0f, 2.5f, 3.0f, 0.4f, 2.0f,
                                 2.20f, 1.0f, 0.90f, 3.0f, 0.0f, 0.0f) },
+  /* physical: modelled strings, bars, bells, pipes */
+  { "NYLON",      RB(R_PLUCK) | RB(R_CHORDS), PM(PM_STRING, 2.5f, 0.45f, 0.6f, 0.4f, 0.0f, 0.30f, 0.0f) },
+  { "HARP",       RB(R_PLUCK) | RB(R_TEXTURE), PM(PM_STRING, 3.5f, 0.65f, 0.3f, 0.2f, 0.0f, 0.60f, 0.0f) },
+  { "PICK BASS",  RB(R_BASS), PM(PM_STRING, 1.6f, 0.35f, 0.8f, 0.7f, 0.0f, 0.12f, 0.0f) },
+  { "MARIMBA",    RB(R_PLUCK) | RB(R_CHORDS), PM(PM_MARIMBA, 0.9f, 0.60f, 0.0f, 0.5f, 0.0f, 0.30f, 0.0f) },
+  { "VIBES",      RB(R_CHORDS) | RB(R_PAD), PM(PM_VIBES, 2.5f, 0.50f, 0.0f, 0.3f, 0.0f, 0.80f, 0.5f) },
+  { "BELLS",      RB(R_TEXTURE) | RB(R_LEAD), PM(PM_BELL, 3.0f, 0.70f, 0.0f, 0.4f, 0.3f, 1.20f, 0.0f) },
+  { "KALIMBA",    RB(R_PLUCK), PM(PM_KALIMBA, 1.2f, 0.50f, 0.0f, 0.6f, 0.0f, 0.40f, 0.0f) },
+  { "FLUTE",      RB(R_LEAD), PM(PM_BLOWN, 1.0f, 0.55f, 0.0f, 0.30f, 0.0f, 0.15f, 0.5f) },
+  { "PAN FLUTE",  RB(R_LEAD) | RB(R_TEXTURE), PM(PM_BLOWN, 1.0f, 0.40f, 0.0f, 0.70f, 0.0f, 0.25f, 0.2f) },
+  /* wavetable */
+  { "GLASS PAD",  RB(R_PAD), WT(5, 0.2f, 0.3f, 2.0f, 0.15f, 0.3f, 8.0f, 3000.0f, 0.10f, 0.5f, 0.80f, 1.5f, 0.80f, 1.5f) },
+  { "VOWEL LEAD", RB(R_LEAD), WT(2, 0.3f, 0.0f, 0.5f, 0.50f, 0.3f, 6.0f, 4000.0f, 0.20f, 0.3f, 0.01f, 0.3f, 0.85f, 0.2f) },
+  { "PPG KEYS",   RB(R_CHORDS) | RB(R_PLUCK), WT(3, 0.1f, 0.6f, 0.4f, 0.0f, 0.0f, 0.0f, 3500.0f, 0.15f, 1.0f, 0.002f, 0.5f, 0.40f, 0.3f) },
+  { "WOBBLE BASS",RB(R_BASS), WT(7, 0.3f, 0.0f, 0.5f, 2.0f, 0.4f, 0.0f, 900.0f, 0.35f, 0.8f, 0.002f, 0.3f, 0.80f, 0.1f) },
+  { "DIGI PLUCK", RB(R_PLUCK), WT(3, 0.7f, -0.5f, 0.2f, 0.0f, 0.0f, 5.0f, 2500.0f, 0.25f, 2.0f, 0.001f, 0.35f, 0.15f, 0.25f) },
+  { "ORGAN",      RB(R_CHORDS) | RB(R_PAD), WT(4, 0.6f, 0.0f, 0.5f, 0.0f, 0.0f, 4.0f, 6000.0f, 0.05f, 0.0f, 0.005f, 0.1f, 1.0f, 0.08f) },
+  { "SWEEP PAD",  RB(R_PAD) | RB(R_TEXTURE), WT(6, 0.1f, 0.7f, 4.0f, 0.07f, 0.2f, 10.0f, 2200.0f, 0.20f, 0.5f, 1.20f, 2.0f, 0.80f, 2.0f) },
+  { "SYNC LEAD",  RB(R_LEAD), WT(6, 0.4f, 0.4f, 0.3f, 0.30f, 0.2f, 5.0f, 5000.0f, 0.20f, 0.4f, 0.005f, 0.2f, 0.80f, 0.2f) },
+  { "BASIC BASS", RB(R_BASS), WT(0, 0.8f, -0.4f, 0.3f, 0.0f, 0.0f, 0.0f, 700.0f, 0.30f, 1.5f, 0.002f, 0.25f, 0.70f, 0.1f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -93,6 +116,9 @@ typedef struct {
   uint8_t sus;                         /* let go while the sustain pedal was down: rings until it comes up */
   float am_hold, am_hph, am_t, am_sl;  /* AMIGA: crush hold and phase, arp time, slide (semitones left) */
   int8_t am_dir; int32_t am_rt; uint8_t am_rtn;   /* ping-pong direction, retrigger clock and count */
+  /* physical (the delay line is pm_buf[voice]) */
+  int32_t pm_w; float pm_lp, pm_lp2, pm_t, pm_len;
+  float md[4][2], mc[4][2], mg[4];     /* the four resonators: state, coefficients, gains */
 } of_voice;
 
 typedef struct {
@@ -110,10 +136,11 @@ enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER,
 static of_voice V[OF_VOICES];
 static of_dvoice DV[OF_DVOICES];
 static float SR = 48000.0f;
-static uint32_t voice_clock;
-/* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
 static float sec_bright;                /* the song form's sweep (a build), added to every layer's brightness */
+#include "of_engines.h"
+static uint32_t voice_clock;
+/* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
 static float a_step_samples = 6000.0f;  /* a 16th, in samples, set every block (AMIGA's retrigger) */
 static uint8_t sm_last[OF_LAYERS];      /* the last note a sample layer played (AMIGA's slide) */
 
@@ -159,7 +186,9 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   float f = vd_mtof((float)note);
   v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held; v->sus = 0;
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
-  if (ly->patch.engine == E_SAMPLE) {
+  if (ly->patch.engine == E_PHYS) { v->freq = f; pm_on(v, best, &ly->patch.p.pm); }
+  else if (ly->patch.engine == E_WAVE) { v->freq = f; wt_on(v, &ly->patch.p.wt); }
+  else if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
     v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = 1; v->am_rt = 0; v->am_rtn = 0;
     v->am_sl = (ly->am_slide > 0.0f && sm_last[layer]) ? (float)sm_last[layer] - note : 0.0f;

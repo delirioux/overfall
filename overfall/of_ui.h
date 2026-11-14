@@ -204,6 +204,14 @@ void vibe_on_event(const vibe_event *e)
       if (at < 0) at = 0;
       if (at >= n) at = n - 1;
       if (n) u_sel = list[at];
+    } else if (e->id == VE_4 && u_shift) {
+      /* SHIFT + knob 4: the next sound that suits this layer's role */
+      int role = PUB.role[u_sel], cur = PUB.preset[u_sel], d = t > 0 ? 1 : -1;
+      if (!role || role >= R_TAKE || PUB.engine[u_sel] == E_SAMPLE) break;
+      for (int k = 1; k <= N_PRESET; k++) {
+        int c = ((cur + d * k) % N_PRESET + N_PRESET) % N_PRESET;
+        if (PRESET[c].roles & RB(role)) { cmd_send(C_PRESET, (uint8_t)u_sel, (uint8_t)c, 0, 0.0f); toast(PRESET[c].name); break; }
+      }
     } else if (e->id == VE_1) set_level(u_sel, u_level[u_sel] + t * 0.01f);
     else if (e->id == VE_2) set_pan(u_sel, u_pan[u_sel] + t * 0.02f);
     else if (e->id == VE_3) set_pump(u_sel, u_pump[u_sel] + t * 0.01f);
@@ -449,7 +457,7 @@ static void update_leds(void)
 
 static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
-  "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
+  "KNOBS 1-4", "level, space, pump, energy", "SHIFT + KNOB 4", "another sound for the layer", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
   "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",

@@ -208,6 +208,13 @@ static void apply_cmd(const of_cmdmsg *m)
     else song_harmony();
     publish_session(); publish_song();
     break; }
+  case C_PRESET:                                         /* another sound for a played layer (not a sample, a take, the input) */
+    if (!ly->role || ly->role >= R_TAKE || ly->engine == E_SAMPLE || m->a >= N_PRESET) break;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+    if ((PRESET[m->a].patch.engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
+    ly->preset = m->a; ly->patch = PRESET[m->a].patch; ly->engine = ly->patch.engine;
+    publish_session();
+    break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
   case C_RESAMPLE:
@@ -561,6 +568,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (ly->patch.engine == E_ANALOG) { an_render(v, &ly->patch.p.an, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_FM) { fm_render(v, &ly->patch.p.fm, ly->feel, lbuf[v->layer], m); nfm++; }
       else if (ly->patch.engine == E_SAMPLE) { sm_render(v, &ly->patch.p.sm, ly, lbuf[v->layer], m); nv++; }
+      else if (ly->patch.engine == E_PHYS) { pm_render(v, i, &ly->patch.p.pm, ly->feel, lbuf[v->layer], m); nv++; }
+      else if (ly->patch.engine == E_WAVE) { wt_render(v, &ly->patch.p.wt, ly->feel, lbuf[v->layer], m); nfm++; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {
@@ -687,6 +696,7 @@ void vibe_on_init(float sample_rate)
   fx_init();
   board_default(board, &board_n);
   au_publish();
+  wt_init();
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
   vibe_outputs(VIBE_OUT_CUE);
   ms_load();

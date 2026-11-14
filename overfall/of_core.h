@@ -32,10 +32,10 @@ int strcmp(const char *a, const char *b);
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
 enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
-enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_COUNT };
+enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_COUNT };
 
 static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
-static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYSICAL", "WAVE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
@@ -73,6 +73,29 @@ typedef struct {
   float drive;
 } dr_patch;
 
+/* PHYSICAL: a modelled instrument */
+enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA };
+typedef struct {
+  uint8_t type;
+  float decay;                   /* s: how long it rings */
+  float bright;                  /* 0..1: the loop filter / the upper modes */
+  float body;                    /* 0..1: the string's box */
+  float hard;                    /* 0..1: the pick / mallet / breath noise */
+  float detune;                  /* the upper modes off their ratios, % */
+  float release;                 /* s */
+  float vib;                     /* vibrato (blown) / the vibraphone's fans */
+} pm_patch;
+
+/* WAVETABLE */
+typedef struct {
+  uint8_t table;                 /* of_engines.h WT_NAME */
+  float pos, pos_env, pos_decay; /* the frame 0..1, the envelope's push and its time */
+  float lfo_rate, lfo_pos;       /* Hz (in turns per second), its depth on the position */
+  float detune;                  /* cents of the second oscillator, 0 = one */
+  float cutoff, res, env_amt;    /* the filter, the envelope on it (octaves) */
+  float aa, ad, as, ar;          /* the amp */
+} wt_patch;
+
 /* a pedal on a board: its type, on, four values (of_live.h names them) */
 typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
 #define OF_PEDALS 10                    /* kinds of pedal (of_live.h PD_COUNT) */
@@ -86,7 +109,7 @@ typedef struct {
 
 typedef struct {
   uint8_t engine;
-  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; } p;
+  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; pm_patch pm; wt_patch wt; } p;
 } of_patch;
 
 /* ---- parts ---------------------------------------------------------------------------------------------------- */
@@ -181,7 +204,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA, C_FORM, C_NEXTSEC, C_KEYCHG };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
