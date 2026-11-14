@@ -26,6 +26,7 @@ typedef struct {
   volatile float bpm;                   /* the tempo the take was recorded at */
   volatile int32_t lat;                 /* input + output latency in rec_buf samples, to take off the front */
   volatile uint32_t take_no;            /* bumps with every finished take */
+  volatile uint8_t bar0;                /* the bar of the cycle the take started on */
 } of_ctpub;
 static of_ctpub CT;
 
@@ -48,7 +49,7 @@ static void ct_arm(int bars, int band, int input, float gain)
 static void ct_cancel(void) { CT.state = CT_IDLE; CT.len = 0; }
 
 /* a bar line in the sequencer */
-static void ct_bar_line(float bpm)
+static void ct_bar_line(float bpm, int bar)
 {
   switch (CT.state) {
   case CT_WAIT: CT.state = CT_COUNT; break;
@@ -56,7 +57,7 @@ static void ct_bar_line(float bpm)
     ct_div = SR > 50000.0f ? 2 : 1; ct_phase = 0;
     CT.rate = SR / ct_div; CT.bpm = bpm;
     CT.lat = (int32_t)((vibe_latency_in() + vibe_latency_out()) / ct_div);
-    CT.len = 0; CT.bars_done = 0;
+    CT.len = 0; CT.bars_done = 0; CT.bar0 = (uint8_t)bar;
     CT.state = CT_REC;
     break;
   case CT_REC:

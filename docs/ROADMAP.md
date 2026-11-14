@@ -21,7 +21,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 - [x] Pitch detector (careful and quick modes)
 - [x] Catch: record 4, 8 or 16 bars on the band's bar lines, find the notes, the key and the chords; LAYER, SEED or BOTH
-- [ ] Audio layer: tempo-following playback, pitch and speed, chop and reverse, filter, tape, its own pedalboard
+- [x] Audio layer: a CATCH take kept as sound (SHIFT + LAYER), locked to the bar, varispeed with the tempo, 3 at a time
+- [ ] Audio layer, more: pitch and speed apart, chop and reverse, filter, its own pedalboard
 - [x] Input channel (LIVE): IN 1, IN 2 or IN 1 + 2 stereo as a layer; pedalboard with filter, drive, fuzz, chorus,
   flanger, tape (add, remove, reorder, bypass); MONITOR (dry or through the pedals)
 - [x] LIVE pedals for voices: autotune (snaps to the band's scale), harmoniser (third + fifth in key), vocoder (14 bands on the band's chord)

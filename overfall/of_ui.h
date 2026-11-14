@@ -418,7 +418,8 @@ static const char *const HELP_MENU[] = {
 static const char *const HELP_CATCH[] = {
   "REC", "count-in, then the take; again: stop", "KNOBS 1-4", "length, input, gain, band (before)",
   "KNOBS 1-4", "key, octave, snap, note (after)", "DATA", "select a note (after)",
-  "LAYER / SEED / BOTH", "keep it as a layer, let the band follow", "PLAY", "hear it with the band",
+  "LAYER / SEED / BOTH", "keep it as a layer, let the band follow",
+  "SHIFT + LAYER", "keep the take as audio (3 at a time)", "PLAY", "hear it with the band",
   "RETRY / DROP", "again, or let it go", "RETURN", "back to the layers",
 };
 
@@ -456,7 +457,7 @@ void vibe_on_draw(uint16_t *fb)
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  vg_text(PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   int step = PUB.step;

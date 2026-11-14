@@ -31,15 +31,15 @@ int strcmp(const char *a, const char *b);
 #define OF_SUB         16      /* control-rate sub-block (samples) */
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
-enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_COUNT };
+enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
 enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_COUNT };
 
-static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT" };
+static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
 static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM" };
-#define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : ENGINE_NAME[(eng) % E_COUNT])
+#define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
-                                               0xF07B4A, 0x5B8DEF, 0xF07BB8, 0xE8F4F2 };
+                                               0xF07B4A, 0x5B8DEF, 0xF07BB8, 0xE8F4F2, 0x6FE3D2 };
 
 /* ---- feel: per layer, 0..1 ------------------------------------------------------------------------------------- */
 enum of_feel { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_MOOD, F_COMPLEX, F_COUNT };
@@ -98,6 +98,8 @@ typedef struct {
   uint8_t bars;                  /* the part's length: 4 for generated parts, 4/8/16 for takes */
   of_step part[OF_STEPS * OF_MAXBARS];
   uint32_t seed;
+  uint8_t au;                    /* R_AUDIO: its slot in the audio pool */
+  uint8_t bar0;                  /* R_AUDIO: the bar of the cycle the take started on */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -133,7 +135,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -166,6 +168,7 @@ typedef struct {
   volatile float load;                   /* estimated processing load 0..1 */
   volatile uint8_t voices;
   volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
+  volatile uint8_t au_free;               /* free slots for audio takes */
 } of_pub;
 static of_pub PUB;
 

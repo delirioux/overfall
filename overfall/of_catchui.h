@@ -282,6 +282,19 @@ static int c_make_layer(void)
   return 1;
 }
 
+/* SHIFT + LAYER: the take kept as sound */
+static int c_make_audio(void)
+{
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
+  if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST"); return 0; }
+  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
+  u_sel = slot;
+  return 1;
+}
+
 static void c_seed(void)
 {
   cmd_send(C_SEED_KEY, 0, (uint8_t)A.root, (uint8_t)A.scale, 0.0f);
@@ -320,7 +333,8 @@ static int catch_event(const vibe_event *e)
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     return 1;
   case VB_F1:
-    if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER"); page_main(); } }
+    if (result && u_shift) { c_kill_preview(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW AUDIO LAYER"); page_main(); } }
+    else if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER"); page_main(); } }
     else if (st == CT_IDLE) { c_kill_preview(); c_arm(); }
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     else cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
@@ -531,7 +545,8 @@ static void draw_catch_result(void)
   const char *Vv[4] = { k1, k2, k3, k4 };
   c_encoders(K, Vv);
   static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
-  c_softkeys(F, c_slot >= 0 && !c_kept ? 3 : -1);
+  static const char *const FS[6] = { "AUDIO", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
+  c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }
 
 static void draw_catch(void)
