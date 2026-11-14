@@ -18,25 +18,27 @@ typedef __SIZE_TYPE__ of_size_t;
 void *memset(void *d, int c, of_size_t n);
 void *memcpy(void *d, const void *s, of_size_t n);
 of_size_t strlen(const char *s);
+int strcmp(const char *a, const char *b);
 
 #define OF_LAYERS      16
 #define OF_VOICES      64      /* synth voices, shared by all layers */
 #define OF_DVOICES     16      /* drum voices, their own pool */
 #define OF_STEPS       16      /* steps per bar */
-#define OF_BARS        4       /* bars per part */
-#define OF_PSTEPS      (OF_STEPS * OF_BARS)
+#define OF_BARS        4       /* bars of the chord progression and of a generated part */
+#define OF_MAXBARS     16      /* the longest part (a caught take) */
+#define OF_CYCLE       (OF_STEPS * OF_MAXBARS)   /* the sequencer's loop, in steps */
 #define OF_POLY        4       /* notes per step per layer */
 #define OF_SUB         16      /* control-rate sub-block (samples) */
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
-enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_COUNT };
+enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_COUNT };
 enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_COUNT };
 
-static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE" };
+static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE" };
 static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM" };
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
-                                               0xF07B4A, 0x5B8DEF };
+                                               0xF07B4A, 0x5B8DEF, 0xF07BB8 };
 
 /* ---- feel: per layer, 0..1 ------------------------------------------------------------------------------------- */
 enum of_feel { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_MOOD, F_COMPLEX, F_COUNT };
@@ -91,7 +93,8 @@ typedef struct {
   float feel[F_COUNT];
   uint8_t preset;               /* index into PRESET */
   of_patch patch;
-  of_step part[OF_PSTEPS];
+  uint8_t bars;                  /* the part's length: 4 for generated parts, 4/8/16 for takes */
+  of_step part[OF_STEPS * OF_MAXBARS];
   uint32_t seed;
 } of_layer;
 
@@ -123,7 +126,8 @@ typedef struct {
 static of_session S;
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
-enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF };
+enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
+              C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -148,7 +152,7 @@ typedef struct {
   volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
   volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
   volatile uint8_t root, scale, chord_deg, next_deg, seventh;
-  volatile int32_t step;                 /* 0..OF_PSTEPS-1, -1 stopped */
+  volatile int32_t step;                 /* 0..OF_CYCLE-1, -1 stopped */
   volatile float bpm;
   volatile uint8_t playing;
   volatile float peak_l, peak_r, corr;

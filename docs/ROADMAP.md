@@ -19,8 +19,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 ## 0.2 Your input
 
-- [ ] Pitch detector (careful and quick modes)
-- [ ] Catch: record up to 16 bars, analyse tempo, key, chords and notes; LAYER, SEED or BOTH
+- [x] Pitch detector (careful and quick modes)
+- [x] Catch: record 4, 8 or 16 bars on the band's bar lines, find the notes, the key and the chords; LAYER, SEED or BOTH
 - [ ] Audio layer: tempo-following playback, pitch and speed, chop and reverse, filter, tape, its own pedalboard
 - [ ] Input channel (LIVE): mono or stereo, pedalboard (filter, overdrive, fuzz, chorus, flanger, tape, autotune,
   harmoniser, vocoder), FOLLOW, MONITOR

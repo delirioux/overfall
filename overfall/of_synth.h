@@ -132,7 +132,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   of_layer *ly = &S.L[layer];
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
   /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
-  int mono = ly->role == R_BASS || ly->role == R_LEAD;
+  int mono = ly->role == R_BASS || ly->role == R_LEAD || ly->role == R_TAKE;
   int best = -1;
   if (mono) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == layer) { best = i; break; }
   if (best < 0) for (int i = 0; i < OF_VOICES; i++) if (!V[i].active) { best = i; break; }

@@ -1,0 +1,547 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – CATCH, the control flow's part: the page, and the analysis of a take. The pitch tracker (YIN) runs a few
+ * frames per call, spread over the drawing, so the sound is never interrupted. From the pitch track come the notes,
+ * from the notes the key (Krumhansl profiles) and a chord per bar, and from all of it the take's name.
+ */
+#ifndef OF_CATCHUI_H
+#define OF_CATCHUI_H
+#include "of_catch.h"
+
+/* ---- the pitch tracker ---------------------------------------------------------------------------------------- */
+#define YW 384                         /* window, at the analysis rate (~16 kHz) */
+#define YTAU 260                       /* longest period looked for (~62 Hz) */
+#define YHOP 256
+#define MAXHOP 4200
+
+static float yin_x[YW + YTAU + 4];
+static float yin_d[YTAU + 2];
+
+/* the take, decimated by d, from rec sample `start`; returns 0 if not enough samples */
+static int yin_load(uint32_t start, int d, uint32_t len)
+{
+  int need = YW + YTAU;
+  if (start + (uint32_t)(need * d) > len) return 0;
+  for (int i = 0; i < need; i++) {
+    int acc = 0;
+    for (int k = 0; k < d; k++) acc += rec_buf[start + (uint32_t)(i * d + k)];
+    yin_x[i] = acc * (1.0f / 32768.0f) / d;
+  }
+  return 1;
+}
+
+/* YIN on yin_x: returns the MIDI pitch (float) or -1, and the window's RMS */
+static float yin_run(float fs, float *rms_out)
+{
+  float e = 0.0f;
+  for (int i = 0; i < YW; i++) e += yin_x[i] * yin_x[i];
+  *rms_out = vd_sqrt(e / YW);
+  if (*rms_out < 0.004f) return -1.0f;
+  int tmin = (int)(fs / 1100.0f); if (tmin < 2) tmin = 2;
+  int tmax = (int)(fs / 62.0f); if (tmax > YTAU) tmax = YTAU;
+  float run = 0.0f;
+  yin_d[0] = 1.0f;
+  int best = -1;
+  for (int t = 1; t <= tmax; t++) {
+    float s = 0.0f;
+    for (int i = 0; i < YW; i++) { float df = yin_x[i] - yin_x[i + t]; s += df * df; }
+    run += s;
+    yin_d[t] = run > 0.0f ? s * t / run : 1.0f;
+    if (t >= tmin + 1 && best < 0 && yin_d[t - 1] < 0.15f && yin_d[t] > yin_d[t - 1]) best = t - 1;
+  }
+  if (best < 0) {                      /* no dip under the threshold: the lowest one, if it is clear enough */
+    float lo = 1.0f;
+    for (int t = tmin; t <= tmax; t++) if (yin_d[t] < lo) { lo = yin_d[t]; best = t; }
+    if (lo > 0.3f) return -1.0f;
+  }
+  /* parabolic interpolation */
+  float tau = (float)best;
+  if (best > 1 && best < tmax) {
+    float a = yin_d[best - 1], b = yin_d[best], c = yin_d[best + 1], den = a - 2.0f * b + c;
+    if (den > 1e-9f) tau += 0.5f * (a - c) / den;
+  }
+  float f = fs / tau;
+  return 69.0f + 12.0f * vd_log2(f / 440.0f);
+}
+
+/* ---- the analysis --------------------------------------------------------------------------------------------- */
+typedef struct { uint16_t step, len; uint8_t note, vel; } ct_note;
+#define CT_NOTES 400
+
+static struct {
+  int stage;                           /* 0 none, 1 pitch tracking, 2 done */
+  uint32_t take;                       /* CT.take_no it belongs to */
+  int d; float fs; uint32_t len; int lat;
+  int nh, h;                           /* hops in the take, hops done */
+  float midi[MAXHOP], rms[MAXHOP];
+  ct_note note[CT_NOTES]; int nn;
+  int root, scale;                     /* found key: S_IONIAN or S_AEOLIAN */
+  uint8_t chord[OF_MAXBARS];           /* scale degree per bar */
+  int bars; float bpm;
+  int snap;                            /* 1 or 2 steps */
+  int oct;                             /* octave shift */
+  int sel;                             /* selected note */
+  char name[24];
+  int is_bass;
+} A;
+
+static const float KRUM_MAJ[12] = { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f };
+static const float KRUM_MIN[12] = { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f };
+
+static float steps_per_hop(void) { return (float)(YHOP * A.d) / CT.rate * A.bpm / 60.0f * 4.0f; }
+
+static void an_start(void)
+{
+  A.take = CT.take_no;
+  A.len = CT.len;
+  VIBE_ACQUIRE();
+  A.d = (int)(CT.rate / 16000.0f + 0.5f); if (A.d < 1) A.d = 1;
+  A.fs = CT.rate / A.d;
+  A.lat = CT.lat;
+  A.bpm = CT.bpm > 0.0f ? CT.bpm : 120.0f;
+  A.bars = CT.bars_done ? CT.bars_done : 1;
+  A.nh = (int)((A.len > (uint32_t)A.lat ? A.len - (uint32_t)A.lat : 0) / (uint32_t)(YHOP * A.d));
+  if (A.nh > MAXHOP) A.nh = MAXHOP;
+  A.h = 0; A.stage = 1; A.nn = 0; A.sel = 0; A.oct = 0;
+  if (!A.snap) A.snap = 1;
+}
+
+/* the hops' pitches into notes */
+static void an_segment(void)
+{
+  /* a 5-point median on the pitch track */
+  static float med[MAXHOP];
+  for (int h = 0; h < A.nh; h++) {
+    float w[5]; int n = 0;
+    for (int k = -2; k <= 2; k++) { int j = h + k; if (j >= 0 && j < A.nh && A.midi[j] > 0.0f) w[n++] = A.midi[j]; }
+    if (A.midi[h] <= 0.0f || n < 3) { med[h] = -1.0f; continue; }
+    for (int i = 1; i < n; i++) for (int j = i; j > 0 && w[j] < w[j - 1]; j--) { float t = w[j]; w[j] = w[j - 1]; w[j - 1] = t; }
+    med[h] = w[n / 2];
+  }
+  float top = 0.0f;
+  for (int h = 0; h < A.nh; h++) if (A.rms[h] > top) top = A.rms[h];
+  float gate = vd_maxf(0.006f, top * 0.08f);
+  float sph = steps_per_hop();
+  int total = A.bars * OF_STEPS;
+  A.nn = 0;
+  int h = 0;
+  while (h < A.nh && A.nn < CT_NOTES) {
+    if (med[h] < 0.0f || A.rms[h] < gate) { h++; continue; }
+    int h0 = h; float sum = 0.0f; int cnt = 0; float pk = 0.0f;
+    float ref = med[h];
+    while (h < A.nh && med[h] > 0.0f && A.rms[h] >= gate) {
+      if (vd_absf(med[h] - ref) > 0.7f && h - h0 >= 2) {
+        /* a new pitch held for 2 hops ends this note */
+        if (h + 1 < A.nh && med[h + 1] > 0.0f && vd_absf(med[h + 1] - ref) > 0.7f) break;
+      }
+      /* a fresh attack (the level jumps after a dip) also ends it */
+      if (h - h0 >= 3 && A.rms[h] > A.rms[h - 1] * 1.8f && A.rms[h - 1] < A.rms[h - 2]) break;
+      sum += med[h]; cnt++; if (A.rms[h] > pk) pk = A.rms[h];
+      if (cnt <= 4) ref = sum / cnt;
+      h++;
+    }
+    if (cnt < 2) { if (h == h0) h++; continue; }
+    float st = h0 * sph, en = h * sph;
+    int s = (int)(st / A.snap + 0.5f) * A.snap;
+    int e = (int)(en + 0.5f); if (e <= s) e = s + 1;
+    if (s >= total) break;
+    if (e > total) e = total;
+    ct_note *n = &A.note[A.nn];
+    int note = (int)(sum / cnt + 0.5f);
+    if (A.nn && A.note[A.nn - 1].step == s) continue;                 /* two notes on one step: the first stays */
+    if (A.nn && A.note[A.nn - 1].step + A.note[A.nn - 1].len > s) A.note[A.nn - 1].len = (uint16_t)(s - A.note[A.nn - 1].step);
+    n->step = (uint16_t)s; n->len = (uint16_t)(e - s); n->note = (uint8_t)note;
+    n->vel = (uint8_t)vd_clamp(60.0f + 60.0f * pk / vd_maxf(top, 1e-6f), 40.0f, 120.0f);
+    A.nn++;
+  }
+}
+
+static void an_chords(void)
+{
+  const int8_t *sc = SCALE[A.scale];
+  for (int b = 0; b < A.bars; b++) {
+    float w[12] = { 0 };
+    float first = -1.0f;
+    for (int i = 0; i < A.nn; i++) {
+      const ct_note *n = &A.note[i];
+      if (n->step / OF_STEPS != b) continue;
+      int pc = ((n->note + 12 * A.oct) % 12 + 12) % 12;
+      w[pc] += n->len;
+      if (first < 0.0f) first = (float)pc;
+    }
+    int best = b ? A.chord[b - 1] : 0; float bs = 0.01f;
+    for (int dg = 0; dg < 7; dg++) {
+      int r = (A.root + sc[dg]) % 12, t = (A.root + sc[(dg + 2) % 7]) % 12, f = (A.root + sc[(dg + 4) % 7]) % 12;
+      float s = w[r] * 1.3f + w[t] + w[f] * 0.8f;
+      if ((int)first == r) s += 0.5f;
+      if (dg == 0) s *= 1.1f;
+      if (s > bs) { bs = s; best = dg; }
+    }
+    A.chord[b] = (uint8_t)best;
+  }
+}
+
+static void an_name(void)
+{
+  int lo = 127, hi = 0; long sum = 0;
+  for (int i = 0; i < A.nn; i++) { int n = A.note[i].note; if (n < lo) lo = n; if (n > hi) hi = n; sum += n; }
+  int avg = A.nn ? (int)(sum / A.nn) : 60;
+  A.is_bass = avg < 52;
+  const char *kind = A.nn == 0 ? "TAKE" : (A.is_bass ? "BASS" : "VOX");
+  int n = 0;
+  for (const char *p = kind; *p; p++) A.name[n++] = *p;
+  A.name[n++] = '_';
+  for (const char *p = NOTE_NAME[A.root]; *p; p++) A.name[n++] = *p;
+  if (A.scale == S_AEOLIAN) A.name[n++] = 'm';
+  A.name[n++] = '_';
+  char b[8]; vg_itoa((int)(A.bpm + 0.5f), b);
+  for (const char *p = b; *p; p++) A.name[n++] = *p;
+  A.name[n] = 0;
+}
+
+static void an_key(void)
+{
+  float w[12] = { 0 };
+  for (int i = 0; i < A.nn; i++) w[((A.note[i].note % 12) + 12) % 12] += A.note[i].len;
+  float best = -1e9f; int br = 0, bm = 0;
+  for (int r = 0; r < 12; r++) for (int m = 0; m < 2; m++) {
+    const float *p = m ? KRUM_MIN : KRUM_MAJ;
+    float s = 0.0f;
+    for (int k = 0; k < 12; k++) s += w[(r + k) % 12] * p[k];
+    if (s > best) { best = s; br = r; bm = m; }
+  }
+  A.root = br; A.scale = bm ? S_AEOLIAN : S_IONIAN;
+}
+
+/* a slice of the work; call often (draw, events) */
+static void an_work(void)
+{
+  if (CT.state == CT_DONE && CT.take_no != A.take) an_start();
+  if (A.stage != 1) return;
+  int per = 24;
+  while (per-- > 0 && A.h < A.nh) {
+    uint32_t start = (uint32_t)A.lat + (uint32_t)(A.h * YHOP * A.d);
+    float r = 0.0f, m = -1.0f;
+    if (yin_load(start, A.d, A.len)) m = yin_run(A.fs, &r);
+    A.midi[A.h] = m; A.rms[A.h] = r;
+    A.h++;
+  }
+  if (A.h >= A.nh) {
+    an_segment(); an_key(); an_chords(); an_name();
+    A.stage = 2;
+  }
+}
+
+/* ---- the page ------------------------------------------------------------------------------------------------- */
+static int c_bars = 8, c_band = 1, c_click = 0, c_input = 0;
+static float c_gain_db = 0.0f;
+static int c_input_asked;
+static int c_slot = -1, c_kept;         /* the take's layer while previewed / kept */
+static float c_live_midi = -1.0f, c_live_rms;
+
+static int preset_index(const char *name)
+{
+  for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, name) == 0) return i;
+  return 0;
+}
+
+static void c_open(void)
+{
+  if (!c_input_asked) { vibe_request(VIBE_REQ_AUDIO_INPUT); c_input_asked = 1; }
+}
+
+static void c_arm(void)
+{
+  float g = vd_exp2(c_gain_db / 6.0206f);
+  cmd_send(C_CT_ARM, 0, (uint8_t)c_bars, (uint8_t)(c_band | (c_input << 1) | (c_click << 2)), g);
+  A.stage = 0;
+  u_playing = 1;
+}
+
+static void c_kill_preview(void)
+{
+  if (c_slot >= 0 && !c_kept) cmd_send(C_TAKE_KILL, (uint8_t)c_slot, 0, 0, 0.0f);
+  c_slot = -1; c_kept = 0;
+}
+
+static int c_make_layer(void)
+{
+  if (c_slot >= 0) return 1;
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
+  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.is_bass ? "ROUND BASS" : "SOFT LEAD"), 0.0f);
+  for (int i = 0; i < A.nn; i++) {
+    const ct_note *n = &A.note[i];
+    int note = n->note + 12 * A.oct;
+    if (note < 0 || note > 127) continue;
+    int lq = n->len * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(n->step * 256 + n->vel));
+  }
+  c_slot = slot; c_kept = 0;
+  return 1;
+}
+
+static void c_seed(void)
+{
+  cmd_send(C_SEED_KEY, 0, (uint8_t)A.root, (uint8_t)A.scale, 0.0f);
+  for (int b = 0; b < OF_BARS; b++) cmd_send(C_SEED_PROG, 0, (uint8_t)b, A.chord[b % (A.bars ? A.bars : 1)], 0.0f);
+  cmd_send(C_RESEED, 0, 0, 0, 0.0f);
+}
+
+/* returns 1 when the event was CATCH's */
+static int page_main(void);
+static int catch_event(const vibe_event *e)
+{
+  an_work();
+  int st = CT.state;
+  int result = st == CT_DONE && A.stage == 2;
+  if (e->type == VIBE_EV_ENCODER) {
+    float t = e->value;
+    if (result) {
+      if (e->id == VE_DATA && A.nn) { A.sel += t > 0 ? 1 : -1; if (A.sel < 0) A.sel = 0; if (A.sel >= A.nn) A.sel = A.nn - 1; }
+      else if (e->id == VE_1) { int k = A.root + (A.scale == S_AEOLIAN ? 12 : 0) + (t > 0 ? 1 : -1); k = (k + 24) % 24; A.root = k % 12; A.scale = k >= 12 ? S_AEOLIAN : S_IONIAN; an_chords(); an_name(); }
+      else if (e->id == VE_2) { A.oct += t > 0 ? 1 : -1; if (A.oct < -2) A.oct = -2; if (A.oct > 2) A.oct = 2; }
+      else if (e->id == VE_3) { A.snap = A.snap == 1 ? 2 : 1; an_segment(); an_chords(); if (A.sel >= A.nn) A.sel = A.nn ? A.nn - 1 : 0; }
+      else if (e->id == VE_4 && A.nn) { int n = A.note[A.sel].note + (t > 0 ? 1 : -1); A.note[A.sel].note = (uint8_t)vd_clamp((float)n, 24.0f, 108.0f); }
+      if (c_slot >= 0 && !c_kept && e->id != VE_DATA) { c_kill_preview(); }
+    } else {
+      if (e->id == VE_1) { int b = c_bars == 4 ? (t > 0 ? 8 : 4) : c_bars == 8 ? (t > 0 ? 16 : 4) : (t > 0 ? 16 : 8); c_bars = b; }
+      else if (e->id == VE_2) c_input = t > 0 ? 1 : 0;
+      else if (e->id == VE_3) c_gain_db = vd_clamp(c_gain_db + t, -12.0f, 30.0f);
+      else if (e->id == VE_4) c_band = t > 0 ? 1 : 0;
+    }
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_REC:
+    if (st == CT_IDLE || st == CT_DONE) { c_kill_preview(); c_arm(); }
+    else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
+    return 1;
+  case VB_F1:
+    if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER"); page_main(); } }
+    else if (st == CT_IDLE) { c_kill_preview(); c_arm(); }
+    else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
+    else cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
+    return 1;
+  case VB_F2:
+    if (result) { c_kill_preview(); c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("THE BAND FOLLOWS YOUR TAKE"); page_main(); }
+    else c_band = !c_band;
+    return 1;
+  case VB_F3:
+    if (result) {
+      if (c_make_layer()) { c_kept = 1; u_sel = c_slot; c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER, AND THE BAND FOLLOWS"); page_main(); }
+    } else c_click = !c_click;
+    return 1;
+  case VB_F4:
+    if (result) {
+      if (c_slot < 0) { if (c_make_layer()) toast("PREVIEW"); }
+      else { c_kill_preview(); toast("PREVIEW OFF"); }
+    } else c_bars = c_bars == 4 ? 8 : c_bars == 8 ? 16 : 4;
+    return 1;
+  case VB_F5:
+    if (result) { c_kill_preview(); c_arm(); }
+    else c_input = !c_input;
+    return 1;
+  case VB_F6:
+    c_kill_preview();
+    cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0;
+    if (result) toast("TAKE DROPPED");
+    return 1;
+  default: return 0;
+  }
+}
+
+/* ---- drawing -------------------------------------------------------------------------------------------------- */
+static void c_softkeys(const char *const *f, int lit)
+{
+  for (int i = 0; i < 6; i++) {
+    int x = i * 80;
+    vg_round(x + 3, 287, 74, 28, 4, i == lit ? TEAL_D : PANEL2);
+    vg_text(f[i], x + 40, 293, VG_BOLD, i == lit ? FOAM : DIM, VG_CENTER);
+  }
+}
+
+static void c_encoders(const char *const *k, const char *const *v)
+{
+  vg_rect(0, 238, 480, 42, PANEL);
+  for (int i = 0; i < 4; i++) {
+    int x = i * 120;
+    if (i) vg_rect(x, 242, 1, 34, LINE);
+    vg_text(k[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
+    vg_text(v[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+  }
+}
+
+static void note_name(int note, char *out)
+{
+  const char *nm = NOTE_NAME[((note % 12) + 12) % 12];
+  int n = 0; while (*nm) out[n++] = *nm++;
+  int o = note / 12 - 1;
+  if (o < 0) { out[n++] = '-'; o = -o; }
+  out[n++] = (char)('0' + o % 10); out[n] = 0;
+}
+
+static void draw_catch_rec(int st)
+{
+  char buf[24], b2[24], b3[16];
+  int bars = st == CT_REC || st == CT_DONE ? CT.bars : c_bars;
+  /* title */
+  if (st == CT_REC) { vg_circle(14, 38, 5, HOT); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("RECORDING", 72, 31, VG_BOLD, HOT, VG_LEFT); }
+  else if (st == CT_COUNT) { vg_circle(14, 38, 5, WARN); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("COUNT-IN", 72, 31, VG_BOLD, WARN, VG_LEFT); }
+  else if (st == CT_WAIT) { vg_circle(14, 38, 5, WARN); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("ON THE NEXT BAR", 72, 31, VG_BOLD, WARN, VG_LEFT); }
+  else if (st == CT_DONE) { vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("LISTENING...", 62, 31, VG_BOLD, TEAL, VG_LEFT); }
+  else { vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("PRESS REC", 62, 31, VG_BOLD, TEAL, VG_LEFT); }
+  if (st == CT_REC) {
+    vg_text("BAR", 160, 31, VG_BOLD, FOAM, VG_LEFT);
+    vg_itoa(CT.bars_done + 1 > bars ? bars : CT.bars_done + 1, buf); int n = (int)strlen(buf); buf[n++] = ' '; buf[n++] = '/'; buf[n++] = ' '; vg_itoa(bars, buf + n);
+    vg_text(buf, 188, 31, VG_BOLD, FOAM, VG_LEFT);
+  }
+  vg_text(c_band ? "BAND ON" : "BAND OFF", 250, 31, VG_SMALL, DIM, VG_LEFT);
+  vg_text(c_input ? "IN 2" : "IN 1", 370, 31, VG_SMALL, DIM, VG_LEFT);
+  hbar(400, 36, 72, 6, vd_clamp((of_db(CT.peak) + 48.0f) / 48.0f, 0.0f, 1.0f), CT.peak > 0.9f ? HOT : TEAL, LINE);
+
+  int x0 = 8, y0 = 52, w = 464, h = 178;
+  vg_rect(x0, y0, w, h, PANEL);
+  for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, LINE);
+  for (int b = 0; b < bars; b++) {
+    vg_itoa(b + 1, buf);
+    int cur = st == CT_REC && b == CT.bars_done;
+    vg_text(buf, x0 + w * b / bars + 4, y0 + 2, VG_SMALL, cur ? TEAL : (st == CT_REC && b < CT.bars_done ? DIM : FAINT), VG_LEFT);
+  }
+  if (st == CT_IDLE || st == CT_WAIT || st == CT_COUNT) {
+    if (st == CT_IDLE) {
+      vg_text("Sing or play a phrase. REC starts a one-bar count-in on the next bar line,", 240, 108, VG_SMALL, DIM, VG_CENTER);
+      vg_text("then the take runs for the bars set with knob 1. REC again stops it early.", 240, 126, VG_SMALL, DIM, VG_CENTER);
+      vg_text("Overfall finds the notes, the key and the chords.", 240, 150, VG_SMALL, FAINT, VG_CENTER);
+    }
+  } else {
+    /* the waveform so far, and the notes heard live */
+    uint32_t len = CT.len;
+    VIBE_ACQUIRE();
+    float spb = CT.rate * 60.0f / (CT.bpm > 0.0f ? CT.bpm : 120.0f) * 4.0f;   /* rec samples per bar */
+    float total = spb * bars;
+    int mid = y0 + 128;
+    int done = x0 + (int)(w * vd_clamp(len / total, 0.0f, 1.0f));
+    for (int x = x0; x < done; x++) {
+      uint32_t a = (uint32_t)((x - x0) / (float)w * total), b = (uint32_t)((x - x0 + 1) / (float)w * total);
+      if (b > len) b = len;
+      int pk = 0;
+      for (uint32_t i = a; i < b; i += 7) { int v = rec_buf[i]; if (v < 0) v = -v; if (v > pk) pk = v; }
+      int hgt = pk * 42 / 32768;
+      vg_rect(x, mid - hgt, 1, 2 * hgt + 1, TEAL_D);
+    }
+    if (st == CT_REC) {
+      vg_rect(done, y0, 2, h, HOT);
+      /* a quick pitch of the newest window */
+      int d = (int)(CT.rate / 16000.0f + 0.5f); if (d < 1) d = 1;
+      int need = (YW + YTAU) * d;
+      if (len > (uint32_t)need && yin_load(len - (uint32_t)need, d, len)) c_live_midi = yin_run(CT.rate / d, &c_live_rms);
+      else c_live_midi = -1.0f;
+      if (c_live_midi > 0.0f) {
+        int nn = (int)(c_live_midi + 0.5f);
+        int cents = (int)((c_live_midi - nn) * 100.0f);
+        int ny = y0 + 84 - (int)((c_live_midi - 64.0f) * 3.0f);
+        ny = ny < y0 + 14 ? y0 + 14 : ny > y0 + 100 ? y0 + 100 : ny;
+        vg_round(done - 18, ny, 16, 5, 2, FOAM);
+        note_name(nn, b2);
+        vg_text(b2, done + 6, ny - 6, VG_BOLD, FOAM, VG_LEFT);
+        vg_itoa(cents, b3); { int n = (int)strlen(b3); b3[n] = ' '; b3[n + 1] = 'c'; b3[n + 2] = 't'; b3[n + 3] = 0; }
+        if (cents > 0) { b2[0] = '+'; int n = 0; while (b3[n]) { b2[n + 1] = b3[n]; n++; } b2[n + 1] = 0; vg_text(b2, done + 6, ny + 8, VG_SMALL, DIM, VG_LEFT); }
+        else vg_text(b3, done + 6, ny + 8, VG_SMALL, DIM, VG_LEFT);
+      }
+    }
+    if (st == CT_DONE && A.stage == 1 && A.nh) {
+      vg_text("Finding the notes", 240, y0 + 40, VG_BOLD, FOAM, VG_CENTER);
+      hbar(140, y0 + 62, 200, 6, A.h / (float)A.nh, TEAL, LINE);
+    }
+  }
+
+  vg_itoa(c_bars, b3); { int n = (int)strlen(b3); b3[n++] = ' '; b3[n++] = 'B'; b3[n++] = 'A'; b3[n++] = 'R'; b3[n++] = 'S'; b3[n] = 0; }
+  vg_ftoa(c_gain_db, 0, b2); { int n = (int)strlen(b2); b2[n++] = ' '; b2[n++] = 'd'; b2[n++] = 'B'; b2[n] = 0; }
+  const char *K[4] = { "LENGTH", "INPUT", "GAIN", "BAND" };
+  const char *Vv[4] = { b3, c_input ? "IN 2" : "IN 1", b2, c_band ? "ON" : "OFF" };
+  c_encoders(K, Vv);
+  static const char *const F1[6] = { "REC", "BAND", "CLICK", "LENGTH", "INPUT", "CANCEL" };
+  static const char *const F2[6] = { "STOP", "BAND", "CLICK", "LENGTH", "INPUT", "CANCEL" };
+  c_softkeys(st == CT_REC || st == CT_COUNT || st == CT_WAIT ? F2 : F1, st == CT_REC ? 0 : (c_click ? 2 : -1));
+}
+
+static void draw_catch_result(void)
+{
+  char buf[24], k1[16], k2[8], k3[8], k4[16];
+  vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text(A.name, 60, 31, VG_BOLD, TEAL, VG_LEFT);
+  int x = 206;
+  x += vg_text("FOUND", x, 31, VG_SMALL, DIM, VG_LEFT) + 6;
+  buf[0] = 0; { int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) buf[n++] = *p; buf[n++] = ' '; for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) buf[n++] = *p; buf[n] = 0; }
+  x += vg_text(buf, x, 31, VG_BOLD, FOAM, VG_LEFT) + 10;
+  vg_itoa(A.nn, buf); { int n = (int)strlen(buf); const char *s = " NOTES"; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  vg_text(buf, x, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  vg_text(buf, 472, 31, VG_SMALL, DIM, VG_RIGHT);
+
+  int x0 = 36, y0 = 70, w = 436, h = 160, bars = A.bars;
+  /* chord lane */
+  const int8_t *sc = SCALE[A.scale];
+  for (int b = 0; b < bars; b++) {
+    int bx = x0 + w * b / bars, bw = w / bars;
+    vg_round(bx + 1, 50, bw - 2, 16, 3, PANEL2);
+    int dg = A.chord[b], r = sc[dg], t = sc[(dg + 2) % 7], f = sc[(dg + 4) % 7];
+    int third = (t - r + 12) % 12, fifth = (f - r + 12) % 12;
+    int n = 0; for (const char *p = NOTE_NAME[(A.root + r) % 12]; *p; p++) buf[n++] = *p;
+    if (fifth == 6) { buf[n++] = 'd'; buf[n++] = 'i'; buf[n++] = 'm'; } else if (third == 3) buf[n++] = 'm';
+    buf[n] = 0;
+    int same = b && A.chord[b] == A.chord[b - 1];
+    if (bw > 22) vg_text(buf, bx + bw / 2, 51, VG_BOLD, same ? FAINT : TEAL, VG_CENTER);
+  }
+  vg_rect(x0, y0, w, h, PANEL);
+  /* the range of the notes */
+  int lo = 127, hi = 0;
+  for (int i = 0; i < A.nn; i++) { int nn = A.note[i].note + 12 * A.oct; if (nn < lo) lo = nn; if (nn > hi) hi = nn; }
+  if (!A.nn) { lo = 60; hi = 72; }
+  lo -= 2; hi += 2; if (hi - lo < 12) { int c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
+  float rh = (float)h / (hi - lo + 1);
+  for (int nn = lo; nn <= hi; nn++) {
+    int ry = y0 + h - (int)((nn - lo + 1) * rh);
+    int pc = ((nn - A.root) % 12 + 12) % 12, inkey = 0;
+    for (int k = 0; k < 7; k++) if (sc[k] == pc) inkey = 1;
+    if (inkey) vg_rect(x0, ry, w, (int)rh, 0x0F1D27);
+    if (pc == 0) { note_name(nn, buf); vg_text(buf, 32, ry - 4, VG_SMALL, TEAL, VG_RIGHT); }
+  }
+  for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
+  int total = bars * OF_STEPS;
+  for (int i = 0; i < A.nn; i++) {
+    const ct_note *n = &A.note[i];
+    int nn = n->note + 12 * A.oct;
+    int nx = x0 + w * n->step / total + 1, nw = w * n->len / total - 2; if (nw < 2) nw = 2;
+    int ny = y0 + h - (int)((nn - lo + 1) * rh) + 1;
+    vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, i == A.sel ? FOAM : TEAL);
+    if (i == A.sel) vg_frame(nx - 2, ny - 2, nw + 4, (int)rh + 2, 1, FOAM);
+  }
+  if (!A.nn) vg_text("No clear notes in this take - RETRY, or sing a little louder", 254, y0 + 70, VG_SMALL, DIM, VG_CENTER);
+
+  int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) k1[n++] = *p; k1[n++] = ' ';
+  for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) k1[n++] = *p; k1[n] = 0;
+  if (A.oct == 0) { k2[0] = '0'; k2[1] = 0; } else { k2[0] = A.oct > 0 ? '+' : '-'; k2[1] = (char)('0' + (A.oct > 0 ? A.oct : -A.oct)); k2[2] = 0; }
+  k3[0] = '1'; k3[1] = '/'; k3[2] = A.snap == 1 ? '1' : '8'; k3[3] = A.snap == 1 ? '6' : 0; k3[4] = 0;
+  if (A.nn) note_name(A.note[A.sel].note + 12 * A.oct, k4); else { k4[0] = '-'; k4[1] = 0; }
+  const char *K[4] = { "KEY", "OCTAVE", "SNAP", "NOTE" };
+  const char *Vv[4] = { k1, k2, k3, k4 };
+  c_encoders(K, Vv);
+  static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
+  c_softkeys(F, c_slot >= 0 && !c_kept ? 3 : -1);
+}
+
+static void draw_catch(void)
+{
+  an_work();
+  int st = CT.state;
+  if (st == CT_DONE && A.stage == 2 && A.take == CT.take_no) draw_catch_result();
+  else draw_catch_rec(st);
+}
+
+#endif

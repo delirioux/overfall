@@ -23,6 +23,8 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
+enum { PG_MAIN, PG_CATCH };
+static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
 static int u_shift;
@@ -81,6 +83,10 @@ static void ui_init(void)
   u_sync();
 }
 
+static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
+static int page_main(void) { u_page = PG_MAIN; return 1; }
+#include "of_catchui.h"
+
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
 {
@@ -126,6 +132,15 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
+  if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = !u_help; return; }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
+    if (u_help) u_help = 0;
+    else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
+    return;
+  }
+  if (u_help) return;
+  if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   switch (e->type) {
   case VIBE_EV_NOTE:
     layer_note(e->id, e->down, e->value);
@@ -148,19 +163,17 @@ void vibe_on_event(const vibe_event *e)
     else if (e->id == VE_4) set_energy(u_sel, u_energy[u_sel] + t * 0.01f);
     break; }
   case VIBE_EV_BUTTON:
-    if (e->id == VB_SHIFT) { u_shift = e->down; break; }
     if (!e->down) break;
-    if (e->id == VB_HOME) { u_help = !u_help; break; }
-    if (e->id == VB_RETURN) { u_help = 0; break; }
-    if (u_help) break;
     switch (e->id) {
+    case VB_REC: c_open(); u_page = PG_CATCH; break;
+    case VB_F2: c_open(); u_page = PG_CATCH; break;
     case VB_PLAY: u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); break;
     case VB_STOP: u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f); break;
     case VB_F1:
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
       else toast("SHIFT + ADD: A NEW GROOVE");
       break;
-    case VB_F2: case VB_F3: case VB_F4: case VB_F5: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
+    case VB_F3: case VB_F4: case VB_F5: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
       toast("COMING SOON");
       break;
     default: break;
@@ -212,7 +225,7 @@ static void draw_topbar(void)
   vg_text(buf, 227, 5, VG_SMALL, DIM, VG_LEFT);
   vg_rect(266, 6, 1, 14, LINE);
   int step = PUB.step;
-  buf[0] = (char)('1' + (step < 0 ? 0 : step / OF_STEPS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
+  buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
   vg_text(buf, 272, 5, VG_BOLD, FOAM, VG_LEFT);
   vg_rect(294, 6, 1, 14, LINE);
   vg_text(vg_ftoa(PUB.bpm, 1, buf), 300, 5, VG_BOLD, FOAM, VG_LEFT);
@@ -359,7 +372,15 @@ static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
   "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "SHIFT + ADD", "a new groove",
-  "PLAY / STOP", "start, stop", "HOME", "this overview",
+  "PLAY / STOP", "start, stop", "CATCH or REC", "catch a phrase from the input",
+  "HOME", "this overview",
+};
+
+static const char *const HELP_CATCH[] = {
+  "REC", "count-in, then the take; again: stop", "KNOBS 1-4", "length, input, gain, band (before)",
+  "KNOBS 1-4", "key, octave, snap, note (after)", "DATA", "select a note (after)",
+  "LAYER / SEED / BOTH", "keep it as a layer, let the band follow", "PLAY", "hear it with the band",
+  "RETRY / DROP", "again, or let it go", "RETURN", "back to the layers",
 };
 
 void vibe_on_draw(uint16_t *fb)
@@ -368,7 +389,21 @@ void vibe_on_draw(uint16_t *fb)
   u_sync();
   update_leds();
   vg_clear(BG);
-  if (u_help) { vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2)); return; }
+  if (u_help) {
+    if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
+    else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
+    return;
+  }
+  if (u_page == PG_CATCH) {
+    draw_topbar();
+    draw_catch();
+    if (u_toast && vibe_frames() < u_toast_until) {
+      int w = vg_text_width(u_toast, VG_BOLD) + 28;
+      vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);
+      vg_text(u_toast, 240, 147, VG_BOLD, FOAM, VG_CENTER);
+    }
+    return;
+  }
 
   draw_topbar();
   int list[OF_LAYERS], n = active_list(list), at = 0;

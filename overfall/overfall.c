@@ -12,6 +12,7 @@
 #include "of_core.h"
 #include "of_synth.h"
 #include "of_comp.h"
+#include "of_catch.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -24,7 +25,7 @@ static of_pending pend[PEND_N];
 static int pend_n;
 
 static uint8_t a_playing = 1;          /* the audio flow's own transport state */
-static double a_pos;                    /* position in steps within the part, 0 .. OF_PSTEPS */
+static double a_pos;                    /* position in steps within the cycle, 0 .. OF_CYCLE */
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
@@ -49,15 +50,20 @@ static void publish_session(void)
   PUB.gen = PUB.gen + 1;
 }
 
-static void publish_bar(int bar)
+static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS; }
+
+/* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
+static void publish_bar(int gbar)
 {
   for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *ly = &S.L[i];
+    int bar = gbar % layer_bars(ly);
     uint16_t m = 0;
-    for (int s = 0; s < OF_STEPS; s++) if (S.L[i].part[bar * OF_STEPS + s].n) m |= (uint16_t)(1u << s);
+    for (int s = 0; s < OF_STEPS; s++) if (ly->part[bar * OF_STEPS + s].n) m |= (uint16_t)(1u << s);
     PUB.bar_mask[i] = m;
   }
-  PUB.chord_deg = S.h.prog[bar];
-  PUB.next_deg = S.h.prog[(bar + 1) % OF_BARS];
+  PUB.chord_deg = S.h.prog[gbar % OF_BARS];
+  PUB.next_deg = S.h.prog[(gbar + 1) % OF_BARS];
 }
 
 static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
@@ -67,14 +73,15 @@ static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
   p->layer = (uint8_t)layer; p->note = (uint8_t)note; p->vel = (uint8_t)vel; p->delay = delay; p->gate = gate;
 }
 
-/* a step was reached: schedule its notes with swing and groove */
-static void step_fire(int step, float sps, int any_solo)
+/* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
+static void step_fire(int gstep, float sps, int any_solo)
 {
   float base = 0.012f * SR;                                   /* lets groove push ahead as well as lay back */
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
     if (ly->mute || (any_solo && !ly->solo)) continue;
+    int step = gstep % (layer_bars(ly) * OF_STEPS);
     const of_step *st = &ly->part[step];
     if (!st->n) continue;
     float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR;
@@ -117,12 +124,49 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session(); publish_bar(0);
     break; }
   case C_ALL_OFF: all_off(); break;
+  case C_CT_ARM:
+    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f); ct_click = (m->b >> 2) & 1;
+    if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
+    break;
+  case C_CT_STOP: ct_stop_req = 1; break;
+  case C_CT_CANCEL: ct_cancel(); break;
+  case C_TAKE_MAKE: {
+    /* a new layer for a take: its part is filled by C_TAKE_NOTE */
+    int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
+    memset(ly, 0, sizeof *ly);
+    ly->role = R_TAKE; ly->bars = (uint8_t)bars;
+    ly->preset = (uint8_t)(m->b % N_PRESET); ly->patch = PRESET[ly->preset].patch; ly->engine = ly->patch.engine;
+    for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
+    ly->feel[F_SWING] = 0.0f;
+    ly->level = 0.62f; ly->rev = 0.25f; ly->pump = 0.10f; ly->pan = 0.0f;
+    publish_session();
+    break; }
+  case C_TAKE_NOTE: {
+    uint32_t v = (uint32_t)m->f;
+    int step = (int)(v >> 8), vel = (int)(v & 0xFF);
+    if (ly->role == R_TAKE && step < ly->bars * OF_STEPS) {
+      of_step *st = &ly->part[step];
+      st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; st->hand = 1;
+    }
+    break; }
+  case C_TAKE_KILL:
+    if (ly->role == R_TAKE) {
+      for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) V[i].active = 0;
+      memset(ly, 0, sizeof *ly);
+      publish_session();
+    }
+    break;
+  case C_SEED_KEY: S.h.root = (uint8_t)(m->a % 12); S.h.scale = (uint8_t)(m->b % S_COUNT); break;
+  case C_SEED_PROG: if (m->a < OF_BARS) S.h.prog[m->a] = (uint8_t)(m->b % 7); break;
+  case C_RESEED:
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE) gen_layer(i);
+    publish_session();
+    break;
   }
 }
 
 void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 {
-  (void)in;
   /* commands from the control flow */
   uint32_t w = cmd_w;
   VIBE_ACQUIRE();
@@ -138,15 +182,16 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   float sps = SR * 60.0f / bpm / 4.0f;                        /* samples per 16th step */
   if (host) {
     double p = tp->beat * 4.0;
-    p -= (double)OF_PSTEPS * (double)(int64_t)(p / OF_PSTEPS);
+    p -= (double)OF_CYCLE * (double)(int64_t)(p / OF_CYCLE);
     double jump = p - a_pos;
     int ceil_p = (int)p + (p > (int)p ? 1 : 0);
     if (!a_host_prev) a_next = ceil_p;                                                       /* the host started */
-    else if ((jump < -0.5 && jump > -(OF_PSTEPS - 0.5)) || (jump > 0.5 && jump < OF_PSTEPS - 0.5)) a_next = ceil_p;   /* loop, locate */
+    else if ((jump < -0.5 && jump > -(OF_CYCLE - 0.5)) || (jump > 0.5 && jump < OF_CYCLE - 0.5)) a_next = ceil_p;   /* loop, locate */
     a_pos = p;
   }
   a_host_prev = (uint8_t)host;
   float pump_c = vd_coef(60.0f / bpm * 0.16f, SR);
+  const float *in2 = vibe_input(1);
   int any_solo = 0;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].solo) any_solo = 1;
 
@@ -157,10 +202,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     if (running) {
       double end = a_pos + m / (double)sps;
       while (a_next < end) {
-        int step = ((a_next % OF_PSTEPS) + OF_PSTEPS) % OF_PSTEPS;
+        int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
+        if (step % 4 == 0) ct_beat(step % OF_STEPS == 0);
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
-          if (bar == 0 && a_started) comp_evolve();
+          ct_bar_line(bpm);
+          if (bar % OF_BARS == 0 && a_started) comp_evolve();
           for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; gen_layer(i); }
           publish_bar(bar);
         }
@@ -169,7 +216,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         a_next++;
       }
       a_pos = end;
-      if (a_pos >= OF_PSTEPS) { a_pos -= OF_PSTEPS; a_next -= OF_PSTEPS; }
+      if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; }
       PUB.step = (int32_t)a_pos;
     } else PUB.step = -1;
 
@@ -206,11 +253,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
 
     /* the mix */
+    int band_off = ct_band_muted();
     float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float g = ly->role ? ly->level * ly->level * 1.4f : 0.0f;
       if (any_solo && !ly->solo) g = 0.0f;
+      if (band_off) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
       rs[i] = g * ly->rev; pm[i] = ly->pump * 0.85f;
@@ -229,6 +278,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float rl, rr;
       reverb_tick(send * 0.5f, &rl, &rr);
       L += rl * 0.35f; R += rr * 0.35f;
+      float click = ct_tick(in, in2, s0 + k);
+      L += click; R += click;
       L = vd_tanh(L * 0.9f); R = vd_tanh(R * 0.9f);
       out_l[s0 + k] = L; out_r[s0 + k] = R;
       /* meters */
@@ -254,6 +305,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   float dec = vd_coef(0.30f, SR / (float)(frames > 0 ? frames : 1));
   for (int i = 0; i < OF_LAYERS; i++) { PUB.meter[i] = lpeak[i]; lpeak[i] *= dec; }
   PUB.peak_l = m_pl; PUB.peak_r = m_pr; m_pl *= dec; m_pr *= dec;
+  CT.peak *= dec;
   float den = vd_sqrt(c_ll * c_rr);
   PUB.corr = den > 1e-9f ? c_lr / den : 1.0f;
 }

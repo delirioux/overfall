@@ -35,9 +35,12 @@ it.
 ## 3. Your input
 
 - **Keys and pads** play like any instrument.
-- **Catch:** record a take of up to 16 bars from the audio input. Overfall works out its tempo, key, chords and notes from
-  the whole take. After each take you choose: **LAYER** (your notes play as a layer), **SEED** (the band builds around
-  the take's key, chords and tempo) or **BOTH**.
+- **Catch:** record a take of 4, 8 or 16 bars from the audio input, after a one-bar count-in, on the band's bar lines –
+  so the take is in the band's tempo, with the band playing along or silent with a click. Overfall works out the notes,
+  the key and a chord per bar from the whole take, and names it. Before choosing, the key, the octave, the grid (1/16 or
+  1/8) and any single note can be corrected, and PLAY lets you hear the take as a layer. Then you choose: **LAYER** (your
+  notes play as a layer of their own, never rewritten by the composer), **SEED** (the band takes the take's key and
+  chords) or **BOTH**.
 - **Audio layer:** a take kept as audio and played as a layer, following the tempo. Change its sound: pitch and speed,
   chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE.
 - **Input channel (LIVE):** the audio input as a channel in the mixer, like any layer – a synth, guitar, drum machine,
