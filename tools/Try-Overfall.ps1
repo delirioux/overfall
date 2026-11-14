@@ -1,0 +1,88 @@
+<#
+  Try-Overfall.ps1 – version 1.0.0
+  SPDX-License-Identifier: GPL-3.0-only
+  Copyright (C) 2026 delirioux
+
+  Changelog
+    1.0.0  (2026-11-14)  First version: update the clone, build Overfall, open the VIBE FM emulator with it.
+
+  Tries Overfall on this Windows computer: updates this clone (the branch it is on), builds Overfall with the VIBE FM
+  SDK and starts the SDK's emulator in your browser. The emulator is free to use on your own computer, not to be hosted
+  for others (see .sdk\emulator\LICENSE once it is fetched).
+
+  Needs (no admin rights): Git for Windows (git and its bash), Python 3 (python.org or the py launcher). Zig 0.13.0 is
+  installed with pip into your user profile when it is missing.
+#>
+[CmdletBinding()]
+param(
+  # Skip "git pull": build what is in the clone now
+  [switch]$NoPull,
+  # The emulator's port
+  [int]$Port = 8766
+)
+
+$ErrorActionPreference = 'Stop'
+$Repo = Split-Path -Parent $PSScriptRoot
+
+function Write-Step([string]$Text) { Write-Host "== $Text" -ForegroundColor Cyan }
+function Stop-WithMessage([string]$Text) { Write-Host $Text -ForegroundColor Red; Read-Host 'Press Enter to close'; exit 1 }
+
+# ---- the tools ---------------------------------------------------------------------------------------------------
+Write-Step 'Checking the tools'
+$git = Get-Command git -ErrorAction SilentlyContinue
+if (-not $git) { Stop-WithMessage 'Git was not found. Install Git for Windows (https://git-scm.com/download/win) and run this again.' }
+
+# Git for Windows' bash, next to git.exe (…\Git\cmd\git.exe -> …\Git\bin\bash.exe)
+$gitRoot = Split-Path -Parent (Split-Path -Parent $git.Source)
+$bash = Join-Path $gitRoot 'bin\bash.exe'
+if (-not (Test-Path $bash)) { Stop-WithMessage "Git's bash was not found at $bash. Reinstall Git for Windows with Git Bash." }
+
+# Python: the py launcher first (it skips the Microsoft Store stub), then python
+$python = $null
+$probe = 'import sys; print(sys.executable)'
+foreach ($cand in @('py', 'python')) {
+  if (-not (Get-Command $cand -ErrorAction SilentlyContinue)) { continue }
+  try {
+    if ($cand -eq 'py') { $exe = & py -3 -c $probe 2>$null } else { $exe = & python -c $probe 2>$null }
+    if ($LASTEXITCODE -eq 0 -and $exe -and (Test-Path ($exe | Select-Object -First 1).Trim())) { $python = ($exe | Select-Object -First 1).Trim(); break }
+  } catch { }
+}
+if (-not $python) { Stop-WithMessage 'Python 3 was not found. Install it from https://www.python.org/downloads/ (tick "Add to PATH") and run this again.' }
+Write-Host "git:    $($git.Source)"
+Write-Host "bash:   $bash"
+Write-Host "python: $python"
+
+# Zig 0.13.0 from pip, into the user profile
+& $python -c 'import ziglang' 2>$null
+if ($LASTEXITCODE -ne 0) {
+  Write-Step 'Installing Zig 0.13.0 (pip, user profile)'
+  & $python -m pip install --user --quiet ziglang==0.13.0
+  if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Installing Zig with pip failed.' }
+}
+
+# ---- update and build ---------------------------------------------------------------------------------------------
+Set-Location $Repo
+if (-not $NoPull) {
+  Write-Step 'Updating this clone'
+  & git pull --ff-only
+  if ($LASTEXITCODE -ne 0) { Write-Host '(could not update – trying what is here)' -ForegroundColor Yellow }
+}
+
+Write-Step 'Building Overfall'
+$env:OF_PYTHON = $python -replace '\\', '/'
+& $bash -lc "cd '$($Repo -replace '\\', '/')' && sh tools/build.sh --no-check"
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The build failed – see the messages above.' }
+
+# ---- the emulator -------------------------------------------------------------------------------------------------
+Write-Step "Starting the emulator on http://127.0.0.1:$Port/"
+Write-Host 'In the browser: choose OVERFALL in the top bar, then press the power button. Close this window to stop.' -ForegroundColor Green
+& $python (Join-Path $Repo '.sdk\tools\emulator.py') $Port
+
+<#
+  Usage
+    Double-click Try-Overfall.cmd in the repository's folder, or in PowerShell:
+      .\tools\Try-Overfall.ps1            update, build, open the emulator
+      .\tools\Try-Overfall.ps1 -NoPull    build what is in the clone now
+      .\tools\Try-Overfall.ps1 -Port 8777 another port
+    The browser opens by itself. Chrome or Edge: Web MIDI for a keyboard, and the audio input for CATCH.
+#>

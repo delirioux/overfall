@@ -17,6 +17,17 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.1 plays: a fresh band at every
 start (up to 16 layers, analog-style, FM and drum synthesis), the composer, and the main screen. The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Try it
+
+On your own computer, with the VIBE FM SDK's emulator in your browser:
+
+- **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
+- **Linux, macOS:** `sh tools/try.sh`
+
+Both update the clone, build Overfall and open the emulator; choose OVERFALL in its top bar and press the power button.
+The emulator is free to use on your own computer, but not to be hosted for others – so there is no web link yet: once
+Overfall is on The Firmware Hub, it can be tried in the Playground straight from a link.
+
 ## Build
 
 You need git, Node.js 22 and Zig 0.13.0 (`zig` on the PATH, or `pip install ziglang==0.13.0`).

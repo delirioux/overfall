@@ -32,7 +32,8 @@ export ZIG="${ZIG:-zig}"
 rm -rf "$SDK/overfall"; cp -r "$ROOT/overfall" "$SDK/overfall"
 sh "$SDK/tools/build.sh" overfall
 mkdir -p build
-cp "$SDK/build/overfall.wasm" "$SDK/build/overfall.zip" build/
+cp "$SDK/build/overfall.wasm" build/
+[ -f "$SDK/build/overfall.zip" ] && cp "$SDK/build/overfall.zip" build/
 rm -rf "$SDK/overfall"
 
 [ "$1" = "--no-check" ] && exit 0
