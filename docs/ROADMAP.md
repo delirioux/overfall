@@ -40,6 +40,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Input type per input on LIVE (SHIFT + INPUT): LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
 - [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
 - [x] MENU: a row that opens the VIBE's firmware library
+- [x] Played by hand (keys, pads, MIDI in), a layer's own part rests for the rest of the bar, and for every bar a
+  key is still held at its line
 - [x] At start the band waits for PLAY (MENU > AT START), so settings come first; the keys and pads play at once
   (house rule 1): the pads start in PLAY mode and the keys on the first keyed layer
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
@@ -68,6 +70,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   tone and AMOUNT; speaker-safe (the ear delay on the low band only: the mono sum within 0.05 dB of plain panning)
 
 ## 0.4 Perform and keep
+
+- [ ] The layer pages on the six colour keys, for every engine: SOUND (K1: the full synth panel – oscillators or
+  operators, the model, the table, the grains, the filter), ENV (K2), LFO (K3: shapes, rates in time, destinations),
+  ARP (K4), FX (K5: the layer's own pedalboard, as LIVE's), SEQ (K6: the steps and a piano roll, editing the part)
 
 - [ ] Pad modes: play, mute, drop/fill, scene
 - [ ] Sessions saved on the device; audio takes saved as files through media
