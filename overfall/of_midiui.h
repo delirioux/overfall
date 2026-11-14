@@ -150,7 +150,7 @@ static void md_value(int i, char *o)
   case MD_PPQ: { vg_itoa(MS.clk_ppq, o); int n = (int)strlen(o); md_cpy(o + n, MS.clk_ppq == 1 ? " A QUARTER" : MS.clk_ppq == 24 ? " A QUARTER (DIN SYNC)" : " A QUARTER"); break; }
   case MD_CLKOUT: md_cpy(o, MS.clock_out ? "ON  24 PPQ + START / STOP" : "OFF"); break;
   case MD_NOTES: md_cpy(o, MS.notes_out ? "ON" : "OFF"); break;
-  case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 11 ENERGY 12 PUMP" : "OFF"); break;
+  case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 16 ENERGY 17 PUMP" : "OFF"); break;
   case MD_THRU: md_cpy(o, MS.thru ? "ON" : "OFF"); break;
   case MD_IN: md_cpy(o, MS.in_mode == MI_OMNI ? "OMNI: THE SELECTED LAYER" : "CHANNEL = LAYER"); break;
   case MD_CVL: if (MS.cv_layer == 255) md_cpy(o, "OFF"); else { md_label(MD_L0 + MS.cv_layer, o); int n = (int)strlen(o); md_cpy(o + n, "  1 V/OCT, C2 = 0 V"); } break;

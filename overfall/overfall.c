@@ -126,14 +126,13 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_NOTE_OFF: voice_off(li, m->a); midi_note_off(li, m->a); break;
   case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
   case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
-  case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 12, ly->pump); break;
+  case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 17, ly->pump); break;
   case C_SUSTAIN:
     ly->sustain = m->a;
     if (!m->a) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && V[i].sus) { V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); }
-    midi_cc(li, 64, m->a ? 1.0f : 0.0f);
-    if (MS.notes_out && MS.lay_out[li] && !MS.cc_out) vibe_midi_send((uint8_t)(0xB0 | (MS.lay_ch[li] & 15)), 64, m->a ? 127 : 0);
+    midi_play_cc(li, 64, m->a ? 1.0f : 0.0f);
     break;
-  case C_EXPR: ly->expr_cut = 1.0f - vd_clamp(m->f, 0.0f, 1.0f); midi_cc(li, 11, m->f); break;
+  case C_EXPR: ly->expr_cut = 1.0f - vd_clamp(m->f, 0.0f, 1.0f); midi_play_cc(li, 11, m->f); break;
   case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
   case C_CLK_PULSE: {
     int leads = MS.clock_src == CK_CLKIN || (MS.clock_src == CK_AUTO && !a_host_prev);
@@ -152,7 +151,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_FEEL:
     if (m->a < F_COUNT) {
       ly->feel[m->a] = vd_clamp(m->f, 0.0f, 1.0f); a_dirty[li] = 1;
-      if (m->a == F_ENERGY) { PUB.energy[li] = ly->feel[F_ENERGY]; midi_cc(li, 11, ly->feel[F_ENERGY]); }
+      if (m->a == F_ENERGY) { PUB.energy[li] = ly->feel[F_ENERGY]; midi_cc(li, 16, ly->feel[F_ENERGY]); }
     }
     break;
   case C_MUTE:  ly->mute = m->a; PUB.mute[li] = m->a; break;

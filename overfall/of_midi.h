@@ -103,10 +103,17 @@ static void midi_all_off(void)
   if (cv_gate) { vibe_gate_out(0); cv_gate = 0; }
 }
 
-/* the knobs as CC on the layer's channel: level 7, pan 10, energy 11, pump 12 */
+/* the knobs as CC on the layer's channel: level 7, pan 10, energy 16, pump 17 (with KNOBS AS CC) */
 static void midi_cc(int layer, int cc, float v)
 {
   if (!MS.cc_out || !MS.lay_out[layer % OF_LAYERS]) return;
+  vibe_midi_send((uint8_t)(0xB0 | (MS.lay_ch[layer] & 15)), (uint8_t)cc, (uint8_t)vd_clamp(v * 127.0f + 0.5f, 0.0f, 127.0f));
+}
+
+/* playing, not mixing: the pedal's sustain (64) and expression (11) go out with the layer's notes */
+static void midi_play_cc(int layer, int cc, float v)
+{
+  if (!midi_out_on(layer)) return;
   vibe_midi_send((uint8_t)(0xB0 | (MS.lay_ch[layer] & 15)), (uint8_t)cc, (uint8_t)vd_clamp(v * 127.0f + 0.5f, 0.0f, 127.0f));
 }
 
