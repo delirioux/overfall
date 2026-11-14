@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the MENU page: the starting groove's settings first, then the system: hardware, CPU, memory, licence and
+ * credits. DATA walks the list, knob 1 changes the value in the frame, ENTER runs an action. Settings are saved on the
+ * device ("settings") and used by every new groove.
+ */
+#ifndef OF_MENU_H
+#define OF_MENU_H
+
+enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING,
+       M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
+       M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
+static const uint8_t MENU_KIND[M_COUNT] = {
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE,
+  MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
+  MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
+};
+static const char *const MENU_LABEL[M_COUNT] = {
+  "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING",
+  "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
+  "CREDITS",
+  "Overfall by delirioux",
+  "Built with the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0",
+  "Pitch tracking: YIN (de Cheveigne and Kawahara, 2002)",
+  "Key finding: the Krumhansl-Kessler key profiles",
+  "Free software: GPL-3.0-only - the source is yours to read",
+};
+
+static int m_sel = M_TMIN, m_top;
+
+static void settings_save(void)
+{
+  of_settings st;
+  st.tempo_min = SET.tempo_min; st.tempo_max = SET.tempo_max; st.key = SET.key; st.mood = SET.mood;
+  vibe_store_write("settings", &st, sizeof st);
+}
+
+static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD; }
+
+static void menu_change(int i, float t)
+{
+  int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
+  if (!d) return;
+  switch (i) {
+  case M_TMIN: { int v = SET.tempo_min + d; if (v < 40) v = 40; if (v > SET.tempo_max) v = SET.tempo_max; SET.tempo_min = v; settings_save(); break; }
+  case M_TMAX: { int v = SET.tempo_max + d; if (v > 240) v = 240; if (v < SET.tempo_min) v = SET.tempo_min; SET.tempo_max = v; settings_save(); break; }
+  case M_KEY:  { int v = SET.key + d; if (v < -1) v = 11; if (v > 11) v = -1; SET.key = v; settings_save(); break; }
+  case M_MOOD: { int v = SET.mood + d; if (v < -1) v = 1; if (v > 1) v = -1; SET.mood = v; settings_save(); break; }
+  case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
+  case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
+  default: break;
+  }
+}
+
+static void new_groove(void)
+{
+  uint64_t f = vibe_frames();
+  cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
+  toast("A NEW GROOVE");
+}
+
+static int menu_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA) {
+      int d = e->value > 0 ? 1 : -1, i = m_sel;
+      do { i += d; } while (i >= 0 && i < M_COUNT && !menu_selectable(i));
+      if (i >= 0 && i < M_COUNT) m_sel = i;
+      return 1;
+    }
+    if (e->id == VE_1) { menu_change(m_sel, e->value); return 1; }
+    return 0;
+  }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
+    if (m_sel == M_NEW) new_groove();
+    return 1;
+  }
+  return 0;
+}
+
+static void menu_value(int i, char *out)
+{
+  char b[16];
+  out[0] = 0;
+  switch (i) {
+  case M_TMIN: vg_itoa(SET.tempo_min, out); break;
+  case M_TMAX: vg_itoa(SET.tempo_max, out); break;
+  case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEW: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;
+  case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
+  case M_DEVICE: { vibe_device_info d; vibe_device(&d); int n = 0; for (int k = 0; k < 31 && d.name[k]; k++) out[n++] = d.name[k]; if (!n) { const char *s = "VIBE FM"; while (*s) out[n++] = *s++; } out[n] = 0; break; }
+  case M_AUDIO: { vg_itoa((int)SR, out); int n = (int)strlen(out); const char *s = " Hz, 2 flows"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_CPU: { vg_itoa((int)(PUB.load * 100.0f + 0.5f), out); int n = (int)strlen(out); const char *s = " % of budget (estimate)"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_VOICES: { vg_itoa(PUB.voices, out); int n = (int)strlen(out); const char *s = " of 64 synth, 16 drum"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_MEM: {
+    float mb = (float)(sizeof S + sizeof rec_buf + sizeof V + sizeof DV + sizeof rv_buf) / (1024.0f * 1024.0f);
+    vg_ftoa(mb, 1, b); int n = 0; for (const char *p = b; *p; p++) out[n++] = *p;
+    const char *s = " MB in use, of 64"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_SAMPLES: { const char *s = "none loaded (samples come in 0.2)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_VERSION: { const char *s = "0.2.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  default: break;
+  }
+}
+
+static void draw_menu(void)
+{
+  vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  const int ROWS = 9, rh = 20, y0 = 50;
+  /* keep the frame in view */
+  if (m_sel < m_top + 1) m_top = m_sel - 1 < 0 ? 0 : m_sel - 1;
+  if (m_sel >= m_top + ROWS) m_top = m_sel - ROWS + 1;
+  if (m_top > M_COUNT - ROWS) m_top = M_COUNT - ROWS;
+  if (m_top < 0) m_top = 0;
+  vg_rect(4, y0 - 2, 472, ROWS * rh + 4, PANEL);
+  char v[48];
+  for (int r = 0; r < ROWS && m_top + r < M_COUNT; r++) {
+    int i = m_top + r, y = y0 + r * rh;
+    int k = MENU_KIND[i];
+    if (k == MI_HEAD) { vg_text(MENU_LABEL[i], 12, y + 4, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 2, 456, 1, LINE); continue; }
+    if (k == MI_TEXT) { vg_text(MENU_LABEL[i], 24, y + 3, VG_SMALL, TEXT2, VG_LEFT); continue; }
+    int sel = i == m_sel;
+    if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
+    vg_text(MENU_LABEL[i], 24, y + 3, VG_MED, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
+    menu_value(i, v);
+    vg_text(v, 466, y + 3, k == MI_INFO ? VG_SMALL : VG_BOLD, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+  }
+  /* scroll bar */
+  vg_rect(476, y0, 2, ROWS * rh, LINE);
+  vg_rect(476, y0 + ROWS * rh * m_top / M_COUNT, 2, ROWS * rh * ROWS / M_COUNT, FAINT);
+
+  char a[16], b[16];
+  menu_value(m_sel, a);
+  vg_ftoa(PUB.bpm, 1, b);
+  const char *K[4] = { MENU_LABEL[m_sel], "TEMPO (A)", "SWING (B)", "" };
+  char sw[16]; menu_value(M_SWING, sw);
+  const char *Vv[4] = { a, b, sw, "" };
+  vg_rect(0, 254, 480, 26, BG);
+  vg_rect(0, 238, 480, 42, PANEL);
+  for (int i = 0; i < 3; i++) {
+    int x = i * 160;
+    if (i) vg_rect(x, 242, 1, 34, LINE);
+    vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
+    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+  }
+  static const char *const F[6] = { "DO IT", "", "", "", "", "" };
+  for (int i = 0; i < 6; i++) {
+    int x = i * 80;
+    vg_round(x + 3, 287, 74, 28, 4, PANEL2);
+    if (F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, m_sel == M_NEW ? FOAM : FAINT, VG_CENTER);
+  }
+}
+
+#endif

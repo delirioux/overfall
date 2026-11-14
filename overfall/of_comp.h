@@ -306,17 +306,24 @@ static void comp_new(uint32_t seed)
   base[F_SWING] = of_rf(&r) < 0.4f ? 0.15f + 0.3f * of_rf(&r) : 0.0f;
   base[F_GROOVE] = 0.4f + 0.2f * of_rf(&r);
   base[F_BRIGHT] = 0.35f + 0.35f * of_rf(&r);
-  base[F_MOOD] = of_rf(&r);
+  base[F_MOOD] = SET.mood < 0 ? of_rf(&r) : SET.mood ? 0.65f + 0.35f * of_rf(&r) : 0.35f * of_rf(&r);
   base[F_COMPLEX] = 0.25f + 0.5f * of_rf(&r);
 
   /* harmony */
-  S.h.root = (uint8_t)of_ri(&r, 12);
+  S.h.root = (uint8_t)(SET.key >= 0 && SET.key < 12 ? SET.key : of_ri(&r, 12));
   static const uint8_t BRIGHTS[] = { S_IONIAN, S_LYDIAN, S_MIXOLYDIAN }, DARKS[] = { S_AEOLIAN, S_DORIAN, S_PHRYGIAN, S_HARMMINOR },
                        MIDS[] = { S_DORIAN, S_MIXOLYDIAN, S_AEOLIAN, S_IONIAN };
   S.h.scale = base[F_MOOD] > 0.62f ? BRIGHTS[of_ri(&r, 3)] : base[F_MOOD] < 0.38f ? DARKS[of_ri(&r, 4)] : MIDS[of_ri(&r, 4)];
   memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
-  S.h.bpm = (float)(int)(80.0f + 46.0f * base[F_ENERGY] + (of_rf(&r) - 0.5f) * 10.0f);
+  {
+    int lo = SET.tempo_min, hi = SET.tempo_max;
+    if (lo < 40) lo = 40;
+    if (hi > 240) hi = 240;
+    if (hi < lo) hi = lo;
+    float t = vd_clamp(base[F_ENERGY] + (of_rf(&r) - 0.5f) * 0.25f, 0.0f, 1.0f);
+    S.h.bpm = (float)(int)(lo + (hi - lo) * t + 0.5f);
+  }
 
   /* the band: always drums and bass, harmony, then a few more */
   int roles[OF_LAYERS], n = 0;

@@ -127,7 +127,8 @@ static of_session S;
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
-              C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED };
+              C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
+              C_TEMPO, C_SWING };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -154,6 +155,7 @@ typedef struct {
   volatile uint8_t root, scale, chord_deg, next_deg, seventh;
   volatile int32_t step;                 /* 0..OF_CYCLE-1, -1 stopped */
   volatile float bpm;
+  volatile float swing;                   /* the master swing, 0..1 */
   volatile uint8_t playing;
   volatile float peak_l, peak_r, corr;
   volatile float load;                   /* estimated processing load 0..1 */
@@ -166,6 +168,14 @@ static of_pub PUB;
 #define SCOPE_N 512
 static volatile int8_t scope_l[SCOPE_N], scope_r[SCOPE_N];
 static volatile uint32_t scope_w;
+
+/* ---- the starting groove's settings: written by the control flow (the MENU page), read by comp_new ---------------- */
+typedef struct {
+  int32_t tempo_min, tempo_max;          /* BPM */
+  int32_t key;                           /* -1 any, 0..11 */
+  int32_t mood;                          /* -1 any, 0 dark, 1 bright */
+} of_settings;
+static volatile of_settings SET = { 80, 126, -1, -1 };
 
 /* ---- small helpers -------------------------------------------------------------------------------------------- */
 static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }

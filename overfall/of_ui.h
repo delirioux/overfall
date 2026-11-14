@@ -23,7 +23,7 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH };
+enum { PG_MAIN, PG_CATCH, PG_MENU };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
@@ -86,6 +86,7 @@ static void ui_init(void)
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_catchui.h"
+#include "of_menu.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
@@ -136,10 +137,29 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = !u_help; return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
+    else if (u_page == PG_MENU) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
   if (u_help) return;
+  /* the same on every page: MENU, the layer with < >, tempo on A, swing on B */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
+    if (u_page == PG_MENU) u_page = PG_MAIN;
+    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MENU; }
+    return;
+  }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
+    int list[OF_LAYERS], n = active_list(list), at = 0;
+    for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
+    at += e->id == VB_RIGHT ? 1 : -1;
+    if (at < 0) at = 0;
+    if (at >= n) at = n - 1;
+    if (n) u_sel = list[at];
+    return;
+  }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + e->value * 0.5f, 40.0f, 240.0f)); return; }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
+  if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   switch (e->type) {
   case VIBE_EV_NOTE:
@@ -373,7 +393,14 @@ static const char *const HELP[] = {
   "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "SHIFT + ADD", "a new groove",
   "PLAY / STOP", "start, stop", "CATCH or REC", "catch a phrase from the input",
-  "HOME", "this overview",
+  "< >", "previous / next layer", "A / B", "tempo / swing",
+  "MENU", "settings, system, credits", "HOME", "this overview",
+};
+
+static const char *const HELP_MENU[] = {
+  "DATA", "walk the list", "KNOB 1", "change the value in the frame",
+  "ENTER", "do it (a new groove now)", "A / B", "tempo / swing, on every page",
+  "MENU or RETURN", "back to the layers", "HOME", "this overview",
 };
 
 static const char *const HELP_CATCH[] = {
@@ -391,12 +418,13 @@ void vibe_on_draw(uint16_t *fb)
   vg_clear(BG);
   if (u_help) {
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
+    else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
     else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
     return;
   }
-  if (u_page == PG_CATCH) {
+  if (u_page == PG_CATCH || u_page == PG_MENU) {
     draw_topbar();
-    draw_catch();
+    if (u_page == PG_CATCH) draw_catch(); else draw_menu();
     if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;
       vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);

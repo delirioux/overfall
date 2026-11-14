@@ -45,6 +45,7 @@ static void publish_session(void)
     PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
   }
   PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths;
+  for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
   PUB.gen = PUB.gen + 1;
@@ -124,6 +125,15 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session(); publish_bar(0);
     break; }
   case C_ALL_OFF: all_off(); break;
+  case C_TEMPO: S.h.bpm = vd_clamp(m->f, 40.0f, 240.0f); break;
+  case C_SWING:
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *l2 = &S.L[i];
+      if (!l2->role || l2->role == R_TAKE) continue;
+      l2->feel[F_SWING] = vd_clamp(m->f, 0.0f, 1.0f) * ((l2->role == R_DRUMS || l2->role == R_PERC) ? 1.0f : 0.6f);
+    }
+    PUB.swing = vd_clamp(m->f, 0.0f, 1.0f);
+    break;
   case C_CT_ARM:
     ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f); ct_click = (m->b >> 2) & 1;
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
@@ -325,6 +335,8 @@ void vibe_on_init(float sample_rate)
   if (vibe_store_read("starts", &starts, sizeof starts) != (int)sizeof starts) starts = 0;
   starts++;
   vibe_store_write("starts", &starts, sizeof starts);
+  of_settings st;
+  if (vibe_store_read("settings", &st, sizeof st) == (int)sizeof st) SET = st;
   comp_new(starts * 2654435761u ^ 0x0F4E7A11u);
   publish_session();
   publish_bar(0);
