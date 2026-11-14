@@ -21,6 +21,7 @@
 #include "of_midi.h"
 #include "of_tape.h"
 #include "of_sampling.h"
+#include "of_sessfile.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -155,6 +156,39 @@ static int input_layer(int slot)
   for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
   ly->level = 0.70f; ly->rev = 0.15f; ly->dly = 0.10f; ly->pump = 0.0f; ly->width = 0.0f; ly->pan = 0.0f;
   return slot;
+}
+
+/* a session saved or loaded (of_sessfile.h): the audio flow's part */
+static void ss_audio_op(int op)
+{
+  if (op == SS_OP_SNAP) { SSF.s = S; memcpy(SSF.au, AU, sizeof AU); return; }
+  /* CLEAR, and before APPLY: nothing sounds, nothing reads a sample or a take */
+  all_off(); pend_n = 0; midi_all_off();
+  a_playing = 0;
+  LV.on = 0; PV.on = 0;
+  if (RS.state == RS_WAIT || RS.state == RS_REC) RS.state = RS_IDLE;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
+    a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
+  }
+  if (op == SS_OP_CLEAR) {
+    memset(S.L, 0, sizeof S.L);
+    memset(AU, 0, sizeof AU);
+  } else {
+    S = SSF.s;
+    memcpy(AU, SSF.au, sizeof AU);
+    for (int k = 0; k < AU_SLOTS; k++) if (AU[k].used) AU[k].copied = AU[k].len;   /* the sound is there already */
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *ly = &S.L[i];
+      if (ly->role == R_INPUT) memset(ly, 0, sizeof *ly);  /* the live input is plugged in again by hand (LIVE) */
+      ly->pb = 0; ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0;
+    }
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) S.L[i].pb = (uint8_t)pb_alloc();
+    au_gc();
+  }
+  au_publish();
+  a_pos = 0.0; a_next = 0; a_started = 0;
+  publish_session(); publish_bar(0);
 }
 
 static void apply_cmd(const of_cmdmsg *m)
@@ -312,6 +346,11 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session(); publish_bar(0);
     break; }
   case C_ALL_OFF: all_off(); midi_all_off(); break;
+  case C_SESSION:                                        /* a = the step (SS_OP_*), b = its number: answered in PUB */
+    ss_audio_op(m->a);
+    VIBE_RELEASE();
+    PUB.sess_ack = (uint32_t)m->b + (uint32_t)m->a * 256u;
+    break;
   case C_LIVE:
     if (m->a == 255) {
       if (LV.on && S.L[LV.slot].role == R_INPUT) memset(&S.L[LV.slot], 0, sizeof S.L[0]);
@@ -771,6 +810,7 @@ static void ui_init(void);
 static void ms_load(void);
 static void ml_load(void);
 static void pd_load(void);
+static void ss_resume(void);
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
@@ -803,6 +843,7 @@ void vibe_on_init(float sample_rate)
   a_playing = (uint8_t)(SET.autostart != 0);                 /* the band waits for PLAY, unless asked to start */
   comp_new(starts * 2654435761u ^ 0x0F4E7A11u);
   song_new(starts * 2654435761u ^ 0x0F4E7A11u);
+  ss_resume();                                             /* the last session, when there is one and it is asked for */
   publish_session();
   publish_bar(0);
   ui_init();

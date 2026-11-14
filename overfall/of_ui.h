@@ -95,7 +95,6 @@ static void ui_init(void)
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_catchui.h"
-#include "of_menu.h"
 #include "of_liveui.h"
 #include "of_sampleui.h"
 static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_LEVEL, (uint8_t)li, 0, 0, u_level[li]); }
@@ -110,6 +109,8 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_samplingui.h"
 #include "of_trackerui.h"
 #include "of_spaceui.h"
+#include "of_session.h"
+#include "of_menu.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
@@ -158,6 +159,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_PEDAL) { pedal_event(e); return; }
   if (e->type == VIBE_EV_CLOCK) { cmd_send(C_CLK_PULSE, 0, 0, 0, e->value); return; }
   if (e->type == VIBE_EV_MIDI) { midi_in_raw(e); return; }
+  if (e->type == VIBE_EV_SAVE) { ss_host_save(); return; }
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
@@ -589,6 +591,7 @@ void vibe_on_draw(uint16_t *fb)
   update_leds();
   pedal_work();
   sb_work();
+  ss_work();
   sampling_work();
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); in_init = 1; } }
   vg_clear(BG);

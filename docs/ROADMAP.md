@@ -82,7 +82,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   ARP (K4), FX (K5: the layer's own pedalboard, as LIVE's), SEQ (K6: the steps and a piano roll, editing the part)
 
 - [ ] Pad modes: play, mute, drop/fill, scene
-- [ ] Sessions saved on the device; audio takes saved as files through media
+- [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
+  parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it
+  plays again without the stick they came from; AT POWER-ON: the last session or a new groove
 - [ ] EXPORT: the song as a file of its own (".overfall": session, parts, feel, form, pedals, the samples it uses) and
   as WAV to finish the mix elsewhere – the whole song from its first bar to its end (the form played once), or N bars;
   the stereo mix, and stems (one WAV per layer, the same length, effects on or dry), in a format named by its
@@ -98,7 +100,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] DAW parameters, song position
 - [ ] The mixer convention: level, pan, mute, solo and select per layer as parameters, so any mixer controller
   (Mackie Control) works the layers on real faders
-- [ ] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE)
+- [x] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE), back when the project
+  opens (and on the VIBE, when it saves before switching off)
 - [ ] More inputs and outputs on an audio interface (up to IN 16 / OUT 16): more LIVE inputs at once, layers on their
   own outputs
 - [ ] A controller's BANK - / + (vibe_areas) steps the pages

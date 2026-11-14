@@ -9,16 +9,17 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_LIBRARY,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
        M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
   MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE",
+  "SESSIONS", "SAVE TO", "LOAD", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "PEDAL", "HEADPHONES", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
@@ -30,6 +31,7 @@ static const char *const MENU_LABEL[M_COUNT] = {
 };
 
 static int m_sel = M_TMIN, m_top;
+static int m_save_slot = 1, m_load_slot = 1, m_confirm = -1;   /* the slots in the frame; m_confirm: the row waiting for a second ENTER */
 
 static void settings_save(void)
 {
@@ -56,6 +58,9 @@ static void menu_change(int i, float t)
   case M_FORM: { int v = PUB.form + d; if (v < 0) v = 0; if (v >= FORM_COUNT) v = FORM_COUNT - 1; if (v == FORM_AUTO) v = d > 0 ? FORM_POP : FORM_LOOP; cmd_send(C_FORM, 0, (uint8_t)v, 0, 0.0f); PUB.form = (uint8_t)v; break; }
   case M_KEYCHG: SET.keychg = d > 0; settings_save(); cmd_send(C_KEYCHG, 0, (uint8_t)SET.keychg, 0, 0.0f); break;
   case M_PHONES: PH_PRIVATE = !PH_PRIVATE; { uint8_t v = PH_PRIVATE; vibe_store_write("phones", &v, 1); } break;
+  case M_SAVE: { int v = m_save_slot + d; if (v < 1) v = 1; if (v > SS_SLOTS - 1) v = SS_SLOTS - 1; m_save_slot = v; m_confirm = -1; break; }
+  case M_LOAD: { int v = m_load_slot + d; if (v < 0) v = 0; if (v > SS_SLOTS - 1) v = SS_SLOTS - 1; m_load_slot = v; m_confirm = -1; break; }
+  case M_RESUME: ss_resume_set.on = d > 0; ss_resume_save(); break;
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
   default: break;
@@ -76,13 +81,26 @@ static int menu_event(const vibe_event *e)
       int d = e->value > 0 ? 1 : -1, i = m_sel;
       do { i += d; } while (i >= 0 && i < M_COUNT && !menu_selectable(i));
       if (i >= 0 && i < M_COUNT) m_sel = i;
+      m_confirm = -1;
       return 1;
     }
     if (e->id == VE_1) { menu_change(m_sel, e->value); return 1; }
     return 0;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
-    if (m_sel == M_NEW) new_groove();
+    if (!ss_info_ok) ss_info_load();
+    if (m_sel == M_SAVE) {
+      if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("ENTER AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
+      m_confirm = -1; ss_save(m_save_slot); return 1;
+    }
+    if (m_sel == M_LOAD) {
+      if (!ss_info[m_load_slot].ok) { ss_say("NOTHING SAVED IN ", m_load_slot); return 1; }
+      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("ENTER AGAIN: LOAD (THE GROOVE NOW GOES)"); return 1; }
+      m_confirm = -1; ss_load(m_load_slot); return 1;
+    }
+    m_confirm = -1;
+    if (m_sel == M_RESUME) menu_change(M_RESUME, ss_resume_set.on ? -1.0f : 1.0f);
+    else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_PEDAL) u_page = PG_PEDAL;
     else if (m_sel == M_SECTION) { if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST"); }
@@ -115,6 +133,25 @@ static void menu_value(int i, char *out)
     for (const char *s = "  ENTER: "; *s; s++) out[n++] = *s;
     for (const char *s = SECT_NAME[PUB.sec_next % SC_COUNT]; *s; s++) out[n++] = *s;
     out[n] = 0; break; }
+  case M_SAVE: case M_LOAD: {
+    if (!ss_info_ok) ss_info_load();
+    int sl = i == M_SAVE ? m_save_slot : m_load_slot, n = 0;
+    const of_ssinfo *f = &ss_info[sl];
+    for (const char *p = sl ? "SLOT " : "AUTO"; *p; p++) out[n++] = *p;
+    if (sl) out[n++] = (char)('0' + sl);
+    for (const char *p = "   "; *p; p++) out[n++] = *p;
+    if (f->ok == 1) {
+      for (const char *p = NOTE_NAME[f->root % 12]; *p; p++) out[n++] = *p;
+      out[n++] = ' ';
+      for (const char *p = SCALE_NAME[f->scale % S_COUNT]; *p; p++) out[n++] = *p;
+      out[n++] = ' '; out[n++] = ' ';
+      vg_itoa((int)(f->bpm + 0.5f), b); for (const char *p = b; *p; p++) out[n++] = *p;
+      for (const char *p = " BPM  "; *p; p++) out[n++] = *p;
+      vg_itoa(f->nlay, b); for (const char *p = b; *p; p++) out[n++] = *p;
+      for (const char *p = " LAYERS"; *p; p++) out[n++] = *p;
+    } else for (const char *p = f->ok == 2 ? "OLDER VERSION" : "EMPTY"; *p; p++) out[n++] = *p;
+    out[n] = 0; break; }
+  case M_RESUME: { const char *s = ss_resume_set.on ? "THE LAST SESSION" : "A NEW GROOVE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -134,7 +171,7 @@ static void menu_value(int i, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_VERSION: { const char *s = "0.2.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_VERSION: { const char *s = "0.3.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -167,8 +204,9 @@ static void draw_menu(void)
   vg_rect(476, y0, 2, ROWS * rh, LINE);
   vg_rect(476, y0 + ROWS * rh * m_top / M_COUNT, 2, ROWS * rh * ROWS / M_COUNT, FAINT);
 
-  char a[16], b[16];
+  char a[64], b[16];
   menu_value(m_sel, a);
+  { int n = 0; while (a[n] && n < 18) n++; a[n] = 0; }       /* (what fits the frame below) */
   vg_ftoa(PUB.bpm, 1, b);
   const char *K[4] = { MENU_LABEL[m_sel], "TEMPO (A)", "SWING (B)", "" };
   char sw[16]; menu_value(M_SWING, sw);
@@ -182,10 +220,11 @@ static void draw_menu(void)
     vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };
+  int act = m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, PANEL2);
-    if (F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, m_sel == M_NEW ? FOAM : FAINT, VG_CENTER);
+    if (F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, act ? FOAM : FAINT, VG_CENTER);
   }
 }
 
