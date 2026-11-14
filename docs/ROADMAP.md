@@ -29,7 +29,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] FOLLOW: the band listens to the input – what you sing or play over 4 bars becomes the key and chords of the next 4
 - [x] MENU: the starting groove's settings, the system, the credits; < > step the layers, A tempo, B swing
 - [x] A bolder mix: glue compressor and ceiling on the master, width on the harmonic layers, a ping-pong delay
-- [ ] OCT - / + shift the keys; PEDAL (footswitch: CATCH, expression: a feel); PHONES cue for previews and takes
+- [x] PEDAL page (MENU): footswitch and expression set per layer, working on the selected layer; AUTO by role (keys:
+  sustain + expression, drums: mute + energy, input: CATCH kept as audio hands-free + wah); also solo, bypass, follow,
+  tap tempo, play / stop, density, bright, mood, pump
+- [ ] OCT - / + shift the keys; PHONES cue for previews, takes and pre-listening a layer
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
 - [ ] Samples, more: kits, sliced loops, multisampled instruments, favourites, sort, drag & drop
 - [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab

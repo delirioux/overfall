@@ -127,6 +127,13 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
   case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
   case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 12, ly->pump); break;
+  case C_SUSTAIN:
+    ly->sustain = m->a;
+    if (!m->a) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && V[i].sus) { V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); }
+    midi_cc(li, 64, m->a ? 1.0f : 0.0f);
+    if (MS.notes_out && MS.lay_out[li] && !MS.cc_out) vibe_midi_send((uint8_t)(0xB0 | (MS.lay_ch[li] & 15)), 64, m->a ? 127 : 0);
+    break;
+  case C_EXPR: ly->expr_cut = 1.0f - vd_clamp(m->f, 0.0f, 1.0f); midi_cc(li, 11, m->f); break;
   case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
   case C_CLK_PULSE: {
     int leads = MS.clock_src == CK_CLKIN || (MS.clock_src == CK_AUTO && !a_host_prev);
@@ -401,7 +408,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
-      float g = ly->role ? ly->level * ly->level * 1.4f : 0.0f;
+      float ex = 1.0f - ly->expr_cut;
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex : 0.0f;
       if (any_solo && !ly->solo) g = 0.0f;
       if (band_off) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power */
@@ -488,6 +496,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 static void ui_init(void);
 
 static void ms_load(void);
+static void pd_load(void);
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
@@ -497,6 +506,7 @@ void vibe_on_init(float sample_rate)
   board_default(board, &board_n);
   au_publish();
   ms_load();
+  pd_load();
   /* a fresh session at every start: a counter kept on the device makes each start different */
   uint32_t starts = 0;
   if (vibe_store_read("starts", &starts, sizeof starts) != (int)sizeof starts) starts = 0;

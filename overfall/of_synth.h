@@ -90,6 +90,7 @@ typedef struct {
   float oph[4], oenv[4], fb_prev;
   /* sample */
   double spos;
+  uint8_t sus;                         /* let go while the sustain pedal was down: rings until it comes up */
 } of_voice;
 
 typedef struct {
@@ -149,7 +150,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   of_voice *v = &V[best];
   int legato = mono && v->active && v->layer == layer && v->amp.stage && v->amp.stage != 3;
   float f = vd_mtof((float)note);
-  v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held;
+  v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held; v->sus = 0;
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
   if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
@@ -180,7 +181,9 @@ static void voice_off(int layer, int note)
   for (int i = 0; i < OF_VOICES; i++) {
     of_voice *v = &V[i];
     if (v->active && v->layer == layer && v->note == note && v->held && v->amp.stage != 3) {
-      v->held = 0; vd_env_gate(&v->amp, 0); vd_env_gate(&v->fenv, 0);
+      v->held = 0;
+      if (S.L[layer].sustain) { v->sus = 1; continue; }
+      vd_env_gate(&v->amp, 0); vd_env_gate(&v->fenv, 0);
     }
   }
 }
