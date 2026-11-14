@@ -13,8 +13,11 @@ enum { MD_H_CLOCK, MD_SRC, MD_PPQ, MD_CLKOUT,
        MD_H_OUT, MD_NOTES, MD_CC, MD_THRU,
        MD_H_IN, MD_IN,
        MD_H_CV, MD_CVL, MD_GATE,
-       MD_H_LAYERS, MD_L0, MD_COUNT = MD_L0 + OF_LAYERS };
+       MD_H_LAYERS, MD_L0, MD_H_LEARN = MD_L0 + OF_LAYERS, MD_ML0 };
+#define MD_MLCLR (MD_ML0 + ml_count())                /* the learned CCs, packed; then CLEAR ALL */
+#define MD_COUNT (MD_MLCLR + 1)
 
+#define MD_LAYER(i) ((i) >= MD_L0 && (i) < MD_H_LEARN)
 static int md_sel = MD_SRC, md_top;
 
 static void ms_save(void)
@@ -103,6 +106,7 @@ static void midi_in_raw(const vibe_event *e)
   } else if (hi == 0xD0) mi_to_layers(ch, C_AT, 0, d1 / 127.0f);
   else if (hi == 0xA0) mi_to_layers(ch, C_AT, 0, d2 / 127.0f);
   else if (hi == 0xC0) mi_program(ch, d1);
+  else if (hi == 0xB0 && ml_cc(d1, d2)) ;                 /* MIDI LEARN: a learned CC is the user's, not the map's */
   else if (hi == 0xB0) {
     switch (d1) {
     case 1: mi_to_layers(ch, C_MOD, 0, d2 / 127.0f); break;
@@ -136,7 +140,13 @@ static void midi_in_raw(const vibe_event *e)
 }
 
 /* ---- the page ------------------------------------------------------------------------------------------------- */
-static int md_selectable(int i) { return i != MD_H_CLOCK && i != MD_H_OUT && i != MD_H_IN && i != MD_H_CV && i != MD_H_LAYERS; }
+static int md_selectable(int i)
+{
+  if (i >= MD_ML0 && i < MD_MLCLR) return 1;                  /* a learned CC */
+  if (i == MD_MLCLR) return ml_count() > 0;
+  return i != MD_H_CLOCK && i != MD_H_OUT && i != MD_H_IN && i != MD_H_CV && i != MD_H_LAYERS && i != MD_H_LEARN;
+}
+static int md_clr_armed;                                       /* CLEAR ALL: ENTER twice */
 
 static void md_change(int i, int knob, float t)
 {
@@ -153,7 +163,7 @@ static void md_change(int i, int knob, float t)
   case MD_CVL: { int v = MS.cv_layer == 255 ? -1 : MS.cv_layer; v += d; if (v < -1) v = -1; if (v >= OF_LAYERS) v = OF_LAYERS - 1; MS.cv_layer = (uint8_t)(v < 0 ? 255 : v); break; }
   case MD_GATE: { int v = MS.gate_mode + d; if (v < 0) v = 0; if (v > 3) v = 3; MS.gate_mode = (uint8_t)v; break; }
   default:
-    if (i >= MD_L0) {
+    if (MD_LAYER(i)) {
       int l = i - MD_L0;
       if (knob == 0) MS.lay_out[l] = d > 0;
       else { int c = MS.lay_ch[l] + d; if (c < 0) c = 0; if (c > 15) c = 15; MS.lay_ch[l] = (uint8_t)c; }
@@ -170,18 +180,30 @@ static int midi_event(const vibe_event *e)
       int d = e->value > 0 ? 1 : -1, i = md_sel;
       do { i += d; } while (i >= 0 && i < MD_COUNT && !md_selectable(i));
       if (i >= 0 && i < MD_COUNT) md_sel = i;
+      md_clr_armed = 0;
       return 1;
     }
     if (e->id == VE_1) { md_change(md_sel, 0, e->value); return 1; }
-    if (e->id == VE_2 && md_sel >= MD_L0) { md_change(md_sel, 1, e->value); return 1; }
+    if (e->id == VE_2 && MD_LAYER(md_sel)) { md_change(md_sel, 1, e->value); return 1; }
     return 0;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) {
+    if (md_sel >= MD_ML0 && md_sel < MD_MLCLR) {               /* a binding: ENTER clears it */
+      ml_clear(md_sel - MD_ML0); toast("MIDI LEARN: CLEARED");
+      int i = md_sel; while (i > 0 && !md_selectable(i)) i--;
+      md_sel = i; return 1;
+    }
+    if (md_sel == MD_MLCLR) {
+      if (!md_clr_armed) { md_clr_armed = 1; toast("ENTER AGAIN: CLEAR ALL LEARNED CCS"); return 1; }
+      md_clr_armed = 0; ml_clear_all(); toast("MIDI LEARN: ALL CLEARED");
+      while (md_sel > 0 && !md_selectable(md_sel)) md_sel--;
+      return 1;
+    }
     /* ENTER flips an ON / OFF */
     if (md_sel == MD_CLKOUT || md_sel == MD_NOTES || md_sel == MD_CC || md_sel == MD_THRU) {
       volatile uint8_t *v = md_sel == MD_CLKOUT ? &MS.clock_out : md_sel == MD_NOTES ? &MS.notes_out : md_sel == MD_CC ? &MS.cc_out : &MS.thru;
       *v = !*v; ms_save();
-    } else if (md_sel >= MD_L0) { MS.lay_out[md_sel - MD_L0] = !MS.lay_out[md_sel - MD_L0]; ms_save(); }
+    } else if (MD_LAYER(md_sel)) { MS.lay_out[md_sel - MD_L0] = !MS.lay_out[md_sel - MD_L0]; ms_save(); }
     return 1;
   }
   return 0;
@@ -195,6 +217,14 @@ static const char *md_label(int i, char *b)
     "MIDI OUT", "NOTES OUT", "KNOBS AS CC", "MIDI THRU", "MIDI IN", "NOTES IN", "CV / GATE", "CV + GATE: LAYER", "GATE OUT",
     "LAYERS: NOTES OUT  -  CHANNEL" };
   if (i < MD_L0) return L[i];
+  if (i == MD_H_LEARN) return "MIDI LEARN  -  SHIFT + ENTER ON THE MAIN PAGE";
+  if (i == MD_MLCLR) return ml_count() ? "CLEAR ALL" : "NOTHING LEARNED YET";
+  if (i >= MD_ML0) {
+    const of_learn *m = &ML[i - MD_ML0];
+    if (m->param == MLP_NONE) return "-";
+    int n = md_cpy(b, "CC "); vg_itoa(m->cc, b + n);
+    return b;
+  }
   int l = i - MD_L0, n = 0;
   b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
   n += md_cpy(b + n, PUB.role[l] ? ROLE_NAME[PUB.role[l] % R_COUNT] : "-");
@@ -205,6 +235,10 @@ static void md_value(int i, char *o)
 {
   char b[12];
   o[0] = 0;
+  if (i == MD_MLCLR) {
+    if (ml_count()) { vg_itoa(ml_count(), o); int k = (int)strlen(o); md_cpy(o + k, md_clr_armed ? " LEARNED  -  ENTER AGAIN" : " LEARNED  -  ENTER TWICE"); }
+    return;
+  }
   switch (i) {
   case MD_SRC: {
     static const char *const S4[4] = { "AUTO", "INTERNAL", "MIDI / DAW", "CLK IN" };
@@ -221,7 +255,15 @@ static void md_value(int i, char *o)
   case MD_CVL: if (MS.cv_layer == 255) md_cpy(o, "OFF"); else { md_label(MD_L0 + MS.cv_layer, o); int n = (int)strlen(o); md_cpy(o + n, "  1 V/OCT, C2 = 0 V"); } break;
   case MD_GATE: { static const char *const G[4] = { "THE LAYER'S NOTES", "CLOCK 1/16", "CLOCK 1/8", "CLOCK 1/4" }; md_cpy(o, G[MS.gate_mode % 4]); break; }
   default:
-    if (i >= MD_L0) {
+    if (i >= MD_ML0 && i < MD_MLCLR) {
+      const of_learn *m = &ML[i - MD_ML0];
+      if (m->param == MLP_NONE) break;
+      char d[48]; ml_describe(m, d);
+      int k = 0; while (d[k] && d[k] != ' ') k++; k++; while (d[k] && d[k] != ' ') k++; while (d[k] == ' ') k++;   /* past "CC nn" */
+      md_cpy(o, d + k);
+      break;
+    }
+    if (MD_LAYER(i)) {
       int l = i - MD_L0, n = md_cpy(o, MS.lay_out[l] ? "ON   CH " : "OFF  CH ");
       vg_itoa(MS.lay_ch[l] + 1, b); md_cpy(o + n, b);
     }
@@ -245,7 +287,7 @@ static void draw_midi(void)
     if (!md_selectable(i)) { vg_text(md_label(i, lb), 12, y + 4, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 2, 456, 1, LINE); continue; }
     int sel = i == md_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    int off = i >= MD_L0 && !PUB.role[i - MD_L0];
+    int off = (i >= MD_L0 && i < MD_H_LEARN && !PUB.role[i - MD_L0]) || ((i >= MD_ML0 && i <= MD_MLCLR) && !md_selectable(i));
     vg_text(md_label(i, lb), 24, y + 3, VG_MED, sel ? FOAM : off ? FAINT : TEXT2, VG_LEFT);
     md_value(i, v);
     vg_text(v, 466, y + 3, VG_BOLD, sel ? TEAL : off ? FAINT : FOAM, VG_RIGHT);
@@ -255,9 +297,9 @@ static void draw_midi(void)
 
   char a[64], c[8], t[16];
   md_value(md_sel, a);
-  if (md_sel >= MD_L0) { int n = 0; while (a[n] && a[n] != ' ') n++; a[n] = 0; }
-  const char *K[4] = { md_sel >= MD_L0 ? "NOTES OUT" : md_label(md_sel, lb), md_sel >= MD_L0 ? "CHANNEL" : "", "TEMPO", "LEADS" };
-  if (md_sel >= MD_L0) vg_itoa(MS.lay_ch[md_sel - MD_L0] + 1, c); else c[0] = 0;
+  if (MD_LAYER(md_sel)) { int n = 0; while (a[n] && a[n] != ' ') n++; a[n] = 0; }
+  const char *K[4] = { MD_LAYER(md_sel) ? "NOTES OUT" : md_label(md_sel, lb), MD_LAYER(md_sel) ? "CHANNEL" : "", "TEMPO", "LEADS" };
+  if (MD_LAYER(md_sel)) vg_itoa(MS.lay_ch[md_sel - MD_L0] + 1, c); else c[0] = 0;
   vg_ftoa(PUB.bpm, 1, t);
   static const char *const LD[3] = { "OVERFALL", "MIDI / DAW", "CLK IN" };
   const char *Vv[4] = { a, c, t, LD[PUB.lead % 3] };

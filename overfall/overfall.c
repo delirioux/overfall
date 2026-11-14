@@ -769,6 +769,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 static void ui_init(void);
 
 static void ms_load(void);
+static void ml_load(void);
 static void pd_load(void);
 void vibe_on_init(float sample_rate)
 {
@@ -784,6 +785,7 @@ void vibe_on_init(float sample_rate)
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
   vibe_outputs(VIBE_OUT_CUE);
   ms_load();
+  ml_load();
   { uint8_t v = 0; if (vibe_store_read("phones", &v, 1) == 1) PH_PRIVATE = v & 1; }
   pd_load();
   /* a fresh session at every start: a counter kept on the device makes each start different */

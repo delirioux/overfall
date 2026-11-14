@@ -98,6 +98,11 @@ static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_menu.h"
 #include "of_liveui.h"
 #include "of_sampleui.h"
+static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_LEVEL, (uint8_t)li, 0, 0, u_level[li]); }
+static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); cmd_send(C_PAN, (uint8_t)li, 0, 0, u_pan[li]); }
+static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_PUMP, (uint8_t)li, 0, 0, u_pump[li]); }
+static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
+#include "of_learn.h"
 #include "of_midiui.h"
 #include "of_pedalui.h"
 #include "of_feelui.h"
@@ -143,10 +148,6 @@ static void pad_event(int pad, int down, float vel)
   }
 }
 
-static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_LEVEL, (uint8_t)li, 0, 0, u_level[li]); }
-static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); cmd_send(C_PAN, (uint8_t)li, 0, 0, u_pan[li]); }
-static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_PUMP, (uint8_t)li, 0, 0, u_pump[li]); }
-static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
 
 void vibe_on_event(const vibe_event *e)
 {
@@ -201,6 +202,8 @@ void vibe_on_event(const vibe_event *e)
     layer_note(e->id, e->down, e->value);
     break;
   case VIBE_EV_PAD:
+    if (ml_state == ML_PICK && e->id < OF_LAYERS) { if (e->down) { ml_pick(e->id, MLP_MUTE); ml_pad_held = e->id + 1; } break; }   /* MIDI LEARN: a layer's mute */
+    if (!e->down && ml_pad_held == e->id + 1) { ml_pad_held = 0; break; }   /* (and that pad's release) */
     if (e->id < 16) pad_event(e->id, e->down, e->value);
     break;
   case VIBE_EV_ENCODER: {
@@ -212,6 +215,8 @@ void vibe_on_event(const vibe_event *e)
       if (at < 0) at = 0;
       if (at >= n) at = n - 1;
       if (n) u_sel = list[at];
+    } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
+      ml_pick(u_sel, MLP_LEVEL + (e->id - VE_1));      /* MIDI LEARN: this knob of the selected layer */
     } else if (e->id == VE_4 && u_shift) {
       /* SHIFT + knob 4: the next sound that suits this layer's role */
       int role = PUB.role[u_sel], cur = PUB.preset[u_sel], d = t > 0 ? 1 : -1;
@@ -248,6 +253,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_F5: u_page = PG_FEEL; break;
     case VB_F4: u_page = PG_SPACE; sp_room = 0; break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* CUE: the selected layer in the headphones */
+      if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
       if (!PUB.role[u_sel]) break;
       if (!PUB.cue_host) { toast("NO HEADPHONE OUTPUT ON THIS HOST"); break; }
       if (!PH_PRIVATE) { toast("HEADPHONES: SET PRIVATE CUE IN THE MENU"); break; }
@@ -496,7 +502,7 @@ static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
   "KNOBS 1-4", "level, space, pump, energy", "SHIFT + KNOB 4", "another sound for the layer", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
-  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
+  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "SHIFT + ENTER", "MIDI learn: a knob or pad, then your controller", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
   "MENU", "settings, system, credits", "HOME", "this overview",
@@ -556,7 +562,8 @@ static const char *const HELP_PEDAL[] = {
 
 static const char *const HELP_MIDI[] = {
   "DATA", "walk the list", "KNOB 1", "change the value",
-  "KNOB 2", "a layer's channel", "ENTER", "on / off",
+  "KNOB 2", "a layer's channel", "ENTER", "on / off; on a learned CC: clear it (twice: all)",
+  "MIDI LEARN", "SHIFT + ENTER on the main page",
   "CLOCK SOURCE", "AUTO follows a DAW, MIDI clock or CLK IN", "RETURN", "back to the menu",
 };
 
@@ -600,6 +607,7 @@ void vibe_on_draw(uint16_t *fb)
     return;
   }
   if (u_page != PG_MAIN) {
+    ml_state = ML_OFF;                                   /* MIDI LEARN lives on the main page: leaving it cancels */
     draw_topbar();
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
     if (u_toast && vibe_frames() < u_toast_until) {
@@ -635,7 +643,8 @@ void vibe_on_draw(uint16_t *fb)
   draw_encoders();
   draw_softkeys();
 
-  if (u_toast && vibe_frames() < u_toast_until) {
+  if (ml_state != ML_OFF) draw_learn();
+  else if (u_toast && vibe_frames() < u_toast_until) {
     int w = vg_text_width(u_toast, VG_BOLD) + 28;
     vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);
     vg_text(u_toast, 240, 147, VG_BOLD, FOAM, VG_CENTER);

@@ -27,7 +27,20 @@ Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thr
 | CC 123 All Notes Off (and 124–127) | every held note let go, the sustain pedal too | ● |
 | Program Change | the layer takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
 | MIDI clock, start / stop / continue, song position | Overfall follows (CLOCK SOURCE AUTO or MIDI / DAW) | ● |
+| A learned CC (MIDI learn) | the control you bound it to; on any channel, and it no longer does what the map above says | ● |
 | Anything else on a channel | passed on to MIDI out when MIDI THRU is on (notes as notes; clock is never passed, one master only) | ◆ |
+
+## MIDI learn
+
+Any controller, whatever CCs it sends: on the main page press **SHIFT + ENTER**, turn a knob (1–4: level, pan, pump,
+energy of the selected layer) or press a pad (that layer's mute), then move a knob or press a button on your
+controller. Up to 16 CCs, each bound to one control of one layer, on any channel — as on the FM-1 firmwares. A button
+flips the mute each time it is pressed (its value crossing 64 upwards). SHIFT + ENTER again cancels, as does leaving
+the main page.
+
+Never learned, as on the FM-1, because they mean something already: CC 0 / 32 (bank select), 1, 6 / 38, 11, 64,
+96–101 (data increment, (N)RPN), 120–127. The bindings are kept on the device and listed at the bottom of
+**MENU › MIDI, CLOCK & CV**: ENTER on one clears it, CLEAR ALL (ENTER twice) clears them all.
 
 ## Going out (MENU › MIDI, CLOCK & CV)
 
@@ -42,4 +55,4 @@ Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thr
 
 ## Not (yet)
 
-MIDI learn (the FM-1 firmwares have it) · the engine CCs 5, 71, 72, 73, 75 (with the layer pages) · SysEx.
+MIDI learn on the FEEL, SPACE and layer pages · the engine CCs 5, 71, 72, 73, 75 (with the layer pages) · SysEx.
