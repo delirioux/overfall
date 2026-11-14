@@ -9,18 +9,20 @@
 #define OF_LIVE_H
 #include "of_core.h"
 
-enum { PD_FILTER, PD_DRIVE, PD_FUZZ, PD_CHORUS, PD_FLANGER, PD_TAPE, PD_COUNT };
-static const char *const PEDAL_NAME[PD_COUNT] = { "FILTER", "DRIVE", "FUZZ", "CHORUS", "FLANGER", "TAPE" };
+enum { PD_FILTER, PD_DRIVE, PD_FUZZ, PD_CHORUS, PD_FLANGER, PD_TAPE, PD_AUTOTUNE, PD_HARMONY, PD_VOCODER, PD_COUNT };
+static const char *const PEDAL_NAME[PD_COUNT] = { "FILTER", "DRIVE", "FUZZ", "CHORUS", "FLANGER", "TAPE", "AUTOTUNE", "HARMONY", "VOCODER" };
 static const char *const PEDAL_KNOB[PD_COUNT][4] = {
   { "FREQ", "RES", "MODE", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" },
   { "RATE", "DEPTH", "SPREAD", "MIX" }, { "RATE", "FDBK", "DEPTH", "MIX" }, { "WOW", "SAT", "FLUTTER", "MIX" },
+  { "SPEED", "AMT", "OCTAVE", "MIX" }, { "VOX", "LEVEL", "LOWER", "MIX" }, { "TONE", "REL", "OCTAVE", "MIX" },
 };
 static const float PEDAL_DEF[PD_COUNT][4] = {
   { 0.62f, 0.30f, 0.0f, 1.0f }, { 0.48f, 0.55f, 0.6f, 1.0f }, { 0.55f, 0.45f, 0.5f, 1.0f },
   { 0.25f, 0.60f, 0.7f, 0.5f }, { 0.18f, 0.70f, 0.6f, 0.5f }, { 0.20f, 0.45f, 0.3f, 1.0f },
+  { 0.80f, 1.00f, 0.5f, 1.0f }, { 0.30f, 0.70f, 0.5f, 0.6f }, { 0.55f, 0.35f, 0.5f, 1.0f },
 };
 /* the pedals' body colours (the board on the LIVE page) */
-static const uint32_t PEDAL_COLOUR[PD_COUNT] = { 0x1C3B44, 0x5A2E1E, 0x4A1E2E, 0x23405A, 0x3E2D5A, 0x4A4230 };
+static const uint32_t PEDAL_COLOUR[PD_COUNT] = { 0x1C3B44, 0x5A2E1E, 0x4A1E2E, 0x23405A, 0x3E2D5A, 0x4A4230, 0x1E4A3A, 0x2E3A5A, 0x3A3A3A };
 
 #define BOARD_N PD_COUNT
 typedef struct { uint8_t type, on; float p[4]; } of_pedal;
@@ -55,8 +57,99 @@ static inline float rd_frac(const float *b, int n, int pos, float d)
   return b[i] + (b[j] - b[i]) * f;
 }
 
+/* ---- the voice tools: a real-time pitch tracker, pitch shifters and a vocoder (audio flow) ------------------- */
+#define VY_W 256
+#define VY_T 240
+#define VY_RING 1024
+static float vy_ring[VY_RING];          /* the input, decimated to ~16 kHz */
+static int vy_pos, vy_d = 3, vy_dc, vy_hop;
+static float vy_acc;
+static float vy_x[VY_W + VY_T], vy_dd[VY_T + 2];
+static float vy_midi = -1.0f;           /* the pitch heard now, -1 = none */
+static float vy_target = -1.0f, vy_ratio = 1.0f;
+
+static void vy_init(void) { vy_d = (int)(SR / 16000.0f + 0.5f); if (vy_d < 1) vy_d = 1; vy_pos = 0; vy_dc = 0; vy_acc = 0.0f; vy_hop = 0; vy_midi = -1.0f; }
+
+static void vy_detect(void)
+{
+  float fs = SR / vy_d;
+  int n = VY_W + VY_T;
+  for (int i = 0; i < n; i++) vy_x[i] = vy_ring[(vy_pos - n + i + VY_RING) % VY_RING];
+  float e = 0.0f;
+  for (int i = 0; i < VY_W; i++) e += vy_x[i] * vy_x[i];
+  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; return; }
+  int tmin = (int)(fs / 1000.0f), tmax = (int)(fs / 70.0f); if (tmax > VY_T) tmax = VY_T;
+  float run = 0.0f; int best = -1;
+  vy_dd[0] = 1.0f;
+  for (int t = 1; t <= tmax; t++) {
+    float sm = 0.0f;
+    for (int i = 0; i < VY_W; i++) { float df = vy_x[i] - vy_x[i + t]; sm += df * df; }
+    run += sm; vy_dd[t] = run > 0.0f ? sm * t / run : 1.0f;
+    if (t > tmin + 1 && best < 0 && vy_dd[t - 1] < 0.18f && vy_dd[t] > vy_dd[t - 1]) { best = t - 1; break; }
+  }
+  if (best < 0) { vy_midi = -1.0f; return; }
+  float tau = (float)best;
+  if (best > 1) { float a = vy_dd[best - 1], b = vy_dd[best], c = vy_dd[best + 1], den = a - 2.0f * b + c; if (den > 1e-9f) tau += 0.5f * (a - c) / den; }
+  vy_midi = 69.0f + 12.0f * vd_log2(fs / tau / 440.0f);
+}
+
+/* feed one input sample; runs the tracker every 128 decimated samples (~8 ms) */
+static inline void vy_feed(float x)
+{
+  vy_acc += x;
+  if (++vy_dc < vy_d) return;
+  vy_ring[vy_pos] = vy_acc / vy_d; vy_acc = 0.0f; vy_dc = 0;
+  if (++vy_pos >= VY_RING) vy_pos = 0;
+  if (++vy_hop >= 128) { vy_hop = 0; vy_detect(); }
+}
+
+/* the nearest note of the band's scale */
+static float scale_snap(float midi)
+{
+  int n = (int)(midi + 0.5f), best = n; int bd = 99;
+  for (int c = n - 2; c <= n + 2; c++) {
+    int pc = ((c - S.h.root) % 12 + 12) % 12, in = 0;
+    for (int k = 0; k < 7; k++) if (SCALE[S.h.scale % S_COUNT][k] == pc) in = 1;
+    int d = c > n ? c - n : n - c;
+    if (in && d < bd) { bd = d; best = c; }
+  }
+  return (float)best;
+}
+
+/* a pitch shifter: two crossfaded taps in a delay line, the window sized to the voice */
+#define PS_N 4096
+typedef struct { float buf[PS_N]; int w; float d; } of_shift;
+static of_shift ps[2][3];               /* [side][autotune, harmony 1, harmony 2] */
+
+static inline float shift_tick(of_shift *s, float x, float ratio, float win)
+{
+  s->buf[s->w] = x;
+  s->d += 1.0f - ratio;
+  if (s->d < 0.0f) s->d += win;
+  if (s->d >= win) s->d -= win;
+  float d2 = s->d + win * 0.5f; if (d2 >= win) d2 -= win;
+  float g1 = 1.0f - vd_absf(2.0f * s->d / win - 1.0f), g2 = 1.0f - g1;
+  float y = rd_frac(s->buf, PS_N, s->w, s->d + 2.0f) * g1 + rd_frac(s->buf, PS_N, s->w, d2 + 2.0f) * g2;
+  if (++s->w >= PS_N) s->w = 0;
+  return y;
+}
+
+/* the vocoder: 14 bands on the voice, shaping a carrier made of the band's current chord */
+#define VC_B 14
+static vd_svf vc_m[VC_B], vc_c[VC_B][2];
+static vd_svf_c vc_k[VC_B];
+static float vc_env[VC_B], vc_ph[4];
+static float vc_att, vc_rel;
+static void vc_init(void)
+{
+  for (int b = 0; b < VC_B; b++) vd_svf_set(&vc_k[b], 120.0f * vd_exp2(b * 0.42f), 6.0f, SR);
+  vc_att = vd_coef(0.004f, SR);
+}
+
 static void live_reset_state(void)
 {
+  memset(ps, 0, sizeof ps); memset(vc_m, 0, sizeof vc_m); memset(vc_c, 0, sizeof vc_c); memset(vc_env, 0, sizeof vc_env);
+  vy_init(); vc_init();
   memset(pf_svf, 0, sizeof pf_svf); memset(pd_lp, 0, sizeof pd_lp);
   memset(ch_buf, 0, sizeof ch_buf); memset(fl_buf, 0, sizeof fl_buf); memset(tp_buf, 0, sizeof tp_buf);
   fl_fb[0] = fl_fb[1] = 0.0f;
@@ -73,6 +166,7 @@ static void board_default(of_pedal *b, int *n)
     for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[T[i]][k];
   }
 }
+
 
 /* one pedal, one sample, one side; the time-based pedals advance their shared positions once per sample (live_tick) */
 static inline float pedal_tick(const of_pedal *pd, float x, int s)
@@ -122,6 +216,51 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
     pd_lp[s][2] += (y - pd_lp[s][2]) * 0.55f;            /* tape's soft top end */
     y = pd_lp[s][2];
     break; }
+  case PD_AUTOTUNE: {
+    float win = vy_midi > 0.0f ? vd_clamp(2.0f * SR / vd_mtof(vy_midi), 256.0f, 2400.0f) : 1200.0f;
+    y = shift_tick(&ps[s][0], x, vy_ratio, win);
+    break; }
+  case PD_HARMONY: {
+    float win = vy_midi > 0.0f ? vd_clamp(2.0f * SR / vd_mtof(vy_midi), 256.0f, 2400.0f) : 1200.0f;
+    float h = 0.0f;
+    if (vy_midi > 0.0f) {
+      /* a third above in the band's scale, and with two voices a fifth too (spread: one below instead) */
+      float base = scale_snap(vy_midi);
+      int pc = (((int)base - S.h.root) % 12 + 12) % 12, deg = 0;
+      for (int k = 0; k < 7; k++) if (SCALE[S.h.scale % S_COUNT][k] == pc) deg = k;
+      const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+      int third = (sc[(deg + 2) % 7] - sc[deg] + 12) % 12, fifth = (sc[(deg + 4) % 7] - sc[deg] + 12) % 12;
+      float r1 = vd_exp2((base + third - vy_midi) / 12.0f);
+      float r2 = vd_exp2((base + fifth - (p[2] > 0.5f ? 12.0f : 0.0f) - vy_midi) / 12.0f);
+      h = shift_tick(&ps[s][1], x, r1, win);
+      if (p[0] > 0.5f) h += shift_tick(&ps[s][2], x, r2, win) * 0.8f;
+    } else { shift_tick(&ps[s][1], x, 1.0f, win); shift_tick(&ps[s][2], x, 1.0f, win); }
+    y = x + h * p[1];
+    break; }
+  case PD_VOCODER: {
+    if (s == 1) { y = x; break; }                        /* the vocoder is mono: the right side copies the left */
+    /* the carrier: the band's current chord as saws */
+    float car = 0.0f;
+    int deg = PUB.chord_deg % 7;
+    for (int v = 0; v < 4; v++) {
+      int note = 12 * (4 + (p[2] < 0.33f ? -1 : p[2] > 0.66f ? 1 : 0)) + S.h.root + SCALE[S.h.scale % S_COUNT][(deg + 2 * v) % 7] + ((deg + 2 * v) >= 7 ? 12 : 0);
+      float dt = vd_mtof((float)note) / SR;
+      car += vd_saw(vc_ph[v], dt);
+      vc_ph[v] += dt; if (vc_ph[v] >= 1.0f) vc_ph[v] -= 1.0f;
+    }
+    car *= 0.3f;
+    float rel = vd_coef(0.02f + p[1] * 0.3f, SR);
+    float out = 0.0f;
+    for (int b = 0; b < VC_B; b++) {
+      vd_svf_out mo = vd_svf_tick(&vc_m[b], &vc_k[b], x);
+      float a = vd_absf(mo.bp);
+      vc_env[b] = a + (vc_env[b] - a) * (a > vc_env[b] ? vc_att : rel);
+      vd_svf_out co = vd_svf_tick(&vc_c[b][0], &vc_k[b], car);
+      float tilt = 0.6f + p[0] * 0.8f * b / (float)VC_B;
+      out += co.bp * vc_env[b] * tilt;
+    }
+    y = out * 6.0f;
+    break; }
   }
   return x + (y - x) * p[3];                               /* the mix knob */
 }
@@ -130,6 +269,17 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
 static void live_tick(const float *in1, const float *in2, int s0, int m, float *outl)
 {
   int st = LV.mode == 2;
+  int lv_voice = 0; float at_c = 0.0f, at_amt = 1.0f, at_oct = 0.0f;
+  for (int i = 0; i < board_n; i++) {
+    if (!board[i].on) continue;
+    int t = board[i].type;
+    if (t == PD_AUTOTUNE || t == PD_HARMONY || t == PD_VOCODER) lv_voice = 1;
+    if (t == PD_AUTOTUNE) {
+      at_c = vd_coef(0.002f + (1.0f - board[i].p[0]) * 0.25f, SR);
+      at_amt = board[i].p[1];
+      at_oct = board[i].p[2] < 0.33f ? -12.0f : board[i].p[2] > 0.66f ? 12.0f : 0.0f;
+    }
+  }
   float pkl = LV.in_l, pkr = LV.in_r, pol = LV.out_l, por = LV.out_r;
   for (int k = 0; k < m; k++) {
     float a = 0.0f, b = 0.0f;
@@ -138,6 +288,14 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
     else { a = in1 ? in1[s0 + k] : 0.0f; b = in2 ? in2[s0 + k] : 0.0f; }
     if (vd_absf(a) > pkl) pkl = vd_absf(a);
     if (st && vd_absf(b) > pkr) pkr = vd_absf(b);
+    if (lv_voice) {
+      vy_feed(a);
+      if (vy_midi > 0.0f) {
+        float t = scale_snap(vy_midi) + at_oct;
+        vy_target = vy_target < 0.0f ? t : vy_target + (t - vy_target) * at_c;
+        vy_ratio = vd_exp2((vy_midi + (vy_target - vy_midi) * at_amt - vy_midi) / 12.0f);
+      } else { vy_ratio = 1.0f; vy_target = -1.0f; }
+    }
     if (!LV.dry) {
       for (int i = 0; i < board_n; i++) {
         if (!board[i].on) continue;
