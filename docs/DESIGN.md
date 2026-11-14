@@ -61,6 +61,15 @@ it.
   send its notes out on its own MIDI channel.
 - **Saving:** whole sessions on the device; audio takes as audio files through the host's media.
 
+## The main screen
+
+Studio-hardware look in sea teal and foam on deep blue-black. Top bar: key, chord and the next chord, song section,
+tempo, play state, LOAD. The active layers as a list (name, engine, this bar's steps, level, place in Siren Space, mute
+and solo). The stereo meter always on the right. Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
+FX · SEQ) open from the list.
+
+![Main screen](mockups/main.png)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.
