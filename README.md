@@ -22,7 +22,7 @@ start (up to 16 layers, analog-style, FM and drum synthesis), the composer, and 
 On your own computer, with the VIBE FM SDK's emulator in your browser:
 
 - **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
-- **Linux, macOS:** `sh tools/try.sh`
+- **Linux, macOS:** run `./Try-Overfall.sh` (or double-click it, if your file manager runs scripts)
 
 Both update the clone, build Overfall and open the emulator; choose OVERFALL in its top bar and press the power button.
 The emulator is free to use on your own computer, but not to be hosted for others – so there is no web link yet: once
