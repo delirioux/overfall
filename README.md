@@ -1,5 +1,7 @@
 # Overfall
 
+![Overfall](docs/logo/wordmark.png)
+
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the

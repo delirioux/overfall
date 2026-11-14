@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="58%" r="70%">
+      <stop offset="0" stop-color="#0E1E28"/>
+      <stop offset="1" stop-color="#05090D"/>
+    </radialGradient>
+    <linearGradient id="teal" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1FB8C9" stop-opacity="0.15"/>
+      <stop offset="0.55" stop-color="#1FB8C9"/>
+    </linearGradient>
+    <linearGradient id="foam" x1="1" x2="0" y1="0" y2="0">
+      <stop offset="0" stop-color="#E8F4F2" stop-opacity="0.15"/>
+      <stop offset="0.55" stop-color="#E8F4F2"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+
+  <!-- the machine's current, from the left (teal) -->
+  <g fill="none" stroke="url(#teal)" stroke-linecap="round">
+    <path d="M 40 380 C 180 380, 260 330, 350 330 S 440 300, 470 200 C 455 150, 470 115, 500 98" stroke-width="24"/>
+    <path d="M 40 420 C 190 420, 280 372, 370 372 S 455 345, 480 262" stroke-width="15" opacity="0.8"/>
+    <path d="M 40 456 C 200 456, 300 410, 390 410 S 466 392, 486 320" stroke-width="9" opacity="0.6"/>
+  </g>
+
+  <!-- the player's current, from the right (foam) -->
+  <g fill="none" stroke="url(#foam)" stroke-linecap="round">
+    <path d="M 920 380 C 780 380, 700 330, 610 330 S 520 300, 490 200 C 510 150, 498 112, 466 92" stroke-width="24"/>
+    <path d="M 920 420 C 770 420, 680 372, 590 372 S 505 345, 480 262" stroke-width="15" opacity="0.8"/>
+    <path d="M 920 456 C 760 456, 660 410, 570 410 S 494 392, 474 320" stroke-width="9" opacity="0.6"/>
+  </g>
+
+  <!-- spray -->
+  <g>
+    <circle cx="528" cy="84" r="12" fill="#E8F4F2"/>
+    <circle cx="440" cy="80" r="11" fill="#1FB8C9"/>
+    <circle cx="556" cy="122" r="8" fill="#1FB8C9"/>
+    <circle cx="414" cy="118" r="8" fill="#E8F4F2"/>
+    <circle cx="484" cy="58" r="10" fill="#E8F4F2"/>
+    <circle cx="570" cy="70" r="4" fill="#E8F4F2" opacity="0.7"/>
+    <circle cx="398" cy="66" r="4" fill="#1FB8C9" opacity="0.7"/>
+    <circle cx="506" cy="36" r="4" fill="#1FB8C9" opacity="0.7"/>
+  </g>
+</svg>

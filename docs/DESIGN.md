@@ -143,6 +143,15 @@ sections), then SOUND, SEQ, SAMPLES, CATCH, LIVE and FEEL with more room and the
 
 ![Web face, OVERVIEW](mockups/web-overview.png)
 
+## The logo
+
+Two currents colliding: the machine's in teal from the left, the player's in foam from the right, rising together and
+breaking into a crest. `overfall/icon.png` (960 × 540, no text) is the tile in the VIBE's menu and the card on the hub;
+the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the hub page and the web face. Sources in
+`docs/logo/`.
+
+![Wordmark](logo/wordmark.png)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.

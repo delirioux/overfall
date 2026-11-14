@@ -46,7 +46,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 ## 0.5 The entry
 
-- [ ] Logo and `icon.png` (16:9)
+- [x] Logo and `icon.png` (16:9)
 - [ ] Measured within budget in the browser and with vibe-check
 - [ ] A GitHub release with the `.wasm` and a screenshot
 - [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
