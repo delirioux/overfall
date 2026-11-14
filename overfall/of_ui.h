@@ -402,7 +402,8 @@ static const char *const HELP[] = {
 };
 
 static const char *const HELP_LIVE[] = {
-  "INPUT", "off, IN 1, IN 2, IN 1 + 2 stereo", "DATA", "select a pedal",
+  "INPUT", "off, IN 1, IN 2, IN 1 + 2 stereo", "FOLLOW", "the band takes key + chords from you",
+  "DATA", "select a pedal",
   "KNOBS 1-4", "the selected pedal", "ADD / SHIFT + ADD", "add the next pedal / remove this one",
   "MOVE / SHIFT + MOVE", "move it right / left", "BYPASS", "this pedal on or off",
   "DRY", "skip all pedals", "RETURN", "back to the layers",

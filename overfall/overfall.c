@@ -158,6 +158,7 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session();
     break;
   case C_MONITOR: LV.dry = m->a; break;
+  case C_FOLLOW: LV.follow = m->a; fw_reset(); break;
   case C_BOARD_CLEAR: board_n = 0; break;
   case C_PEDAL_PUT:
     if (m->a < BOARD_N) {
@@ -262,7 +263,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
           ct_bar_line(bpm);
-          if (bar % OF_BARS == 0 && a_started) comp_evolve();
+          if (bar % OF_BARS == 0 && a_started) {
+            comp_evolve();
+            if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
+          }
+          fw_cur = bar;
           for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; gen_layer(i); }
           publish_bar(bar);
         }

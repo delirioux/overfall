@@ -32,6 +32,9 @@ typedef struct {
   volatile uint8_t slot;                /* its layer slot */
   volatile uint8_t mode;                /* 0 IN 1, 1 IN 2, 2 IN 1 + 2 stereo */
   volatile uint8_t dry;                 /* 1 = the pedals skipped */
+  volatile uint8_t follow;              /* 1 = the band listens: key and chords follow the input */
+  volatile int8_t heard;                /* the note heard now (FOLLOW / voice pedals), -1 = none */
+  volatile uint8_t followed;            /* counts the times the band changed to follow */
   volatile float in_l, in_r, out_l, out_r;   /* meters */
 } of_livepub;
 static of_livepub LV;
@@ -57,6 +60,59 @@ static inline float rd_frac(const float *b, int n, int pos, float d)
   return b[i] + (b[j] - b[i]) * f;
 }
 
+/* ---- FOLLOW: the band listens. What the input sings or plays over 4 bars becomes the key and the chords of the
+   next 4 bars. Audio flow only: the tracker hears, the sequencer asks fw_cycle() at every 4-bar boundary. ---- */
+static float fw_bar[OF_BARS][12], fw_key[12], fw_tot;
+static int fw_cur;                      /* the bar being heard, set by the sequencer */
+
+static void fw_hear(float midi, float energy)
+{
+  if (!LV.follow) return;
+  int pc = (((int)(midi + 0.5f)) % 12 + 12) % 12;
+  float w = energy > 0.01f ? 1.0f : 0.4f + 60.0f * energy;   /* soft notes count less */
+  fw_bar[fw_cur % OF_BARS][pc] += w; fw_key[pc] += w; fw_tot += w;
+}
+
+static void fw_reset(void) { memset(fw_bar, 0, sizeof fw_bar); memset(fw_key, 0, sizeof fw_key); fw_tot = 0.0f; }
+
+/* at a 4-bar boundary: 1 when the harmony changed (the caller regenerates the band) */
+static int fw_cycle(void)
+{
+  if (!LV.on || !LV.follow) return 0;
+  int changed = 0;
+  if (fw_tot > 90.0f) {                                  /* ~0.75 s of pitched sound in 4 bars */
+    /* the key: Krumhansl-Kessler, with the current key favoured so it doesn't flip on one stray note */
+    float best = -1e9f; int br = S.h.root, bs = S.h.scale;
+    for (int r = 0; r < 12; r++) for (int m = 0; m < 2; m++) {
+      const float *p = m ? KRUM_MIN : KRUM_MAJ;
+      float s = 0.0f;
+      for (int k = 0; k < 12; k++) s += fw_key[(r + k) % 12] * p[k];
+      int sc = m ? S_AEOLIAN : S_IONIAN;
+      if (r == S.h.root && sc == S.h.scale) s *= 1.08f;
+      if (s > best) { best = s; br = r; bs = sc; }
+    }
+    if (br != S.h.root || bs != S.h.scale) { S.h.root = (uint8_t)br; S.h.scale = (uint8_t)bs; changed = 1; }
+    /* the chords: per bar, the triad of the scale that holds most of what was heard there */
+    const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+    for (int b = 0; b < OF_BARS; b++) {
+      float t = 0.0f; for (int k = 0; k < 12; k++) t += fw_bar[b][k];
+      if (t < 15.0f) continue;                           /* silent bar: keep its chord */
+      float bs2 = -1.0f; int bd = S.h.prog[b];
+      for (int d = 0; d < 7; d++) {
+        int r = (S.h.root + sc[d]) % 12, th = (S.h.root + sc[(d + 2) % 7]) % 12, fi = (S.h.root + sc[(d + 4) % 7]) % 12;
+        float s = fw_bar[b][r] * 1.3f + fw_bar[b][th] + fw_bar[b][fi] * 0.8f;
+        if (d == S.h.prog[b]) s *= 1.05f;
+        if (s > bs2) { bs2 = s; bd = d; }
+      }
+      if (bd != S.h.prog[b]) { S.h.prog[b] = (uint8_t)bd; changed = 1; }
+    }
+  }
+  memset(fw_bar, 0, sizeof fw_bar); fw_tot = 0.0f;
+  for (int k = 0; k < 12; k++) fw_key[k] *= 0.5f;          /* the key remembers a little longer */
+  if (changed) LV.followed++;
+  return changed;
+}
+
 /* ---- the voice tools: a real-time pitch tracker, pitch shifters and a vocoder (audio flow) ------------------- */
 #define VY_W 256
 #define VY_T 240
@@ -77,7 +133,7 @@ static void vy_detect(void)
   for (int i = 0; i < n; i++) vy_x[i] = vy_ring[(vy_pos - n + i + VY_RING) % VY_RING];
   float e = 0.0f;
   for (int i = 0; i < VY_W; i++) e += vy_x[i] * vy_x[i];
-  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; return; }
+  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; LV.heard = -1; return; }
   int tmin = (int)(fs / 1000.0f), tmax = (int)(fs / 70.0f); if (tmax > VY_T) tmax = VY_T;
   float run = 0.0f; int best = -1;
   vy_dd[0] = 1.0f;
@@ -87,10 +143,12 @@ static void vy_detect(void)
     run += sm; vy_dd[t] = run > 0.0f ? sm * t / run : 1.0f;
     if (t > tmin + 1 && best < 0 && vy_dd[t - 1] < 0.18f && vy_dd[t] > vy_dd[t - 1]) { best = t - 1; break; }
   }
-  if (best < 0) { vy_midi = -1.0f; return; }
+  if (best < 0) { vy_midi = -1.0f; LV.heard = -1; return; }
   float tau = (float)best;
   if (best > 1) { float a = vy_dd[best - 1], b = vy_dd[best], c = vy_dd[best + 1], den = a - 2.0f * b + c; if (den > 1e-9f) tau += 0.5f * (a - c) / den; }
   vy_midi = 69.0f + 12.0f * vd_log2(fs / tau / 440.0f);
+  LV.heard = (int8_t)(vy_midi + 0.5f);
+  fw_hear(vy_midi, e / VY_W);
 }
 
 /* feed one input sample; runs the tracker every 128 decimated samples (~8 ms) */
@@ -280,6 +338,7 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
       at_oct = board[i].p[2] < 0.33f ? -12.0f : board[i].p[2] > 0.66f ? 12.0f : 0.0f;
     }
   }
+  if (LV.follow) lv_voice = 1;
   float pkl = LV.in_l, pkr = LV.in_r, pol = LV.out_l, por = LV.out_r;
   for (int k = 0; k < m; k++) {
     float a = 0.0f, b = 0.0f;

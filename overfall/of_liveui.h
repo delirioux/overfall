@@ -64,7 +64,11 @@ static int live_event(const vibe_event *e)
     live_set_mode(m);
     toast(m < 0 ? "INPUT CHANNEL OFF" : m == 0 ? "IN 1" : m == 1 ? "IN 2" : "IN 1 + 2 STEREO");
     return 1; }
-  case VB_F2: toast("FOLLOW: COMING SOON"); return 1;
+  case VB_F2:
+    if (!LV.on) { toast("PICK AN INPUT FIRST (F1)"); return 1; }
+    cmd_send(C_FOLLOW, 0, (uint8_t)!LV.follow, 0, 0.0f);
+    toast(LV.follow ? "FOLLOW OFF" : "FOLLOW: THE BAND LISTENS");
+    return 1;
   case VB_F3: cmd_send(C_MONITOR, 0, (uint8_t)!LV.dry, 0, 0.0f); toast(LV.dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED"); return 1;
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
@@ -136,6 +140,12 @@ static void draw_live(void)
   vg_text(mode, 48, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT);
   vg_text("MONITOR", 172, 31, VG_SMALL, DIM, VG_LEFT);
   vg_text(LV.dry ? "DRY" : "FX", 236, 31, VG_BOLD, FOAM, VG_LEFT);
+  if (LV.on && LV.heard > 0) {                          /* the note the tracker hears (FOLLOW, the voice pedals) */
+    char nb[8]; int n = 0;
+    for (const char *p = NOTE_NAME[LV.heard % 12]; *p; p++) nb[n++] = *p;
+    nb[n++] = (char)('0' + (LV.heard / 12 - 1) % 10); nb[n] = 0;
+    vg_text(nb, 270, 31, VG_BOLD, LV.follow ? TEAL : FOAM, VG_LEFT);
+  }
   vg_text("IN", 330, 31, VG_SMALL, DIM, VG_LEFT);
   float il = vd_clamp((of_db(LV.in_l) + 48.0f) / 48.0f, 0.0f, 1.0f), ir = vd_clamp((of_db(LV.in_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
   float ol = vd_clamp((of_db(LV.out_l) + 48.0f) / 48.0f, 0.0f, 1.0f), orr = vd_clamp((of_db(LV.out_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
@@ -184,9 +194,9 @@ static void draw_live(void)
   }
   static const char *const F[6] = { "INPUT", "FOLLOW", "DRY", "ADD", "MOVE", "BYPASS" };
   for (int i = 0; i < 6; i++) {
-    int x = i * 80, lit = (i == 2 && LV.dry) || (i == 0 && u_live_mode >= 0);
+    int x = i * 80, lit = (i == 2 && LV.dry) || (i == 0 && u_live_mode >= 0) || (i == 1 && LV.follow);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
-    vg_text(F[i], x + 40, 293, VG_BOLD, lit ? FOAM : (i == 1 ? FAINT : DIM), VG_CENTER);
+    vg_text(F[i], x + 40, 293, VG_BOLD, lit ? FOAM : DIM, VG_CENTER);
   }
 }
 

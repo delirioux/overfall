@@ -25,7 +25,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Input channel (LIVE): IN 1, IN 2 or IN 1 + 2 stereo as a layer; pedalboard with filter, drive, fuzz, chorus,
   flanger, tape (add, remove, reorder, bypass); MONITOR (dry or through the pedals)
 - [x] LIVE pedals for voices: autotune (snaps to the band's scale), harmoniser (third + fifth in key), vocoder (14 bands on the band's chord)
-- [ ] FOLLOW: the band listens to the input and plays along
+- [x] FOLLOW: the band listens to the input – what you sing or play over 4 bars becomes the key and chords of the next 4
 - [x] MENU: the starting groove's settings, the system, the credits; < > step the layers, A tempo, B swing
 - [x] A bolder mix: glue compressor and ceiling on the master, width on the harmonic layers, a ping-pong delay
 - [ ] Samples: media browser, one-shots and kits, tempo-synced sliced loops, playable and multisampled instruments
