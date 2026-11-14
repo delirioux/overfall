@@ -101,6 +101,13 @@ The sample browser and the sample editor:
 
 ![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
+A layer's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ on K1–K6), their content per
+engine. SOUND is a full synth panel in rows of four: DATA picks the row, encoders 1–4 turn it. FX is a pedalboard, the
+same pedals as LIVE. SEQ shows the part as a piano roll with the pads as the bar's 16 steps; hand edits are kept when the
+part evolves.
+
+![Layer SOUND](mockups/layer-sound.png) ![Layer SEQ](mockups/layer-seq.png)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.
