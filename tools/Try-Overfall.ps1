@@ -1,10 +1,11 @@
 <#
-  Try-Overfall.ps1 – version 1.0.0
+  Try-Overfall.ps1 – version 1.1.0
   SPDX-License-Identifier: GPL-3.0-only
   Copyright (C) 2026 delirioux
 
   Changelog
     1.0.0  (2026-11-14)  First version: update the clone, build Overfall, open the VIBE FM emulator with it.
+    1.1.0  (2026-11-14)  Opens the emulator straight on Overfall (?fw=overfall) instead of its firmware menu.
 
   Tries Overfall on this Windows computer: updates this clone (the branch it is on), builds Overfall with the VIBE FM
   SDK and starts the SDK's emulator in your browser. The emulator is free to use on your own computer, not to be hosted
@@ -74,9 +75,20 @@ $env:OF_PYTHON = $python -replace '\\', '/'
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The build failed – see the messages above.' }
 
 # ---- the emulator -------------------------------------------------------------------------------------------------
-Write-Step "Starting the emulator on http://127.0.0.1:$Port/"
-Write-Host 'In the browser: choose OVERFALL in the top bar, then press the power button. Close this window to stop.' -ForegroundColor Green
-& $python (Join-Path $Repo '.sdk\tools\emulator.py') $Port
+$url = "http://127.0.0.1:$Port/?fw=overfall"
+Write-Step "Starting the emulator on $url"
+# the emulator opens its own menu page; a do-nothing BROWSER keeps it from doing so, we open Overfall's link instead
+$env:BROWSER = "`"$($python -replace '\\', '/')`" -c pass %s"
+$emu = Start-Process -FilePath $python -ArgumentList @("`"$(Join-Path $Repo '.sdk\tools\emulator.py')`"", $Port) -NoNewWindow -PassThru
+$up = $false
+for ($i = 0; $i -lt 50 -and -not $up; $i++) {
+  Start-Sleep -Milliseconds 200
+  try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 1 | Out-Null; $up = $true } catch { }
+}
+Remove-Item Env:\BROWSER
+Start-Process $url
+Write-Host 'In the browser: press the power button – Overfall starts. Close this window to stop the emulator.' -ForegroundColor Green
+Wait-Process -Id $emu.Id
 
 <#
   Usage
@@ -84,5 +96,6 @@ Write-Host 'In the browser: choose OVERFALL in the top bar, then press the power
       .\tools\Try-Overfall.ps1            update, build, open the emulator
       .\tools\Try-Overfall.ps1 -NoPull    build what is in the clone now
       .\tools\Try-Overfall.ps1 -Port 8777 another port
-    The browser opens by itself. Chrome or Edge: Web MIDI for a keyboard, and the audio input for CATCH.
+    The browser opens on Overfall by itself; press the power button. Chrome or Edge: Web MIDI for a keyboard, and the
+    audio input for CATCH.
 #>
