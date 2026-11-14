@@ -290,7 +290,9 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.58f, 0.46f, 0.45f, 0.36f, 0.62f };
   static const float REV[R_COUNT]   = { 0, 0.06f, 0.00f, 0.22f, 0.40f, 0.25f, 0.28f, 0.10f, 0.55f, 0.25f };
   static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f, 0.10f };
-  ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role];
+  static const float WIDTH[R_COUNT] = { 0, 0.00f, 0.00f, 0.55f, 0.85f, 0.25f, 0.45f, 0.20f, 0.90f, 0.20f };
+  static const float DLY[R_COUNT]   = { 0, 0.00f, 0.00f, 0.10f, 0.08f, 0.22f, 0.26f, 0.06f, 0.15f, 0.18f };
+  ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role]; ly->width = WIDTH[role]; ly->dly = DLY[role];
   /* places: drums and bass in the middle, the rest spread */
   ly->pan = (role == R_DRUMS || role == R_BASS) ? 0.0f : (of_rf(r) - 0.5f) * 1.1f;
 }

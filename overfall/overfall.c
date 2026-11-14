@@ -13,6 +13,7 @@
 #include "of_synth.h"
 #include "of_comp.h"
 #include "of_catch.h"
+#include "of_fx.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -148,7 +149,7 @@ static void apply_cmd(const of_cmdmsg *m)
     ly->preset = (uint8_t)(m->b % N_PRESET); ly->patch = PRESET[ly->preset].patch; ly->engine = ly->patch.engine;
     for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
     ly->feel[F_SWING] = 0.0f;
-    ly->level = 0.62f; ly->rev = 0.25f; ly->pump = 0.10f; ly->pan = 0.0f;
+    ly->level = 0.62f; ly->rev = 0.25f; ly->pump = 0.10f; ly->pan = 0.0f; ly->width = 0.2f; ly->dly = 0.18f;
     publish_session();
     break; }
   case C_TAKE_NOTE: {
@@ -264,7 +265,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 
     /* the mix */
     int band_off = ct_band_muted();
-    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS];
+    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float g = ly->role ? ly->level * ly->level * 1.4f : 0.0f;
@@ -272,25 +273,41 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (band_off) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
-      rs[i] = g * ly->rev; pm[i] = ly->pump * 0.85f;
+      rs[i] = g * ly->rev; pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
     }
+    float dl_len = vd_clamp(SR * 60.0f / bpm * 0.75f, 64.0f, (float)(DL_N - 4));
     for (int k = 0; k < m; k++) {
-      float L = 0.0f, R = 0.0f, send = 0.0f;
+      float L = 0.0f, R = 0.0f, send = 0.0f, dsend = 0.0f;
       float pe = pump_env * pump_env;
+      /* the ensemble's two slowly moving taps, shared by all layers */
+      en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
+      float d1 = (0.0085f + 0.0030f * vd_sin(en_ph)) * SR, d2 = (0.0125f + 0.0030f * vd_sin(en_ph + 0.37f)) * SR;
       for (int i = 0; i < OF_LAYERS; i++) {
         float x = lbuf[i][k];
+        if (gw[i] > 0.0f) {
+          float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
+          x *= 1.0f - pm[i] * pe;
+          float wl, wr;
+          ensemble_tick(i, x, &wl, &wr, d1, d2);
+          L += x * gl[i] + wl * gw[i]; R += x * gr[i] + wr * gw[i];
+          send += x * rs[i]; dsend += x * gd[i];
+          continue;
+        }
         if (x == 0.0f) continue;
         float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
         x *= 1.0f - pm[i] * pe;
-        L += x * gl[i]; R += x * gr[i]; send += x * rs[i];
+        L += x * gl[i]; R += x * gr[i]; send += x * rs[i]; dsend += x * gd[i];
       }
+      if (++en_pos >= EN_N) en_pos = 0;
       pump_env *= pump_c;
+      float dlo_l, dlo_r;
+      delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
       float rl, rr;
-      reverb_tick(send * 0.5f, &rl, &rr);
-      L += rl * 0.35f; R += rr * 0.35f;
+      reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
+      L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float click = ct_tick(in, in2, s0 + k);
+      master_tick(&L, &R);
       L += click; R += click;
-      L = vd_tanh(L * 0.9f); R = vd_tanh(R * 0.9f);
       out_l[s0 + k] = L; out_r[s0 + k] = R;
       /* meters */
       float al = vd_absf(L), ar = vd_absf(R);
@@ -330,6 +347,7 @@ void vibe_on_init(float sample_rate)
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
   reverb_init();
+  fx_init();
   /* a fresh session at every start: a counter kept on the device makes each start different */
   uint32_t starts = 0;
   if (vibe_store_read("starts", &starts, sizeof starts) != (int)sizeof starts) starts = 0;

@@ -90,6 +90,7 @@ typedef struct {
   uint8_t role, engine;
   uint8_t mute, solo;
   float level, pan, pump, rev;   /* level 0..1 (fader), pan -1..1, pump 0..1, reverb send 0..1 */
+  float width, dly;              /* stereo ensemble 0..1, delay send 0..1 */
   float feel[F_COUNT];
   uint8_t preset;               /* index into PRESET */
   of_patch patch;
