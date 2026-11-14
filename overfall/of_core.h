@@ -77,7 +77,7 @@ typedef struct {
 typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
 
 /* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
-enum { SM_HIT, SM_PLAY };
+enum { SM_HIT, SM_PLAY, SM_KIT, SM_MULTI, SM_SLICE };   /* KIT, MULTI, SLICE: smp is a kit (of_samples.h) */
 typedef struct {
   uint8_t smp, mode;              /* the sample (of_samples.h), SM_* */
   float root;                     /* the note the sample sounds at (PLAY) */
@@ -197,6 +197,7 @@ typedef struct {
   volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
   volatile uint8_t au_free;               /* free slots for audio takes */
   volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
+  volatile uint8_t kit[OF_LAYERS];        /* the kit a layer plays, 255 = none */
   volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
   volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;

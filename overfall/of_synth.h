@@ -156,7 +156,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
   if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
-    if (ly->patch.p.sm.mode == SM_HIT) v->gate = -1;    /* a hit plays to its end */
+    if (ly->patch.p.sm.mode == SM_HIT || ly->patch.p.sm.mode == SM_KIT || ly->patch.p.sm.mode == SM_SLICE) v->gate = -1;   /* plays to its end */
     vd_env_set(&v->amp, 0.001f, 0.05f, 1.0f, 0.12f, SR);
     vd_env_gate(&v->amp, 1);
   } else if (ly->patch.engine == E_ANALOG) {

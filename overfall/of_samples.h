@@ -19,6 +19,15 @@ static of_smp SMP[SM_MAX];
 static volatile uint32_t sm_n;          /* published samples (one writer: the control flow) */
 static uint32_t sm_top;                 /* the control flow's: the pool's next free sample */
 
+/* ---- kits: several samples (or pieces of one) under the notes – a drum kit by drum type, a multisampled instrument by
+   its roots, a sliced loop by slice. Built by the control flow, published like the samples (kit_n after the kit). --- */
+#define KIT_MAX 8
+#define KIT_E 32
+typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
+typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE */
+static of_kit KIT[KIT_MAX];
+static volatile uint32_t kit_n;
+
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
 static inline uint32_t tp_hash(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 
@@ -72,19 +81,34 @@ static void smp_loop_render(const of_layer *ly, float *b, int m, double pos, flo
 /* ---- a sample voice ------------------------------------------------------------------------------------------- */
 static void sm_render(of_voice *v, const sm_patch *p, float *b, int m)
 {
-  if (p->smp >= sm_n) { v->active = 0; return; }
+  const int16_t *d; uint32_t len; double step;
   VIBE_ACQUIRE();
-  const of_smp *s = &SMP[p->smp];
-  const int16_t *d = &sm_pool[s->off];
-  double step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
+  if (p->mode >= SM_KIT) {
+    if (p->smp >= kit_n) { v->active = 0; return; }
+    const of_kit *kt = &KIT[p->smp];
+    int e = kt->map[v->note & 127];
+    if (e >= kt->n) { v->active = 0; return; }
+    const of_kitent *en = &kt->e[e];
+    if (en->smp >= sm_n) { v->active = 0; return; }
+    const of_smp *s = &SMP[en->smp];
+    d = &sm_pool[s->off + en->off]; len = en->len;
+    step = s->rate / SR * (p->mode == SM_MULTI ? vd_exp2(((float)v->note - en->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
+  } else {
+    if (p->smp >= sm_n) { v->active = 0; return; }
+    const of_smp *s = &SMP[p->smp];
+    d = &sm_pool[s->off]; len = s->len;
+    step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
+  }
   float g = v->vel * (1.0f / 32768.0f);
+  float fo = (float)len - 64.0f;                          /* a short fade at the end of a piece */
   for (int k = 0; k < m; k++) {
     uint32_t i = (uint32_t)v->spos;
-    if (i + 1 >= s->len) { v->active = 0; return; }
+    if (i + 1 >= len) { v->active = 0; return; }
     float fr = (float)(v->spos - i);
     float e = vd_env_next(&v->amp);
     if (v->amp.stage == 0) { v->active = 0; return; }
-    b[k] += (d[i] + (d[i + 1] - d[i]) * fr) * g * e;
+    float ef = (float)v->spos > fo ? vd_clamp((float)len - (float)v->spos, 0.0f, 64.0f) / 64.0f : 1.0f;
+    b[k] += (d[i] + (d[i + 1] - d[i]) * fr) * g * e * ef;
     v->spos += step;
   }
 }

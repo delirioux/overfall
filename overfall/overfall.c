@@ -48,7 +48,8 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
-    PUB.smp[i] = ly->engine == E_SAMPLE ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp : 255;
+    PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp : 255;
+    PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
   }
@@ -284,8 +285,36 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_SAMPLE_MAKE: {
     /* a sample as a new layer: m->b low 4 bits = how (0 LOOP, 1 HIT, 2.. a role to PLAY it as), high = the loop's bars */
-    if (ly->role || m->a >= sm_n) break;
+    if (ly->role) break;
     int as = m->b & 15;
+    if (as >= 8) {
+      /* a kit (8 drums, 9 multisampled as the role in bits 4-7, 10 a sliced loop): m->a = the kit */
+      if (m->a >= kit_n) break;
+      static const uint8_t AS_ROLE2[8] = { R_PLUCK, R_PERC, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_TEXTURE };
+      int kind = KIT[m->a].kind;
+      int role = kind == SM_KIT ? R_DRUMS : kind == SM_SLICE ? R_TAKE : AS_ROLE2[(m->b >> 4) & 7];
+      float base[F_COUNT]; for (int f = 0; f < F_COUNT; f++) base[f] = 0.5f;
+      for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) { for (int f = 0; f < F_COUNT; f++) base[f] = S.L[i].feel[f]; break; }
+      uint32_t r = S.seed ^ (uint32_t)(li * 7919 + m->a * 104729 + 17);
+      layer_setup(li, role, &r, base);
+      ly->patch.engine = E_SAMPLE; ly->engine = E_SAMPLE;
+      ly->patch.p.sm.smp = m->a; ly->patch.p.sm.mode = (uint8_t)kind; ly->patch.p.sm.root = 60.0f;
+      if (kind == SM_SLICE) {
+        /* the slices where they were in the loop, kept as the player's; a short loop repeats to fill the bars */
+        const of_kit *kt = &KIT[m->a];
+        int lb = (int)vd_clamp(m->f, 1.0f, 16.0f), bars = lb <= 4 ? 4 : lb <= 8 ? 8 : 16;
+        ly->bars = (uint8_t)bars; ly->feel[F_SWING] = 0.0f;
+        for (int rep = 0; rep * lb < bars; rep++) for (int i = 0; i < kt->n; i++) {
+          int st = rep * lb * OF_STEPS + kt->e[i].step;
+          if (st >= bars * OF_STEPS) continue;
+          of_step *sp = &ly->part[st];
+          sp->n = 1; sp->note[0] = (uint8_t)(36 + i); sp->vel = 100; sp->len = 8; sp->hand = 1;
+        }
+      } else gen_layer(li);
+      publish_session();
+      break;
+    }
+    if (m->a >= sm_n) break;
     if (as == 0) {
       memset(ly, 0, sizeof *ly);
       ly->role = R_AUDIO; ly->smp_src = 1; ly->smp = m->a; ly->bars = OF_BARS;
@@ -603,6 +632,7 @@ void vibe_on_init(float sample_rate)
   fx_init();
   board_default(board, &board_n);
   au_publish();
+  { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
   vibe_outputs(VIBE_OUT_CUE);
   ms_load();
   { uint8_t v = 0; if (vibe_store_read("phones", &v, 1) == 1) PH_PRIVATE = v & 1; }

@@ -41,7 +41,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
 - [x] MENU: a row that opens the VIBE's firmware library
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
-- [ ] Samples, more: kits, sliced loops, multisampled instruments, favourites, sort, drag & drop
+- [x] Samples, more: KIT loads a folder as a drum kit (drums known by name) or, with note names, as a multisampled
+  instrument; SLICED cuts a loop where it hits and plays the slices on their steps at any tempo; favourites; sort
+  by name or size; drag & drop onto the plugin or browser window
 - [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab
 - [ ] Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects
 

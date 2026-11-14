@@ -22,7 +22,10 @@ static uint32_t fnv(const char *s) { uint32_t h = 2166136261u; while (*s) { h ^=
 static int sm_find(const char *path) { uint32_t h = fnv(path); for (uint32_t i = 0; i < sm_n; i++) if (sm_hash[i] == h) return (int)i; return -1; }
 
 /* the newest sample, when no layer plays it, gives its room back (a browse leaves no trail in memory) */
-static int sm_used(int i) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] == i) return 1; return 0; }
+static uint8_t sm_pinned[SM_MAX];       /* in a kit or under a layer: never gives its room back */
+static char kit_name[KIT_MAX][24];
+static int kb_active;                   /* a kit is being loaded */
+static int sm_used(int i) { if (sm_pinned[i]) return 1; for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] == i) return 1; return 0; }
 
 /* ---- reading a WAV: walk its chunks, then its data ------------------------------------------------------------ */
 typedef struct {
@@ -76,7 +79,7 @@ static int wav_walk(of_wav *w)
 
 /* ---- the loader: one file at a time, a slice per frame -------------------------------------------------------- */
 enum { LD_IDLE, LD_HEAD, LD_DATA };
-enum { THEN_NONE, THEN_PREVIEW, THEN_LAYER };
+enum { THEN_NONE, THEN_PREVIEW, THEN_LAYER, THEN_KIT, THEN_DROP };
 #define LD_BUF 65536
 static struct {
   int state, then, idx;
@@ -87,6 +90,9 @@ static struct {
 } LD;
 
 static void sb_after_load(int idx);
+static int kb_n, kb_i, kb_multi, kb_idx[KIT_E];
+static void kb_next(void);
+static void kit_build(void);
 
 static void ld_start(const char *path, int then)
 {
@@ -95,7 +101,7 @@ static void ld_start(const char *path, int then)
   if (LD.state != LD_IDLE) return;
   if (sm_n >= SM_MAX) { toast("64 SAMPLES ARE LOADED: NO ROOM FOR MORE"); return; }
   /* the newest sample gives its room back when no layer plays it */
-  if (sm_n && !sm_used((int)sm_n - 1)) {
+  if (sm_n && !kb_active && !sm_used((int)sm_n - 1)) {
     cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
     uint32_t last = sm_n - 1;
     sm_n = last; VIBE_RELEASE();
@@ -163,7 +169,11 @@ static void ld_work(void)
   if (LD.state == LD_HEAD) {
     int r = wav_walk(&LD.w);
     if (r == 0) return;
-    if (r < 0) { LD.state = LD_IDLE; toast("NOT A WAV OVERFALL CAN READ"); return; }
+    if (r < 0) {
+      LD.state = LD_IDLE;
+      if (LD.then == THEN_KIT) { LD.then = THEN_NONE; kb_idx[kb_i++] = -1; if (kb_i < kb_n) kb_next(); else kit_build(); return; }
+      toast("NOT A WAV OVERFALL CAN READ"); return;
+    }
     uint32_t frames = (uint32_t)(LD.w.data_len / (uint64_t)(LD.w.ch * (LD.w.bits / 8)));
     uint32_t room = SM_POOL - sm_top, max = (uint32_t)(LD.w.rate * 60.0f);   /* a minute at most */
     if (frames > max) frames = max;
@@ -205,13 +215,25 @@ static char sb_label[48];               /* the source's label, for the path line
 static int sb_n, sb_sel, sb_top, sb_want = 1, sb_skip, sb_asked;
 static int sb_pv = 2;                   /* PREVIEW: 0 off, 1 on, 2 in tempo */
 static float sb_pv_db = -6.0f;
-static int sb_as = 1, sb_as_set;        /* LOAD AS: 0 LOOP, 1 HIT, 2.. PLAY as a role; set by hand */
+enum { AS_LOOP, AS_SLICED, AS_HIT, AS_BASS, AS_CHORDS, AS_PAD, AS_LEAD, AS_PLUCK, AS_TEXTURE, AS_COUNT };
+static int sb_as = AS_HIT, sb_as_set;   /* LOAD AS; set by hand */
+static int as_cmd(int a) { return a == AS_LOOP ? 0 : a == AS_HIT ? 1 : a - 1; }   /* the audio flow's numbers */
 static of_wav sb_info;                  /* the selected file's header */
 static int sb_info_for = -1;
 static int sb_loop_bars = 2;            /* the guessed loop: 1 << n bars */
 static float sb_loop_bpm;
 
-static const char *const AS_NAME[8] = { "LOOP", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "TEXTURE" };
+/* favourites, kept on the device ("favs"): a source of their own at the top of the sources */
+#define FV_N 32
+#define FV_L 200
+typedef struct { uint8_t n; char p[FV_N][FV_L]; } of_favs;
+static of_favs FV; static int fv_loaded;
+static void fv_load(void) { if (fv_loaded) return; fv_loaded = 1; if (vibe_store_read("favs", &FV, sizeof FV) != (int)sizeof FV) FV.n = 0; if (FV.n > FV_N) FV.n = 0; }
+static int fv_find(const char *path) { fv_load(); for (int i = 0; i < FV.n; i++) if (!strcmp(FV.p[i], path)) return i; return -1; }
+static int sb_fav_mode(void) { return sb_path[0] == '*'; }
+static int sb_sort;                      /* 0 NAME (as the host lists), 1 SIZE */
+
+static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "TEXTURE" };
 
 static int sb_is_wav(const char *n)
 {
@@ -224,6 +246,7 @@ static int sb_is_wav(const char *n)
 static int sb_full(char *out, int i)    /* the selected entry's path */
 {
   int n = 0;
+  if (sb_path[0] == '*') { int f = sb_e[i].bytes; for (const char *p = FV.p[f % FV_N]; *p && n < VIBE_MEDIA_PATH - 1; p++) out[n++] = *p; out[n] = 0; return n; }
   if (!sb_path[0]) { for (const char *p = sb_key[i]; *p; p++) out[n++] = *p; out[n] = 0; return n; }
   for (const char *p = sb_path; *p && n < VIBE_MEDIA_PATH - 2; p++) out[n++] = *p;
   out[n++] = '/';
@@ -232,15 +255,27 @@ static int sb_full(char *out, int i)    /* the selected entry's path */
   return n;
 }
 
+static void sb_sort_size(void)          /* the files by size, smallest first; folders stay on top */
+{
+  for (int i = 1; i < sb_n; i++) for (int j = i; j > 0; j--) {
+    sb_entry *a = &sb_e[j - 1], *b = &sb_e[j];
+    if (a->kind != 0 || b->kind != 0 || a->bytes <= b->bytes) break;
+    sb_entry t = *a; *a = *b; *b = t;
+  }
+}
+
 static void sb_list(void)
 {
-  static char buf[8192];
+  static char buf[8193];
   if (!sb_path[0]) {
-    int r = vibe_media_sources(buf, sizeof buf);
+    int r = vibe_media_sources(buf, (int)sizeof buf - 1);
     sb_asked = 1;
     if (r == VIBE_MEDIA_PENDING) return;
     sb_n = 0; sb_want = 0;
+    fv_load();
+    if (FV.n) { sb_e[0].kind = 3; sb_e[0].bytes = 0; { const char *q = "FAVOURITES"; int k = 0; while (*q) sb_e[0].name[k++] = *q++; sb_e[0].name[k] = 0; } sb_key[0][0] = '*'; sb_key[0][1] = 0; sb_n = 1; }
     if (r < 0) return;
+    buf[r < (int)sizeof buf ? r : (int)sizeof buf - 1] = 0;   /* the host gives a length, not an end */
     for (char *l = buf; *l && sb_n < SB_MAX; ) {
       char *e = l; while (*e && *e != '\n') e++;
       char *t1 = l; while (t1 < e && *t1 != '\t') t1++;
@@ -253,10 +288,22 @@ static void sb_list(void)
     }
     return;
   }
+  if (sb_fav_mode()) {
+    sb_n = 0;
+    for (int f = 0; f < FV.n && sb_n < SB_MAX; f++) {
+      const char *nm = FV.p[f]; for (const char *q = FV.p[f]; *q; q++) if (*q == '/') nm = q + 1;
+      int k = 0; while (nm[k] && k < 111) { sb_e[sb_n].name[k] = nm[k]; k++; } sb_e[sb_n].name[k] = 0;
+      sb_e[sb_n].kind = 0; sb_e[sb_n].bytes = (uint32_t)f;   /* in favourites: bytes holds the favourite's number */
+      sb_n++;
+    }
+    sb_want = 0;
+    return;
+  }
   for (int pages = 0; pages < 8 && sb_want; pages++) {
-    int r = vibe_media_list(sb_path, sb_skip, buf, sizeof buf);
+    int r = vibe_media_list(sb_path, sb_skip, buf, (int)sizeof buf - 1);
     if (r == VIBE_MEDIA_PENDING) return;
-    if (r <= 0) { sb_want = 0; break; }
+    if (r <= 0) { sb_want = 0; if (sb_sort) sb_sort_size(); break; }
+    buf[r < (int)sizeof buf ? r : (int)sizeof buf - 1] = 0;
     for (char *l = buf; *l; ) {
       char *e = l; while (*e && *e != '\n') e++;
       sb_skip++;
@@ -297,11 +344,8 @@ static int sb_up(void)
 }
 
 /* a guess at what the selected file is: a loop (a tempo in the name, or a word), a hit (short) or a note */
-static void sb_guess(void)
+static void guess_from(const char *nm, float dur, int *as, int *lbars, float *lbpm)
 {
-  const char *nm = sb_e[sb_sel].name;
-  float dur = 0.0f;
-  if (sb_info.state == 2 && sb_info.rate > 0.0f) dur = (float)sb_info.data_len / (float)(sb_info.ch * (sb_info.bits / 8)) / sb_info.rate;
   /* a number 60..200 in the name is a tempo */
   float named = 0.0f;
   for (const char *p = nm; *p; p++) {
@@ -318,39 +362,280 @@ static void sb_guess(void)
   }
   /* the loop's length: the bars that give a tempo nearest the one in the name, or the band's */
   float want = named > 0.0f ? named : PUB.bpm;
-  sb_loop_bars = 2; sb_loop_bpm = want;
+  *lbars = 2; *lbpm = want;
   if (dur > 0.0f) {
     float bd = 1e9f;
     for (int n = 0; n < 4; n++) {
       float bpm = (float)(1 << n) * 4.0f * 60.0f / dur;
       if (bpm < 60.0f || bpm > 200.0f) continue;
       float d = vd_absf(bpm - want);
-      if (d < bd) { bd = d; sb_loop_bars = n; sb_loop_bpm = bpm; }
+      if (d < bd) { bd = d; *lbars = n; *lbpm = bpm; }
     }
   }
-  if (sb_as_set) return;
-  if ((named > 0.0f || word) && dur > 1.0f) sb_as = 0;
-  else if (dur > 0.0f && dur < 0.7f) sb_as = 1;
-  else if (dur > 2.5f) sb_as = 4;
-  else sb_as = 6;
+  if ((named > 0.0f || word) && dur > 1.0f) *as = AS_LOOP;
+  else if (dur > 0.0f && dur < 0.7f) *as = AS_HIT;
+  else if (dur > 2.5f) *as = AS_PAD;
+  else *as = AS_PLUCK;
+}
+
+static void sb_guess(void)
+{
+  float dur = 0.0f;
+  if (sb_info.state == 2 && sb_info.rate > 0.0f) dur = (float)sb_info.data_len / (float)(sb_info.ch * (sb_info.bits / 8)) / sb_info.rate;
+  int as;
+  guess_from(sb_e[sb_sel].name, dur, &as, &sb_loop_bars, &sb_loop_bpm);
+  if (!sb_as_set) sb_as = as;
+}
+
+/* ---- kits ------------------------------------------------------------------------------------------------------ */
+static int kit_new(int kind, const char *name)
+{
+  if (kit_n >= KIT_MAX) { toast("8 KITS ARE LOADED: NO ROOM FOR MORE"); return -1; }
+  int k = (int)kit_n;
+  memset(&KIT[k], 0, sizeof KIT[k]);
+  memset(KIT[k].map, 255, sizeof KIT[k].map);
+  KIT[k].kind = (uint8_t)kind;
+  int n = 0; while (name[n] && n < 23) { kit_name[k][n] = name[n]; n++; } kit_name[k][n] = 0;
+  return k;
+}
+static void kit_publish(int k) { VIBE_RELEASE(); kit_n = (uint32_t)k + 1; }
+
+/* a loop cut where it hits: every 16th that starts with a rise in level becomes a slice (32 at most) */
+static int kit_slices(int idx)
+{
+  int k = kit_new(SM_SLICE, sm_name[idx]);
+  if (k < 0) return -1;
+  of_kit *kt = &KIT[k];
+  const of_smp *sp = &SMP[idx];
+  const int16_t *d = &sm_pool[sp->off];
+  int steps = (1 << sb_loop_bars) * OF_STEPS;
+  float sps = sp->len / (float)steps;                    /* the source's samples per step */
+  int win = (int)(sp->rate * 0.010f); if (win < 16) win = 16;
+  float last = 0.0f;
+  for (int j = 0; j < steps && kt->n < KIT_E; j++) {
+    uint32_t a = (uint32_t)(j * sps);
+    float e = 0.0f, pe = 0.0f;
+    for (int i = 0; i < win && a + i < sp->len; i++) e += (float)d[a + i] * d[a + i];
+    for (int i = 1; i <= win && a >= (uint32_t)i; i++) pe += (float)d[a - i] * d[a - i];
+    e /= win; pe /= win;
+    if (j == 0 || (e > pe * 2.2f && e > 1.0e5f && e > last * 0.15f)) {
+      of_kitent *en = &kt->e[kt->n++];
+      en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
+    }
+    if (e > last) last = e;
+  }
+  for (int i = 0; i < kt->n; i++) {
+    uint32_t end = i + 1 < kt->n ? kt->e[i + 1].off : sp->len;
+    kt->e[i].len = end > kt->e[i].off ? end - kt->e[i].off : 1;
+    kt->map[36 + i] = (uint8_t)i;
+  }
+  sm_pinned[idx] = 1;
+  kit_publish(k);
+  return k;
+}
+
+/* a note name in a file name ("PIANO_C3", "Eb4", "A#2"): the MIDI note with C4 = 60, or -1 */
+static int name_note(const char *nm)
+{
+  for (const char *p = nm; *p; p++) {
+    char c = *p;
+    if (c < 'A' || c > 'G') continue;
+    if (p > nm && ((p[-1] >= 'A' && p[-1] <= 'Z') || (p[-1] >= 'a' && p[-1] <= 'z'))) continue;
+    static const int PC[7] = { 9, 11, 0, 2, 4, 5, 7 };
+    int pc = PC[c - 'A'], i = 1;
+    if (p[i] == '#') { pc++; i++; } else if (p[i] == 'b') { pc--; i++; }
+    int neg = 0; if (p[i] == '-') { neg = 1; i++; }
+    if (p[i] < '0' || p[i] > '9') continue;
+    int oct = p[i] - '0'; if (neg) oct = -oct;
+    if (p[i + 1] >= '0' && p[i + 1] <= '9') continue;
+    return 12 * (oct + 1) + pc;
+  }
+  return -1;
+}
+
+/* a word in a lower-case name: long words anywhere, short ones (2 letters) only on their own */
+static int sb_find(const char *t, const char *w)
+{
+  int lw = (int)strlen(w), lt = (int)strlen(t);
+  for (int i = 0; i + lw <= lt; i++) {
+    int ok = 1; for (int k = 0; k < lw; k++) if (t[i + k] != w[k]) { ok = 0; break; }
+    if (!ok) continue;
+    if (lw >= 3) return 1;
+    char a = i ? t[i - 1] : ' ', b = t[i + lw];
+    int la = a >= 'a' && a <= 'z', lb = b >= 'a' && b <= 'z';
+    if (!la && !lb) return 1;
+  }
+  return 0;
+}
+
+/* what kind of drum a file name says, of_synth.h's D_*; -1 = it doesn't say */
+static int name_drum(const char *nm)
+{
+  char t[112]; int n = 0;
+  for (const char *p = nm; *p && n < 110; p++) t[n++] = (char)(*p >= 'A' && *p <= 'Z' ? *p + 32 : *p);
+  t[n] = 0;
+  #define HAS(w) (sb_find(t, w))
+  if (HAS("kick") || HAS("bd") || HAS("bassdrum")) return D_KICK;
+  if (HAS("snare") || HAS("sd") || HAS("snr")) return D_SNARE;
+  if (HAS("clap") || HAS("cp")) return D_CLAP;
+  if (HAS("ohh") || HAS("open") || HAS("oh")) return D_OHH;
+  if (HAS("hat") || HAS("hh") || HAS("chh") || HAS("ch")) return D_CHH;
+  if (HAS("tom")) return (HAS("lo") || HAS("low") || HAS("floor")) ? D_TOMLO : D_TOMHI;
+  if (HAS("rim") || HAS("rs") || HAS("stick")) return D_RIM;
+  if (HAS("shak") || HAS("shk") || HAS("tamb") || HAS("perc")) return D_SHAKER;
+  #undef HAS
+  return -1;
+}
+
+/* the kit job: every WAV of the folder, one after the other */
+static char kb_folder[VIBE_MEDIA_PATH];
+static char kb_file[KIT_E][112];
+
+static void kit_build(void)
+{
+  kb_active = 0;
+  const char *fn = kb_folder; for (const char *p = kb_folder; *p; p++) if (*p == '/') fn = p + 1;
+  char nm[24]; int n = 0; while (fn[n] && n < 23) { nm[n] = (char)(fn[n] >= 'a' && fn[n] <= 'z' ? fn[n] - 32 : fn[n]); n++; } nm[n] = 0;
+  int k = kit_new(kb_multi ? SM_MULTI : SM_KIT, nm);
+  if (k < 0) return;
+  of_kit *kt = &KIT[k];
+  if (kb_multi) {
+    for (int i = 0; i < kb_n && kt->n < KIT_E; i++) {
+      int idx = kb_idx[i]; if (idx < 0) continue;
+      int nn = name_note(kb_file[i]);
+      float root = sm_root[idx] > 0.0f ? sm_root[idx] : (float)nn;
+      if (nn >= 0 && sm_root[idx] > 0.0f && vd_absf(sm_root[idx] - nn) > 1.5f) root = (float)nn;   /* the name wins over a doubtful ear */
+      if (root <= 0.0f) continue;
+      of_kitent *en = &kt->e[kt->n++];
+      en->smp = (uint8_t)idx; en->off = 0; en->len = SMP[idx].len; en->root = root;
+      sm_pinned[idx] = 1;
+    }
+    for (int note = 0; note < 128; note++) {           /* each key: the sample with the nearest root */
+      int best = -1; float bd = 1e9f;
+      for (int i = 0; i < kt->n; i++) { float d = vd_absf(kt->e[i].root - note); if (d < bd) { bd = d; best = i; } }
+      if (best >= 0) kt->map[note] = (uint8_t)best;
+    }
+  } else {
+    int type_of[KIT_E], taken[D_COUNT] = { 0 };
+    for (int i = 0; i < kb_n; i++) { type_of[i] = kb_idx[i] >= 0 ? name_drum(kb_file[i]) : -2; if (type_of[i] >= 0) { if (taken[type_of[i]]) type_of[i] = -1; else taken[type_of[i]] = 1; } }
+    static const int FREE[D_COUNT] = { D_RIM, D_SHAKER, D_TOMHI, D_TOMLO, D_CLAP, D_OHH, D_CHH, D_SNARE, D_KICK };
+    for (int i = 0; i < kb_n; i++) if (type_of[i] == -1) for (int f = 0; f < D_COUNT; f++) if (!taken[FREE[f]]) { type_of[i] = FREE[f]; taken[FREE[f]] = 1; break; }
+    int ent_of_type[D_COUNT]; for (int t = 0; t < D_COUNT; t++) ent_of_type[t] = -1;
+    for (int i = 0; i < kb_n && kt->n < KIT_E; i++) {
+      if (type_of[i] < 0) continue;
+      int idx = kb_idx[i];
+      of_kitent *en = &kt->e[kt->n];
+      en->smp = (uint8_t)idx; en->off = 0; en->len = SMP[idx].len; en->root = 60.0f;
+      ent_of_type[type_of[i]] = kt->n++;
+      sm_pinned[idx] = 1;
+    }
+    for (int note = 0; note < 128; note++) { int t = drum_type(note); if (ent_of_type[t] >= 0) kt->map[note] = (uint8_t)ent_of_type[t]; }
+  }
+  if (!kt->n) { toast("NO SAMPLES FOR A KIT HERE"); return; }
+  kit_publish(k);
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+  int role = sb_as >= AS_BASS ? sb_as - AS_BASS + 2 : 0;  /* the role a multisample plays as (AS_ROLE2 in the audio flow) */
+  cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, (uint8_t)((kb_multi ? 9 : 8) | (role << 4)), 0.0f);
+  u_sel = slot;
+  toast(kb_multi ? "A NEW MULTISAMPLED INSTRUMENT" : "A NEW KIT");
+}
+
+static void kb_next(void)
+{
+  char p[VIBE_MEDIA_PATH]; int n = 0;
+  for (const char *q = kb_folder; *q && n < VIBE_MEDIA_PATH - 2; q++) p[n++] = *q;
+  p[n++] = '/';
+  for (const char *q = kb_file[kb_i]; *q && n < VIBE_MEDIA_PATH - 1; q++) p[n++] = *q;
+  p[n] = 0;
+  ld_start(p, THEN_KIT);
+}
+
+static void kb_start(void)
+{
+  if (!sb_path[0] || sb_want || sb_fav_mode()) { toast("OPEN A FOLDER OF SAMPLES FIRST"); return; }
+  if (LD.state != LD_IDLE || kb_active) { toast("STILL LOADING"); return; }
+  kb_n = 0; int notes = 0;
+  for (int i = 0; i < sb_n && kb_n < KIT_E; i++) if (sb_e[i].kind == 0) {
+    int k = 0; for (const char *q = sb_e[i].name; *q && k < 111; q++) kb_file[kb_n][k++] = *q; kb_file[kb_n][k] = 0;
+    if (name_note(kb_file[kb_n]) >= 0) notes++;
+    kb_n++;
+  }
+  if (!kb_n) { toast("NO WAV FILES HERE"); return; }
+  kb_multi = notes >= 2;
+  if (!kb_multi && kb_n > 16) kb_n = 16;
+  int n = 0; for (const char *q = sb_path; *q && n < VIBE_MEDIA_PATH - 1; q++) kb_folder[n++] = *q; kb_folder[n] = 0;
+  kb_active = 1; kb_i = 0;
+  toast(kb_multi ? "LOADING A MULTISAMPLE" : "LOADING A KIT");
+  kb_next();
+}
+
+/* ---- drag & drop (the plugin, the browser): a file let go on the window becomes a layer -------------------------- */
+#define DQ_N 8
+static char dq[DQ_N][VIBE_MEDIA_PATH];
+static int dq_n;
+static void drop_take(void)
+{
+  char p[VIBE_MEDIA_PATH]; int pad, x, y;
+  while (dq_n < DQ_N && vibe_media_dropped(p, sizeof p, &pad, &x, &y) == 1) {
+    int n = 0; while (p[n] && n < VIBE_MEDIA_PATH - 1) { dq[dq_n][n] = p[n]; n++; } dq[dq_n][n] = 0;
+    dq_n++;
+  }
+}
+static void drop_work(void)
+{
+  if (!dq_n || LD.state != LD_IDLE || kb_active) return;
+  char p[VIBE_MEDIA_PATH]; int n = 0; while (dq[0][n]) { p[n] = dq[0][n]; n++; } p[n] = 0;
+  for (int i = 1; i < dq_n; i++) { int k = 0; while (dq[i][k]) { dq[i - 1][k] = dq[i][k]; k++; } dq[i - 1][k] = 0; }
+  dq_n--;
+  ld_start(p, THEN_DROP);
 }
 
 static void sb_after_load(int idx)
 {
+  if (LD.then == THEN_DROP) {
+    LD.then = THEN_NONE;
+    int slot = -1;
+    for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+    if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+    int as, lb; float lbpm;
+    guess_from(sm_name[idx], SMP[idx].len / SMP[idx].rate, &as, &lb, &lbpm);
+    if (as == AS_PLUCK && sm_root[idx] > 0.0f && sm_root[idx] < 48.0f) as = AS_BASS;
+    float f = as == AS_LOOP ? lbpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
+    cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(as) | (lb << 4)), f);
+    sm_pinned[idx] = 1; u_lboard_n[slot] = 0; tape_ui_new(slot); u_sel = slot;
+    toast(as == AS_LOOP ? "DROPPED: A LOOP" : as == AS_HIT ? "DROPPED: A HIT" : "DROPPED: A SAMPLE LAYER");
+    return;
+  }
+  if (LD.then == THEN_KIT) {
+    LD.then = THEN_NONE;
+    kb_idx[kb_i++] = idx;
+    if (kb_i < kb_n) kb_next(); else kit_build();
+    return;
+  }
   if (LD.then == THEN_PREVIEW) {
     float ratio = 1.0f;
-    if (sb_pv == 2 && sb_as == 0 && sb_loop_bpm > 0.0f) ratio = PUB.bpm / sb_loop_bpm;
+    if (sb_pv == 2 && (sb_as == AS_LOOP || sb_as == AS_SLICED) && sb_loop_bpm > 0.0f) ratio = PUB.bpm / sb_loop_bpm;
     int g = (int)(vd_exp2(sb_pv_db / 6.0206f) * 255.0f); if (g > 255) g = 255;
     cmd_send(C_PREVIEW, (uint8_t)idx, (uint8_t)idx, (uint8_t)g, ratio);
   } else if (LD.then == THEN_LAYER) {
     int slot = -1;
     for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
     if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
-    float f = sb_as == 0 ? sb_loop_bpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
-    cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(sb_as | (sb_loop_bars << 4)), f);
+    if (sb_as == AS_SLICED) {
+      int k = kit_slices(idx);
+      if (k < 0) return;
+      cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, 10, (float)(1 << sb_loop_bars));
+    } else {
+      float f = sb_as == AS_LOOP ? sb_loop_bpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
+      cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(sb_as) | (sb_loop_bars << 4)), f);
+      if (sb_as != AS_LOOP) sm_pinned[idx] = 1;
+    }
     u_lboard_n[slot] = 0; tape_ui_new(slot);
+    if (sb_as != AS_SLICED) sm_pinned[idx] = 1;
     u_sel = slot;
-    toast(sb_as == 0 ? "A NEW LOOP LAYER" : sb_as == 1 ? "A NEW HIT LAYER" : "A NEW SAMPLE LAYER");
+    toast(sb_as == AS_LOOP ? "A NEW LOOP LAYER" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT LAYER" : "A NEW SAMPLE LAYER");
   }
   LD.then = THEN_NONE;
 }
@@ -362,6 +647,7 @@ static void sb_work(void)
 {
   if (sb_want) sb_list();
   ld_work();
+  drop_work();
   if (sb_n && sb_e[sb_sel].kind == 0 && sb_path[0]) {
     if (sb_info_for != sb_sel) { char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel); wav_begin(&sb_info, p); sb_info_for = sb_sel; sb_as_set = 0; }
     if (sb_info.state == 1 && wav_walk(&sb_info) != 0) sb_guess();
@@ -370,6 +656,7 @@ static void sb_work(void)
 
 static void sb_media(const vibe_event *e)
 {
+  if (e->id == VIBE_MEDIA_EV_DROPPED) { drop_take(); sb_work(); return; }
   if (e->id == VIBE_MEDIA_EV_SOURCES) {
     if (!sb_path[0]) sb_want = 1;
     else if (!e->down) sb_go("");                         /* a stick was pulled: back to the sources */
@@ -390,7 +677,7 @@ static void sb_enter(void)
   char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel);
   if (!sb_path[0]) {
     int k = 0; for (const char *q = sb_e[sb_sel].name; *q && k < 47; q++) sb_label[k++] = *q; sb_label[k] = 0;
-    sb_go(p);
+    sb_go(sb_e[sb_sel].kind == 3 ? "*" : p);
   } else if (sb_e[sb_sel].kind == 1) sb_go(p);
   else ld_start(p, THEN_PREVIEW);
 }
@@ -402,7 +689,8 @@ static int sample_event(const vibe_event *e)
     if (e->id == VE_DATA) sb_select(d);
     else if (e->id == VE_1) { sb_pv += d; if (sb_pv < 0) sb_pv = 0; if (sb_pv > 2) sb_pv = 2; }
     else if (e->id == VE_2) sb_pv_db = vd_clamp(sb_pv_db + t * 0.5f, -30.0f, 6.0f);
-    else if (e->id == VE_4) { sb_as += d; if (sb_as < 0) sb_as = 0; if (sb_as > 7) sb_as = 7; sb_as_set = 1; }
+    else if (e->id == VE_3) { int v = d > 0; if (v != sb_sort) { sb_sort = v; if (sb_path[0] && !sb_fav_mode()) sb_go(sb_path); } }
+    else if (e->id == VE_4) { sb_as += d; if (sb_as < 0) sb_as = 0; if (sb_as >= AS_COUNT) sb_as = AS_COUNT - 1; sb_as_set = 1; }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -413,8 +701,17 @@ static int sample_event(const vibe_event *e)
     { char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel); ld_start(p, THEN_LAYER); }
     return 1;
   case VB_F4: sb_go(""); return 1;
-  case VB_F2: toast("KITS: COMING SOON"); return 1;
-  case VB_F3: toast("FAVOURITES: COMING SOON"); return 1;
+  case VB_F2: kb_start(); return 1;
+  case VB_F3: {                                         /* FAV: the file in or out of the favourites */
+    if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { toast("FAV WORKS ON A FILE"); return 1; }
+    char p[VIBE_MEDIA_PATH]; int n = sb_full(p, sb_sel);
+    if (n >= FV_L) { toast("THAT PATH IS TOO LONG FOR A FAVOURITE"); return 1; }
+    int f = fv_find(p);
+    if (f >= 0) { for (int i = f; i < FV.n - 1; i++) memcpy(FV.p[i], FV.p[i + 1], FV_L); FV.n--; toast("NOT A FAVOURITE ANY MORE"); if (sb_fav_mode()) sb_go("*"); }
+    else if (FV.n >= FV_N) { toast("32 FAVOURITES: REMOVE ONE FIRST"); return 1; }
+    else { memcpy(FV.p[FV.n], p, (size_t)n + 1); FV.n++; toast("A FAVOURITE"); }
+    vibe_store_write("favs", &FV, sizeof FV);
+    return 1; }
   case VB_F5: toast("GRAB: COMING SOON"); return 1;
   case VB_F6: toast("RESAMPLE: COMING SOON"); return 1;
   default: return 0;
@@ -456,7 +753,8 @@ static void draw_samples(void)
     int i = sb_top + r, y = 50 + r * 23, sel = i == sb_sel;
     if (sel) { vg_rect(4, y, 228, 21, PANEL2); vg_rect(4, y, 3, 21, TEAL); }
     const sb_entry *en = &sb_e[i];
-    vg_rect(14, y + 7, 8, 8, en->kind ? DIM : FAINT);
+    vg_rect(14, y + 7, 8, 8, en->kind == 3 ? WARN : en->kind ? DIM : FAINT);
+    if (en->kind == 0 && sb_path[0]) { char fp[VIBE_MEDIA_PATH]; sb_full(fp, i); if (sb_fav_mode() || fv_find(fp) >= 0) vg_circle(224, y + 10, 3, WARN); }
     char nm[40]; int n = 0;
     for (const char *p = en->name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
     nm[n] = 0;
@@ -481,7 +779,7 @@ static void draw_samples(void)
       sb_cat(buf, sb_info.ch == 1 ? "MONO " : sb_info.ch == 2 ? "STEREO " : "MULTI ");
       char b[12]; sb_fmt1(b, sb_info.rate / 1000.0f); sb_cat(buf, b); sb_cat(buf, " kHz  ");
       sb_fmt1(b, dur); sb_cat(buf, b); sb_cat(buf, " s  ");
-      sb_fmt1(b, (float)sb_e[sb_sel].bytes / 1048576.0f); sb_cat(buf, b); sb_cat(buf, " MB");
+      sb_fmt1(b, (float)sb_info.data_len / 1048576.0f); sb_cat(buf, b); sb_cat(buf, " MB");
       vg_text(buf, 250, 70, VG_SMALL, DIM, VG_LEFT);
     } else vg_text(sb_info.state < 0 ? "A WAV OVERFALL CAN'T READ" : "...", 250, 70, VG_SMALL, DIM, VG_LEFT);
     /* the outline once loaded */
@@ -503,11 +801,11 @@ static void draw_samples(void)
     } else vg_text("ENTER: HEAR IT", 360, 120, VG_SMALL, FAINT, VG_CENTER);
     /* how it would load */
     buf[0] = 0;
-    if (sb_as == 0) {
-      char b[12]; vg_itoa(1 << sb_loop_bars, b); sb_cat(buf, "LOOP  "); sb_cat(buf, b); sb_cat(buf, sb_loop_bars ? " BARS  " : " BAR  ");
+    if (sb_as == AS_LOOP || sb_as == AS_SLICED) {
+      char b[12]; vg_itoa(1 << sb_loop_bars, b); sb_cat(buf, sb_as == AS_SLICED ? "SLICED  " : "LOOP  "); sb_cat(buf, b); sb_cat(buf, sb_loop_bars ? " BARS  " : " BAR  ");
       vg_itoa((int)(sb_loop_bpm + 0.5f), b); sb_cat(buf, b); sb_cat(buf, " BPM  > ");
       vg_itoa((int)(PUB.bpm + 0.5f), b); sb_cat(buf, b);
-    } else if (sb_as == 1) { char b[12]; sb_cat(buf, "HIT  "); sb_fmt1(b, dur); sb_cat(buf, b); sb_cat(buf, " s"); }
+    } else if (sb_as == AS_HIT) { char b[12]; sb_cat(buf, "HIT  "); sb_fmt1(b, dur); sb_cat(buf, b); sb_cat(buf, " s"); }
     else {
       sb_cat(buf, "PLAY AS "); sb_cat(buf, AS_NAME[sb_as]);
       if (idx >= 0 && sm_root[idx] > 0.0f) { char b[8]; note_name((int)(sm_root[idx] + 0.5f), b); sb_cat(buf, "  ROOT "); sb_cat(buf, b); }
@@ -523,7 +821,7 @@ static void draw_samples(void)
   /* encoders, soft keys */
   char k2[16]; { char b[12]; sb_fmt1(b, sb_pv_db < 0 ? -sb_pv_db : sb_pv_db); k2[0] = 0; if (sb_pv_db < 0) sb_cat(k2, "-"); sb_cat(k2, b); sb_cat(k2, " dB"); }
   const char *K[4] = { "PREVIEW", "LEVEL", "SORT", "LOAD AS" };
-  const char *Vv[4] = { sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", k2, "NAME", AS_NAME[sb_as] };
+  const char *Vv[4] = { sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", k2, sb_sort ? "SIZE" : "NAME", AS_NAME[sb_as] };
   c_encoders(K, Vv);
   static const char *const F[6] = { "LOAD", "KIT", "FAV", "SOURCE", "GRAB", "RESAMPLE" };
   c_softkeys(F, 0);

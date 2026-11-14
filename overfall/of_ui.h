@@ -453,7 +453,9 @@ static const char *const HELP_LIVE[] = {
 static const char *const HELP_SAMPLES[] = {
   "DATA", "walk the list", "ENTER / DATA PUSH", "open, or hear the file",
   "LOAD", "the file as a new layer", "KNOB 4 LOAD AS", "loop, hit, or played as a bass .. texture",
-  "KNOB 1 PREVIEW", "off, as it is, in the band's tempo", "KNOB 2", "the preview's level",
+  "KNOB 1 / 2 / 3", "preview off, as it is, in tempo / its level / sort by name or size",
+  "KIT", "the folder: a drum kit, or by note names a multisample",
+  "FAV", "a favourite (a source of their own)",
   "SOURCE", "back to the sources", "RETURN", "a folder up / back to the layers",
 };
 
@@ -503,6 +505,7 @@ void vibe_on_draw(uint16_t *fb)
   u_sync();
   update_leds();
   pedal_work();
+  sb_work();
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); in_init = 1; } }
   vg_clear(BG);
   if (u_help) {
@@ -538,7 +541,7 @@ void vibe_on_draw(uint16_t *fb)
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   if (pd_seen) { char pc[48]; pedal_caption(pc); vg_text(pc, 300, 31, VG_SMALL, WARN, VG_RIGHT); }
