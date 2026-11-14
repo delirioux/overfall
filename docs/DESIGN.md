@@ -172,3 +172,16 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
 - Saving single layers and sounds for use in other sessions.
 - Rendering Siren Space to more than two speakers, once the hosts offer more outputs.
 - A real CPU meter, if the SDK adds a way to measure it (LOAD is an estimate until then).
+
+## Decisions since the first design
+
+- **The band waits for PLAY** at start, so settings can come first (MENU › AT START can make it start by itself). The
+  keys and pads sound at once (house rule 1): the pads start in PLAY mode, the keys on the first keyed layer.
+- **MENU pages of their own:** MIDI, CLOCK & CV (clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, clock out, notes and
+  CC out per layer, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per layer; the pedal
+  works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
+- **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
+- **SOUND (K1)** opens TAPE on an audio layer and AMIGA on a sample layer; the synth pages follow.
+- **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
+  STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
+- **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.

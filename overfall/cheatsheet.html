@@ -1,0 +1,180 @@
+<!-- Overfall cheat sheet: an HTML fragment shown beside the device (the emulator, the Playground). Everything is drawn
+     here – the keys, knobs and pads as small pictures in CSS and SVG, no image files – and styled under .ofc so it
+     touches nothing else on the page. HOME on the device shows every control of the page you are on. -->
+<div class="ofc">
+<style>
+.ofc { --teal: #1FB8C9; --foam: #E8F4F2; --deep: #070D12; --card: #0D1820; --card2: #122230; --dim: #7E97A3; --warm: #E8A33C;
+  font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #C9D6DB; margin: -14px -16px -16px; }
+.ofc .hero { position: relative; padding: 16px 16px 12px; border-radius: 14px 14px 0 0; overflow: hidden;
+  background: radial-gradient(120% 140% at 50% 110%, #0E2A33 0%, #070D12 60%); border-bottom: 1px solid #16303a; }
+.ofc .hero svg.logo { position: absolute; right: -6px; top: -4px; width: 150px; height: 84px; opacity: 0.9; }
+.ofc .hero h2 { margin: 0; font: 800 22px/1 system-ui, sans-serif; letter-spacing: 0.08em;
+  background: linear-gradient(90deg, var(--teal), var(--foam)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ofc .hero .ver { display: inline-block; margin-top: 6px; padding: 1px 7px; border-radius: 99px; font: 700 9.5px ui-monospace, monospace;
+  color: var(--deep); background: var(--teal); letter-spacing: 0.06em; }
+.ofc .hero p { margin: 8px 0 0; color: var(--dim); max-width: 200px; }
+.ofc .body { padding: 10px 12px 14px; }
+.ofc .card { margin: 10px 0 0; padding: 9px 10px 8px; border-radius: 12px; background: linear-gradient(180deg, var(--card2), var(--card));
+  border: 1px solid #18303b; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+.ofc h3 { margin: 0 0 7px; display: flex; align-items: center; gap: 7px; font: 800 10px ui-monospace, monospace;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
+.ofc h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #1FB8C955, transparent); }
+.ofc .row { display: flex; align-items: center; gap: 9px; padding: 4px 0; border-top: 1px solid #ffffff08; }
+.ofc h3 + .row { border-top: 0; }
+.ofc .row .ctl { flex: 0 0 98px; display: flex; gap: 3px; align-items: center; }
+.ofc .row .txt b { color: var(--foam); font-weight: 650; }
+.ofc .row .txt i { font-style: normal; color: var(--dim); }
+/* a key, as on the device: dark, raised, a light on top */
+.ofc .okey { display: inline-flex; align-items: center; justify-content: center; height: 21px; min-width: 30px; padding: 0 6px;
+  border-radius: 5px; font: 700 9px ui-monospace, monospace; letter-spacing: 0.04em; color: #D3D6DB;
+  background: linear-gradient(180deg, #44474e, #2c2e33); box-shadow: 0 2px 0 #111215, 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); }
+.ofc .okey.wide { min-width: 44px; }
+.ofc .okey.lit { color: var(--deep); background: linear-gradient(180deg, color-mix(in srgb, var(--c, #1FB8C9) 85%, #fff), var(--c, #1FB8C9));
+  box-shadow: 0 2px 0 #111215, 0 0 10px color-mix(in srgb, var(--c, #1FB8C9) 70%, transparent), inset 0 1px 0 rgba(255,255,255,0.35); }
+.ofc .okey svg { width: 12px; height: 12px; }
+.ofc .plus { color: var(--dim); font: 700 10px ui-monospace, monospace; }
+/* an encoder: knurled ring, cap, a white mark */
+.ofc .oknob { position: relative; display: inline-block; width: 22px; height: 22px; border-radius: 50%;
+  background: repeating-conic-gradient(#1d1f23 0 8deg, #61646c 8deg 12deg, #2a2c31 12deg 16deg);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.6), 0 1px 0 #0b0c0e; transform: rotate(var(--a, -40deg)); }
+.ofc .oknob::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #62656d, #2a2c31 75%); }
+.ofc .oknob::after { content: ""; position: absolute; left: 10px; top: 4px; width: 2px; height: 6px; border-radius: 1px; background: #f0eee8; }
+.ofc .okn { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; font: 700 8px ui-monospace, monospace; color: var(--dim); }
+.ofc .ojog { width: 26px; height: 26px; background: repeating-conic-gradient(#1d1f23 0 3deg, #555860 3deg 5deg, #2a2c31 5deg 6deg); }
+.ofc .ojog::after { left: 12px; }
+/* a pad: soft, glowing in its colour */
+.ofc .opad { display: inline-block; width: 20px; height: 20px; border-radius: 5px;
+  background: radial-gradient(circle at 50% 45%, var(--c, #1FB8C9), color-mix(in srgb, var(--c, #1FB8C9) 45%, #1d1f23) 80%);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--c, #1FB8C9) 65%, transparent), 0 2px 0 #111215; }
+.ofc .opads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; margin-bottom: 6px; border-radius: 10px; background: #0A1117; }
+.ofc .opads .opad { width: auto; height: 34px; border-radius: 7px; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 3px 5px; font: 800 10px ui-monospace, monospace; color: rgba(7,13,18,0.85); }
+.ofc .opads .opad small { font: 700 7.5px ui-monospace, monospace; opacity: 0.8; }
+.ofc .note { margin: 6px 0 0; color: var(--dim); font-size: 11px; }
+.ofc .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ofc .chip { padding: 1px 7px; border-radius: 99px; font: 700 9px ui-monospace, monospace; color: var(--foam); background: #1FB8C922; border: 1px solid #1FB8C944; }
+.ofc .song { display: flex; gap: 2px; margin: 4px 0 6px; }
+.ofc .song span { flex: var(--w, 1); height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font: 800 7.5px ui-monospace, monospace; color: var(--deep); background: var(--c); }
+</style>
+
+<div class="hero">
+  <svg class="logo" viewBox="0 0 960 540" aria-hidden="true">
+    <defs>
+      <linearGradient id="ofc-t" x1="0" x2="1"><stop offset="0" stop-color="#1FB8C9" stop-opacity="0.1"/><stop offset="0.55" stop-color="#1FB8C9"/></linearGradient>
+      <linearGradient id="ofc-f" x1="1" x2="0"><stop offset="0" stop-color="#E8F4F2" stop-opacity="0.1"/><stop offset="0.55" stop-color="#E8F4F2"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#ofc-t)" stroke-linecap="round">
+      <path d="M 40 380 C 180 380, 260 330, 350 330 S 440 300, 470 200 C 455 150, 470 115, 500 98" stroke-width="24"/>
+      <path d="M 40 420 C 190 420, 280 372, 370 372 S 455 345, 480 262" stroke-width="15" opacity="0.8"/>
+      <path d="M 40 456 C 200 456, 300 410, 390 410 S 466 392, 486 320" stroke-width="9" opacity="0.6"/>
+    </g>
+    <g fill="none" stroke="url(#ofc-f)" stroke-linecap="round">
+      <path d="M 920 380 C 780 380, 700 330, 610 330 S 520 300, 490 200 C 510 150, 498 112, 466 92" stroke-width="24"/>
+      <path d="M 920 420 C 770 420, 680 372, 590 372 S 505 345, 480 262" stroke-width="15" opacity="0.8"/>
+      <path d="M 920 456 C 760 456, 660 410, 570 410 S 494 392, 474 320" stroke-width="9" opacity="0.6"/>
+    </g>
+  </svg>
+  <h2>OVERFALL</h2>
+  <span class="ver">0.3 · LIVE MIXING GROOVEBOX</span>
+  <p>A band of up to 16 layers writes itself. You mix, play, sing and steer.</p>
+</div>
+
+<div class="body">
+
+<div class="card">
+  <h3>Start</h3>
+  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#6EE7A8"><svg viewBox="0 0 12 12"><path d="M3 2 L10 6 L3 10 Z" fill="#070D12"/></svg></span></div>
+    <div class="txt"><b>PLAY</b> starts the band <i>– it waits, so you can set things first</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey">HOME</span></div><div class="txt"><b>Every control</b> of the page you are on</div></div>
+  <div class="row"><div class="ctl"><span class="okey">MENU</span></div><div class="txt">Starting groove, song form, MIDI, pedal, headphones, system</div></div>
+</div>
+
+<div class="card">
+  <h3>Main page · the layers</h3>
+  <div class="row"><div class="ctl"><span class="oknob ojog"></span><span class="okey">◀</span><span class="okey">▶</span></div>
+    <div class="txt"><b>Select a layer</b> <i>– the keys play it</i></div></div>
+  <div class="row"><div class="ctl">
+      <span class="okn"><span class="oknob" style="--a:-60deg"></span>1</span><span class="okn"><span class="oknob" style="--a:0deg"></span>2</span>
+      <span class="okn"><span class="oknob" style="--a:40deg"></span>3</span><span class="okn"><span class="oknob" style="--a:90deg"></span>4</span></div>
+    <div class="txt"><b>Level · space · pump · energy</b></div></div>
+  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okn"><span class="oknob" style="--a:90deg"></span>4</span></div>
+    <div class="txt"><b>Another sound</b> <i>– analog, FM, PHYS, WAVE, GRAIN</i></div></div>
+  <div class="row"><div class="ctl"><span class="okn"><span class="oknob"></span>A</span><span class="okn"><span class="oknob" style="--a:30deg"></span>B</span></div>
+    <div class="txt"><b>Tempo · swing</b></div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">ENTER</span></div><div class="txt"><b>Cue</b> the layer in the headphones</div></div>
+  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#B38CFF">K1</span></div>
+    <div class="txt"><b>TAPE</b> on an audio layer · <b>AMIGA</b> on a sample layer</div></div>
+</div>
+
+<div class="card">
+  <h3>The F keys</h3>
+  <div class="row"><div class="ctl"><span class="okey wide">F1</span></div><div class="txt"><b>ADD</b> samples from your media <i>· SHIFT: a new groove</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">F2</span><span class="okey lit" style="--c:#FF5A4D"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#070D12"/></svg></span></div>
+    <div class="txt"><b>CATCH</b> sing or play a phrase: notes, key, chords</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">F3</span></div><div class="txt"><b>LIVE</b> the input as a channel, with pedals</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">F4</span></div><div class="txt"><b>SPACE</b> where each layer is, how it moves</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">F5</span></div><div class="txt"><b>FEEL</b> seven controls per layer</div></div>
+</div>
+
+<div class="card">
+  <h3>Pads · one per layer</h3>
+  <div class="opads">
+    <div class="opad" style="--c:#F08A3C">1<small>SHIFT: PLAY</small></div><div class="opad" style="--c:#E5484D">2<small>SHIFT: MUTE</small></div>
+    <div class="opad" style="--c:#1FB8C9">3<small>DROP · 0.4</small></div><div class="opad" style="--c:#9B7BF0">4<small>SCENE · 0.4</small></div>
+    <div class="opad" style="--c:#F0C84A">5</div><div class="opad" style="--c:#5FD38D">6</div><div class="opad" style="--c:#F07B4A">7</div><div class="opad" style="--c:#5B8DEF">8</div>
+    <div class="opad" style="--c:#F07BB8">9</div><div class="opad" style="--c:#6FE3D2">10</div><div class="opad" style="--c:#3a4650">11</div><div class="opad" style="--c:#3a4650">12</div>
+    <div class="opad" style="--c:#3a4650">13</div><div class="opad" style="--c:#3a4650">14</div><div class="opad" style="--c:#3a4650">15</div><div class="opad" style="--c:#3a4650">16</div>
+  </div>
+  <div class="row"><div class="ctl"><span class="opad" style="--c:#E5484D"></span></div><div class="txt"><b>MUTE</b> tap = mute · hold = solo</div></div>
+  <div class="row"><div class="ctl"><span class="opad" style="--c:#6EE7A8"></span></div><div class="txt"><b>PLAY</b> the pads play the selected layer <i>(at start)</i></div></div>
+  <p class="note">Lit in the layer's role colour. On SPACE the pads are a floor plan.</p>
+</div>
+
+<div class="card">
+  <h3>CATCH · your phrase</h3>
+  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#FF5A4D"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#070D12"/></svg></span></div>
+    <div class="txt"><b>Record</b> after a count-in bar: 4, 8 or 16 bars</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">LAYER</span></div><div class="txt">The notes as a layer <i>· SHIFT: the sound itself</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">SEED</span></div><div class="txt">The band takes your key and chords <i>· SHIFT: a sample</i></div></div>
+</div>
+
+<div class="card">
+  <h3>LIVE · the input</h3>
+  <div class="row"><div class="ctl"><span class="okey wide">INPUT</span></div><div class="txt">IN 1 · IN 2 · stereo <i>· SHIFT: line, mic, hi-z</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey lit wide">FOLLOW</span></div><div class="txt">The band takes key and chords from you</div></div>
+  <div class="row"><div class="ctl"><span class="okey">ADD</span><span class="okey">MOVE</span></div><div class="txt">Pedals: DATA picks one, knobs 1–4 set it</div></div>
+  <div class="chips"><span class="chip">FILTER</span><span class="chip">DRIVE</span><span class="chip">FUZZ</span><span class="chip">CHORUS</span><span class="chip">FLANGER</span>
+    <span class="chip">TAPE</span><span class="chip">AUTOTUNE</span><span class="chip">HARMONY</span><span class="chip">VOCODER</span><span class="chip">CRUSH</span></div>
+</div>
+
+<div class="card">
+  <h3>Samples · from your media</h3>
+  <div class="row"><div class="ctl"><span class="okey wide">ENTER</span></div><div class="txt">Open a folder, hear a file</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">LOAD</span></div><div class="txt">As knob 4 says: loop, sliced, hit, a role, grain</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">KIT</span></div><div class="txt">A folder as a drum kit, or with note names a multisample</div></div>
+  <div class="row"><div class="ctl"><span class="okey">GRAB</span><span class="okey">RESMP</span></div><div class="txt">The input's last seconds · 4 bars of the mix</div></div>
+</div>
+
+<div class="card">
+  <h3>Siren Space</h3>
+  <div class="row"><div class="ctl">
+      <svg width="62" height="44" viewBox="0 0 62 44" aria-hidden="true"><circle cx="31" cy="22" r="20" fill="none" stroke="#1FB8C955"/><circle cx="31" cy="22" r="10" fill="none" stroke="#1FB8C933"/>
+      <circle cx="31" cy="22" r="3" fill="#6F8A96"/><circle cx="22" cy="10" r="4" fill="#9B7BF0"/><circle cx="43" cy="16" r="4" fill="#1FB8C9"/><circle cx="31" cy="15" r="3.5" fill="#F08A3C"/><circle cx="46" cy="33" r="3.5" fill="#5B8DEF"/></svg></div>
+    <div class="txt"><b>Every layer a place</b> around you: angle, distance, height – safe on speakers and headphones</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">MOVE</span></div><div class="txt">Still · orbit · sway · fly-by, in time with the bars</div></div>
+  <div class="row"><div class="ctl"><span class="okey wide">ROOM</span></div><div class="txt">Size, tone, amount <i>(0 = plain stereo)</i></div></div>
+</div>
+
+<div class="card">
+  <h3>The song</h3>
+  <div class="song">
+    <span style="--c:#6F8A96;--w:1">INTRO</span><span style="--c:#1FB8C9;--w:2">VERSE</span><span style="--c:#E8A33C;--w:1">BUILD</span>
+    <span style="--c:#E5484D;--w:2">DROP</span><span style="--c:#9B7BF0;--w:2">BREAK</span><span style="--c:#6F8A96;--w:1">OUTRO</span>
+  </div>
+  <div class="row"><div class="ctl"><span class="okey">MENU</span></div><div class="txt"><b>FORM</b> loop, auto, pop, club, hip hop, ambient, jam · <b>SECTION</b> ENTER: on to the next</div></div>
+  <p class="note">The top bar shows the section; layers resting in it dim.</p>
+</div>
+
+</div>
+</div>

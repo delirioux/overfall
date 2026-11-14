@@ -14,8 +14,21 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.1 plays: a fresh band at every
-start (up to 16 layers, analog-style, FM and drum synthesis), the composer, and the main screen. The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md).
+In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.3 has:
+
+- **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
+  break, bridge, outro), 13 scales, seven feel controls per layer; engines analog, FM, drum, PHYS (modelled strings,
+  bars, bells, flutes), WAVE (wavetables), GRAIN and samples.
+- **Your input:** CATCH turns a sung or played phrase into notes, key and chords, an audio layer or a sample; LIVE puts
+  the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
+  key and chords from you.
+- **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, Amiga-style tricks.
+- **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
+- **Connections:** MIDI in and out per layer, clock in and out, CV and gate, a pedal set per layer, private headphones.
+
+The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in
+[overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**), and on the device
+HOME shows every control of the page you are on.
 
 ## Try it
 
@@ -24,7 +37,8 @@ On your own computer, with the VIBE FM SDK's emulator in your browser:
 - **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
 - **Linux, macOS:** run `./Try-Overfall.sh` (or double-click it, if your file manager runs scripts)
 
-Both update the clone, build Overfall and open the emulator; choose OVERFALL in its top bar and press the power button.
+Both update the clone, build Overfall and open the emulator on it with its cheat sheet; press the power button, then
+PLAY – the band waits for it, so you can set things first.
 The emulator is free to use on your own computer, but not to be hosted for others – so there is no web link yet: once
 Overfall is on The Firmware Hub, it can be tried in the Playground straight from a link.
 

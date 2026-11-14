@@ -54,6 +54,7 @@ BROWSER=true python3 .sdk/tools/emulator.py "$PORT" &
 EMU=$!
 trap 'kill $EMU 2>/dev/null' INT TERM EXIT
 i=0; while [ $i -lt 50 ] && ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$PORT/', timeout=1)" 2>/dev/null; do sleep 0.2; i=$((i + 1)); done
+python3 tools/cheat.py
 python3 -m webbrowser "$URL" >/dev/null 2>&1 || echo "open $URL"
 echo "Overfall: $URL – press the power button. Ctrl+C stops the emulator."
 wait $EMU

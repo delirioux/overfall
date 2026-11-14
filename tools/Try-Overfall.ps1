@@ -1,5 +1,5 @@
 <#
-  Try-Overfall.ps1 - version 1.2.1
+  Try-Overfall.ps1 - version 1.3.0
   SPDX-License-Identifier: GPL-3.0-only
   Copyright (C) 2026 delirioux
 
@@ -9,6 +9,7 @@
     1.2.0  (2026-11-14)  Windows PowerShell 5.1 stopped when a tool wrote to stderr (Python's traceback while checking
                          for Zig, pip's and git's notes): native tools now run with errors judged by their exit code.
                          The Zig check no longer raises a traceback at all.
+    1.3.0  (2026-11-14)  Shows Overfall's cheat sheet in the emulator (tools/cheat.py).
     1.2.1  (2026-11-14)  The build's packing step ran the Microsoft Store's "python3" stand-in: tools/build.sh now puts
                          this Python first as python3. Messages in plain ASCII (Windows PowerShell 5.1 read the dashes
                          as "â€“").
@@ -101,6 +102,7 @@ for ($i = 0; $i -lt 50 -and -not $up; $i++) {
   try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/" -UseBasicParsing -TimeoutSec 1 | Out-Null; $up = $true } catch { }
 }
 Remove-Item Env:\BROWSER
+Invoke-Native { & $python (Join-Path $Repo 'tools\cheat.py') }   # Overfall's cheat sheet in the emulator's top bar
 Start-Process $url
 Write-Host 'In the browser: press the power button - Overfall starts. Close this window to stop the emulator.' -ForegroundColor Green
 Wait-Process -Id $emu.Id
