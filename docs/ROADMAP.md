@@ -44,7 +44,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 ## 0.45 The web face
 
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
-- [ ] Full-screen live control: the web face as a full-screen performance view for playing Overfall live from a computer
+- [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
+  sync both ways – whatever is done in the browser shows on the device, whatever is done on the device shows in the
+  browser; the browser just shows more at once
 
 ## 0.5 The entry
 

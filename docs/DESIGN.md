@@ -138,6 +138,9 @@ sections), then SOUND, SEQ, SAMPLES, CATCH, LIVE and FEEL with more room and the
 
 - **Before the contest:** as Overfall's own Editor page in VIBE FM VST and the browser emulator (SDK 16), talking to the
   firmware through `window.vibe`. Optional by the SDK's rules: Overfall stays fully playable without it.
+- **Always in sync, both ways:** whatever is done on the web face shows on the device at once, and whatever is done
+  on the device shows on the web face. One Overfall, two views: the web face just shows more at once, full screen if
+  wanted.
 - **After the contest:** the same page standalone, controlling the VIBE hardware over USB-MIDI with Web MIDI and SysEx
   (Chrome and Edge).
 
