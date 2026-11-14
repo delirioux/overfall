@@ -1,5 +1,5 @@
 <#
-  Try-Overfall.ps1 – version 1.2.0
+  Try-Overfall.ps1 - version 1.2.1
   SPDX-License-Identifier: GPL-3.0-only
   Copyright (C) 2026 delirioux
 
@@ -9,6 +9,9 @@
     1.2.0  (2026-11-14)  Windows PowerShell 5.1 stopped when a tool wrote to stderr (Python's traceback while checking
                          for Zig, pip's and git's notes): native tools now run with errors judged by their exit code.
                          The Zig check no longer raises a traceback at all.
+    1.2.1  (2026-11-14)  The build's packing step ran the Microsoft Store's "python3" stand-in: tools/build.sh now puts
+                         this Python first as python3. Messages in plain ASCII (Windows PowerShell 5.1 read the dashes
+                         as "â€“").
 
   Tries Overfall on this Windows computer: updates this clone (the branch it is on), builds Overfall with the VIBE FM
   SDK and starts the SDK's emulator in your browser. The emulator is free to use on your own computer, not to be hosted
@@ -44,7 +47,7 @@ Write-Step 'Checking the tools'
 $git = Get-Command git -ErrorAction SilentlyContinue
 if (-not $git) { Stop-WithMessage 'Git was not found. Install Git for Windows (https://git-scm.com/download/win) and run this again.' }
 
-# Git for Windows' bash, next to git.exe (…\Git\cmd\git.exe -> …\Git\bin\bash.exe)
+# Git for Windows' bash, next to git.exe (...\Git\cmd\git.exe -> ...\Git\bin\bash.exe)
 $gitRoot = Split-Path -Parent (Split-Path -Parent $git.Source)
 $bash = Join-Path $gitRoot 'bin\bash.exe'
 if (-not (Test-Path $bash)) { Stop-WithMessage "Git's bash was not found at $bash. Reinstall Git for Windows with Git Bash." }
@@ -78,13 +81,13 @@ Set-Location $Repo
 if (-not $NoPull) {
   Write-Step 'Updating this clone'
   Invoke-Native { & git pull --ff-only }
-  if ($LASTEXITCODE -ne 0) { Write-Host '(could not update – trying what is here)' -ForegroundColor Yellow }
+  if ($LASTEXITCODE -ne 0) { Write-Host '(could not update - trying what is here)' -ForegroundColor Yellow }
 }
 
 Write-Step 'Building Overfall'
 $env:OF_PYTHON = $python -replace '\\', '/'
 Invoke-Native { & $bash -lc "cd '$($Repo -replace '\\', '/')' && sh tools/build.sh --no-check" }
-if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The build failed – see the messages above.' }
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The build failed - see the messages above.' }
 
 # ---- the emulator -------------------------------------------------------------------------------------------------
 $url = "http://127.0.0.1:$Port/?fw=overfall"
@@ -99,7 +102,7 @@ for ($i = 0; $i -lt 50 -and -not $up; $i++) {
 }
 Remove-Item Env:\BROWSER
 Start-Process $url
-Write-Host 'In the browser: press the power button – Overfall starts. Close this window to stop the emulator.' -ForegroundColor Green
+Write-Host 'In the browser: press the power button - Overfall starts. Close this window to stop the emulator.' -ForegroundColor Green
 Wait-Process -Id $emu.Id
 
 <#
