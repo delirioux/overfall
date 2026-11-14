@@ -49,6 +49,10 @@ static void publish_session(void)
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
   }
+  for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
+    PUB.feel[i][f] = S.L[i].feel[f];
+    PUB.feel_to[i][f] = (S.L[i].feel_pend & (1u << f)) ? S.L[i].feel_t[f] : S.L[i].feel[f];
+  }
   PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
@@ -67,6 +71,10 @@ static void publish_bar(int gbar)
     uint16_t m = 0;
     for (int s = 0; s < OF_STEPS; s++) if (ly->part[bar * OF_STEPS + s].n) m |= (uint16_t)(1u << s);
     PUB.bar_mask[i] = m;
+  }
+  for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
+    PUB.feel[i][f] = S.L[i].feel[f];
+    if (!(S.L[i].feel_pend & (1u << f))) PUB.feel_to[i][f] = S.L[i].feel[f];
   }
   PUB.chord_deg = S.h.prog[gbar % OF_BARS];
   PUB.next_deg = S.h.prog[(gbar + 1) % OF_BARS];
@@ -150,8 +158,10 @@ static void apply_cmd(const of_cmdmsg *m)
     break; }
   case C_FEEL:
     if (m->a < F_COUNT) {
-      ly->feel[m->a] = vd_clamp(m->f, 0.0f, 1.0f); a_dirty[li] = 1;
-      if (m->a == F_ENERGY) { PUB.energy[li] = ly->feel[F_ENERGY]; midi_cc(li, 16, ly->feel[F_ENERGY]); }
+      /* not at once: shaping controls change at the next bar line, the sound ones glide there */
+      float v = vd_clamp(m->f, 0.0f, 1.0f);
+      ly->feel_t[m->a] = v; ly->feel_pend |= (uint8_t)(1u << m->a); PUB.feel_to[li][m->a] = v;
+      if (m->a == F_ENERGY) { PUB.energy[li] = v; midi_cc(li, 16, v); }
     }
     break;
   case C_MUTE:  ly->mute = m->a; PUB.mute[li] = m->a; break;
@@ -351,6 +361,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
           }
           fw_cur = bar;
+          for (int i = 0; i < OF_LAYERS; i++) {
+            of_layer *l2 = &S.L[i];
+            for (int f = 0; f < F_COUNT; f++) {
+              if (!(l2->feel_pend & (1u << f)) || f == F_BRIGHT || f == F_GROOVE || f == F_SWING) continue;
+              l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); a_dirty[i] = 1;
+            }
+          }
           for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; gen_layer(i); }
           publish_bar(bar);
         }
@@ -374,6 +391,22 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
 
     midi_offs(s0, m); gate_tick(m);
+    /* the gliding feel: across a bar at most */
+    {
+      float stp = m / (16.0f * sps);
+      for (int i = 0; i < OF_LAYERS; i++) {
+        of_layer *l2 = &S.L[i];
+        if (!l2->feel_pend) continue;
+        static const uint8_t GL[3] = { F_BRIGHT, F_GROOVE, F_SWING };
+        for (int k = 0; k < 3; k++) {
+          int f = GL[k];
+          if (!(l2->feel_pend & (1u << f))) continue;
+          float d = l2->feel_t[f] - l2->feel[f];
+          if (d > stp) l2->feel[f] += stp; else if (d < -stp) l2->feel[f] -= stp;
+          else { l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); }
+        }
+      }
+    }
     /* the voices, into their layers */
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;

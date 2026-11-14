@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the FEEL page (F5 on the main page): seven controls per layer – energy, density, swing, groove, bright,
+ * mood, complexity. A change does not jump: what shapes the part (energy, density, mood, complexity) takes over at the
+ * next bar line, what shapes the sound and the timing (bright, groove, swing) glides there. Control flow only.
+ */
+#ifndef OF_FEELUI_H
+#define OF_FEELUI_H
+
+static const char *const FEEL_NAME[F_COUNT] = { "ENERGY", "DENSITY", "SWING", "GROOVE", "BRIGHT", "MOOD", "COMPLEX" };
+static const char *const FEEL_TOP[F_COUNT]  = { "wild", "busy", "shuffle", "pushed", "bright", "warm", "intricate" };
+static const char *const FEEL_LOW[F_COUNT]  = { "calm", "sparse", "straight", "laid back", "dark", "tense", "simple" };
+static int fl_bank;                     /* encoders 1-4 work controls 1-4 (0) or 5-7 (1) */
+static float fl_clip[F_COUNT]; static int fl_has_clip;
+
+static float fl_now(int l, int f) { return PUB.feel[l][f]; }
+static float fl_to(int l, int f)  { return PUB.feel_to[l][f]; }
+
+static void fl_set(int l, int f, float v)
+{
+  v = vd_clamp(v, 0.0f, 1.0f);
+  PUB.feel_to[l][f] = v;                /* shown at once; the audio flow publishes it again */
+  if (f == F_ENERGY) u_energy[l] = v;
+  cmd_send(C_FEEL, (uint8_t)l, (uint8_t)f, 0, v);
+}
+
+static int feel_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA) {
+      int list[OF_LAYERS], n = active_list(list), at = 0;
+      for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
+      at += e->value > 0 ? 1 : -1; if (at < 0) at = 0; if (at >= n) at = n - 1;
+      if (n) u_sel = list[at];
+      return 1;
+    }
+    if (e->id <= VE_4) {
+      int f = e->id + fl_bank * 4;
+      if (f >= F_COUNT) return 1;
+      fl_set(u_sel, f, fl_to(u_sel, f) + e->value * 0.01f);
+      return 1;
+    }
+    return 0;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_F1: fl_bank = 0; return 1;
+  case VB_F2: fl_bank = 1; return 1;
+  case VB_F3:                                           /* TO ALL: this layer's feel on every layer */
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(u_sel, f));
+    toast("THIS FEEL ON EVERY LAYER");
+    return 1;
+  case VB_F4:                                           /* COPY, then PASTE */
+    if (!fl_has_clip || u_shift) { for (int f = 0; f < F_COUNT; f++) fl_clip[f] = fl_to(u_sel, f); fl_has_clip = 1; toast("FEEL COPIED"); }
+    else { for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, fl_clip[f]); fl_has_clip = 0; toast("FEEL PASTED"); }
+    return 1;
+  case VB_F5: {                                         /* RANDOM: a nudge, not a dice roll */
+    uint32_t r = (uint32_t)vibe_frames() * 2654435761u + (uint32_t)u_sel;
+    for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, fl_to(u_sel, f) + (of_rf(&r) - 0.5f) * 0.4f);
+    toast("A NEW FEEL");
+    return 1; }
+  case VB_F6:
+    for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, f == F_SWING ? 0.0f : 0.5f);
+    toast("FEEL RESET");
+    return 1;
+  default: return 0;
+  }
+}
+
+static void draw_feel(void)
+{
+  char b[24];
+  vg_text("FEEL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  b[0] = (char)('0' + (u_sel + 1) / 10); b[1] = (char)('0' + (u_sel + 1) % 10); b[2] = ' '; b[3] = 0;
+  { int n = 3; for (const char *p = ROLE_NAME[PUB.role[u_sel] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }
+  vg_text(b, 52, 31, VG_BOLD, TEAL, VG_LEFT);
+  vg_text("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  /* the layers as tabs */
+  int list[OF_LAYERS], n = active_list(list), at = 0;
+  for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
+  int first = at - 3; if (first > n - 8) first = n - 8; if (first < 0) first = 0;
+  for (int t = 0; t < 8 && first + t < n; t++) {
+    int l = list[first + t], x = 4 + t * 59, sel = l == u_sel;
+    vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2);
+    char nm[8]; int k = 0; for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p && k < 6; p++) nm[k++] = *p; nm[k] = 0;
+    vg_text(nm, x + 28, 49, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
+  }
+  /* the seven sliders */
+  for (int f = 0; f < F_COUNT; f++) {
+    int x = 8 + f * 67, w = 62, y0 = 70, h = 160;
+    int act = (f >= fl_bank * 4 && f < fl_bank * 4 + 4);
+    vg_rect(x, y0, w, h, act ? PANEL2 : PANEL);
+    vg_text(FEEL_NAME[f], x + w / 2, y0 + 4, VG_BOLD, act ? FOAM : DIM, VG_CENTER);
+    vg_text(FEEL_TOP[f], x + w / 2, y0 + 20, VG_SMALL, FAINT, VG_CENTER);
+    vg_text(FEEL_LOW[f], x + w / 2, y0 + h - 16, VG_SMALL, FAINT, VG_CENTER);
+    int ty = y0 + 38, th = h - 60;
+    vg_rect(x + w / 2 - 1, ty, 3, th, LINE);
+    float now = fl_now(u_sel, f), to = fl_to(u_sel, f);
+    int yn = ty + (int)((1.0f - now) * th), yt = ty + (int)((1.0f - to) * th);
+    vg_rect(x + w / 2 - 1, yn, 3, ty + th - yn, act ? TEAL : FAINT);
+    if (vd_absf(to - now) > 0.005f) vg_rect(x + 10, yt, w - 20, 1, FOAM);   /* where it goes */
+    vg_round(x + 12, yn - 4, w - 24, 9, 2, act ? FOAM : DIM);
+  }
+  /* encoders */
+  char v[4][16]; const char *K[4], *Vv[4];
+  for (int i = 0; i < 4; i++) {
+    int f = fl_bank * 4 + i;
+    if (f >= F_COUNT) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
+    K[i] = FEEL_NAME[f];
+    int a = (int)(fl_now(u_sel, f) * 100.0f + 0.5f), z = (int)(fl_to(u_sel, f) * 100.0f + 0.5f);
+    vg_itoa(a, v[i]);
+    if (a != z) { int k = (int)strlen(v[i]); v[i][k++] = ' '; v[i][k++] = '>'; v[i][k++] = ' '; vg_itoa(z, v[i] + k); }
+    Vv[i] = v[i];
+  }
+  c_encoders(K, Vv);
+  static const char *const F[6] = { "1-4", "5-7", "TO ALL", "COPY", "RANDOM", "RESET" };
+  static const char *const FP[6] = { "1-4", "5-7", "TO ALL", "PASTE", "RANDOM", "RESET" };
+  c_softkeys(fl_has_clip ? FP : F, fl_bank);
+}
+
+#endif

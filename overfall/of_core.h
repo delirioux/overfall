@@ -112,6 +112,8 @@ typedef struct {
   float loop_bpm;                /* R_AUDIO from a sample: the loop's own tempo */
   float expr_cut;                /* the expression pedal: 0 = full, 1 = silent (0 after a reset: full) */
   uint8_t sustain;               /* the sustain pedal is down on this layer */
+  float feel_t[F_COUNT];         /* where a feel control is going (FEEL glides to the next bar) */
+  uint8_t feel_pend;             /* bits: feel controls on their way */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -182,6 +184,8 @@ typedef struct {
   volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
   volatile uint8_t au_free;               /* free slots for audio takes */
   volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
+  volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
+  volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;

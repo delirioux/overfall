@@ -38,6 +38,32 @@ static int chord_notes(int deg, int sevenths, int centre, uint8_t *out)
   return n;
 }
 
+/* MOOD on a chord: tense (low) adds the ninth and the seventh, warm (high) keeps it a triad with the root below */
+static int chord_mood(const of_layer *ly, int deg, int n, int centre, uint8_t *c)
+{
+  float mo = ly->feel[F_MOOD];
+  if (mo < 0.35f) {
+    int extra[2] = { sc_note(deg + 8, 4), sc_note(deg + 6, 4) };
+    int want = mo < 0.15f ? 2 : 1;
+    for (int k = 0; k < want && n < OF_POLY; k++) {
+      int note = extra[k], dup = 0;
+      while (note < centre - 6) note += 12;
+      while (note >= centre + 8) note -= 12;
+      for (int i = 0; i < n; i++) if ((c[i] - note) % 12 == 0) dup = 1;
+      if (!dup) c[n++] = (uint8_t)note;
+    }
+  } else if (mo > 0.65f) {
+    if (n > 3) n = 3;
+    int root = sc_note(deg, 3);
+    while (root >= c[0]) root -= 12;
+    if (n < OF_POLY && root > 24) {                    /* the root an octave under the chord */
+      for (int i = n; i > 0; i--) c[i] = c[i - 1];
+      c[0] = (uint8_t)root; n++;
+    }
+  }
+  return n;
+}
+
 static int is_chord_tone(int note, int deg)
 {
   for (int i = 0; i < 3; i++) if (((note - sc_note(deg + 2 * i, 0)) % 12 + 12) % 12 == 0) return 1;
@@ -135,6 +161,7 @@ static void gen_chords(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.4f, 64, c);
+  n = chord_mood(ly, S.h.prog[bar], n, 64, c);
   static const uint8_t T[][8] = {
     { 0, 255 }, { 0, 8, 255 }, { 2, 6, 10, 14, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 6, 8, 14, 255 },
   };
@@ -154,6 +181,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
+  n = chord_mood(ly, S.h.prog[bar], n, 58, c);
   (void)r;
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(55 + 30 * ly->feel[F_ENERGY]), 63);
   if (!b[0].hand) b[0].len = 63;
@@ -175,6 +203,7 @@ static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.5f, 67, c);
+  n = chord_mood(ly, S.h.prog[bar], n, 67, c);
   int span = cx > 0.55f ? 2 : 1;
   int rate = dn > 0.5f ? 1 : 2;
   int mode = (int)(ly->seed % 3);         /* up, up-down, random */
