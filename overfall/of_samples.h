@@ -17,6 +17,7 @@ static int16_t sm_pool[SM_POOL];
 typedef struct { uint32_t off, len; float rate; } of_smp;
 static of_smp SMP[SM_MAX];
 static volatile uint32_t sm_n;          /* published samples (one writer: the control flow) */
+static uint32_t sm_top;                 /* the control flow's: the pool's next free sample */
 
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
 static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm, int32_t lat, double L, int bar0,

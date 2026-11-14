@@ -29,6 +29,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] FOLLOW: the band listens to the input – what you sing or play over 4 bars becomes the key and chords of the next 4
 - [x] MENU: the starting groove's settings, the system, the credits; < > step the layers, A tempo, B swing
 - [x] A bolder mix: glue compressor and ceiling on the master, width on the harmonic layers, a ping-pong delay
+- [ ] OCT - / + shift the keys; PEDAL (footswitch: CATCH, expression: a feel); PHONES cue for previews and takes
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
 - [ ] Samples, more: kits, sliced loops, multisampled instruments, favourites, sort, drag & drop
 - [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab
@@ -44,7 +45,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 - [ ] Pad modes: play, mute, drop/fill, scene
 - [ ] Sessions saved on the device; audio takes saved as files through media
-- [ ] DAW parameters, song position, MIDI out per layer
+- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN (1, 2, 4, 24 pulses), MIDI clock out
+  with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
+  one layer on CV + GATE (1 V/oct) or GATE as a clock
+- [ ] DAW parameters, song position
 - [ ] FOCUS: every control reachable with DATA + ENTER
 
 ## 0.45 The web face

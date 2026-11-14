@@ -16,6 +16,7 @@
 #include "of_audio.h"
 #include "of_fx.h"
 #include "of_live.h"
+#include "of_midi.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -119,26 +120,43 @@ static void apply_cmd(const of_cmdmsg *m)
   int li = m->layer % OF_LAYERS;
   of_layer *ly = &S.L[li];
   switch (m->type) {
-  case C_NOTE_ON:  if (ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) voice_on(li, m->a, m->b / 127.0f, -1, 1); break;
-  case C_NOTE_OFF: voice_off(li, m->a); break;
-  case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; break;
-  case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; break;
-  case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; break;
+  case C_NOTE_ON:
+    if (ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) { voice_on(li, m->a, m->b / 127.0f, -1, 1); midi_note_on(li, m->a, m->b / 127.0f, -1, 0); }
+    break;
+  case C_NOTE_OFF: voice_off(li, m->a); midi_note_off(li, m->a); break;
+  case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
+  case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
+  case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 12, ly->pump); break;
+  case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
+  case C_CLK_PULSE: {
+    int leads = MS.clock_src == CK_CLKIN || (MS.clock_src == CK_AUTO && !a_host_prev);
+    if (clk_pulse(m->f)) { if (leads) { a_pos = 0.0; a_next = 0; a_started = 0; } break; }
+    if (!leads) break;
+    /* the phase: where the pulses say the band is */
+    int ppq = MS.clk_ppq ? MS.clk_ppq : 4;
+    double want = (double)clk_count * 4.0 / ppq;
+    want -= (double)OF_CYCLE * (double)(int64_t)(want / OF_CYCLE);
+    double err = want - a_pos;
+    if (err > OF_CYCLE / 2) err -= OF_CYCLE;
+    if (err < -OF_CYCLE / 2) err += OF_CYCLE;
+    if (err > -2.0 && err < 2.0) a_pos += err * 0.5;
+    else { a_pos = want; a_next = (int)want + (want > (int)want ? 1 : 0); }
+    break; }
   case C_FEEL:
     if (m->a < F_COUNT) {
       ly->feel[m->a] = vd_clamp(m->f, 0.0f, 1.0f); a_dirty[li] = 1;
-      if (m->a == F_ENERGY) PUB.energy[li] = ly->feel[F_ENERGY];
+      if (m->a == F_ENERGY) { PUB.energy[li] = ly->feel[F_ENERGY]; midi_cc(li, 11, ly->feel[F_ENERGY]); }
     }
     break;
   case C_MUTE:  ly->mute = m->a; PUB.mute[li] = m->a; break;
   case C_SOLO:  ly->solo = m->a; PUB.solo[li] = m->a; break;
   case C_PLAY:
     a_playing = m->a;
-    if (!a_playing) { all_off(); pend_n = 0; }
+    if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); }
     else { a_pos = 0.0; a_next = 0; a_started = 0; }
     break;
   case C_NEW: {
-    all_off(); pend_n = 0;
+    all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
     au_gc();
@@ -146,7 +164,7 @@ static void apply_cmd(const of_cmdmsg *m)
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
     break; }
-  case C_ALL_OFF: all_off(); break;
+  case C_ALL_OFF: all_off(); midi_all_off(); break;
   case C_LIVE:
     if (m->a == 255) {
       if (LV.on && S.L[LV.slot].role == R_INPUT) memset(&S.L[LV.slot], 0, sizeof S.L[0]);
@@ -273,12 +291,26 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   VIBE_RELEASE(); cmd_r = w;
   au_copy();
 
-  /* tempo and position: the host's when it plays, else our own */
+  /* tempo and position: who leads – the host (a DAW, a MIDI clock), CLK IN, or Overfall itself (the MIDI page) */
   const vibe_transport_info *tp = vibe_transport();
-  int host = tp->has && tp->playing && tp->bpm > 0.0f;
+  int src = MS.clock_src;
+  int host = tp->has && tp->playing && tp->bpm > 0.0f && (src == CK_AUTO || src == CK_MIDI);
+  int use_clk = !host && (src == CK_AUTO || src == CK_CLKIN) && clk_alive() && clk_bpm > 0.0f;
+  if (src == CK_INTERNAL || src == CK_CLKIN) a_host_led = 0;
   if (host) a_host_led = 1;
-  float bpm = host ? tp->bpm : S.h.bpm;
-  int running = a_host_led ? host : a_playing;
+  float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
+  int running = use_clk ? 1 : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
+  PUB.lead = (uint8_t)(host ? 1 : use_clk ? 2 : 0);
+  /* the clock out: the SDK makes it, silent while a host leads */
+  {
+    static uint8_t ck_prev_on, ck_prev_run;
+    uint8_t on = MS.clock_out;
+    if (on != ck_prev_on) { vibe_clock_out(on); ck_prev_on = on; if (on) ck_prev_run = 255; }
+    if (on) {
+      vibe_tempo_set(bpm);
+      if (running != ck_prev_run) { vibe_transport_out(running); ck_prev_run = (uint8_t)running; }
+    }
+  }
   float sps = SR * 60.0f / bpm / 4.0f;                        /* samples per 16th step */
   if (host) {
     double p = tp->beat * 4.0;
@@ -317,6 +349,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           publish_bar(bar);
         }
         step_fire(step, sps, any_solo);
+        gate_step(step, sps, s0);
         a_started = 1;
         a_next++;
       }
@@ -329,10 +362,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < pend_n; ) {
       if (pend[i].delay < m) {
         voice_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, 0);
+        midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);
         pend[i] = pend[--pend_n];
       } else { pend[i].delay -= m; i++; }
     }
 
+    midi_offs(s0, m); gate_tick(m);
     /* the voices, into their layers */
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
@@ -436,6 +471,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   }
   PUB.playing = (uint8_t)running;
   PUB.bpm = bpm;
+  a_clock += (uint64_t)frames;
   /* meters, once a block */
   float dec = vd_coef(0.30f, SR / (float)(frames > 0 ? frames : 1));
   for (int i = 0; i < OF_LAYERS; i++) { PUB.meter[i] = lpeak[i]; lpeak[i] *= dec; }
@@ -451,6 +487,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
  * ================================================================================================================ */
 static void ui_init(void);
 
+static void ms_load(void);
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
@@ -459,6 +496,7 @@ void vibe_on_init(float sample_rate)
   fx_init();
   board_default(board, &board_n);
   au_publish();
+  ms_load();
   /* a fresh session at every start: a counter kept on the device makes each start different */
   uint32_t starts = 0;
   if (vibe_store_read("starts", &starts, sizeof starts) != (int)sizeof starts) starts = 0;

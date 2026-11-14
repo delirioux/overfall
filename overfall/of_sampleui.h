@@ -11,7 +11,7 @@
 #include "of_samples.h"
 
 /* ---- the pool, the control flow's side ------------------------------------------------------------------------ */
-static uint32_t sm_top;                 /* the pool's next free sample */
+
 static char sm_name[SM_MAX][24];
 static uint32_t sm_hash[SM_MAX];        /* the file a sample came from */
 static uint8_t sm_wave[SM_MAX][96];     /* its outline, for the display */

@@ -9,16 +9,17 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_H_CONN, M_MIDI,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
        M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_HEAD, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
   MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING",
+  "CONNECTIONS", "MIDI, CLOCK & CV",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
   "Overfall by delirioux",
@@ -75,6 +76,7 @@ static int menu_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
     if (m_sel == M_NEW) new_groove();
+    else if (m_sel == M_MIDI) u_page = PG_MIDI;
     return 1;
   }
   return 0;
@@ -90,6 +92,7 @@ static void menu_value(int i, char *out)
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_NEW: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;
   case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
   case M_DEVICE: { vibe_device_info d; vibe_device(&d); int n = 0; for (int k = 0; k < 31 && d.name[k]; k++) out[n++] = d.name[k]; if (!n) { const char *s = "VIBE FM"; while (*s) out[n++] = *s++; } out[n] = 0; break; }
@@ -97,10 +100,14 @@ static void menu_value(int i, char *out)
   case M_CPU: { vg_itoa((int)(PUB.load * 100.0f + 0.5f), out); int n = (int)strlen(out); const char *s = " % of budget (estimate)"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_VOICES: { vg_itoa(PUB.voices, out); int n = (int)strlen(out); const char *s = " of 64 synth, 16 drum"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MEM: {
-    float mb = (float)(sizeof S + sizeof rec_buf + sizeof V + sizeof DV + sizeof rv_buf) / (1024.0f * 1024.0f);
+    float mb = (float)(sizeof S + sizeof rec_buf + sizeof V + sizeof DV + sizeof rv_buf + sizeof au_pool + sizeof sm_pool) / (1024.0f * 1024.0f);
     vg_ftoa(mb, 1, b); int n = 0; for (const char *p = b; *p; p++) out[n++] = *p;
     const char *s = " MB in use, of 64"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_SAMPLES: { const char *s = "none loaded (samples come in 0.2)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_SAMPLES: {
+    vg_itoa((int)sm_n, out); int n = (int)strlen(out);
+    const char *s = " loaded, "; while (*s) out[n++] = *s++;
+    vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
+    s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_VERSION: { const char *s = "0.2.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
