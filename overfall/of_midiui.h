@@ -62,18 +62,73 @@ static int midi_in_note(const vibe_event *e)
   return 1;
 }
 
+/* per channel, as the FM-1 firmwares keep it: the bend range (RPN 0, +-2 semitones until a controller says otherwise)
+   and the RPN being addressed */
+static struct { uint8_t semis, cents, rpn_msb, rpn_lsb, ready; } mi_ch[16];
+
+/* a channel's message to the layers it plays: by channel, or (OMNI) the selected one */
+static void mi_one(int i, int kind, int a, float v)
+{
+  if (kind == C_LEVEL) u_level[i] = v;                   /* the knobs on the screen follow */
+  else if (kind == C_PAN) u_pan[i] = v;
+  cmd_send((uint8_t)kind, (uint8_t)i, (uint8_t)a, 0, v);
+}
+static void mi_to_layers(int ch, int kind, int a, float v)
+{
+  if (MS.in_mode == MI_OMNI) { if (PUB.role[u_sel]) mi_one(u_sel, kind, a, v); return; }
+  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (MS.lay_ch[i] & 15) == ch) mi_one(i, kind, a, v);
+}
+
+/* Program Change: the n-th sound that suits the layer's role (wrapping round) */
+static void mi_program(int ch, int prog)
+{
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int on = MS.in_mode == MI_OMNI ? i == u_sel : (PUB.role[i] && (MS.lay_ch[i] & 15) == ch);
+    int role = PUB.role[i];
+    if (!on || !role || role >= R_TAKE || PUB.engine[i] == E_SAMPLE) continue;
+    int fit[N_PRESET], n = 0;
+    for (int p = 0; p < N_PRESET; p++) if (PRESET[p].roles & RB(role)) fit[n++] = p;
+    if (n) cmd_send(C_PRESET, (uint8_t)i, (uint8_t)fit[prog % n], 0, 0.0f);
+  }
+}
+
 static void midi_in_raw(const vibe_event *e)
 {
   uint8_t st = e->midi[0];
-  /* playing gestures to their layer: pitch bend, mod wheel, aftertouch */
-  int hi = st & 0xF0, ch = st & 15, kind = -1; float v = 0.0f;
-  if (hi == 0xE0) { kind = C_BEND; v = (float)(((e->midi[2] & 127) << 7 | (e->midi[1] & 127)) - 8192) / 8192.0f; }
-  else if (hi == 0xB0 && e->midi[1] == 1) { kind = C_MOD; v = (e->midi[2] & 127) / 127.0f; }
-  else if (hi == 0xD0) { kind = C_AT; v = (e->midi[1] & 127) / 127.0f; }
-  else if (hi == 0xA0) { kind = C_AT; v = (e->midi[2] & 127) / 127.0f; }
-  if (kind >= 0) {
-    if (MS.in_mode == MI_OMNI) cmd_send((uint8_t)kind, (uint8_t)u_sel, 0, 0, v);
-    else for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (MS.lay_ch[i] & 15) == ch) cmd_send((uint8_t)kind, (uint8_t)i, 0, 0, v);
+  int hi = st & 0xF0, ch = st & 15, d1 = e->midi[1] & 127, d2 = e->midi[2] & 127;
+  if (!mi_ch[ch].ready) { mi_ch[ch].semis = 2; mi_ch[ch].cents = 0; mi_ch[ch].rpn_msb = mi_ch[ch].rpn_lsb = 127; mi_ch[ch].ready = 1; }
+  if (hi == 0xE0) {                                       /* pitch bend, over the channel's range */
+    float v = (float)((d2 << 7 | d1) - 8192) / ((d2 << 7 | d1) >= 8192 ? 8191.0f : 8192.0f);
+    mi_to_layers(ch, C_BEND, 0, v * (mi_ch[ch].semis + mi_ch[ch].cents / 100.0f));
+  } else if (hi == 0xD0) mi_to_layers(ch, C_AT, 0, d1 / 127.0f);
+  else if (hi == 0xA0) mi_to_layers(ch, C_AT, 0, d2 / 127.0f);
+  else if (hi == 0xC0) mi_program(ch, d1);
+  else if (hi == 0xB0) {
+    switch (d1) {
+    case 1: mi_to_layers(ch, C_MOD, 0, d2 / 127.0f); break;
+    case 11: mi_to_layers(ch, C_EXPR, 0, d2 / 127.0f); break;
+    case 64: mi_to_layers(ch, C_SUSTAIN, d2 >= 64, 0.0f); break;
+    case 101: mi_ch[ch].rpn_msb = (uint8_t)d2; break;
+    case 100: mi_ch[ch].rpn_lsb = (uint8_t)d2; break;
+    case 99: case 98: mi_ch[ch].rpn_msb = mi_ch[ch].rpn_lsb = 127; break;   /* an NRPN: no RPN data entry */
+    case 6: if (!mi_ch[ch].rpn_msb && !mi_ch[ch].rpn_lsb) mi_ch[ch].semis = (uint8_t)(d2 > 24 ? 24 : d2); break;
+    case 38: if (!mi_ch[ch].rpn_msb && !mi_ch[ch].rpn_lsb) mi_ch[ch].cents = (uint8_t)(d2 > 99 ? 99 : d2); break;
+    /* the standard CC map, as on the FM-1 firmwares: what a knob would do (the engine's own ones come with the layer
+       pages: 5 glide, 71 resonance, 72 release, 73 attack, 75 decay) */
+    case 7: mi_to_layers(ch, C_LEVEL, 0, d2 / 127.0f); break;
+    case 10: mi_to_layers(ch, C_PAN, 0, (d2 - 64) / (d2 >= 64 ? 63.0f : 64.0f)); break;
+    case 74: mi_to_layers(ch, C_FEEL, F_BRIGHT, d2 / 127.0f); break;
+    case 91: mi_to_layers(ch, C_SEND, 0, d2 / 127.0f); break;
+    case 93: mi_to_layers(ch, C_SPACE, 6, d2 / 127.0f); break;
+    case 94: mi_to_layers(ch, C_SEND, 1, d2 / 127.0f); break;
+    case 120: mi_to_layers(ch, C_SOUND_OFF, 0, 0.0f); break;
+    case 121: mi_to_layers(ch, C_CTL_RESET, 0, 0.0f); mi_ch[ch].rpn_msb = mi_ch[ch].rpn_lsb = 127; break;
+    case 123: case 124: case 125: case 126: case 127:   /* all notes off (and the mode messages, which imply it) */
+      mi_to_layers(ch, C_NOTES_OFF, 0, 0.0f);
+      for (int n = 0; n < 128; n++) mi_held[n] = 0;
+      break;
+    default: break;
+    }
   }
   if (!MS.thru || st < 0x80 || st >= 0xF0) return;           /* channel messages only: one clock master */
   if ((st & 0xF0) == 0x80 || (st & 0xF0) == 0x90) return;    /* notes pass as VIBE_EV_NOTE */

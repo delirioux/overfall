@@ -1,0 +1,45 @@
+# Overfall · MIDI implementation
+
+Plug in any MIDI keyboard or controller and it does what it does on the other delirioux firmwares (Tuna, Flyfish,
+Daurade, Sill, Sardine, Manta, Snapper on the FM-1): the same messages, the same meanings. The common part is
+marked ●, what only Overfall does ◆.
+
+Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thru, notes in) and **MENU › PEDAL**.
+
+## Coming in
+
+| Message | What it does | |
+|---|---|---|
+| Note on / off | plays the layer on that channel (NOTES IN = CHANNEL = LAYER: a layer's channel is set on the MIDI page, 1–16 by default) or the selected layer (OMNI); velocity counts. The layer's own part rests for the rest of the bar while you play it | ● ◆ |
+| Pitch bend | ±2 semitones until the controller sets another range (RPN 0); smoothed (about 6 ms), landing exactly; drums don't bend | ● |
+| RPN 0 (CC 101 = 0, CC 100 = 0, then CC 6 / CC 38) | the bend range per channel: 0–24 semitones (CC 6) and 0–99 cents (CC 38). An NRPN (CC 99 / 98) ends RPN data entry | ● |
+| CC 1 mod wheel | vibrato on the layer | ● (FM-1: through its mod matrix) |
+| Channel / poly aftertouch | brightness (and a little vibrato) | ● (FM-1: through its mod matrix) |
+| CC 11 expression | the layer's volume swell, apart from its fader | ● |
+| CC 64 sustain | held notes ring until the pedal comes up; drums ignore it | ● |
+| CC 7 · 10 | level · pan | ● |
+| CC 74 | brightness | ● |
+| CC 91 · 94 | reverb send · delay send | ● |
+| CC 93 | width (on the FM-1: the chorus) | ● |
+| CC 5 · 71 · 72 · 73 · 75 | glide · resonance · release · attack · decay: with the layer pages (0.4) | ● (FM-1: now) |
+| CC 120 All Sound Off | the channel's layers silent at once | ● |
+| CC 121 Reset All Controllers | bend, mod wheel, aftertouch, expression and sustain back; the bend range is kept | ● |
+| CC 123 All Notes Off (and 124–127) | every held note let go, the sustain pedal too | ● |
+| Program Change | the layer takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
+| MIDI clock, start / stop / continue, song position | Overfall follows (CLOCK SOURCE AUTO or MIDI / DAW) | ● |
+| Anything else on a channel | passed on to MIDI out when MIDI THRU is on (notes as notes; clock is never passed, one master only) | ◆ |
+
+## Going out (MENU › MIDI, CLOCK & CV)
+
+| | |
+|---|---|
+| Notes per layer | NOTES OUT on, each layer on its channel (on / off per layer) — the band's parts and what you play |
+| The pedal and your controller | sustain (CC 64), expression (CC 11), mod wheel (CC 1), pitch bend (±2 semitones), aftertouch: with the layer's notes |
+| The knobs | KNOBS AS CC: level CC 7, pan CC 10, energy CC 16, pump CC 17 |
+| Clock | CLOCK OUT: 24 PPQ with start / stop, at Overfall's tempo (silent while a host leads) |
+| Thru | MIDI THRU: channel messages from the input passed on |
+| CV / GATE | one layer as 1 V/oct (C2 = 0 V) and gate, or the gate as a clock (1/16, 1/8, 1/4) |
+
+## Not (yet)
+
+MIDI learn (the FM-1 firmwares have it) · the engine CCs 5, 71, 72, 73, 75 (with the layer pages) · SysEx.

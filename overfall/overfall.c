@@ -38,6 +38,7 @@ static int a_next;                      /* the next step to fire (may run one pa
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
+static float a_bend_now[OF_LAYERS];     /* the bend as heard: about 6 ms behind the wheel, landing exactly */
 static float a_mute_g[OF_LAYERS];       /* muting a layer that is not notes (audio, the input): a short fade */
 static uint32_t a_barno;                /* bar lines passed since the start */
 static uint32_t a_hand_end[OF_LAYERS];  /* a layer played by hand rests its part until this bar line */
@@ -251,12 +252,24 @@ static void apply_cmd(const of_cmdmsg *m)
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }
     break;
   case C_CUE: ly->cue = m->a; PUB.cue[li] = m->a; break;
-  case C_BEND: a_bend[li] = vd_clamp(m->f, -1.0f, 1.0f);
-    if (midi_out_on(li)) { int b = (int)(a_bend[li] * 8191.0f) + 8192; if (b > 16383) b = 16383; if (b < 0) b = 0; vibe_midi_send((uint8_t)(0xE0 | (MS.lay_ch[li] & 15)), (uint8_t)(b & 127), (uint8_t)(b >> 7)); }
+  case C_BEND: a_bend[li] = vd_clamp(m->f, -24.99f, 24.99f);   /* in semitones (the channel's RPN 0 range applied) */
+    if (midi_out_on(li)) { int b = (int)(vd_clamp(a_bend[li] / 2.0f, -1.0f, 1.0f) * 8191.0f) + 8192;   /* out at +-2 */ if (b > 16383) b = 16383; if (b < 0) b = 0; vibe_midi_send((uint8_t)(0xE0 | (MS.lay_ch[li] & 15)), (uint8_t)(b & 127), (uint8_t)(b >> 7)); }
     break;
   case C_MOD: a_mod[li] = vd_clamp(m->f, 0.0f, 1.0f); midi_play_cc(li, 1, a_mod[li]); break;
   case C_AT: a_at[li] = vd_clamp(m->f, 0.0f, 1.0f);
     if (midi_out_on(li)) vibe_midi_send((uint8_t)(0xD0 | (MS.lay_ch[li] & 15)), (uint8_t)(a_at[li] * 127.0f), 0);
+    break;
+  case C_SEND: if (m->a == 0) ly->rev = vd_clamp(m->f, 0.0f, 1.0f); else ly->dly = vd_clamp(m->f, 0.0f, 1.0f); break;
+  case C_CTL_RESET:                                      /* CC 121: the controllers back, the bend range kept */
+    a_bend[li] = 0.0f; a_mod[li] = 0.0f; a_at[li] = 0.0f; ly->expr_cut = 0.0f;
+    if (ly->sustain) { ly->sustain = 0; for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && V[i].sus) { V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); } }
+    break;
+  case C_SOUND_OFF:                                      /* CC 120: silent at once */
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) V[i].active = 0;
+    break;
+  case C_NOTES_OFF:                                      /* CC 123: every held note let go (the sustain pedal too) */
+    ly->sustain = 0;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && (V[i].held || V[i].sus)) { V[i].held = 0; V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); midi_note_off(li, V[i].note); }
     break;
   case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
   case C_CLK_PULSE: {
@@ -572,7 +585,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     {
       float sv = vd_sin(a_vib);
       for (int i = 0; i < OF_LAYERS; i++) {
-        float semi = a_bend[i] * 2.0f + sv * (a_mod[i] * 0.6f + a_at[i] * 0.15f);
+        /* drums don't bend or wobble (as on the FM-1) */
+        int drum = S.L[i].role == R_DRUMS || S.L[i].role == R_PERC || S.L[i].engine == E_DRUM;
+        float d = a_bend[i] - a_bend_now[i];
+        a_bend_now[i] = (d > -0.002f && d < 0.002f) ? a_bend[i] : a_bend_now[i] + d * (1.0f - vd_exp2(-m / (0.006f * SR) * 1.4427f));
+        float semi = drum ? 0.0f : a_bend_now[i] + sv * (a_mod[i] * 0.6f + a_at[i] * 0.15f);
         lay_pmul[i] = semi == 0.0f ? 1.0f : vd_exp2(semi / 12.0f);
         lay_at[i] = a_at[i];
       }

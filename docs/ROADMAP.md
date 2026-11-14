@@ -40,6 +40,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Input type per input on LIVE (SHIFT + INPUT): LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
 - [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
 - [x] MENU: a row that opens the VIBE's firmware library
+- [x] MIDI as on the FM-1 firmwares (docs/MIDI.md): bend over RPN 0's range, smoothed, drums not bent; CC 1, 7, 10,
+  11, 64, 74, 91, 93, 94, 120, 121, 123; aftertouch; Program Change picks the layer's sound
 - [x] Delete a layer: SHIFT + F6, twice (any layer: synth, sample, audio, the input); muting an audio layer or the
   input fades it out (it played on before)
 - [x] Played by hand (keys, pads, MIDI in), a layer's own part rests for the rest of the bar, and for every bar a
