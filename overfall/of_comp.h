@@ -262,7 +262,7 @@ static void gen_layer(int li)
 {
   of_layer *ly = &S.L[li];
   uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u;
-  if (ly->role == R_TAKE) return;                         /* a take is the player's: never rewritten */
+  if (ly->role == R_TAKE || ly->role == R_INPUT) return;  /* a take and the input are the player's: never rewritten */
   if (ly->role == R_LEAD) { gen_lead(ly, &r); return; }
   for (int bar = 0; bar < OF_BARS; bar++) gen_bar(li, bar, &r);
 }
@@ -287,11 +287,11 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   ly->seed = of_rng(r);
   for (int f = 0; f < F_COUNT; f++) ly->feel[f] = vd_clamp(base[f] + (of_rf(r) - 0.5f) * 0.2f, 0.0f, 1.0f);
   if (role != R_DRUMS && role != R_PERC) ly->feel[F_SWING] *= 0.6f;
-  static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.58f, 0.46f, 0.45f, 0.36f, 0.62f };
-  static const float REV[R_COUNT]   = { 0, 0.06f, 0.00f, 0.22f, 0.40f, 0.25f, 0.28f, 0.10f, 0.55f, 0.25f };
-  static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f, 0.10f };
-  static const float WIDTH[R_COUNT] = { 0, 0.00f, 0.00f, 0.55f, 0.85f, 0.25f, 0.45f, 0.20f, 0.90f, 0.20f };
-  static const float DLY[R_COUNT]   = { 0, 0.00f, 0.00f, 0.10f, 0.08f, 0.22f, 0.26f, 0.06f, 0.15f, 0.18f };
+  static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.58f, 0.46f, 0.45f, 0.36f, 0.62f, 0.70f };
+  static const float REV[R_COUNT]   = { 0, 0.06f, 0.00f, 0.22f, 0.40f, 0.25f, 0.28f, 0.10f, 0.55f, 0.25f, 0.15f };
+  static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f, 0.10f, 0.00f };
+  static const float WIDTH[R_COUNT] = { 0, 0.00f, 0.00f, 0.55f, 0.85f, 0.25f, 0.45f, 0.20f, 0.90f, 0.20f, 0.00f };
+  static const float DLY[R_COUNT]   = { 0, 0.00f, 0.00f, 0.10f, 0.08f, 0.22f, 0.26f, 0.06f, 0.15f, 0.18f, 0.10f };
   ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role]; ly->width = WIDTH[role]; ly->dly = DLY[role];
   /* places: drums and bass in the middle, the rest spread */
   ly->pan = (role == R_DRUMS || role == R_BASS) ? 0.0f : (of_rf(r) - 0.5f) * 1.1f;
@@ -350,7 +350,7 @@ static void comp_evolve(void)
   if (new_prog) memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
-    if (ly->role == R_NONE || ly->role == R_TAKE) continue;
+    if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT) continue;
     if (new_prog && ly->role != R_DRUMS && ly->role != R_PERC) { gen_layer(li); continue; }
     if (of_rf(&r) < 0.3f) {
       if (ly->role == R_LEAD) { ly->seed = of_rng(&r); gen_layer(li); }

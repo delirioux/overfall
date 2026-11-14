@@ -23,7 +23,7 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME overview open */
@@ -87,6 +87,7 @@ static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off)
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 #include "of_catchui.h"
 #include "of_menu.h"
+#include "of_liveui.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static void layer_note(int note, int down, float vel)
@@ -137,7 +138,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = !u_help; return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
-    else if (u_page == PG_MENU) u_page = PG_MAIN;
+    else if (u_page == PG_MENU || u_page == PG_LIVE) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
@@ -160,6 +161,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + e->value * 0.5f, 40.0f, 240.0f)); return; }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
+  if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   switch (e->type) {
   case VIBE_EV_NOTE:
@@ -193,7 +195,8 @@ void vibe_on_event(const vibe_event *e)
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
       else toast("SHIFT + ADD: A NEW GROOVE");
       break;
-    case VB_F3: case VB_F4: case VB_F5: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
+    case VB_F3: live_open(); u_page = PG_LIVE; break;
+    case VB_F4: case VB_F5: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
       toast("COMING SOON");
       break;
     default: break;
@@ -267,7 +270,7 @@ static void draw_row(int y, int li, int sel, int step)
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
   vg_text(num, 12, y + 4, VG_SMALL, sel ? TEAL : FAINT, VG_LEFT);
   vg_text(ROLE_NAME[role], 34, y + 3, VG_MED, mute ? FAINT : FOAM, VG_LEFT);
-  vg_text(ENGINE_NAME[PUB.engine[li] % E_COUNT], 116, y + 4, VG_SMALL, DIM, VG_LEFT);
+  vg_text(ENGINE_LABEL(role, PUB.engine[li]), 116, y + 4, VG_SMALL, DIM, VG_LEFT);
   uint16_t mask = PUB.bar_mask[li];
   int cur = step < 0 ? -1 : step % OF_STEPS;
   for (int s = 0; s < 16; s++) {
@@ -393,8 +396,16 @@ static const char *const HELP[] = {
   "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "SHIFT + ADD", "a new groove",
   "PLAY / STOP", "start, stop", "CATCH or REC", "catch a phrase from the input",
+  "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
   "MENU", "settings, system, credits", "HOME", "this overview",
+};
+
+static const char *const HELP_LIVE[] = {
+  "INPUT", "off, IN 1, IN 2, IN 1 + 2 stereo", "DATA", "select a pedal",
+  "KNOBS 1-4", "the selected pedal", "ADD / SHIFT + ADD", "add the next pedal / remove this one",
+  "MOVE / SHIFT + MOVE", "move it right / left", "BYPASS", "this pedal on or off",
+  "DRY", "skip all pedals", "RETURN", "back to the layers",
 };
 
 static const char *const HELP_MENU[] = {
@@ -419,12 +430,13 @@ void vibe_on_draw(uint16_t *fb)
   if (u_help) {
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
     else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
+    else if (u_page == PG_LIVE) vg_controls("LIVE", HELP_LIVE, (int)(sizeof HELP_LIVE / sizeof HELP_LIVE[0] / 2));
     else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
     return;
   }
-  if (u_page == PG_CATCH || u_page == PG_MENU) {
+  if (u_page != PG_MAIN) {
     draw_topbar();
-    if (u_page == PG_CATCH) draw_catch(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else draw_menu();
     if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;
       vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);
