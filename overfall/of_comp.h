@@ -8,6 +8,7 @@
 #ifndef OF_COMP_H
 #define OF_COMP_H
 #include "of_synth.h"
+#include "of_space.h"
 
 static const uint8_t PROGS[][OF_BARS] = {
   { 0, 5, 3, 4 }, { 0, 3, 4, 0 }, { 0, 4, 5, 3 }, { 5, 3, 0, 4 }, { 0, 0, 3, 4 },
@@ -324,6 +325,13 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role]; ly->width = WIDTH[role]; ly->dly = DLY[role];
   /* places: drums and bass in the middle, the rest spread */
   ly->pan = (role == R_DRUMS || role == R_BASS) ? 0.0f : (of_rf(r) - 0.5f) * 1.1f;
+  /* Siren Space, by role: the rhythm close and in the middle, the harmony wider and further, the air above and moving */
+  ly->sp_az = ly->pan * 90.0f;
+  { static const float DIST[R_COUNT] = { 0, 0.15f, 0.10f, 0.35f, 0.60f, 0.25f, 0.40f, 0.40f, 0.70f, 0.30f, 0.20f, 0.30f };
+    static const float HGT[R_COUNT]  = { 0, 0.0f, -0.1f, 0.0f, 0.2f, 0.1f, 0.1f, 0.15f, 0.4f, 0.0f, 0.0f, 0.0f };
+    ly->sp_dist = DIST[role % R_COUNT]; ly->sp_h = HGT[role % R_COUNT]; ly->sp_depth = 0.5f; ly->sp_bars = 3;
+    ly->sp_move = role == R_TEXTURE ? MV_ORBIT : (role == R_PAD || role == R_PERC) ? MV_SWAY : MV_STILL;
+    if (role == R_PERC) ly->sp_bars = 1; }
 }
 
 static void comp_new(uint32_t seed)

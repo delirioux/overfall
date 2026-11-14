@@ -155,6 +155,10 @@ typedef struct {
   float am_slide;                /* 0 off .. 1 a slow slide from the last note */
   uint8_t am_pp;                 /* ping-pong while a note is held */
   uint8_t am_retrig;             /* 0 off, 1 every 16th, 2 every 32nd */
+  /* Siren Space (of_space.h) */
+  float sp_az, sp_dist, sp_h;    /* degrees (-180..180, 0 front), 0 close .. 1 far, -1 below .. +1 above */
+  uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars */
+  float sp_depth;                /* how far it sways / flies */
   uint8_t board_n;
   of_pedal_cfg board[OF_PEDALS]; /* its own pedalboard */             /* bits: feel controls on their way */
 } of_layer;
@@ -204,7 +208,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -244,7 +248,11 @@ typedef struct {
   volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
   volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;   /* the song form, for the top bar */
-  volatile uint16_t arr;                  /* the roles playing in this section (all when LOOP) */
+  volatile uint16_t arr;
+  volatile float sp_az[OF_LAYERS], sp_dist[OF_LAYERS], sp_h[OF_LAYERS];   /* Siren Space: where each layer is now */
+  volatile float spb_az[OF_LAYERS], spb_dist[OF_LAYERS], spb_h[OF_LAYERS], spb_depth[OF_LAYERS];   /* ... and its settings */
+  volatile uint8_t spb_move[OF_LAYERS], spb_bars[OF_LAYERS];
+  volatile float width[OF_LAYERS];        /* the ensemble's width per layer */                  /* the roles playing in this section (all when LOOP) */
   volatile uint8_t cue[OF_LAYERS];        /* the layers in the headphones */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;

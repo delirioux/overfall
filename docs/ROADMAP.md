@@ -62,7 +62,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   the build's roll and sweep; a key change on the last chorus; 13 scales (curated or all); MENU: FORM, SECTION (ENTER:
   next), KEY CHANGE; the top bar shows the section; resting layers dim
 - [ ] Song form by hand: sections on the pads (SCENE, 0.4)
-- [ ] Siren Space: positions and movement per layer, composer and hand control
+- [x] Siren Space (SPACE, F4): angle, distance, height and width per layer, moving still / orbit / sway / fly-by in
+  time with the bars; placed by role when a groove starts, by hand on the knobs or the pads as a floor plan; ROOM size,
+  tone and AMOUNT; speaker-safe (the ear delay on the low band only: the mono sum within 0.05 dB of plain panning)
 
 ## 0.4 Perform and keep
 

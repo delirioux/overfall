@@ -440,6 +440,7 @@ static void reverb_init(void)
   memset(rv_buf, 0, sizeof rv_buf); memset(rv_ap_buf, 0, sizeof rv_ap_buf);
 }
 
+static float rv_fb = 0.86f, rv_damp = 0.55f;   /* set from Siren Space's ROOM once a block */
 static inline void reverb_tick(float in, float *ol, float *or_)
 {
   /* diffusion */
@@ -456,8 +457,8 @@ static inline void reverb_tick(float in, float *ol, float *or_)
   float h2 = y[0] + y[1] - y[2] - y[3], h3 = y[0] - y[1] - y[2] + y[3];
   float h[4] = { h0 * 0.5f, h1 * 0.5f, h2 * 0.5f, h3 * 0.5f };
   for (int i = 0; i < 4; i++) {
-    rv_lp[i] += (h[i] - rv_lp[i]) * 0.55f;           /* damping */
-    rv_buf[i][rv_pos[i]] = in + rv_lp[i] * 0.86f + 1e-20f;
+    rv_lp[i] += (h[i] - rv_lp[i]) * rv_damp;          /* damping: the room's tone */
+    rv_buf[i][rv_pos[i]] = in + rv_lp[i] * rv_fb + 1e-20f;   /* the room's size */
     if (++rv_pos[i] >= rv_len[i]) rv_pos[i] = 0;
   }
   *ol = y[0] + y[2]; *or_ = y[1] + y[3];

@@ -53,6 +53,8 @@ static void publish_session(void)
     PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
+    PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
+    PUB.spb_move[i] = ly->sp_move; PUB.spb_bars[i] = ly->sp_bars; PUB.width[i] = ly->width;
     PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
@@ -158,7 +160,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NOTE_OFF: voice_off(li, m->a); midi_note_off(li, m->a); break;
   case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
-  case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
+  case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; ly->sp_az = ly->pan * 90.0f; PUB.spb_az[li] = ly->sp_az; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
   case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 17, ly->pump); break;
   case C_SUSTAIN:
     ly->sustain = m->a;
@@ -214,6 +216,21 @@ static void apply_cmd(const of_cmdmsg *m)
     if ((PRESET[m->a].patch.engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     ly->preset = m->a; ly->patch = PRESET[m->a].patch; ly->engine = ly->patch.engine;
     publish_session();
+    break;
+  case C_SPACE:                                          /* Siren Space: a = which, f = the value */
+    switch (m->a) {
+    case 0: { float a = m->f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; ly->sp_az = a;
+              ly->pan = vd_clamp(vd_sin(a / 360.0f), -1.0f, 1.0f); PUB.pan[li] = ly->pan; break; }
+    case 1: ly->sp_dist = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 2: ly->sp_h = vd_clamp(m->f, -1.0f, 1.0f); break;
+    case 3: ly->sp_move = (uint8_t)((int)m->f % MV_COUNT); break;
+    case 4: ly->sp_bars = (uint8_t)vd_clamp(m->f, 0.0f, 4.0f); break;
+    case 5: ly->sp_depth = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 6: ly->width = vd_clamp(m->f, 0.0f, 1.0f); break;
+    default: break;
+    }
+    PUB.spb_az[li] = ly->sp_az; PUB.spb_dist[li] = ly->sp_dist; PUB.spb_h[li] = ly->sp_h; PUB.spb_depth[li] = ly->sp_depth;
+    PUB.spb_move[li] = ly->sp_move; PUB.spb_bars[li] = ly->sp_bars; PUB.width[li] = ly->width;
     break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
@@ -583,6 +600,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 
     /* the mix */
     int band_off = ct_band_muted();
+    float gs[OF_LAYERS];
     float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS];
     int any_cue = 0;
     for (int i = 0; i < OF_LAYERS; i++) {
@@ -594,9 +612,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (any_solo && !ly->solo) g = 0.0f;
       if (cg[i] > 0.0f && ly->mute) g = 0.0f;                 /* cued while muted: the phones only */
       if (band_off) g = 0.0f;
-      float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power */
+      float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power (the stereo input) */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
-      rs[i] = g * ly->rev; pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
+      gs[i] = g;                                              /* the mono layers go through Siren Space */
+      if (ly->role) sp_prepare(i, ly, sub_pos);
+      rs[i] = g * (ly->rev + SPC[i].rs); pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
     }
     float dl_len = vd_clamp(SR * 60.0f / bpm * 0.75f, 64.0f, (float)(DL_N - 4));
     for (int k = 0; k < m; k++) {
@@ -614,7 +634,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           x *= 1.0f - pm[i] * pe;
           float wl, wr;
           ensemble_tick(i, x, &wl, &wr, d1, d2);
-          L += x * gl[i] + wl * gw[i]; R += x * gr[i] + wr * gw[i];
+          float sl, sr; sp_tick(i, x, &sl, &sr);
+          L += sl * gs[i] + wl * gw[i]; R += sr * gs[i] + wr * gw[i];
           send += x * rs[i]; dsend += x * gd[i];
           continue;
         }
@@ -630,9 +651,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (x == 0.0f) continue;
         float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
         x *= 1.0f - pm[i] * pe;
-        L += x * gl[i]; R += x * gr[i]; send += x * rs[i]; dsend += x * gd[i];
+        float sl, sr; sp_tick(i, x, &sl, &sr);
+        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i]; dsend += x * gd[i];
       }
       if (++en_pos >= EN_N) en_pos = 0;
+      if (++sp_w >= SP_D) sp_w = 0;
       pump_env *= pump_c;
       float dlo_l, dlo_r;
       delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
@@ -671,6 +694,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   PUB.playing = (uint8_t)running;
   PUB.bpm = bpm;
   a_clock += (uint64_t)frames;
+  for (int i = 0; i < OF_LAYERS; i++) { PUB.sp_az[i] = sp_az_now[i]; PUB.sp_dist[i] = sp_dist_now[i]; PUB.sp_h[i] = sp_h_now[i]; }
+  rv_fb = 0.72f + 0.22f * ROOM_SIZE; rv_damp = 0.25f + 0.6f * ROOM_TONE;
   /* meters, once a block */
   float dec = vd_coef(0.30f, SR / (float)(frames > 0 ? frames : 1));
   for (int i = 0; i < OF_LAYERS; i++) { PUB.meter[i] = lpeak[i]; lpeak[i] *= dec; }
@@ -697,6 +722,7 @@ void vibe_on_init(float sample_rate)
   board_default(board, &board_n);
   au_publish();
   wt_init();
+  sp_init();
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
   vibe_outputs(VIBE_OUT_CUE);
   ms_load();
