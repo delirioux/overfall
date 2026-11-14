@@ -68,6 +68,12 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 - [ ] Pad modes: play, mute, drop/fill, scene
 - [ ] Sessions saved on the device; audio takes saved as files through media
+- [ ] EXPORT: the song as a file of its own (".overfall": session, parts, feel, form, pedals, the samples it uses) and
+  as WAV to finish the mix elsewhere – the whole song from its first bar to its end (the form played once), or N bars;
+  the stereo mix, and stems (one WAV per layer, the same length, effects on or dry), 24-bit; written into the media's
+  "VIBE FM/overfall/" folder (the card or a stick on the VIBE, the chosen folder in the browser, the media folder in
+  the plugin), a piece per frame so nothing clicks
+- [ ] IMPORT: a ".overfall" song back, from the browser (dropped onto the window) or from the media
 - [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN (1, 2, 4, 24 pulses), MIDI clock out
   with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
   one layer on CV + GATE (1 V/oct) or GATE as a clock
@@ -86,6 +92,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   the full-screen live view first, before the Editor page
 
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
+- [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
+  not touch files: the firmware writes them), and a song dropped onto the browser window is loaded
 - [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
   sync both ways – whatever is done in the browser shows on the device, whatever is done on the device shows in the
   browser; the browser just shows more at once
