@@ -91,6 +91,8 @@ typedef struct {
   /* sample */
   double spos;
   uint8_t sus;                         /* let go while the sustain pedal was down: rings until it comes up */
+  float am_hold, am_hph, am_t, am_sl;  /* AMIGA: crush hold and phase, arp time, slide (semitones left) */
+  int8_t am_dir; int32_t am_rt; uint8_t am_rtn;   /* ping-pong direction, retrigger clock and count */
 } of_voice;
 
 typedef struct {
@@ -111,6 +113,8 @@ static float SR = 48000.0f;
 static uint32_t voice_clock;
 /* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
+static float a_step_samples = 6000.0f;  /* a 16th, in samples, set every block (AMIGA's retrigger) */
+static uint8_t sm_last[OF_LAYERS];      /* the last note a sample layer played (AMIGA's slide) */
 
 static int drum_type(int note)
 {
@@ -156,6 +160,9 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
   if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
+    v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = 1; v->am_rt = 0; v->am_rtn = 0;
+    v->am_sl = (ly->am_slide > 0.0f && sm_last[layer]) ? (float)sm_last[layer] - note : 0.0f;
+    sm_last[layer] = (uint8_t)note;
     if (ly->patch.p.sm.mode == SM_HIT || ly->patch.p.sm.mode == SM_KIT || ly->patch.p.sm.mode == SM_SLICE) v->gate = -1;   /* plays to its end */
     vd_env_set(&v->amp, 0.001f, 0.05f, 1.0f, 0.12f, SR);
     vd_env_gate(&v->amp, 1);

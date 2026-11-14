@@ -9,22 +9,25 @@
 #define OF_LIVE_H
 #include "of_core.h"
 
-enum { PD_FILTER, PD_DRIVE, PD_FUZZ, PD_CHORUS, PD_FLANGER, PD_TAPE, PD_AUTOTUNE, PD_HARMONY, PD_VOCODER, PD_COUNT };
-static const char *const PEDAL_NAME[PD_COUNT] = { "FILTER", "DRIVE", "FUZZ", "CHORUS", "FLANGER", "TAPE", "AUTOTUNE", "HARMONY", "VOCODER" };
+enum { PD_FILTER, PD_DRIVE, PD_FUZZ, PD_CHORUS, PD_FLANGER, PD_TAPE, PD_AUTOTUNE, PD_HARMONY, PD_VOCODER, PD_CRUSH, PD_COUNT };
+static const char *const PEDAL_NAME[PD_COUNT] = { "FILTER", "DRIVE", "FUZZ", "CHORUS", "FLANGER", "TAPE", "AUTOTUNE", "HARMONY", "VOCODER", "CRUSH" };
 static const char *const PEDAL_KNOB[PD_COUNT][4] = {
   { "FREQ", "RES", "MODE", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" },
   { "RATE", "DEPTH", "SPREAD", "MIX" }, { "RATE", "FDBK", "DEPTH", "MIX" }, { "WOW", "SAT", "FLUTTER", "MIX" },
   { "SPEED", "AMT", "OCTAVE", "MIX" }, { "VOX", "LEVEL", "LOWER", "MIX" }, { "TONE", "REL", "OCTAVE", "MIX" },
+  { "BITS", "RATE", "DRIVE", "MIX" },
 };
 static const float PEDAL_DEF[PD_COUNT][4] = {
   { 0.62f, 0.30f, 0.0f, 1.0f }, { 0.48f, 0.55f, 0.6f, 1.0f }, { 0.55f, 0.45f, 0.5f, 1.0f },
   { 0.25f, 0.60f, 0.7f, 0.5f }, { 0.18f, 0.70f, 0.6f, 0.5f }, { 0.20f, 0.45f, 0.3f, 1.0f },
   { 0.80f, 1.00f, 0.5f, 1.0f }, { 0.30f, 0.70f, 0.5f, 0.6f }, { 0.55f, 0.35f, 0.5f, 1.0f },
+  { 0.45f, 0.40f, 0.2f, 1.0f },
 };
 /* the pedals' body colours (the board on the LIVE page) */
-static const uint32_t PEDAL_COLOUR[PD_COUNT] = { 0x1C3B44, 0x5A2E1E, 0x4A1E2E, 0x23405A, 0x3E2D5A, 0x4A4230, 0x1E4A3A, 0x2E3A5A, 0x3A3A3A };
+static const uint32_t PEDAL_COLOUR[PD_COUNT] = { 0x1C3B44, 0x5A2E1E, 0x4A1E2E, 0x23405A, 0x3E2D5A, 0x4A4230, 0x1E4A3A, 0x2E3A5A, 0x3A3A3A, 0x2E4A22 };
 
 #define BOARD_N PD_COUNT
+_Static_assert(PD_COUNT == OF_PEDALS, "OF_PEDALS must count the pedals");
 typedef of_pedal_cfg of_pedal;
 
 typedef struct {
@@ -69,6 +72,7 @@ typedef struct {
   of_shift ps_[2][3];
   vd_svf vc_m_[VC_B], vc_c_[VC_B][2];
   float vc_env_[VC_B], vc_ph_[4];
+  float cr_hold_[2], cr_ph_[2];
 } of_pbs;
 #define PB_N 6
 static of_pbs pbs[PB_N];
@@ -103,6 +107,8 @@ static of_pbs *P = &pbs[0];
 #define vc_c (P->vc_c_)
 #define vc_env (P->vc_env_)
 #define vc_ph (P->vc_ph_)
+#define cr_hold (P->cr_hold_)
+#define cr_ph (P->cr_ph_)
 
 static inline float rd_frac(const float *b, int n, int pos, float d)
 {
@@ -308,6 +314,17 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
     float w = rd_frac(fl_buf[s], FL_N, fl_pos, d);
     fl_buf[s][fl_pos] = x + w * p[1] * 0.92f + 1e-20f;
     y = w;
+    break; }
+  case PD_CRUSH: {
+    /* the Amiga's grit: fewer bits (16 .. 2), a lower rate held between samples, a push into the converter */
+    float drv = 1.0f + p[2] * 6.0f;
+    float xi = vd_tanh(x * drv) / (p[2] > 0.01f ? vd_tanh(drv) : 1.0f);
+    float hold = vd_exp2(p[1] * 5.0f);                   /* 1 .. 32 samples */
+    cr_ph[s] += 1.0f;
+    if (cr_ph[s] >= hold) { cr_ph[s] -= hold; cr_hold[s] = xi; }
+    float bits = 16.0f - p[0] * 14.0f, q = vd_exp2(bits - 1.0f);
+    float c = (float)(int)(cr_hold[s] * q + (cr_hold[s] >= 0.0f ? 0.5f : -0.5f)) / q;
+    y = x + (c - x) * p[3];
     break; }
   case PD_TAPE: {
     float sat = 1.0f + p[1] * 4.0f;

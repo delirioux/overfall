@@ -90,6 +90,8 @@ static struct {
 } LD;
 
 static void sb_after_load(int idx);
+static void grab(void);
+static void resample_start(int layer);
 static int kb_n, kb_i, kb_multi, kb_idx[KIT_E];
 static void kb_next(void);
 static void kit_build(void);
@@ -123,18 +125,10 @@ static inline float ld_sample(const uint8_t *p, int fmt, int bits)
   }
 }
 
-static void ld_finish(void)
+/* a new sample's outline and pitch, then published: the samples written into the pool at its end (sm_top) */
+static void sm_analyse(int idx)
 {
-  int idx = (int)sm_n;
   of_smp *s = &SMP[idx];
-  s->off = sm_top; s->len = LD.out; s->rate = LD.w.rate;
-  sm_top += LD.out;
-  /* its name: the file's, without folders and the extension */
-  const char *nm = LD.w.path; for (const char *p = LD.w.path; *p; p++) if (*p == '/') nm = p + 1;
-  int n = 0; while (nm[n] && nm[n] != '.' && n < 23) { char c = nm[n]; sm_name[idx][n] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c); n++; }
-  sm_name[idx][n] = 0;
-  sm_hash[idx] = fnv(LD.w.path);
-  /* its outline */
   const int16_t *d = &sm_pool[s->off];
   for (int b = 0; b < 96; b++) {
     uint32_t a = (uint32_t)((uint64_t)s->len * b / 96), z = (uint32_t)((uint64_t)s->len * (b + 1) / 96);
@@ -143,23 +137,43 @@ static void ld_finish(void)
   }
   /* the pitch in it (for PLAY): YIN on a window after the attack */
   sm_root[idx] = 0.0f;
-  {
-    int W = 1024, tmax = (int)(s->rate / 45.0f); if (tmax > 1400) tmax = 1400;
-    uint32_t st = (uint32_t)(s->rate * 0.06f);
-    if (st + (uint32_t)(W + tmax) < s->len) {
-      static float df[1402];
-      float run = 0.0f; int best = -1;
-      for (int t = 1; t <= tmax; t++) {
-        float sm = 0.0f;
-        for (int i = 0; i < W; i += 2) { float x = (d[st + i] - d[st + i + t]) * (1.0f / 32768.0f); sm += x * x; }
-        run += sm; df[t] = run > 0.0f ? sm * t / run : 1.0f;
-        if (t > 8 && df[t - 1] < 0.15f && df[t] > df[t - 1]) { best = t - 1; break; }
-      }
-      if (best > 0) sm_root[idx] = 69.0f + 12.0f * vd_log2(s->rate / best / 440.0f);
+  int W = 1024, tmax = (int)(s->rate / 45.0f); if (tmax > 1400) tmax = 1400;
+  uint32_t st = (uint32_t)(s->rate * 0.06f);
+  if (st + (uint32_t)(W + tmax) < s->len) {
+    static float df[1402];
+    float run = 0.0f; int best = -1;
+    for (int t = 1; t <= tmax; t++) {
+      float sm = 0.0f;
+      for (int i = 0; i < W; i += 2) { float x = (d[st + i] - d[st + i + t]) * (1.0f / 32768.0f); sm += x * x; }
+      run += sm; df[t] = run > 0.0f ? sm * t / run : 1.0f;
+      if (t > 8 && df[t - 1] < 0.15f && df[t] > df[t - 1]) { best = t - 1; break; }
     }
+    if (best > 0) sm_root[idx] = 69.0f + 12.0f * vd_log2(s->rate / best / 440.0f);
   }
+}
+
+/* len samples already at sm_pool[sm_top]: a sample named name; returns its number */
+static int sm_publish_new(uint32_t len, float rate, const char *name, uint32_t hash)
+{
+  int idx = (int)sm_n;
+  of_smp *s = &SMP[idx];
+  s->off = sm_top; s->len = len; s->rate = rate;
+  sm_top += len;
+  int n = 0; while (name[n] && n < 23) { char c = name[n]; sm_name[idx][n] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c); n++; }
+  sm_name[idx][n] = 0;
+  sm_hash[idx] = hash;
+  sm_analyse(idx);
   VIBE_RELEASE();
   sm_n = (uint32_t)idx + 1;
+  return idx;
+}
+
+static void ld_finish(void)
+{
+  /* its name: the file's, without folders and the extension */
+  const char *nm = LD.w.path; for (const char *p = LD.w.path; *p; p++) if (*p == '/') nm = p + 1;
+  char b[24]; int n = 0; while (nm[n] && nm[n] != '.' && n < 23) { b[n] = nm[n]; n++; } b[n] = 0;
+  int idx = sm_publish_new(LD.out, LD.w.rate, b, fnv(LD.w.path));
   LD.state = LD_IDLE;
   sb_after_load(idx);
 }
@@ -539,6 +553,7 @@ static void kit_build(void)
   int role = sb_as >= AS_BASS ? sb_as - AS_BASS + 2 : 0;  /* the role a multisample plays as (AS_ROLE2 in the audio flow) */
   cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, (uint8_t)((kb_multi ? 9 : 8) | (role << 4)), 0.0f);
   u_sel = slot;
+  tape_ui_new(slot);
   toast(kb_multi ? "A NEW MULTISAMPLED INSTRUMENT" : "A NEW KIT");
 }
 
@@ -627,6 +642,7 @@ static void sb_after_load(int idx)
       int k = kit_slices(idx);
       if (k < 0) return;
       cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, 10, (float)(1 << sb_loop_bars));
+      tape_ui_new(slot);
     } else {
       float f = sb_as == AS_LOOP ? sb_loop_bpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
       cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(sb_as) | (sb_loop_bars << 4)), f);
@@ -712,8 +728,8 @@ static int sample_event(const vibe_event *e)
     else { memcpy(FV.p[FV.n], p, (size_t)n + 1); FV.n++; toast("A FAVOURITE"); }
     vibe_store_write("favs", &FV, sizeof FV);
     return 1; }
-  case VB_F5: toast("GRAB: COMING SOON"); return 1;
-  case VB_F6: toast("RESAMPLE: COMING SOON"); return 1;
+  case VB_F5: grab(); return 1;
+  case VB_F6: resample_start(u_shift ? u_sel : 255); return 1;
   default: return 0;
   }
 }

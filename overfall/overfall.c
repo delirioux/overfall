@@ -18,6 +18,7 @@
 #include "of_live.h"
 #include "of_midi.h"
 #include "of_tape.h"
+#include "of_sampling.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -160,11 +161,28 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_TB_CLEAR: ly->board_n = 0; break;
   case C_TB_PUT:
-    if (m->a < 9) { of_pedal_cfg *p = &ly->board[m->a]; p->type = m->b & 0x7F; p->on = (m->b & 0x80) != 0; if (m->a >= ly->board_n) ly->board_n = (uint8_t)(m->a + 1); }
+    if (m->a < OF_PEDALS) { of_pedal_cfg *p = &ly->board[m->a]; p->type = m->b & 0x7F; p->on = (m->b & 0x80) != 0; if (m->a >= ly->board_n) ly->board_n = (uint8_t)(m->a + 1); }
     break;
   case C_TB_PARAM:
-    if (m->a < 9 && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
-    else if (m->a < 9 && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
+    if (m->a < OF_PEDALS && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
+    else if (m->a < OF_PEDALS && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
+    break;
+  case C_AMIGA:
+    if (ly->engine != E_SAMPLE) break;
+    switch (m->a) {
+    case 0: ly->am_bits = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 1: ly->am_rate = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 2: ly->am_arp = (uint8_t)vd_clamp(m->f, 0.0f, 4.0f); break;
+    case 3: ly->am_slide = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 4: ly->am_pp = m->f > 0.5f; break;
+    case 5: ly->am_retrig = (uint8_t)vd_clamp(m->f, 0.0f, 2.0f); break;
+    default: break;
+    }
+    break;
+  case C_RESAMPLE:
+    if (m->a == 0) { RS.state = RS_IDLE; break; }
+    rs_arm(m->a, m->b);
+    if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }
     break;
   case C_CUE: ly->cue = m->a; PUB.cue[li] = m->a; break;
   case C_BEND: a_bend[li] = vd_clamp(m->f, -1.0f, 1.0f);
@@ -393,6 +411,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
   }
   float sps = SR * 60.0f / bpm / 4.0f;                        /* samples per 16th step */
+  a_step_samples = sps;
   if (host) {
     double p = tp->beat * 4.0;
     p -= (double)OF_CYCLE * (double)(int64_t)(p / OF_CYCLE);
@@ -425,6 +444,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
           ct_bar_line(bpm, bar);
+          rs_bar_line(bpm);
           if (bar % OF_BARS == 0 && a_started) {
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
@@ -507,7 +527,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       }
       if (ly->patch.engine == E_ANALOG) { an_render(v, &ly->patch.p.an, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_FM) { fm_render(v, &ly->patch.p.fm, ly->feel, lbuf[v->layer], m); nfm++; }
-      else if (ly->patch.engine == E_SAMPLE) { sm_render(v, &ly->patch.p.sm, lbuf[v->layer], m); nv++; }
+      else if (ly->patch.engine == E_SAMPLE) { sm_render(v, &ly->patch.p.sm, ly, lbuf[v->layer], m); nv++; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {
@@ -581,6 +601,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       master_tick(&L, &R);
+      if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
+      { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) gr_tick(gsrc[s0 + k]); }
       if (a_cue_ok) {
         /* the headphones: the mix, and on top what only the player hears – cued layers, the preview, the click */
         float h = cu + pv + click;

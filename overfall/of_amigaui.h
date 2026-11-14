@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the AMIGA page (SOUND, K1, on a sample layer): the tracker's tricks – fewer bits, a lower rate, the
+ * arpeggio (0xy), the slide from the last note, ping-pong while a key is held, retrigger on 16ths or 32nds. Control.
+ */
+#ifndef OF_AMIGAUI_H
+#define OF_AMIGAUI_H
+
+typedef struct { float bits, rate, slide; int arp, pp, retrig; } of_amui;
+static of_amui u_am[OF_LAYERS];
+static const char *const ARP_NAME[5] = { "OFF", "0 4 7", "0 3 7", "0 7 12", "0 12" };
+static const char *const RT_NAME[3] = { "OFF", "1/16", "1/32" };
+
+static void am_ui_new(int l) { memset(&u_am[l], 0, sizeof u_am[l]); }
+static void am_send(int l, int what, float v) { cmd_send(C_AMIGA, (uint8_t)l, (uint8_t)what, 0, v); }
+
+static int amiga_event(const vibe_event *e)
+{
+  int l = u_sel;
+  of_amui *a = &u_am[l];
+  if (PUB.engine[l] != E_SAMPLE) { u_page = PG_MAIN; return 0; }
+  if (e->type == VIBE_EV_ENCODER) {
+    int d = e->value > 0 ? 1 : (e->value < 0 ? -1 : 0);
+    if (e->id == VE_1) { a->bits = vd_clamp(a->bits + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 0, a->bits); }
+    else if (e->id == VE_2) { a->rate = vd_clamp(a->rate + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 1, a->rate); }
+    else if (e->id == VE_3 && d) { a->arp += d; if (a->arp < 0) a->arp = 0; if (a->arp > 4) a->arp = 4; am_send(l, 2, (float)a->arp); }
+    else if (e->id == VE_4) { a->slide = vd_clamp(a->slide + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 3, a->slide); }
+    else return 0;
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_F1: a->pp = !a->pp; am_send(l, 4, (float)a->pp); toast(a->pp ? "PING-PONG WHILE HELD" : "PING-PONG OFF"); return 1;
+  case VB_F2: a->retrig = (a->retrig + 1) % 3; am_send(l, 5, (float)a->retrig); toast(a->retrig ? (a->retrig == 1 ? "RETRIGGER 1/16" : "RETRIGGER 1/32") : "RETRIGGER OFF"); return 1;
+  case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 6; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
+  default: return 0;
+  }
+}
+
+static void draw_amiga(void)
+{
+  int l = u_sel;
+  const of_amui *a = &u_am[l];
+  char b[32];
+  vg_text("AMIGA", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
+  { int n = 3; const char *nm = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE";
+    for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }
+  vg_text(b, 70, 31, VG_BOLD, TEAL, VG_LEFT);
+  /* a stair-stepped wave: what the bits and the rate do to it */
+  vg_rect(0, 50, 480, 184, 0x0A1218);
+  int steps = 2 + (int)((1.0f - a->bits) * 30.0f), hold = 1 + (int)(a->rate * 15.0f);
+  int px = 20, py = 140;
+  float held = 0.0f;
+  for (int x = 0; x < 440; x++) {
+    float ph = x / 440.0f * 2.0f;
+    if (x % (hold * 2) == 0) held = vd_sin(ph);
+    float y = held;
+    if (a->bits > 0.01f) y = (float)(int)(y * steps + (y >= 0 ? 0.5f : -0.5f)) / steps;
+    int yy = 140 - (int)(y * 60.0f);
+    if (x) vg_line(px, py, 20 + x, yy, 2, TEAL);
+    px = 20 + x; py = yy;
+  }
+  int y = 60;
+  if (a->arp) { vg_text("ARP", 400, y, VG_SMALL, DIM, VG_LEFT); vg_text(ARP_NAME[a->arp], 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
+  if (a->pp) { vg_text("PING-PONG", 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
+  if (a->retrig) { vg_text("RETRIG", 400, y, VG_SMALL, DIM, VG_LEFT); vg_text(RT_NAME[a->retrig], 470, y, VG_SMALL, TEAL, VG_RIGHT); }
+  char v1[12], v2[12], v4[12];
+  vg_itoa(16 - (int)(a->bits * 14.0f + 0.5f), v1); { int n = (int)strlen(v1); const char *q = " BIT"; while (*q) v1[n++] = *q++; v1[n] = 0; }
+  if (a->rate < 0.01f) { v2[0] = 'F'; v2[1] = 'U'; v2[2] = 'L'; v2[3] = 'L'; v2[4] = 0; }
+  else { v2[0] = '1'; v2[1] = '/'; vg_itoa((int)(vd_exp2(a->rate * 5.0f) + 0.5f), v2 + 2); }
+  if (a->slide < 0.01f) { v4[0] = 'O'; v4[1] = 'F'; v4[2] = 'F'; v4[3] = 0; }
+  else { vg_itoa((int)(20.0f + a->slide * 500.0f), v4); int n = (int)strlen(v4); v4[n++] = ' '; v4[n++] = 'm'; v4[n++] = 's'; v4[n] = 0; }
+  const char *K[4] = { "BITS", "RATE", "ARP", "SLIDE" };
+  const char *Vv[4] = { v1, v2, ARP_NAME[a->arp], v4 };
+  c_encoders(K, Vv);
+  static const char *const F[6] = { "PING-PONG", "RETRIG", "", "", "", "RESET" };
+  for (int i = 0; i < 6; i++) {
+    int x = i * 80, lit = (i == 0 && a->pp) || (i == 1 && a->retrig);
+    vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
+    vg_text(F[i], x + 40, 293, VG_BOLD, lit ? FOAM : DIM, VG_CENTER);
+  }
+}
+
+#endif

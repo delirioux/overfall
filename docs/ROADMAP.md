@@ -44,8 +44,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Samples, more: KIT loads a folder as a drum kit (drums known by name) or, with note names, as a multisampled
   instrument; SLICED cuts a loop where it hits and plays the slices on their steps at any tempo; favourites; sort
   by name or size; drag & drop onto the plugin or browser window
-- [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab
-- [ ] Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects
+- [x] Sampling: CATCH takes as samples (SHIFT + SEED), RESAMPLE 4 bars of the mix (SHIFT: the selected layer) into a
+  loop layer, GRAB the input's last seconds (silence trimmed) – each named by what Overfall hears and saved as a WAV
+- [x] Amiga-style extras: the AMIGA page on sample layers (bits, rate, arpeggio 0xy, slide, ping-pong while held,
+  retrigger) and a CRUSH pedal for every board
 
 ## 0.3 The rest of the band
 

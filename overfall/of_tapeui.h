@@ -12,7 +12,8 @@ static of_tapeui u_tp[OF_LAYERS];
 static const char *const CHOP_NAME[4] = { "OFF", "SHUFFLE", "STUTTER", "REV SLICES" };
 
 static void tape_reset_ui(int l) { memset(&u_tp[l], 0, sizeof u_tp[l]); u_tp[l].cut = 0.5f; u_tp[l].res = 0.15f; u_lboard_n[l] = 0; }
-static void tape_ui_new(int l) { tape_reset_ui(l); }
+static void am_ui_new(int l);
+static void tape_ui_new(int l) { tape_reset_ui(l); am_ui_new(l); }
 static void tp_send(int l, int what, float v) { cmd_send(C_TAPE, (uint8_t)l, (uint8_t)what, 0, v); }
 
 static int tape_event(const vibe_event *e)

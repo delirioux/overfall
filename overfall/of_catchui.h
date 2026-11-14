@@ -305,6 +305,7 @@ static void c_seed(void)
 
 /* returns 1 when the event was CATCH's */
 static int page_main(void);
+static void catch_to_sample(void);
 static int catch_event(const vibe_event *e)
 {
   an_work();
@@ -341,6 +342,7 @@ static int catch_event(const vibe_event *e)
     else cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
     return 1;
   case VB_F2:
+    if (result && u_shift) { catch_to_sample(); return 1; }
     if (result) { c_kill_preview(); c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("THE BAND FOLLOWS YOUR TAKE"); page_main(); }
     else c_band = !c_band;
     return 1;
@@ -546,7 +548,7 @@ static void draw_catch_result(void)
   const char *Vv[4] = { k1, k2, k3, k4 };
   c_encoders(K, Vv);
   static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
-  static const char *const FS[6] = { "AUDIO", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
+  static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
   c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }
 
