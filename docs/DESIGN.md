@@ -38,10 +38,30 @@ it.
   the whole take. After each take you choose: **LAYER** (your notes play as a layer), **SEED** (the band builds around
   the take's key, chords and tempo) or **BOTH**.
 - **Audio layer:** a take kept as audio and played as a layer, following the tempo. Change its sound: pitch and speed,
-  chop and reverse, filter, tape (wow, flutter, saturation), and the stomp box chain (overdrive, fuzz, chorus, flanger).
-- **Live layer:** the audio input straight into the mix while the band plays, with autotune (subtle to hard snap),
-  harmoniser (harmonies that follow the chords), vocoder (your voice shapes a synth layer), delay throws and pump.
-- One pitch detector serves both: careful for Catch, quick for the live layer.
+  chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE.
+- **Input channel (LIVE):** the audio input as a channel in the mixer, like any layer – a synth, guitar, drum machine,
+  phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
+  Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
+  flanger, tape, and for voices autotune (subtle to hard snap), harmoniser (harmonies that follow the chords) and vocoder
+  (your voice shapes a synth layer). Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
+  off): the band listens to the input and plays along. **MONITOR**: processed, or DRY (the effects skipped).
+- LIVE and CATCH are separate functions on the same input: LIVE shapes and mixes the sound continuously, CATCH records
+  one take. CATCH records the input dry, before the pedals, for the cleanest notes.
+- One pitch detector serves both: careful for CATCH, quick for the input channel.
+
+## 3a. Samples
+
+Overfall carries no samples: the SDK keeps samples and songs outside the firmware. They come from the player – the
+VIBE's card or a USB stick, the emulator's Media folder, the plugin's media folder – and from Overfall itself.
+
+- **Kinds:** one-shots and kits (up to 16 on the pads), loops that follow the tempo and can be sliced and rearranged,
+  a playable instrument (one sample across the keys), and multisampled instruments (by key and velocity).
+- **Sources:** WAV files from media; CATCH takes saved as samples; resampling Overfall's own output or one layer; and a
+  quick grab of the live input on a pad press, without CATCH's analysis.
+- **Processing:** everything the audio layer has (pitch, speed, chop, reverse, filter, tape, the pedalboard), plus
+  Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects.
+- **Without samples** Overfall plays fully synthesised: sample layers are an extra, never a requirement.
+- Samples share the firmware's 64 MB with everything else; they are held as 16-bit.
 
 ## 4. Mix and Siren Space
 
@@ -69,6 +89,10 @@ and solo). The stereo meter always on the right. Encoders 1–4 above F1–F6. A
 FX · SEQ) open from the list.
 
 ![Main screen](mockups/main.png)
+
+CATCH while recording and after the take; LIVE, the input channel's pedalboard:
+
+![CATCH recording](mockups/catch-rec.png) ![CATCH result](mockups/catch-result.png) ![LIVE](mockups/live.png)
 
 ## Rules over everything
 
