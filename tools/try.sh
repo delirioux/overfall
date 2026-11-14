@@ -10,12 +10,41 @@
 #   sh tools/try.sh --no-pull  as it is
 #
 # The browser opens on Overfall; press the power button. Ctrl+C here stops the emulator.
-# Needs git and Python 3; Zig comes from pip (ziglang 0.13.0) when it is not installed.
+# Needs git and Python 3. Zig 0.13.0: the one installed, else pip's ziglang, else the official download (once, into
+# ~/.local/share/overfall – no root needed).
 set -e
 cd "$(dirname "$0")/.."
 if [ "$1" != "--no-pull" ]; then git pull --ff-only || echo "(could not update – trying what is here)"; fi
-if ! command -v zig >/dev/null 2>&1 && ! python3 -c "import ziglang" >/dev/null 2>&1; then
-  python3 -m pip install --user --quiet ziglang==0.13.0 || python3 -m pip install --user --quiet --break-system-packages ziglang==0.13.0
+# Zig 0.13.0: one on the PATH, else pip's, else the official download into ~/.local/share/overfall (no root needed)
+ZDIR="$HOME/.local/share/overfall/zig-0.13.0"
+if [ -z "$ZIG" ] && ! command -v zig >/dev/null 2>&1 && ! python3 -c "import ziglang" >/dev/null 2>&1; then
+  if [ -x "$ZDIR/zig" ]; then export ZIG="$ZDIR/zig"
+  elif python3 -m pip --version >/dev/null 2>&1; then
+    python3 -m pip install --user --quiet ziglang==0.13.0 || python3 -m pip install --user --quiet --break-system-packages ziglang==0.13.0
+  else
+    case "$(uname -s)-$(uname -m)" in
+      Linux-x86_64) Z=zig-linux-x86_64-0.13.0 ;;
+      Linux-aarch64|Linux-arm64) Z=zig-linux-aarch64-0.13.0 ;;
+      Darwin-arm64) Z=zig-macos-aarch64-0.13.0 ;;
+      Darwin-x86_64) Z=zig-macos-x86_64-0.13.0 ;;
+      *) echo "No Zig for $(uname -s) $(uname -m) – install Zig 0.13.0 and run this again."; exit 1 ;;
+    esac
+    echo "Fetching Zig 0.13.0 (once) into $ZDIR"
+    python3 - "$Z" "$ZDIR" <<'PY'
+import sys, os, tarfile, urllib.request, shutil, tempfile
+name, dest = sys.argv[1], sys.argv[2]
+url = "https://ziglang.org/download/0.13.0/%s.tar.xz" % name
+tmp = tempfile.mkdtemp()
+path = os.path.join(tmp, name + ".tar.xz")
+urllib.request.urlretrieve(url, path)
+with tarfile.open(path) as t: t.extractall(tmp)
+os.makedirs(os.path.dirname(dest), exist_ok=True)
+shutil.rmtree(dest, ignore_errors=True)
+shutil.move(os.path.join(tmp, name), dest)
+shutil.rmtree(tmp, ignore_errors=True)
+PY
+    export ZIG="$ZDIR/zig"
+  fi
 fi
 sh tools/build.sh --no-check
 PORT=8766
