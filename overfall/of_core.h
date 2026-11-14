@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – shared types, the session state and the hand-over between the two flows.
+ *
+ * Flows: the control flow (vibe_on_event, vibe_on_draw) and the audio flow (vibe_on_audio) may run at the same time.
+ *   control -> audio: commands through one single-writer/single-reader ring (cmd_*).
+ *   audio -> control: values of 32 bits or less, each with one writer (the "pub" fields), read by the display.
+ *   The session itself (layers, parts, patches) is owned by the audio flow after vibe_on_init.
+ */
+#ifndef OF_CORE_H
+#define OF_CORE_H
+#include "vibe.h"
+#include "vibe_dsp.h"
+
+/* the few libc functions the SDK provides (README: "Available from the SDK") */
+typedef __SIZE_TYPE__ of_size_t;
+void *memset(void *d, int c, of_size_t n);
+void *memcpy(void *d, const void *s, of_size_t n);
+of_size_t strlen(const char *s);
+
+#define OF_LAYERS      16
+#define OF_VOICES      64      /* synth voices, shared by all layers */
+#define OF_DVOICES     16      /* drum voices, their own pool */
+#define OF_STEPS       16      /* steps per bar */
+#define OF_BARS        4       /* bars per part */
+#define OF_PSTEPS      (OF_STEPS * OF_BARS)
+#define OF_POLY        4       /* notes per step per layer */
+#define OF_SUB         16      /* control-rate sub-block (samples) */
+
+/* ---- roles and engines ---------------------------------------------------------------------------------------- */
+enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_COUNT };
+enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_COUNT };
+
+static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM" };
+/* the pads light in role colours; the screen stays teal */
+static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
+                                               0xF07B4A, 0x5B8DEF };
+
+/* ---- feel: per layer, 0..1 ------------------------------------------------------------------------------------- */
+enum of_feel { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_MOOD, F_COMPLEX, F_COUNT };
+
+/* ---- patches -------------------------------------------------------------------------------------------------- */
+typedef struct {
+  uint8_t wave1, wave2;          /* 0 saw, 1 square, 2 triangle, 3 sine */
+  float tune2, detune, mix2;     /* semitones, cents, 0..1 */
+  float noise;                   /* 0..1 */
+  float cutoff, res, env_amt;    /* Hz, 0..1, octaves */
+  float fa, fd, fs, fr;          /* filter envelope (s, s, 0..1, s) */
+  float aa, ad, as, ar;          /* amp envelope */
+  float drive;                   /* 0..1 */
+  float glide;                   /* s */
+} an_patch;
+
+typedef struct {
+  uint8_t algo;                  /* 0: 4>3>2>1  1: (2>1)+(4>3)  2: (2+3+4)>1  3: 4>(1,2,3) */
+  float ratio[4], level[4];      /* op 1 is the main carrier */
+  float decay[4], sustain[4];    /* per-op envelope: decay s, sustain 0..1 */
+  float feedback;                /* op 4 self-modulation */
+  float attack, release;         /* amp */
+  float vel_bright;              /* velocity -> modulation depth */
+} fm_patch;
+
+typedef struct {
+  float tune;                    /* semitones for the whole kit */
+  float kick_decay, kick_punch;  /* s, 0..1 */
+  float snare_tone, snare_snap;  /* 0..1 */
+  float hat_decay, hat_tone;     /* s, 0..1 */
+  float drive;
+} dr_patch;
+
+typedef struct {
+  uint8_t engine;
+  union { an_patch an; fm_patch fm; dr_patch dr; } p;
+} of_patch;
+
+/* ---- parts ---------------------------------------------------------------------------------------------------- */
+typedef struct {
+  uint8_t n;                     /* notes this step (0 = rest) */
+  uint8_t note[OF_POLY];
+  uint8_t vel;                   /* 1..127 */
+  uint8_t len;                   /* in 1/4 steps (4 = one 16th) */
+  uint8_t hand;                  /* 1 = a hand edit: kept when the part evolves */
+} of_step;
+
+typedef struct {
+  uint8_t role, engine;
+  uint8_t mute, solo;
+  float level, pan, pump, rev;   /* level 0..1 (fader), pan -1..1, pump 0..1, reverb send 0..1 */
+  float feel[F_COUNT];
+  uint8_t preset;               /* index into PRESET */
+  of_patch patch;
+  of_step part[OF_PSTEPS];
+  uint32_t seed;
+} of_layer;
+
+/* ---- harmony -------------------------------------------------------------------------------------------------- */
+enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR, S_COUNT };
+static const char *const SCALE_NAME[S_COUNT] = { "MAJOR", "DORIAN", "PHRYGIAN", "LYDIAN", "MIXOLYD", "MINOR", "HARM MIN" };
+static const int8_t SCALE[S_COUNT][7] = {
+  { 0, 2, 4, 5, 7, 9, 11 }, { 0, 2, 3, 5, 7, 9, 10 }, { 0, 1, 3, 5, 7, 8, 10 }, { 0, 2, 4, 6, 7, 9, 11 },
+  { 0, 2, 4, 5, 7, 9, 10 }, { 0, 2, 3, 5, 7, 8, 10 }, { 0, 2, 3, 5, 7, 8, 11 },
+};
+static const char *const NOTE_NAME[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+
+typedef struct {
+  uint8_t root;                  /* 0..11 */
+  uint8_t scale;                 /* enum of_scale */
+  uint8_t prog[OF_BARS];         /* scale degree of each bar's chord */
+  uint8_t sevenths;              /* 1 = the chords may carry sevenths */
+  float bpm;
+} of_harmony;
+
+/* ---- the session: owned by the audio flow after init ----------------------------------------------------------- */
+typedef struct {
+  of_layer L[OF_LAYERS];
+  of_harmony h;
+  uint32_t seed;
+  uint32_t cycles;               /* 4-bar cycles played */
+} of_session;
+
+static of_session S;
+
+/* ---- control -> audio: commands -------------------------------------------------------------------------------- */
+enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF };
+typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
+#define CMD_N 256
+static of_cmdmsg cmd_q[CMD_N];
+static volatile uint32_t cmd_w, cmd_r;
+
+static void cmd_send(uint8_t type, uint8_t layer, uint8_t a, uint8_t b, float f)   /* control flow only */
+{
+  uint32_t w = cmd_w;
+  if (w - cmd_r >= CMD_N) return;                 /* full: dropped */
+  of_cmdmsg *m = &cmd_q[w % CMD_N];
+  m->type = type; m->layer = layer; m->a = a; m->b = b; m->f = f;
+  VIBE_RELEASE();
+  cmd_w = w + 1;
+}
+
+/* ---- audio -> control: published values (one writer each: the audio flow) ------------------------------------- */
+typedef struct {
+  volatile uint32_t gen;                 /* bumps when the session's layer set changed (NEW) */
+  volatile uint8_t role[OF_LAYERS], engine[OF_LAYERS];
+  volatile uint8_t mute[OF_LAYERS], solo[OF_LAYERS];
+  volatile uint16_t bar_mask[OF_LAYERS]; /* steps with notes in the current bar */
+  volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
+  volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
+  volatile uint8_t root, scale, chord_deg, next_deg, seventh;
+  volatile int32_t step;                 /* 0..OF_PSTEPS-1, -1 stopped */
+  volatile float bpm;
+  volatile uint8_t playing;
+  volatile float peak_l, peak_r, corr;
+  volatile float load;                   /* estimated processing load 0..1 */
+  volatile uint8_t voices;
+  volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
+} of_pub;
+static of_pub PUB;
+
+/* phase scope: the audio flow writes points, the display reads the newest ones */
+#define SCOPE_N 512
+static volatile int8_t scope_l[SCOPE_N], scope_r[SCOPE_N];
+static volatile uint32_t scope_w;
+
+/* ---- small helpers -------------------------------------------------------------------------------------------- */
+static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }
+static inline float of_rf(uint32_t *s) { return (of_rng(s) >> 8) * (1.0f / 16777216.0f); }            /* 0..1 */
+static inline int of_ri(uint32_t *s, int n) { return (int)(of_rf(s) * n) % (n > 0 ? n : 1); }          /* 0..n-1 */
+static inline float of_lerp(float a, float b, float t) { return a + (b - a) * t; }
+static inline float of_db(float g) { return g <= 0.00001f ? -99.0f : 6.0206f * vd_log2(g); }
+
+#endif

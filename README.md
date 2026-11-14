@@ -14,8 +14,8 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.0.x is the skeleton: the
-build and vibe-check pass, the keys play a plain saw. The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md).
+In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.1 plays: a fresh band at every
+start (up to 16 layers, analog-style, FM and drum synthesis), the composer, and the main screen. The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Build
 

@@ -11,10 +11,11 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 ## 0.1 It plays
 
-- [ ] Voice pool and layer structure (16 layers, free roles)
-- [ ] First engines: analog-style, FM, drum synthesis
-- [ ] The composer: key, chords, tempo, parts, feel controls; a fresh groove at every start
-- [ ] Main screen in the house layout with the stereo and LOAD meters
+- [x] Voice pool and layer structure (16 layers, free roles)
+- [x] First engines: analog-style, FM, drum synthesis
+- [x] The composer: key, chords, tempo, parts, a fresh groove at every start
+- [ ] Feel: all seven controls on the FEEL page (energy is on encoder 4 for now)
+- [x] Main screen in the house layout with the stereo and LOAD meters
 
 ## 0.2 Your input
 

@@ -1,0 +1,351 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the composer: key, scale and progression, a fresh session at every start, the parts per role, and the
+ * slow evolution of the parts while they play. Runs in vibe_on_init and then in the audio flow at 4-bar boundaries
+ * (bounded work: a few thousand operations).
+ */
+#ifndef OF_COMP_H
+#define OF_COMP_H
+#include "of_synth.h"
+
+static const uint8_t PROGS[][OF_BARS] = {
+  { 0, 5, 3, 4 }, { 0, 3, 4, 0 }, { 0, 4, 5, 3 }, { 5, 3, 0, 4 }, { 0, 0, 3, 4 },
+  { 0, 6, 5, 6 }, { 0, 3, 0, 4 }, { 0, 2, 3, 4 }, { 0, 5, 1, 4 }, { 3, 4, 0, 5 },
+};
+#define N_PROGS (int)(sizeof PROGS / sizeof PROGS[0])
+
+/* the MIDI note of a scale degree (any integer) in an octave (4 = middle C's) */
+static int sc_note(int deg, int oct)
+{
+  int d = deg % 7; if (d < 0) d += 7;
+  int o = (deg - d) / 7;
+  return 12 * (oct + 1 + o) + S.h.root + SCALE[S.h.scale][d];
+}
+
+/* chord tones of a degree, close voiced around `centre`; returns the count */
+static int chord_notes(int deg, int sevenths, int centre, uint8_t *out)
+{
+  int n = sevenths ? 4 : 3;
+  for (int i = 0; i < n; i++) {
+    int note = sc_note(deg + 2 * i, 4);
+    while (note < centre - 6) note += 12;
+    while (note >= centre + 6) note -= 12;
+    out[i] = (uint8_t)note;
+  }
+  /* sort low to high */
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && out[j] < out[j - 1]; j--) { uint8_t t = out[j]; out[j] = out[j - 1]; out[j - 1] = t; }
+  return n;
+}
+
+static int is_chord_tone(int note, int deg)
+{
+  for (int i = 0; i < 3; i++) if (((note - sc_note(deg + 2 * i, 0)) % 12 + 12) % 12 == 0) return 1;
+  return 0;
+}
+
+static void step_set(of_step *st, int note, int vel, int len_q)
+{
+  if (st->hand) return;
+  st->n = 1; st->note[0] = (uint8_t)note; st->vel = (uint8_t)vd_clamp((float)vel, 1.0f, 127.0f);
+  st->len = (uint8_t)vd_clamp((float)len_q, 1.0f, 255.0f);
+}
+
+static void step_add(of_step *st, int note, int vel, int len_q)
+{
+  if (st->hand) return;
+  if (st->n == 0) { step_set(st, note, vel, len_q); return; }
+  for (int i = 0; i < st->n; i++) if (st->note[i] == note) return;
+  if (st->n < OF_POLY) st->note[st->n++] = (uint8_t)note;
+  if (vel > st->vel) st->vel = (uint8_t)vel;
+}
+
+/* ---- the parts ------------------------------------------------------------------------------------------------ */
+static void clear_bar(of_layer *ly, int bar)
+{
+  for (int s = 0; s < OF_STEPS; s++) { of_step *st = &ly->part[bar * OF_STEPS + s]; if (!st->hand) st->n = 0; }
+}
+
+static void gen_drums(of_layer *ly, int bar, uint32_t *r)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int ve = (int)(70 + 50 * e);
+  /* kick */
+  if (e > 0.55f) { for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ve + 8, 4); }
+  else {
+    static const uint8_t K[][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 8, 255, 255 }, { 0, 6, 8, 14 } };
+    const uint8_t *k = K[(ly->seed >> 3) % 4];
+    for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 8, 4);
+  }
+  /* backbeat: snare or clap */
+  int bb = (ly->seed & 1) ? 39 : 38;
+  step_add(&b[4], bb, ve, 4); step_add(&b[12], bb, ve, 4);
+  /* ghosts */
+  for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn * cx * 0.35f) step_add(&b[s], 38, 34 + of_ri(r, 14), 2);
+  /* hats */
+  if (dn < 0.35f) { for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 10 : ve - 30, 2); }
+  else for (int s = 0; s < 16; s++) step_add(&b[s], 42, (s % 2 == 0) ? ve - 18 : ve - 42 + of_ri(r, 10), 2);
+  if (e > 0.6f && (ly->seed & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
+  /* a fill at the end of the last bar */
+  if (bar == OF_BARS - 1 && cx > 0.4f) {
+    static const uint8_t F[] = { 47, 47, 45, 41 };
+    for (int s = 12; s < 16; s++) if (of_rf(r) < 0.4f + cx * 0.5f) step_add(&b[s], F[s - 12], ve - 10, 3);
+  }
+}
+
+static void gen_perc(of_layer *ly, int bar, uint32_t *r)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int ve = (int)(55 + 45 * e);
+  for (int s = 0; s < 16; s++) if (of_rf(r) < 0.35f + dn * 0.6f) step_add(&b[s], 70, (s % 4 == 2) ? ve : ve - 20, 2);
+  static const uint8_t RIM[] = { 3, 6, 11, 14 };
+  for (int i = 0; i < 4; i++) if (of_rf(r) < cx * 0.6f) step_add(&b[RIM[i]], 37, ve - 5, 2);
+  if (of_rf(r) < cx * 0.5f) step_add(&b[7 + 8 * of_ri(r, 2)], of_ri(r, 2) ? 45 : 48, ve - 10, 4);
+}
+
+static void gen_bass(of_layer *ly, int bar, uint32_t *r)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int deg = S.h.prog[bar];
+  int root = sc_note(deg, 1);
+  if (root < 33) root += 12;
+  static const uint8_t T[][8] = {
+    { 0, 8, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 2, 6, 10, 14, 255 }, { 0, 4, 7, 8, 12, 15, 255 }, { 0, 6, 10, 255 },
+  };
+  int t = e < 0.35f ? (dn < 0.4f ? 0 : 4) : e < 0.65f ? 1 + (int)(ly->seed % 2) * 2 : 2 + (int)(ly->seed % 2);
+  const uint8_t *p = T[t];
+  int n = 0; while (p[n] != 255) n++;
+  for (int i = 0; i < n; i++) {
+    int s = p[i], next = i + 1 < n ? p[i + 1] : 16;
+    int note = root;
+    if (i > 0 && of_rf(r) < cx * 0.5f) note = of_ri(r, 2) ? sc_note(deg + 4, 1) : root + 12;
+    if (note < 30) note += 12;
+    int len = (int)((next - s) * 4 * (0.55f + 0.4f * (1.0f - e)));
+    step_set(&b[s], note, (int)(80 + 35 * e) - (s % 4 ? 12 : 0), len);
+  }
+  if (dn > 0.6f) for (int s = 1; s < 16; s += 2) if (!b[s].n && of_rf(r) < (dn - 0.6f)) step_set(&b[s], root, 70, 2);
+}
+
+static void gen_chords(of_layer *ly, int bar, uint32_t *r)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  uint8_t c[4];
+  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.4f, 64, c);
+  static const uint8_t T[][8] = {
+    { 0, 255 }, { 0, 8, 255 }, { 2, 6, 10, 14, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 6, 8, 14, 255 },
+  };
+  static const uint8_t LEN[] = { 60, 24, 6, 8, 10 };
+  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
+  if (t > 4) t = 4;
+  (void)r;
+  for (int i = 0; T[t][i] != 255; i++) {
+    of_step *st = &b[T[t][i]];
+    for (int k = 0; k < n; k++) step_add(st, c[k], (int)(68 + 40 * e), LEN[t]);
+    if (!st->hand) st->len = LEN[t];
+  }
+}
+
+static void gen_pad(of_layer *ly, int bar, uint32_t *r)
+{
+  of_step *b = &ly->part[bar * OF_STEPS];
+  uint8_t c[4];
+  int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
+  (void)r;
+  for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(55 + 30 * ly->feel[F_ENERGY]), 63);
+  if (!b[0].hand) b[0].len = 63;
+}
+
+static void gen_texture(of_layer *ly, int bar, uint32_t *r)
+{
+  of_step *b = &ly->part[bar * OF_STEPS];
+  (void)r;
+  if (bar % 2) return;
+  int deg = S.h.prog[bar];
+  step_add(&b[0], sc_note(deg, 4), 60, 127);
+  step_add(&b[0], sc_note(deg + 4, 4), 60, 127);
+}
+
+static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
+{
+  float dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX], e = ly->feel[F_ENERGY];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  uint8_t c[4];
+  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.5f, 67, c);
+  int span = cx > 0.55f ? 2 : 1;
+  int rate = dn > 0.5f ? 1 : 2;
+  int mode = (int)(ly->seed % 3);         /* up, up-down, random */
+  int total = n * span, idx = 0, dir = 1;
+  for (int s = 0; s < 16; s += rate) {
+    int k;
+    if (mode == 2) k = of_ri(r, total);
+    else { k = idx; idx += dir; if (idx >= total) { if (mode == 1) { dir = -1; idx = total - 2; } else idx = 0; } if (idx < 0) { dir = 1; idx = 1; } }
+    if (k < 0) k = 0;
+    int note = c[k % n] + 12 * (k / n);
+    step_set(&b[s], note, (int)(70 + 35 * e) - (s % 4 ? 15 : 0), rate * 3);
+  }
+}
+
+/* the lead: a two-bar motif, repeated, with the fourth bar answering */
+static void gen_lead_motif(of_layer *ly, int bar0, uint32_t *r)
+{
+  float dn = ly->feel[F_DENSITY], e = ly->feel[F_ENERGY];
+  int pos = 4 + of_ri(r, 3);              /* scale position, 0 = root at octave 4 */
+  for (int bb = 0; bb < 2; bb++) {
+    int bar = bar0 + bb;
+    of_step *b = &ly->part[bar * OF_STEPS];
+    int deg = S.h.prog[bar];
+    int last = -1;
+    for (int s = 0; s < 16; s++) {
+      float p = (s % 4 == 0) ? 0.55f : (s % 2 == 0) ? 0.35f : 0.12f;
+      p *= 0.5f + dn;
+      if (bb == 1 && s >= 12) p *= 0.3f;  /* breathe at the end of the phrase */
+      if (of_rf(r) >= p) continue;
+      int step = of_ri(r, 5) - 2; if (step == 0) step = of_ri(r, 2) ? 1 : -1;
+      pos += step; if (pos < 2) pos = 3; if (pos > 11) pos = 9;
+      int note = sc_note(pos, 4);
+      if (s % 4 == 0 && !is_chord_tone(note, deg)) { pos++; note = sc_note(pos, 4); if (!is_chord_tone(note, deg)) { pos -= 2; note = sc_note(pos, 4); } }
+      if (last >= 0) { of_step *pl = &b[last]; if (!pl->hand) pl->len = (uint8_t)((s - last) * 4 - 1); }
+      step_set(&b[s], note, (int)(78 + 35 * e) - (s % 4 ? 12 : 0), 6);
+      last = s;
+    }
+    if (last >= 0 && !b[last].hand) b[last].len = (uint8_t)((16 - last) * 4 - 2);
+  }
+}
+
+static void gen_lead(of_layer *ly, uint32_t *r)
+{
+  for (int bar = 0; bar < OF_BARS; bar++) clear_bar(ly, bar);
+  gen_lead_motif(ly, 0, r);
+  /* bar 3 repeats bar 1 (fitted to its chord), bar 4 answers */
+  for (int s = 0; s < OF_STEPS; s++) {
+    of_step *src = &ly->part[s], *dst = &ly->part[2 * OF_STEPS + s];
+    if (dst->hand) continue;
+    *dst = *src; dst->hand = 0;
+    if (dst->n && s % 4 == 0 && !is_chord_tone(dst->note[0], S.h.prog[2])) {
+      int up = dst->note[0] + 1, dn = dst->note[0] - 1;
+      while (!is_chord_tone(up, S.h.prog[2]) && up < dst->note[0] + 5) up++;
+      while (!is_chord_tone(dn, S.h.prog[2]) && dn > dst->note[0] - 5) dn--;
+      dst->note[0] = (uint8_t)(up - dst->note[0] <= dst->note[0] - dn ? up : dn);
+    }
+  }
+  uint32_t r2 = *r ^ 0x5bd1e995u;
+  for (int s = 0; s < OF_STEPS; s++) { of_step *st = &ly->part[3 * OF_STEPS + s]; if (!st->hand) st->n = 0; }
+  of_step *b = &ly->part[3 * OF_STEPS];
+  int deg = S.h.prog[3], pos = 5;
+  for (int s = 0; s < 12; s += 2) if (of_rf(&r2) < 0.3f + ly->feel[F_DENSITY] * 0.4f) {
+    pos += of_ri(&r2, 3) - 1; step_set(&b[s], sc_note(pos, 4), 85, 7);
+  }
+  step_set(&b[12], sc_note(deg, 5) - 12 >= 60 ? sc_note(deg, 4) : sc_note(deg, 5), 92, 14);
+}
+
+static void gen_bar(int li, int bar, uint32_t *r)
+{
+  of_layer *ly = &S.L[li];
+  clear_bar(ly, bar);
+  switch (ly->role) {
+  case R_DRUMS: gen_drums(ly, bar, r); break;
+  case R_PERC: gen_perc(ly, bar, r); break;
+  case R_BASS: gen_bass(ly, bar, r); break;
+  case R_CHORDS: gen_chords(ly, bar, r); break;
+  case R_PAD: gen_pad(ly, bar, r); break;
+  case R_TEXTURE: gen_texture(ly, bar, r); break;
+  case R_PLUCK: gen_pluck(ly, bar, r); break;
+  default: break;
+  }
+}
+
+static void gen_layer(int li)
+{
+  of_layer *ly = &S.L[li];
+  uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u;
+  if (ly->role == R_LEAD) { gen_lead(ly, &r); return; }
+  for (int bar = 0; bar < OF_BARS; bar++) gen_bar(li, bar, &r);
+}
+
+/* ---- a fresh session ------------------------------------------------------------------------------------------ */
+static int pick_preset(int role, uint32_t *r)
+{
+  int cand[N_PRESET], n = 0;
+  for (int i = 0; i < N_PRESET; i++) if (PRESET[i].roles & RB(role)) cand[n++] = i;
+  return n ? cand[of_ri(r, n)] : 0;
+}
+
+static void layer_setup(int li, int role, uint32_t *r, const float *base)
+{
+  of_layer *ly = &S.L[li];
+  memset(ly, 0, sizeof *ly);
+  ly->role = (uint8_t)role;
+  ly->preset = (uint8_t)pick_preset(role, r);
+  ly->patch = PRESET[ly->preset].patch;
+  ly->engine = ly->patch.engine;
+  ly->seed = of_rng(r);
+  for (int f = 0; f < F_COUNT; f++) ly->feel[f] = vd_clamp(base[f] + (of_rf(r) - 0.5f) * 0.2f, 0.0f, 1.0f);
+  if (role != R_DRUMS && role != R_PERC) ly->feel[F_SWING] *= 0.6f;
+  static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.58f, 0.46f, 0.45f, 0.36f };
+  static const float REV[R_COUNT]   = { 0, 0.06f, 0.00f, 0.22f, 0.40f, 0.25f, 0.28f, 0.10f, 0.55f };
+  static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f };
+  ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role];
+  /* places: drums and bass in the middle, the rest spread */
+  ly->pan = (role == R_DRUMS || role == R_BASS) ? 0.0f : (of_rf(r) - 0.5f) * 1.1f;
+}
+
+static void comp_new(uint32_t seed)
+{
+  memset(&S, 0, sizeof S);
+  S.seed = seed;
+  uint32_t r = seed * 747796405u + 2891336453u;
+  float base[F_COUNT];
+  base[F_ENERGY] = 0.30f + 0.5f * of_rf(&r);
+  base[F_DENSITY] = 0.30f + 0.45f * of_rf(&r);
+  base[F_SWING] = of_rf(&r) < 0.4f ? 0.15f + 0.3f * of_rf(&r) : 0.0f;
+  base[F_GROOVE] = 0.4f + 0.2f * of_rf(&r);
+  base[F_BRIGHT] = 0.35f + 0.35f * of_rf(&r);
+  base[F_MOOD] = of_rf(&r);
+  base[F_COMPLEX] = 0.25f + 0.5f * of_rf(&r);
+
+  /* harmony */
+  S.h.root = (uint8_t)of_ri(&r, 12);
+  static const uint8_t BRIGHTS[] = { S_IONIAN, S_LYDIAN, S_MIXOLYDIAN }, DARKS[] = { S_AEOLIAN, S_DORIAN, S_PHRYGIAN, S_HARMMINOR },
+                       MIDS[] = { S_DORIAN, S_MIXOLYDIAN, S_AEOLIAN, S_IONIAN };
+  S.h.scale = base[F_MOOD] > 0.62f ? BRIGHTS[of_ri(&r, 3)] : base[F_MOOD] < 0.38f ? DARKS[of_ri(&r, 4)] : MIDS[of_ri(&r, 4)];
+  memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+  S.h.sevenths = base[F_COMPLEX] > 0.45f;
+  S.h.bpm = (float)(int)(80.0f + 46.0f * base[F_ENERGY] + (of_rf(&r) - 0.5f) * 10.0f);
+
+  /* the band: always drums and bass, harmony, then a few more */
+  int roles[OF_LAYERS], n = 0;
+  roles[n++] = R_DRUMS; roles[n++] = R_BASS;
+  if (of_rf(&r) < 0.75f) roles[n++] = R_CHORDS;
+  if (n < 3 || of_rf(&r) < 0.6f) roles[n++] = R_PAD;
+  if (of_rf(&r) < 0.7f) roles[n++] = R_LEAD;
+  if (of_rf(&r) < 0.6f) roles[n++] = R_PLUCK;
+  if (of_rf(&r) < 0.5f) roles[n++] = R_PERC;
+  if (of_rf(&r) < 0.4f) roles[n++] = R_TEXTURE;
+  for (int i = 0; i < n; i++) layer_setup(i, roles[i], &r, base);
+  for (int i = 0; i < n; i++) gen_layer(i);
+}
+
+/* ---- evolution: called at the end of every 4-bar cycle -------------------------------------------------------- */
+static void comp_evolve(void)
+{
+  S.cycles++;
+  uint32_t r = S.seed ^ (S.cycles * 0x9E3779B9u);
+  /* every 4 cycles, sometimes a new progression for the harmony */
+  int new_prog = (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;
+  if (new_prog) memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+  for (int li = 0; li < OF_LAYERS; li++) {
+    of_layer *ly = &S.L[li];
+    if (ly->role == R_NONE) continue;
+    if (new_prog && ly->role != R_DRUMS && ly->role != R_PERC) { gen_layer(li); continue; }
+    if (of_rf(&r) < 0.3f) {
+      if (ly->role == R_LEAD) { ly->seed = of_rng(&r); gen_layer(li); }
+      else { uint32_t r2 = of_rng(&r); gen_bar(li, of_ri(&r, OF_BARS), &r2); }
+    }
+  }
+}
+
+#endif

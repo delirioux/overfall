@@ -1,0 +1,416 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the sound engines (analog-style, FM, drum synthesis), the voice pools and the presets.
+ * Everything here runs in the audio flow.
+ */
+#ifndef OF_SYNTH_H
+#define OF_SYNTH_H
+#include "of_core.h"
+
+/* ================================================================================================================
+ * presets
+ * ================================================================================================================ */
+typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
+#define RB(r) (1u << (r))
+
+#define AN(w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl) \
+  { .engine = E_ANALOG, .p.an = { w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl } }
+#define FM(al, r1, r2, r3, r4, l1, l2, l3, l4, d1, d2, d3, d4, s1, s2, s3, s4, fb, at, rl, vb) \
+  { .engine = E_FM, .p.fm = { al, { r1, r2, r3, r4 }, { l1, l2, l3, l4 }, { d1, d2, d3, d4 }, { s1, s2, s3, s4 }, fb, at, rl, vb } }
+#define DR(tu, kd, kp, st, ss, hd, ht, drv) { .engine = E_DRUM, .p.dr = { tu, kd, kp, st, ss, hd, ht, drv } }
+
+static const of_preset PRESET[] = {
+  /* drums */
+  { "TIGHT KIT",  RB(R_DRUMS) | RB(R_PERC), DR(0.0f, 0.32f, 0.55f, 0.45f, 0.60f, 0.045f, 0.55f, 0.15f) },
+  { "BOOM KIT",   RB(R_DRUMS) | RB(R_PERC), DR(-2.0f, 0.60f, 0.70f, 0.35f, 0.45f, 0.060f, 0.40f, 0.35f) },
+  { "CLUB KIT",   RB(R_DRUMS) | RB(R_PERC), DR(0.0f, 0.42f, 0.80f, 0.55f, 0.70f, 0.035f, 0.70f, 0.25f) },
+  { "SOFT KIT",   RB(R_DRUMS) | RB(R_PERC), DR(1.0f, 0.28f, 0.35f, 0.30f, 0.35f, 0.050f, 0.30f, 0.05f) },
+  /* bass */
+  { "SUB BASS",   RB(R_BASS), AN(3, 2, 0.0f, 0.0f, 0.25f, 0.0f, 900.0f, 0.10f, 0.5f, 0.001f, 0.20f, 0.0f, 0.10f,
+                                0.003f, 0.30f, 0.85f, 0.08f, 0.10f, 0.0f) },
+  { "ROUND BASS", RB(R_BASS), AN(0, 1, -12.0f, 0.0f, 0.45f, 0.0f, 320.0f, 0.25f, 2.6f, 0.001f, 0.25f, 0.15f, 0.10f,
+                                0.002f, 0.40f, 0.70f, 0.06f, 0.25f, 0.0f) },
+  { "SQUARE BASS",RB(R_BASS), AN(1, 0, 0.0f, 4.0f, 0.30f, 0.0f, 500.0f, 0.35f, 2.0f, 0.001f, 0.18f, 0.10f, 0.08f,
+                                0.002f, 0.30f, 0.60f, 0.05f, 0.35f, 0.02f) },
+  { "FM BASS",    RB(R_BASS), FM(1, 1.0f, 1.0f, 0.5f, 1.0f, 1.0f, 0.55f, 0.6f, 0.30f, 1.2f, 0.25f, 1.0f, 0.15f,
+                                0.7f, 0.2f, 0.6f, 0.1f, 0.15f, 0.002f, 0.08f, 0.5f) },
+  /* chords */
+  { "E PIANO",    RB(R_CHORDS) | RB(R_PLUCK), FM(1, 1.0f, 1.0f, 1.0f, 14.0f, 1.0f, 0.32f, 0.5f, 0.10f, 1.6f, 0.9f, 1.4f, 0.12f,
+                                0.2f, 0.1f, 0.2f, 0.0f, 0.0f, 0.002f, 0.35f, 0.6f) },
+  { "POLY STAB",  RB(R_CHORDS) | RB(R_PLUCK), AN(0, 0, 0.0f, 9.0f, 0.5f, 0.0f, 900.0f, 0.30f, 2.8f, 0.001f, 0.22f, 0.10f, 0.15f,
+                                0.002f, 0.35f, 0.25f, 0.18f, 0.10f, 0.0f) },
+  { "GLASS STAB", RB(R_CHORDS), FM(2, 1.0f, 2.0f, 1.0f, 3.0f, 1.0f, 0.28f, 0.22f, 0.12f, 0.9f, 0.4f, 0.6f, 0.3f,
+                                0.3f, 0.1f, 0.2f, 0.1f, 0.05f, 0.002f, 0.30f, 0.5f) },
+  { "WARM KEYS",  RB(R_CHORDS), AN(2, 0, 12.0f, 3.0f, 0.25f, 0.0f, 1400.0f, 0.15f, 1.2f, 0.004f, 0.6f, 0.3f, 0.3f,
+                                0.004f, 0.8f, 0.55f, 0.30f, 0.05f, 0.0f) },
+  /* pads */
+  { "WARM PAD",   RB(R_PAD) | RB(R_TEXTURE), AN(0, 0, 0.0f, 12.0f, 0.5f, 0.0f, 1200.0f, 0.15f, 0.8f, 0.9f, 1.5f, 0.6f, 1.2f,
+                                0.70f, 1.0f, 0.85f, 1.4f, 0.0f, 0.0f) },
+  { "SOFT PAD",   RB(R_PAD), AN(2, 1, 7.0f, 8.0f, 0.3f, 0.0f, 900.0f, 0.20f, 0.6f, 1.2f, 2.0f, 0.5f, 1.5f,
+                                1.10f, 1.0f, 0.90f, 1.8f, 0.0f, 0.0f) },
+  { "FM PAD",     RB(R_PAD), FM(1, 1.0f, 2.0f, 1.0f, 1.0f, 1.0f, 0.18f, 0.7f, 0.10f, 3.0f, 3.0f, 3.0f, 3.0f,
+                                0.9f, 0.6f, 0.9f, 0.5f, 0.05f, 0.80f, 1.6f, 0.2f) },
+  /* leads */
+  { "BRIGHT LEAD",RB(R_LEAD), AN(0, 1, 0.0f, 7.0f, 0.45f, 0.0f, 2600.0f, 0.30f, 1.4f, 0.002f, 0.30f, 0.40f, 0.20f,
+                                0.004f, 0.30f, 0.80f, 0.18f, 0.25f, 0.04f) },
+  { "SOFT LEAD",  RB(R_LEAD), AN(2, 3, 12.0f, 3.0f, 0.30f, 0.0f, 2000.0f, 0.10f, 0.6f, 0.02f, 0.40f, 0.60f, 0.30f,
+                                0.02f, 0.40f, 0.85f, 0.25f, 0.05f, 0.06f) },
+  { "FM BRASS",   RB(R_LEAD) | RB(R_CHORDS), FM(1, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.45f, 0.8f, 0.30f, 0.6f, 0.30f, 0.6f, 0.30f,
+                                0.8f, 0.6f, 0.8f, 0.5f, 0.10f, 0.03f, 0.15f, 0.6f) },
+  /* plucks */
+  { "PLUCK",      RB(R_PLUCK), AN(0, 1, 12.0f, 5.0f, 0.3f, 0.0f, 700.0f, 0.30f, 3.2f, 0.001f, 0.16f, 0.0f, 0.12f,
+                                0.001f, 0.28f, 0.0f, 0.20f, 0.10f, 0.0f) },
+  { "FM PLUCK",   RB(R_PLUCK), FM(0, 1.0f, 3.0f, 1.0f, 1.0f, 1.0f, 0.30f, 0.35f, 0.20f, 0.45f, 0.12f, 0.20f, 0.10f,
+                                0.0f, 0.0f, 0.0f, 0.0f, 0.10f, 0.001f, 0.20f, 0.6f) },
+  { "MALLET",     RB(R_PLUCK), FM(1, 1.0f, 4.0f, 1.0f, 1.0f, 1.0f, 0.25f, 0.35f, 0.12f, 0.7f, 0.08f, 0.6f, 0.12f,
+                                0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.001f, 0.30f, 0.5f) },
+  /* texture */
+  { "AIR",        RB(R_TEXTURE), AN(3, 3, 7.0f, 6.0f, 0.4f, 0.55f, 2400.0f, 0.45f, 0.5f, 1.5f, 2.0f, 0.7f, 2.0f,
+                                1.80f, 1.0f, 0.90f, 2.5f, 0.0f, 0.0f) },
+  { "DRIFT",      RB(R_TEXTURE), AN(0, 0, 0.07f, 25.0f, 0.5f, 0.15f, 700.0f, 0.55f, 1.0f, 2.5f, 3.0f, 0.4f, 2.0f,
+                                2.20f, 1.0f, 0.90f, 3.0f, 0.0f, 0.0f) },
+};
+#define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
+
+/* ================================================================================================================
+ * voices
+ * ================================================================================================================ */
+typedef struct {
+  uint8_t active, layer, note, held;   /* held: a played key, released by a note off */
+  float vel, freq, target;
+  uint32_t age;
+  int32_t gate;                        /* samples until the note is released; <0 = held by hand */
+  /* analog */
+  float ph1, ph2;
+  vd_svf flt; vd_svf_c fc;
+  vd_env amp, fenv;
+  vd_noise nz;
+  /* fm */
+  float oph[4], oenv[4], fb_prev;
+} of_voice;
+
+typedef struct {
+  uint8_t active, layer, type;
+  float vel, t, ph, gain;
+  float e1, e2, pe;                    /* main, noise and pitch envelopes */
+  float c1, c2, cp;                    /* their per-sample coefficients */
+  float f0;                            /* Hz */
+  vd_noise nz;
+  vd_svf flt; vd_svf_c fc;
+} of_dvoice;
+
+enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER, D_COUNT };
+
+static of_voice V[OF_VOICES];
+static of_dvoice DV[OF_DVOICES];
+static float SR = 48000.0f;
+static uint32_t voice_clock;
+
+static int drum_type(int note)
+{
+  switch (note) {
+  case 35: case 36: return D_KICK;
+  case 38: case 40: return D_SNARE;
+  case 39: return D_CLAP;
+  case 42: case 44: return D_CHH;
+  case 46: return D_OHH;
+  case 41: case 43: case 45: return D_TOMLO;
+  case 47: case 48: case 50: return D_TOMHI;
+  case 37: return D_RIM;
+  case 69: case 70: case 82: return D_SHAKER;
+  default: return D_RIM;
+  }
+}
+
+/* ---- note on / off -------------------------------------------------------------------------------------------- */
+static void drum_on(int layer, int note, float vel);
+static float pump_env;                 /* kick-triggered ducking, 1 at a kick, falls to 0 */
+
+static void voice_on(int layer, int note, float vel, int32_t gate_samples, int held)
+{
+  of_layer *ly = &S.L[layer];
+  if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
+  /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
+  int mono = ly->role == R_BASS || ly->role == R_LEAD;
+  int best = -1;
+  if (mono) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == layer) { best = i; break; }
+  if (best < 0) for (int i = 0; i < OF_VOICES; i++) if (!V[i].active) { best = i; break; }
+  if (best < 0) {
+    float q = 2.0f;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].amp.stage == 3 && V[i].amp.level < q) { q = V[i].amp.level; best = i; }
+  }
+  if (best < 0) {
+    uint32_t oldest = 0xFFFFFFFFu;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].age < oldest) { oldest = V[i].age; best = i; }
+  }
+  of_voice *v = &V[best];
+  int legato = mono && v->active && v->layer == layer && v->amp.stage && v->amp.stage != 3;
+  float f = vd_mtof((float)note);
+  v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held;
+  v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
+  if (ly->patch.engine == E_ANALOG) {
+    const an_patch *p = &ly->patch.p.an;
+    if (!legato || p->glide <= 0.0f) v->freq = f;
+    if (!legato) {
+      v->ph1 = 0.0f; v->ph2 = 0.37f; v->flt.ic1 = v->flt.ic2 = 0.0f; v->nz.s = 0x1234567u + voice_clock * 7919u;
+      vd_env_set(&v->amp, p->aa, p->ad, p->as, p->ar, SR); vd_env_set(&v->fenv, p->fa, p->fd, p->fs, p->fr, SR);
+      vd_env_gate(&v->amp, 1); vd_env_gate(&v->fenv, 1);
+    }
+  } else {
+    const fm_patch *p = &ly->patch.p.fm;
+    v->freq = f;
+    for (int k = 0; k < 4; k++) { v->oph[k] = 0.0f; v->oenv[k] = 1.0f; }
+    v->fb_prev = 0.0f;
+    vd_env_set(&v->amp, p->attack, 0.05f, 1.0f, p->release, SR);
+    vd_env_gate(&v->amp, 1);
+  }
+  v->active = 1;
+}
+
+static void voice_off(int layer, int note)
+{
+  for (int i = 0; i < OF_VOICES; i++) {
+    of_voice *v = &V[i];
+    if (v->active && v->layer == layer && v->note == note && v->held && v->amp.stage != 3) {
+      v->held = 0; vd_env_gate(&v->amp, 0); vd_env_gate(&v->fenv, 0);
+    }
+  }
+}
+
+static void all_off(void)
+{
+  for (int i = 0; i < OF_VOICES; i++) if (V[i].active) { vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].held = 0; V[i].gate = 0; }
+}
+
+/* ---- drums ---------------------------------------------------------------------------------------------------- */
+static void drum_on(int layer, int note, float vel)
+{
+  const dr_patch *p = &S.L[layer].patch.p.dr;
+  int type = drum_type(note);
+  /* a closed hat chokes the open one */
+  if (type == D_CHH) for (int i = 0; i < OF_DVOICES; i++) if (DV[i].active && DV[i].layer == layer && DV[i].type == D_OHH) DV[i].c1 = vd_coef(0.01f, SR);
+  int best = 0; float lo = 2.0f;
+  for (int i = 0; i < OF_DVOICES; i++) {
+    if (!DV[i].active) { best = i; lo = -1.0f; break; }
+    if (DV[i].e1 < lo) { lo = DV[i].e1; best = i; }
+  }
+  of_dvoice *d = &DV[best];
+  float tune = vd_exp2(p->tune / 12.0f);
+  d->active = 1; d->layer = (uint8_t)layer; d->type = (uint8_t)type; d->vel = vel; d->t = 0.0f; d->ph = 0.0f;
+  d->e1 = 1.0f; d->e2 = 1.0f; d->pe = 1.0f; d->gain = 1.0f;
+  d->nz.s = 0xACE1u + voice_clock * 2654435761u; voice_clock++;
+  d->flt.ic1 = d->flt.ic2 = 0.0f;
+  switch (type) {
+  case D_KICK:
+    d->f0 = 48.0f * tune; d->c1 = vd_coef(p->kick_decay, SR); d->c2 = vd_coef(0.004f, SR); d->cp = vd_coef(0.035f + 0.04f * (1.0f - p->kick_punch), SR);
+    d->gain = 1.15f; pump_env = 1.0f;
+    break;
+  case D_SNARE:
+    d->f0 = 185.0f * tune; d->c1 = vd_coef(0.09f + 0.10f * p->snare_tone, SR); d->c2 = vd_coef(0.12f + 0.12f * p->snare_snap, SR);
+    d->cp = vd_coef(0.02f, SR); vd_svf_set(&d->fc, 3200.0f + 2500.0f * p->snare_snap, 0.6f, SR); d->gain = 0.75f;
+    break;
+  case D_CLAP:
+    d->c1 = vd_coef(0.18f, SR); d->c2 = vd_coef(0.006f, SR); vd_svf_set(&d->fc, 1300.0f, 1.2f, SR); d->gain = 0.95f;
+    break;
+  case D_CHH: case D_OHH:
+    d->c1 = vd_coef(type == D_CHH ? p->hat_decay : p->hat_decay * 7.0f, SR);
+    vd_svf_set(&d->fc, 6500.0f + 4000.0f * p->hat_tone, 0.7f, SR); d->gain = 0.22f;
+    break;
+  case D_TOMLO: case D_TOMHI:
+    d->f0 = (type == D_TOMLO ? 98.0f : 147.0f) * tune; d->c1 = vd_coef(0.32f, SR); d->cp = vd_coef(0.08f, SR); d->c2 = vd_coef(0.01f, SR);
+    d->gain = 0.75f;
+    break;
+  case D_RIM:
+    d->f0 = 1650.0f * tune; d->c1 = vd_coef(0.025f, SR); d->c2 = vd_coef(0.004f, SR); vd_svf_set(&d->fc, 2500.0f, 2.0f, SR); d->gain = 0.45f;
+    break;
+  case D_SHAKER:
+    d->c1 = vd_coef(0.055f, SR); d->c2 = vd_coef(0.004f, SR); vd_svf_set(&d->fc, 5200.0f, 0.9f, SR); d->gain = 0.16f;
+    break;
+  }
+}
+
+static float drum_tick(of_dvoice *d, const dr_patch *p)
+{
+  float out = 0.0f, n;
+  float dt = 1.0f / SR;
+  switch (d->type) {
+  case D_KICK: {
+    float f = d->f0 * (1.0f + 6.0f * p->kick_punch * d->pe);
+    d->ph += f * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    out = vd_sin(d->ph) * d->e1 + n * d->e2 * 0.25f * p->kick_punch;
+    d->e1 *= d->c1; d->e2 *= d->c2; d->pe *= d->cp;
+    out = vd_tanh(out * (1.0f + 2.5f * p->drive));
+    break; }
+  case D_SNARE: {
+    float f = d->f0 * (1.0f + 0.5f * d->pe);
+    d->ph += f * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    out = (vd_sin(d->ph) * 0.6f + vd_sin(d->ph * 1.78f) * 0.3f) * d->e1 * (0.4f + 0.6f * p->snare_tone)
+        + (o.hp * 0.7f + o.bp * 0.5f) * d->e2 * (0.5f + 0.5f * p->snare_snap);
+    d->e1 *= d->c1; d->e2 *= d->c2; d->pe *= d->cp;
+    break; }
+  case D_CLAP: {
+    /* three short bursts, then the tail */
+    float ms = d->t * 1000.0f;
+    float burst = (ms < 30.0f) ? ((int)(ms / 10.0f) < 3 ? vd_exp2(-(ms - 10.0f * (int)(ms / 10.0f)) * 0.5f) : 0.0f) : 0.0f;
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    float env = ms < 30.0f ? burst : d->e1;
+    out = o.bp * env * 1.6f;
+    if (ms >= 30.0f) d->e1 *= d->c1;
+    break; }
+  case D_CHH: case D_OHH: {
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    out = o.hp * d->e1;
+    d->e1 *= d->c1;
+    break; }
+  case D_TOMLO: case D_TOMHI: {
+    float f = d->f0 * (1.0f + 0.6f * d->pe);
+    d->ph += f * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    out = vd_sin(d->ph) * d->e1 + n * d->e2 * 0.15f;
+    d->e1 *= d->c1; d->e2 *= d->c2; d->pe *= d->cp;
+    break; }
+  case D_RIM: {
+    d->ph += d->f0 * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    out = vd_sin(d->ph) * d->e1 * 0.6f + o.bp * d->e2 * 0.8f;
+    d->e1 *= d->c1; d->e2 *= d->c2;
+    break; }
+  case D_SHAKER: {
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    float att = d->t < 0.006f ? d->t / 0.006f : 1.0f;
+    out = o.bp * d->e1 * att;
+    if (d->t >= 0.006f) d->e1 *= d->c1;
+    break; }
+  }
+  d->t += dt;
+  if (d->e1 < 0.0005f && d->t > 0.03f) d->active = 0;
+  return out * d->gain * d->vel;
+}
+
+/* ---- analog --------------------------------------------------------------------------------------------------- */
+static inline float an_wave(int w, float ph, float dt)
+{
+  switch (w) {
+  case 0: return vd_saw(ph, dt);
+  case 1: return vd_square(ph, dt);
+  case 2: { float t = ph < 0.5f ? ph : 1.0f - ph; return 4.0f * t - 1.0f; }
+  default: return vd_sin(ph);
+  }
+}
+
+static void an_render(of_voice *v, const an_patch *p, const float *feel, float *out, int n)
+{
+  float bright = vd_exp2((feel[F_BRIGHT] - 0.5f) * 2.5f);
+  float glide_c = p->glide > 0.0f ? vd_coef(p->glide, SR / OF_SUB) : 0.0f;
+  float d2 = vd_exp2((p->tune2 + p->detune * 0.01f) / 12.0f);
+  float keytrk = vd_exp2((v->note - 60) * 0.5f / 12.0f);
+  float m1 = 1.0f - 0.5f * p->mix2, m2 = p->mix2;
+  float drive = 1.0f + 3.0f * p->drive;
+  for (int s0 = 0; s0 < n; s0 += OF_SUB) {
+    int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    if (glide_c > 0.0f) v->freq = v->target + (v->freq - v->target) * glide_c; else v->freq = v->target;
+    float fe = v->fenv.level;
+    float cut = p->cutoff * keytrk * bright * vd_exp2(p->env_amt * fe * (0.6f + 0.4f * v->vel));
+    cut = vd_clamp(cut, 30.0f, SR * 0.45f);
+    vd_svf_set(&v->fc, cut, 0.5f + p->res * 6.0f, SR);
+    float dt1 = v->freq / SR, dt2 = v->freq * d2 / SR;
+    for (int i = 0; i < m; i++) {
+      float x = an_wave(p->wave1, v->ph1, dt1) * m1 + an_wave(p->wave2, v->ph2, dt2) * m2;
+      if (p->noise > 0.0f) x += vd_noise_next(&v->nz) * p->noise;
+      v->ph1 += dt1; if (v->ph1 >= 1.0f) v->ph1 -= 1.0f;
+      v->ph2 += dt2; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+      vd_svf_out o = vd_svf_tick(&v->flt, &v->fc, x);
+      float a = vd_env_next(&v->amp);
+      vd_env_next(&v->fenv);
+      float y = o.lp;
+      if (p->drive > 0.0f) y = vd_tanh(y * drive) / drive * 1.4f;
+      out[s0 + i] += y * a * v->vel * 0.42f;
+    }
+  }
+  if (!v->amp.stage) v->active = 0;
+}
+
+/* ---- FM ------------------------------------------------------------------------------------------------------- */
+static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *out, int n)
+{
+  float bright = 0.4f + 1.2f * feel[F_BRIGHT];
+  float depth = bright * (1.0f - p->vel_bright + p->vel_bright * v->vel);
+  float dts[4], dc[4];
+  for (int k = 0; k < 4; k++) { dts[k] = v->freq * p->ratio[k] / SR; dc[k] = vd_coef(p->decay[k], SR / OF_SUB); }
+  for (int s0 = 0; s0 < n; s0 += OF_SUB) {
+    int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    float l[4];
+    for (int k = 0; k < 4; k++) {
+      v->oenv[k] = p->sustain[k] + (v->oenv[k] - p->sustain[k]) * dc[k];
+      l[k] = p->level[k] * v->oenv[k] * (k ? depth : 1.0f);
+    }
+    for (int i = 0; i < m; i++) {
+      float o4 = vd_sin(v->oph[3] + v->fb_prev * p->feedback) * l[3];
+      v->fb_prev = o4;
+      float o1, o2, o3, y;
+      switch (p->algo) {
+      case 0:  o3 = vd_sin(v->oph[2] + o4) * l[2]; o2 = vd_sin(v->oph[1] + o3) * l[1]; o1 = vd_sin(v->oph[0] + o2); y = o1; break;
+      case 1:  o2 = vd_sin(v->oph[1]) * l[1]; o1 = vd_sin(v->oph[0] + o2); o3 = vd_sin(v->oph[2] + o4); y = (o1 + o3 * l[2]) * 0.7f; break;
+      case 2:  o2 = vd_sin(v->oph[1]) * l[1]; o3 = vd_sin(v->oph[2]) * l[2]; o1 = vd_sin(v->oph[0] + o2 + o3 + o4); y = o1; break;
+      default: o1 = vd_sin(v->oph[0] + o4); o2 = vd_sin(v->oph[1] + o4); o3 = vd_sin(v->oph[2] + o4); y = (o1 + o2 * l[1] + o3 * l[2]) * 0.6f; break;
+      }
+      for (int k = 0; k < 4; k++) { v->oph[k] += dts[k]; if (v->oph[k] >= 1.0f) v->oph[k] -= 1.0f; }
+      float a = vd_env_next(&v->amp);
+      out[s0 + i] += y * a * v->vel * 0.36f;
+    }
+  }
+  if (!v->amp.stage) v->active = 0;
+}
+
+/* ================================================================================================================
+ * reverb: a small stereo feedback delay network
+ * ================================================================================================================ */
+#define RV_MAX 4096
+static float rv_buf[4][RV_MAX];
+static int rv_len[4], rv_pos[4];
+static float rv_lp[4];
+static float rv_ap_buf[2][1024];
+static int rv_ap_len[2], rv_ap_pos[2];
+
+static void reverb_init(void)
+{
+  static const float base[4] = { 1557.0f, 1617.0f, 1491.0f, 1422.0f };
+  float k = SR / 44100.0f * 1.25f;
+  for (int i = 0; i < 4; i++) { int l = (int)(base[i] * k); rv_len[i] = l < RV_MAX ? l : RV_MAX; rv_pos[i] = 0; rv_lp[i] = 0.0f; }
+  rv_ap_len[0] = (int)(225.0f * k); rv_ap_len[1] = (int)(341.0f * k);
+  for (int i = 0; i < 2; i++) { if (rv_ap_len[i] > 1024) rv_ap_len[i] = 1024; rv_ap_pos[i] = 0; }
+  memset(rv_buf, 0, sizeof rv_buf); memset(rv_ap_buf, 0, sizeof rv_ap_buf);
+}
+
+static inline void reverb_tick(float in, float *ol, float *or_)
+{
+  /* diffusion */
+  for (int a = 0; a < 2; a++) {
+    float *b = rv_ap_buf[a]; int p = rv_ap_pos[a];
+    float d = b[p], x = in + d * 0.5f;
+    b[p] = x; in = d - x * 0.5f;
+    if (++rv_ap_pos[a] >= rv_ap_len[a]) rv_ap_pos[a] = 0;
+  }
+  float y[4];
+  for (int i = 0; i < 4; i++) y[i] = rv_buf[i][rv_pos[i]];
+  /* Hadamard mix */
+  float h0 = y[0] + y[1] + y[2] + y[3], h1 = y[0] - y[1] + y[2] - y[3];
+  float h2 = y[0] + y[1] - y[2] - y[3], h3 = y[0] - y[1] - y[2] + y[3];
+  float h[4] = { h0 * 0.5f, h1 * 0.5f, h2 * 0.5f, h3 * 0.5f };
+  for (int i = 0; i < 4; i++) {
+    rv_lp[i] += (h[i] - rv_lp[i]) * 0.55f;           /* damping */
+    rv_buf[i][rv_pos[i]] = in + rv_lp[i] * 0.86f + 1e-20f;
+    if (++rv_pos[i] >= rv_len[i]) rv_pos[i] = 0;
+  }
+  *ol = y[0] + y[2]; *or_ = y[1] + y[3];
+}
+
+#endif
