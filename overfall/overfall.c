@@ -33,6 +33,8 @@ static double a_pos;                    /* position in steps within the cycle, 0
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
+static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
+static uint8_t a_cue_ok;                /* the host plays a headphone signal of its own */
 static uint8_t a_host_prev;             /* the host played in the last block */
 static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next bar */
 static float lbuf[OF_LAYERS][OF_SUB];
@@ -94,7 +96,7 @@ static void step_fire(int gstep, float sps, int any_solo)
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
-    if (ly->mute || (any_solo && !ly->solo)) continue;
+    if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
     int step = gstep % (layer_bars(ly) * OF_STEPS);
     const of_step *st = &ly->part[step];
     if (!st->n) continue;
@@ -141,6 +143,14 @@ static void apply_cmd(const of_cmdmsg *m)
     midi_play_cc(li, 64, m->a ? 1.0f : 0.0f);
     break;
   case C_EXPR: ly->expr_cut = 1.0f - vd_clamp(m->f, 0.0f, 1.0f); midi_play_cc(li, 11, m->f); break;
+  case C_CUE: ly->cue = m->a; PUB.cue[li] = m->a; break;
+  case C_BEND: a_bend[li] = vd_clamp(m->f, -1.0f, 1.0f);
+    if (midi_out_on(li)) { int b = (int)(a_bend[li] * 8191.0f) + 8192; if (b > 16383) b = 16383; if (b < 0) b = 0; vibe_midi_send((uint8_t)(0xE0 | (MS.lay_ch[li] & 15)), (uint8_t)(b & 127), (uint8_t)(b >> 7)); }
+    break;
+  case C_MOD: a_mod[li] = vd_clamp(m->f, 0.0f, 1.0f); midi_play_cc(li, 1, a_mod[li]); break;
+  case C_AT: a_at[li] = vd_clamp(m->f, 0.0f, 1.0f);
+    if (midi_out_on(li)) vibe_midi_send((uint8_t)(0xD0 | (MS.lay_ch[li] & 15)), (uint8_t)(a_at[li] * 127.0f), 0);
+    break;
   case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
   case C_CLK_PULSE: {
     int leads = MS.clock_src == CK_CLKIN || (MS.clock_src == CK_AUTO && !a_host_prev);
@@ -340,6 +350,10 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   a_host_prev = (uint8_t)host;
   float pump_c = vd_coef(60.0f / bpm * 0.16f, SR);
   const float *in2 = vibe_input(1);
+  PUB.cue_host = (uint8_t)(vibe_cue_host() == 1);
+  a_cue_ok = (uint8_t)(PUB.cue_host && PH_PRIVATE);
+  float *cue_l = a_cue_ok ? vibe_cue(0) : 0, *cue_r = a_cue_ok ? vibe_cue(1) : 0;
+  if (!cue_l || !cue_r) { a_cue_ok = 0; cue_l = cue_r = 0; }
   int any_solo = 0;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].solo) any_solo = 1;
 
@@ -385,12 +399,22 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < pend_n; ) {
       if (pend[i].delay < m) {
         voice_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, 0);
-        midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);
+        if (!S.L[pend[i].layer].mute) midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);
         pend[i] = pend[--pend_n];
       } else { pend[i].delay -= m; i++; }
     }
 
     midi_offs(s0, m); gate_tick(m);
+    /* bend, vibrato (mod wheel, a little from aftertouch), aftertouch as brightness */
+    a_vib += m * 5.5f / SR; if (a_vib >= 1.0f) a_vib -= 1.0f;
+    {
+      float sv = vd_sin(a_vib);
+      for (int i = 0; i < OF_LAYERS; i++) {
+        float semi = a_bend[i] * 2.0f + sv * (a_mod[i] * 0.6f + a_at[i] * 0.15f);
+        lay_pmul[i] = semi == 0.0f ? 1.0f : vd_exp2(semi / 12.0f);
+        lay_at[i] = a_at[i];
+      }
+    }
     /* the gliding feel: across a bar at most */
     {
       float stp = m / (16.0f * sps);
@@ -437,12 +461,16 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 
     /* the mix */
     int band_off = ct_band_muted();
-    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS];
+    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS];
+    int any_cue = 0;
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
       float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex : 0.0f;
+      cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
+      if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
+      if (cg[i] > 0.0f && ly->mute) g = 0.0f;                 /* cued while muted: the phones only */
       if (band_off) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
@@ -455,8 +483,10 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
       float d1 = (0.0085f + 0.0030f * vd_sin(en_ph)) * SR, d2 = (0.0125f + 0.0030f * vd_sin(en_ph + 0.37f)) * SR;
+      float cu = 0.0f;
       for (int i = 0; i < OF_LAYERS; i++) {
         float x = lbuf[i][k];
+        if (any_cue && cg[i] > 0.0f) cu += x * cg[i] * 0.707f;
         if (gw[i] > 0.0f) {
           float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
           x *= 1.0f - pm[i] * pe;
@@ -487,10 +517,15 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float rl, rr;
       reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
-      if (PV.on) { float pv = pv_tick(); L += pv; R += pv; }
+      float pv = PV.on ? pv_tick() : 0.0f;
+      if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       master_tick(&L, &R);
-      L += click; R += click;
+      if (a_cue_ok) {
+        /* the headphones: the mix, and on top what only the player hears – cued layers, the preview, the click */
+        float h = cu + pv + click;
+        cue_l[s0 + k] = vd_clamp(L + h, -1.0f, 1.0f); cue_r[s0 + k] = vd_clamp(R + h, -1.0f, 1.0f);
+      } else { L += click; R += click; }
       out_l[s0 + k] = L; out_r[s0 + k] = R;
       /* meters */
       float al = vd_absf(L), ar = vd_absf(R);
@@ -537,7 +572,9 @@ void vibe_on_init(float sample_rate)
   fx_init();
   board_default(board, &board_n);
   au_publish();
+  vibe_outputs(VIBE_OUT_CUE);
   ms_load();
+  { uint8_t v = 0; if (vibe_store_read("phones", &v, 1) == 1) PH_PRIVATE = v & 1; }
   pd_load();
   /* a fresh session at every start: a counter kept on the device makes each start different */
   uint32_t starts = 0;

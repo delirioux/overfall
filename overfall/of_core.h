@@ -113,7 +113,8 @@ typedef struct {
   float expr_cut;                /* the expression pedal: 0 = full, 1 = silent (0 after a reset: full) */
   uint8_t sustain;               /* the sustain pedal is down on this layer */
   float feel_t[F_COUNT];         /* where a feel control is going (FEEL glides to the next bar) */
-  uint8_t feel_pend;             /* bits: feel controls on their way */
+  uint8_t feel_pend;
+  uint8_t cue;                   /* heard in the headphones (PHONES), even while muted in the mix */             /* bits: feel controls on their way */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -149,7 +150,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -186,7 +187,9 @@ typedef struct {
   volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
   volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
   volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
-  volatile uint8_t lead;                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
+  volatile uint8_t lead;
+  volatile uint8_t cue[OF_LAYERS];        /* the layers in the headphones */
+  volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
 
@@ -201,6 +204,7 @@ typedef struct {
   int32_t key;                           /* -1 any, 0..11 */
   int32_t mood;                          /* -1 any, 0 dark, 1 bright */
 } of_settings;
+static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1 };
 
 /* ---- small helpers -------------------------------------------------------------------------------------------- */

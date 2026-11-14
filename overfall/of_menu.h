@@ -9,17 +9,17 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_H_CONN, M_MIDI, M_PEDAL,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
        M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
   MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING",
-  "CONNECTIONS", "MIDI, CLOCK & CV", "PEDAL",
+  "CONNECTIONS", "MIDI, CLOCK & CV", "PEDAL", "HEADPHONES", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
   "Overfall by delirioux",
@@ -49,6 +49,7 @@ static void menu_change(int i, float t)
   case M_TMAX: { int v = SET.tempo_max + d; if (v > 240) v = 240; if (v < SET.tempo_min) v = SET.tempo_min; SET.tempo_max = v; settings_save(); break; }
   case M_KEY:  { int v = SET.key + d; if (v < -1) v = 11; if (v > 11) v = -1; SET.key = v; settings_save(); break; }
   case M_MOOD: { int v = SET.mood + d; if (v < -1) v = 1; if (v > 1) v = -1; SET.mood = v; settings_save(); break; }
+  case M_PHONES: PH_PRIVATE = !PH_PRIVATE; { uint8_t v = PH_PRIVATE; vibe_store_write("phones", &v, 1); } break;
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
   default: break;
@@ -78,6 +79,8 @@ static int menu_event(const vibe_event *e)
     if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_PEDAL) u_page = PG_PEDAL;
+    else if (m_sel == M_LIBRARY) vibe_request(VIBE_REQ_FIRMWARE_MENU);
+    else if (m_sel == M_PHONES) menu_change(M_PHONES, 1.0f);
     return 1;
   }
   return 0;
@@ -93,6 +96,8 @@ static void menu_value(int i, char *out)
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_NEW: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;

@@ -33,10 +33,11 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] PEDAL page (MENU): footswitch and expression set per layer, working on the selected layer; AUTO by role (keys:
   sustain + expression, drums: mute + energy, input: CATCH kept as audio hands-free + wah); also solo, bypass, follow,
   tap tempo, play / stop, density, bright, mood, pump
-- [ ] PHONES cue for previews, takes and pre-listening a layer; the keys' octave (OCT - / +, moved by the host) on screen
-- [ ] Input type per input on LIVE: LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
-- [ ] Pitch bend, mod wheel and aftertouch from MIDI on the keyed layers (and out again with their notes)
-- [ ] MENU: a row that opens the VIBE's firmware library
+- [x] PHONES: MENU > HEADPHONES = PRIVATE CUE puts previews, the CATCH click and cued layers (ENTER on the main page; a
+  muted layer plays on for the phones only) in the headphones alone; OCT - / + shows where the keys are
+- [x] Input type per input on LIVE (SHIFT + INPUT): LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
+- [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
+- [x] MENU: a row that opens the VIBE's firmware library
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
 - [ ] Samples, more: kits, sliced loops, multisampled instruments, favourites, sort, drag & drop
 - [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab

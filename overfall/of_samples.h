@@ -55,7 +55,7 @@ static void sm_render(of_voice *v, const sm_patch *p, float *b, int m)
   VIBE_ACQUIRE();
   const of_smp *s = &SMP[p->smp];
   const int16_t *d = &sm_pool[s->off];
-  double step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) : 1.0f);
+  double step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
   float g = v->vel * (1.0f / 32768.0f);
   for (int k = 0; k < m; k++) {
     uint32_t i = (uint32_t)v->spos;

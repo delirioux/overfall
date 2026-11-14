@@ -65,6 +65,16 @@ static int midi_in_note(const vibe_event *e)
 static void midi_in_raw(const vibe_event *e)
 {
   uint8_t st = e->midi[0];
+  /* playing gestures to their layer: pitch bend, mod wheel, aftertouch */
+  int hi = st & 0xF0, ch = st & 15, kind = -1; float v = 0.0f;
+  if (hi == 0xE0) { kind = C_BEND; v = (float)(((e->midi[2] & 127) << 7 | (e->midi[1] & 127)) - 8192) / 8192.0f; }
+  else if (hi == 0xB0 && e->midi[1] == 1) { kind = C_MOD; v = (e->midi[2] & 127) / 127.0f; }
+  else if (hi == 0xD0) { kind = C_AT; v = (e->midi[1] & 127) / 127.0f; }
+  else if (hi == 0xA0) { kind = C_AT; v = (e->midi[2] & 127) / 127.0f; }
+  if (kind >= 0) {
+    if (MS.in_mode == MI_OMNI) cmd_send((uint8_t)kind, (uint8_t)u_sel, 0, 0, v);
+    else for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (MS.lay_ch[i] & 15) == ch) cmd_send((uint8_t)kind, (uint8_t)i, 0, 0, v);
+  }
   if (!MS.thru || st < 0x80 || st >= 0xF0) return;           /* channel messages only: one clock master */
   if ((st & 0xF0) == 0x80 || (st & 0xF0) == 0x90) return;    /* notes pass as VIBE_EV_NOTE */
   cmd_send(C_MIDI_RAW, 0, st, e->midi[1] & 127, (float)(e->midi[2] & 127));

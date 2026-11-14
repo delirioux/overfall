@@ -109,6 +109,8 @@ static of_voice V[OF_VOICES];
 static of_dvoice DV[OF_DVOICES];
 static float SR = 48000.0f;
 static uint32_t voice_clock;
+/* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
+static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
 
 static int drum_type(int note)
 {
@@ -328,10 +330,11 @@ static void an_render(of_voice *v, const an_patch *p, const float *feel, float *
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
     if (glide_c > 0.0f) v->freq = v->target + (v->freq - v->target) * glide_c; else v->freq = v->target;
     float fe = v->fenv.level;
-    float cut = p->cutoff * keytrk * bright * vd_exp2(p->env_amt * fe * (0.6f + 0.4f * v->vel));
+    float cut = p->cutoff * keytrk * bright * vd_exp2(p->env_amt * fe * (0.6f + 0.4f * v->vel)) * (1.0f + 2.0f * lay_at[v->layer]);
     cut = vd_clamp(cut, 30.0f, SR * 0.45f);
     vd_svf_set(&v->fc, cut, 0.5f + p->res * 6.0f, SR);
-    float dt1 = v->freq / SR, dt2 = v->freq * d2 / SR;
+    float pf = v->freq * lay_pmul[v->layer];
+    float dt1 = pf / SR, dt2 = pf * d2 / SR;
     for (int i = 0; i < m; i++) {
       float x = an_wave(p->wave1, v->ph1, dt1) * m1 + an_wave(p->wave2, v->ph2, dt2) * m2;
       if (p->noise > 0.0f) x += vd_noise_next(&v->nz) * p->noise;
@@ -352,9 +355,9 @@ static void an_render(of_voice *v, const an_patch *p, const float *feel, float *
 static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *out, int n)
 {
   float bright = 0.4f + 1.2f * feel[F_BRIGHT];
-  float depth = bright * (1.0f - p->vel_bright + p->vel_bright * v->vel);
+  float depth = bright * (1.0f - p->vel_bright + p->vel_bright * v->vel) * (1.0f + 0.8f * lay_at[v->layer]);
   float dts[4], dc[4];
-  for (int k = 0; k < 4; k++) { dts[k] = v->freq * p->ratio[k] / SR; dc[k] = vd_coef(p->decay[k], SR / OF_SUB); }
+  for (int k = 0; k < 4; k++) { dts[k] = v->freq * lay_pmul[v->layer] * p->ratio[k] / SR; dc[k] = vd_coef(p->decay[k], SR / OF_SUB); }
   for (int s0 = 0; s0 < n; s0 += OF_SUB) {
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
     float l[4];

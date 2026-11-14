@@ -213,6 +213,19 @@ void vibe_on_event(const vibe_event *e)
       break;
     case VB_F3: live_open(); u_page = PG_LIVE; break;
     case VB_F5: u_page = PG_FEEL; break;
+    case VB_ENTER: case VB_DATA_PUSH:                    /* CUE: the selected layer in the headphones */
+      if (!PUB.role[u_sel]) break;
+      if (!PUB.cue_host) { toast("NO HEADPHONE OUTPUT ON THIS HOST"); break; }
+      if (!PH_PRIVATE) { toast("HEADPHONES: SET PRIVATE CUE IN THE MENU"); break; }
+      cmd_send(C_CUE, (uint8_t)u_sel, (uint8_t)!PUB.cue[u_sel], 0, 0.0f);
+      toast(PUB.cue[u_sel] ? "CUE OFF" : "CUE: IN THE HEADPHONES");
+      break;
+    case VB_OCT_DOWN: case VB_OCT_UP: {                  /* the host moved the keys; say where they are */
+      static char ob[24]; int o = vibe_keys_octave_get(), n = 0;
+      const char *p = "KEYS FROM C"; while (*p) ob[n++] = *p++;
+      ob[n++] = (char)('0' + (o + 2) % 10); ob[n] = 0;
+      toast(ob);
+      break; }
     case VB_F4: case VB_F6: case VB_K1: case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
       toast("COMING SOON");
       break;
@@ -302,6 +315,7 @@ static void draw_row(int y, int li, int sel, int step)
   vg_circle(322 + u_pan[li] * 4.0f, y + 11, 2, mute ? FAINT : TEAL);
   if (mute) vg_text("M", 342, y + 4, VG_BOLD, WARN, VG_RIGHT);
   else if (solo) vg_text("S", 342, y + 4, VG_BOLD, TEAL, VG_RIGHT);
+  if (PUB.cue[li] && PH_PRIVATE) vg_text("C", mute || solo ? 330 : 342, y + 4, VG_BOLD, FOAM, VG_RIGHT);
 }
 
 static void draw_meters(void)
@@ -412,14 +426,14 @@ static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
   "KNOBS 1-4", "level, space, pump, energy", "PADS", "mute (hold: solo) or play",
   "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
-  "PLAY / STOP", "start, stop", "CATCH or REC", "catch a phrase from the input",
+  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
   "MENU", "settings, system, credits", "HOME", "this overview",
 };
 
 static const char *const HELP_LIVE[] = {
-  "INPUT", "off, IN 1, IN 2, IN 1 + 2 stereo", "FOLLOW", "the band takes key + chords from you",
+  "INPUT / SHIFT + INPUT", "off, IN 1, IN 2, stereo / LINE, MIC, HI-Z", "FOLLOW", "the band takes key + chords from you",
   "DATA", "select a pedal",
   "KNOBS 1-4", "the selected pedal", "ADD / SHIFT + ADD", "add the next pedal / remove this one",
   "MOVE / SHIFT + MOVE", "move it right / left", "BYPASS", "this pedal on or off",
@@ -472,6 +486,7 @@ void vibe_on_draw(uint16_t *fb)
   u_sync();
   update_leds();
   pedal_work();
+  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); in_init = 1; } }
   vg_clear(BG);
   if (u_help) {
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));

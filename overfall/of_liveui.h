@@ -22,15 +22,26 @@ static void board_send(void)
   }
 }
 
+/* the input jacks' type (LINE, MIC, HI-Z for a guitar), kept on the device ("inputs") */
+static uint8_t u_in_type[2];
+static const char *const IN_TYPE[3] = { "LINE", "MIC", "HI-Z" };
+static void inputs_apply(void)
+{
+  vibe_input_mode(0, u_in_type[0] % 3); vibe_input_mode(1, u_in_type[1] % 3);
+  vibe_input_link(u_live_mode == 2);
+}
+static void inputs_load(void) { if (vibe_store_read("inputs", u_in_type, 2) != 2) u_in_type[0] = u_in_type[1] = 0; }
+
 static void live_open(void)
 {
   if (!u_board_init) { board_default(u_board, &u_board_n); u_board_init = 1; }
-  if (!u_live_asked) { vibe_request(VIBE_REQ_AUDIO_INPUT); u_live_asked = 1; }
+  if (!u_live_asked) { vibe_request(VIBE_REQ_AUDIO_INPUT); u_live_asked = 1; inputs_load(); inputs_apply(); }
 }
 
 static void live_set_mode(int mode)
 {
   u_live_mode = mode;
+  inputs_apply();
   cmd_send(C_LIVE, 0, (uint8_t)(mode < 0 ? 255 : mode), 0, 0.0f);
   if (mode >= 0) board_send();
 }
@@ -55,7 +66,17 @@ static int live_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_F1: {                                         /* INPUT: off, IN 1, IN 2, IN 1 + 2 stereo */
+  case VB_F1: {                                         /* INPUT: off, IN 1, IN 2, IN 1 + 2 stereo; SHIFT: its type */
+    if (u_shift) {
+      if (u_live_mode < 0) { toast("PICK AN INPUT FIRST"); return 1; }
+      int a = u_live_mode == 1 ? 1 : 0;
+      u_in_type[a] = (uint8_t)((u_in_type[a] + 1) % 3);
+      if (u_live_mode == 2) u_in_type[1] = u_in_type[0];
+      vibe_store_write("inputs", u_in_type, 2);
+      inputs_apply();
+      toast(IN_TYPE[u_in_type[a]]);
+      return 1;
+    }
     int m = u_live_mode + 1; if (m > 2) m = -1;
     if (m >= 0 && u_live_mode < 0) {
       int free = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) free = 1;
@@ -136,8 +157,9 @@ static void draw_live(void)
 {
   char buf[24];
   vg_text("LIVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  const char *mode = u_live_mode < 0 ? "INPUT OFF" : u_live_mode == 0 ? "IN 1" : u_live_mode == 1 ? "IN 2" : "IN 1+2  STEREO";
-  vg_text(mode, 48, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT);
+  const char *mode = u_live_mode < 0 ? "INPUT OFF" : u_live_mode == 0 ? "IN 1" : u_live_mode == 1 ? "IN 2" : "IN 1+2";
+  int mx = vg_text(mode, 48, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT);
+  if (u_live_mode >= 0) vg_text(IN_TYPE[u_in_type[u_live_mode == 1] % 3], 56 + mx, 31, VG_SMALL, DIM, VG_LEFT);
   vg_text("MONITOR", 172, 31, VG_SMALL, DIM, VG_LEFT);
   vg_text(LV.dry ? "DRY" : "FX", 236, 31, VG_BOLD, FOAM, VG_LEFT);
   if (LV.on && LV.heard > 0) {                          /* the note the tracker hears (FOLLOW, the voice pedals) */
