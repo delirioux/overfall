@@ -345,6 +345,10 @@ static void comp_new(uint32_t seed)
   static const uint8_t BRIGHTS[] = { S_IONIAN, S_LYDIAN, S_MIXOLYDIAN }, DARKS[] = { S_AEOLIAN, S_DORIAN, S_PHRYGIAN, S_HARMMINOR },
                        MIDS[] = { S_DORIAN, S_MIXOLYDIAN, S_AEOLIAN, S_IONIAN };
   S.h.scale = base[F_MOOD] > 0.62f ? BRIGHTS[of_ri(&r, 3)] : base[F_MOOD] < 0.38f ? DARKS[of_ri(&r, 4)] : MIDS[of_ri(&r, 4)];
+  if (SET.all_scales && of_rf(&r) < 0.35f) {           /* the rarer colours, when asked for */
+    static const uint8_t RB_[] = { S_HARMMAJOR, S_MELMINOR, S_LYDIAN }, RD_[] = { S_PHRYGDOM, S_HUNGMINOR, S_DBLHARM, S_LOCRIAN };
+    S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
+  }
   memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
   {
@@ -375,7 +379,7 @@ static void comp_evolve(void)
   S.cycles++;
   uint32_t r = S.seed ^ (S.cycles * 0x9E3779B9u);
   /* every 4 cycles, sometimes a new progression for the harmony */
-  int new_prog = (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;
+  int new_prog = S.form == 0 && (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;   /* a song's chords are its sections' */
   if (new_prog) memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];

@@ -52,7 +52,11 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 ## 0.3 The rest of the band
 
 - [ ] Engines: wavetable, granular, physical modelling
-- [ ] Composer: writing modes, song form (auto or by hand), modulation, all scales
+- [x] Composer: the song form – LOOP or a form (AUTO, POP, CLUB, HIP HOP, AMBIENT, JAM) of sections (intro, verse,
+  pre, chorus, break, build, drop, bridge, outro), each with its players, push, chords and a drum fill into the next;
+  the build's roll and sweep; a key change on the last chorus; 13 scales (curated or all); MENU: FORM, SECTION (ENTER:
+  next), KEY CHANGE; the top bar shows the section; resting layers dim
+- [ ] Song form by hand: sections on the pads (SCENE, 0.4)
 - [ ] Siren Space: positions and movement per layer, composer and hand control
 
 ## 0.4 Perform and keep

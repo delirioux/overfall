@@ -287,13 +287,23 @@ static void draw_topbar(void)
   vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, 5, VG_BOLD, FOAM, VG_LEFT);
   chord_name(PUB.chord_deg, PUB.seventh, buf);
   vg_text(buf, 170, 5, VG_BOLD, TEAL, VG_LEFT);
+  int step = PUB.step;
+  if (PUB.form) {
+    /* the song form: the section and its bar, where the chord-to-come and the bar were */
+    vg_rect(212, 6, 1, 14, LINE);
+    int n = 0; for (const char *p = SECT_NAME[PUB.sec_type % SC_COUNT]; *p; p++) buf[n++] = *p;
+    buf[n++] = ' '; buf[n] = 0;
+    int w = vg_text(buf, 218, 5, VG_BOLD, WARN, VG_LEFT);
+    char b2[8]; vg_itoa(PUB.sec_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.sec_len, b2 + n);
+    vg_text(b2, 218 + w, 5, VG_SMALL, FOAM, VG_LEFT);
+  } else {
   chord_name(PUB.next_deg, PUB.seventh, buf);
   vg_text("\xE2\x86\x92", 214, 5, VG_SMALL, DIM, VG_LEFT);
   vg_text(buf, 227, 5, VG_SMALL, DIM, VG_LEFT);
   vg_rect(266, 6, 1, 14, LINE);
-  int step = PUB.step;
   buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
   vg_text(buf, 272, 5, VG_BOLD, FOAM, VG_LEFT);
+  }
   vg_rect(294, 6, 1, 14, LINE);
   vg_text(vg_ftoa(PUB.bpm, 1, buf), 300, 5, VG_BOLD, FOAM, VG_LEFT);
   if (PUB.playing) vg_tri(340, 7, 340, 19, 349, 13, TEAL); else vg_rect(340, 8, 9, 9, DIM);
@@ -303,7 +313,7 @@ static void draw_topbar(void)
   float ld = PUB.load;
   hbar(412, 10, 16, 6, ld, ld > 0.85f ? WARN : TEAL, LINE);
   vg_text("MEM", 459, 5, VG_SMALL, DIM, VG_RIGHT);
-  hbar(462, 10, 14, 6, 0.0f, TEAL, LINE);
+  hbar(462, 10, 14, 6, (float)sm_top / (float)SM_POOL, TEAL, LINE);   /* the samples' memory */
 }
 
 static void draw_row(int y, int li, int sel, int step)
@@ -313,7 +323,8 @@ static void draw_row(int y, int li, int sel, int step)
   if (sel) { vg_rect(4, y, 342, 22, PANEL2); vg_rect(4, y, 3, 22, TEAL); }
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
   vg_text(num, 12, y + 4, VG_SMALL, sel ? TEAL : FAINT, VG_LEFT);
-  vg_text(ROLE_NAME[role], 34, y + 3, VG_MED, mute ? FAINT : FOAM, VG_LEFT);
+  int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
+  vg_text(ROLE_NAME[role], 34, y + 3, VG_MED, (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   vg_text(ENGINE_LABEL(role, PUB.engine[li]), 116, y + 4, VG_SMALL, DIM, VG_LEFT);
   uint16_t mask = PUB.bar_mask[li];
   int cur = step < 0 ? -1 : step % OF_STEPS;

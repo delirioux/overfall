@@ -113,6 +113,7 @@ static float SR = 48000.0f;
 static uint32_t voice_clock;
 /* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
+static float sec_bright;                /* the song form's sweep (a build), added to every layer's brightness */
 static float a_step_samples = 6000.0f;  /* a 16th, in samples, set every block (AMIGA's retrigger) */
 static uint8_t sm_last[OF_LAYERS];      /* the last note a sample layer played (AMIGA's slide) */
 
@@ -327,7 +328,7 @@ static inline float an_wave(int w, float ph, float dt)
 
 static void an_render(of_voice *v, const an_patch *p, const float *feel, float *out, int n)
 {
-  float bright = vd_exp2((feel[F_BRIGHT] - 0.5f) * 2.5f);
+  float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.5f);
   float glide_c = p->glide > 0.0f ? vd_coef(p->glide, SR / OF_SUB) : 0.0f;
   float d2 = vd_exp2((p->tune2 + p->detune * 0.01f) / 12.0f);
   float keytrk = vd_exp2((v->note - 60) * 0.5f / 12.0f);
@@ -361,7 +362,7 @@ static void an_render(of_voice *v, const an_patch *p, const float *feel, float *
 /* ---- FM ------------------------------------------------------------------------------------------------------- */
 static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *out, int n)
 {
-  float bright = 0.4f + 1.2f * feel[F_BRIGHT];
+  float bright = 0.4f + 1.2f * vd_clamp(feel[F_BRIGHT] + sec_bright, 0.0f, 1.2f);
   float depth = bright * (1.0f - p->vel_bright + p->vel_bright * v->vel) * (1.0f + 0.8f * lay_at[v->layer]);
   float dts[4], dc[4];
   for (int k = 0; k < 4; k++) { dts[k] = v->freq * lay_pmul[v->layer] * p->ratio[k] / SR; dc[k] = vd_coef(p->decay[k], SR / OF_SUB); }

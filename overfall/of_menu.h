@@ -9,16 +9,16 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_LIBRARY,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
        M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
   MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING",
+  "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE",
   "CONNECTIONS", "MIDI, CLOCK & CV", "PEDAL", "HEADPHONES", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
@@ -35,6 +35,7 @@ static void settings_save(void)
 {
   of_settings st;
   st.tempo_min = SET.tempo_min; st.tempo_max = SET.tempo_max; st.key = SET.key; st.mood = SET.mood;
+  st.form = SET.form; st.keychg = SET.keychg; st.all_scales = SET.all_scales;
   vibe_store_write("settings", &st, sizeof st);
 }
 
@@ -49,6 +50,10 @@ static void menu_change(int i, float t)
   case M_TMAX: { int v = SET.tempo_max + d; if (v > 240) v = 240; if (v < SET.tempo_min) v = SET.tempo_min; SET.tempo_max = v; settings_save(); break; }
   case M_KEY:  { int v = SET.key + d; if (v < -1) v = 11; if (v > 11) v = -1; SET.key = v; settings_save(); break; }
   case M_MOOD: { int v = SET.mood + d; if (v < -1) v = 1; if (v > 1) v = -1; SET.mood = v; settings_save(); break; }
+  case M_SFORM: { int v = SET.form + d; if (v < 0) v = 0; if (v >= FORM_COUNT) v = FORM_COUNT - 1; SET.form = v; settings_save(); break; }
+  case M_SCALES: SET.all_scales = d > 0; settings_save(); break;
+  case M_FORM: { int v = PUB.form + d; if (v < 0) v = 0; if (v >= FORM_COUNT) v = FORM_COUNT - 1; if (v == FORM_AUTO) v = d > 0 ? FORM_POP : FORM_LOOP; cmd_send(C_FORM, 0, (uint8_t)v, 0, 0.0f); PUB.form = (uint8_t)v; break; }
+  case M_KEYCHG: SET.keychg = d > 0; settings_save(); cmd_send(C_KEYCHG, 0, (uint8_t)SET.keychg, 0, 0.0f); break;
   case M_PHONES: PH_PRIVATE = !PH_PRIVATE; { uint8_t v = PH_PRIVATE; vibe_store_write("phones", &v, 1); } break;
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
@@ -79,6 +84,7 @@ static int menu_event(const vibe_event *e)
     if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_PEDAL) u_page = PG_PEDAL;
+    else if (m_sel == M_SECTION) { if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST"); }
     else if (m_sel == M_LIBRARY) vibe_request(VIBE_REQ_FIRMWARE_MENU);
     else if (m_sel == M_PHONES) menu_change(M_PHONES, 1.0f);
     return 1;
@@ -96,6 +102,17 @@ static void menu_value(int i, char *out)
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_NEW: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_FORM: { const char *s = FORM_NAME[PUB.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_KEYCHG: { const char *s = SET.keychg ? "LAST CHORUS UP A STEP" : "OFF"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_SECTION: {
+    if (!PUB.form) { const char *s = "-"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+    int n = 0; for (const char *s = SECT_NAME[PUB.sec_type % SC_COUNT]; *s; s++) out[n++] = *s;
+    out[n++] = ' '; vg_itoa(PUB.sec_bar + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(PUB.sec_len, out + n); n = (int)strlen(out);
+    for (const char *s = "  ENTER: "; *s; s++) out[n++] = *s;
+    for (const char *s = SECT_NAME[PUB.sec_next % SC_COUNT]; *s; s++) out[n++] = *s;
+    out[n] = 0; break; }
   case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }

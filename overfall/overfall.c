@@ -12,6 +12,7 @@
 #include "of_core.h"
 #include "of_synth.h"
 #include "of_comp.h"
+#include "of_song.h"
 #include "of_catch.h"
 #include "of_audio.h"
 #include "of_fx.h"
@@ -67,6 +68,17 @@ static void publish_session(void)
 
 static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS; }
 
+static void publish_song(void)
+{
+  PUB.form = S.form;
+  PUB.arr = (S.form != FORM_LOOP && S.nsec) ? SECT_ROLES[S.sec_type[S.sec % S.nsec]] : 0xFFFF;
+  if (S.form != FORM_LOOP && S.nsec) {
+    PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
+    int nx = S.sec + 1; if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;
+    PUB.sec_next = S.sec_type[nx];
+  }
+}
+
 /* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
 static void publish_bar(int gbar)
 {
@@ -81,6 +93,7 @@ static void publish_bar(int gbar)
     PUB.feel[i][f] = S.L[i].feel[f];
     if (!(S.L[i].feel_pend & (1u << f))) PUB.feel_to[i][f] = S.L[i].feel[f];
   }
+  publish_song();
   PUB.chord_deg = S.h.prog[gbar % OF_BARS];
   PUB.next_deg = S.h.prog[(gbar + 1) % OF_BARS];
 }
@@ -102,10 +115,17 @@ static void step_fire(int gstep, float sps, int any_solo)
     if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
     int step = gstep % (layer_bars(ly) * OF_STEPS);
     const of_step *st = &ly->part[step];
+    if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
+      uint8_t nn[3], vv[3]; int k = song_drums(gstep % OF_STEPS, nn, vv);
+      for (int j = 0; j < k; j++) schedule(i, nn[j], vv[j], (int32_t)base, (int32_t)(sps * 0.5f));
+    }
     if (!st->n) continue;
     float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR;
     if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
     float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
+    float sg = song_step(i, ly, step, st->note[0]);
+    if (sg <= 0.0f) continue;
+    vel *= sg;
     if (vel > 127.0f) vel = 127.0f;
     int32_t gate = (int32_t)(st->len * 0.25f * sps);
     for (int k = 0; k < st->n; k++) schedule(i, st->note[k], (int)vel, (int32_t)d, gate);
@@ -179,6 +199,17 @@ static void apply_cmd(const of_cmdmsg *m)
     default: break;
     }
     break;
+  case C_FORM: {
+    uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xF0F0u;
+    if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }
+    song_plan(m->a % FORM_COUNT, &r);
+    if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
+    if (S.form == FORM_LOOP) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC) gen_layer(i); sec_bright = 0.0f; }
+    else song_harmony();
+    publish_session(); publish_song();
+    break; }
+  case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
+  case C_KEYCHG: S.keychg = m->a; break;
   case C_RESAMPLE:
     if (m->a == 0) { RS.state = RS_IDLE; break; }
     rs_arm(m->a, m->b);
@@ -226,6 +257,7 @@ static void apply_cmd(const of_cmdmsg *m)
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
+    song_new(seed);
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0;
@@ -445,6 +477,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           int bar = step / OF_STEPS;
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
+          if (a_started && song_bar(bar)) publish_session();
           if (bar % OF_BARS == 0 && a_started) {
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
@@ -665,8 +698,11 @@ void vibe_on_init(float sample_rate)
   starts++;
   vibe_store_write("starts", &starts, sizeof starts);
   of_settings st;
-  if (vibe_store_read("settings", &st, sizeof st) == (int)sizeof st) SET = st;
+  int sr_ = vibe_store_read("settings", &st, sizeof st);
+  if (sr_ == (int)sizeof st) SET = st;
+  else if (sr_ >= 16) { SET.tempo_min = st.tempo_min; SET.tempo_max = st.tempo_max; SET.key = st.key; SET.mood = st.mood; }   /* from before the song form */
   comp_new(starts * 2654435761u ^ 0x0F4E7A11u);
+  song_new(starts * 2654435761u ^ 0x0F4E7A11u);
   publish_session();
   publish_bar(0);
   ui_init();

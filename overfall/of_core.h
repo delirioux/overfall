@@ -137,14 +137,19 @@ typedef struct {
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
-enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR, S_COUNT };
-static const char *const SCALE_NAME[S_COUNT] = { "MAJOR", "DORIAN", "PHRYGIAN", "LYDIAN", "MIXOLYD", "MINOR", "HARM MIN" };
+enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR,
+                S_LOCRIAN, S_MELMINOR, S_PHRYGDOM, S_HARMMAJOR, S_DBLHARM, S_HUNGMINOR, S_COUNT };
+#define S_CURATED S_LOCRIAN              /* the scales before it are the everyday ones */
+static const char *const SCALE_NAME[S_COUNT] = { "MAJOR", "DORIAN", "PHRYGIAN", "LYDIAN", "MIXOLYD", "MINOR", "HARM MIN",
+                                                    "LOCRIAN", "MEL MIN", "PHR DOM", "HARM MAJ", "DBL HARM", "HUNG MIN" };
 /* Krumhansl-Kessler key profiles (CATCH and FOLLOW) */
 static const float KRUM_MAJ[12] = { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f };
 static const float KRUM_MIN[12] = { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f };
 static const int8_t SCALE[S_COUNT][7] = {
   { 0, 2, 4, 5, 7, 9, 11 }, { 0, 2, 3, 5, 7, 9, 10 }, { 0, 1, 3, 5, 7, 8, 10 }, { 0, 2, 4, 6, 7, 9, 11 },
   { 0, 2, 4, 5, 7, 9, 10 }, { 0, 2, 3, 5, 7, 8, 10 }, { 0, 2, 3, 5, 7, 8, 11 },
+  { 0, 1, 3, 5, 6, 8, 10 }, { 0, 2, 3, 5, 7, 9, 11 }, { 0, 1, 4, 5, 7, 8, 10 }, { 0, 2, 4, 5, 7, 8, 11 },
+  { 0, 1, 4, 5, 7, 8, 11 }, { 0, 2, 3, 6, 7, 8, 11 },
 };
 static const char *const NOTE_NAME[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
@@ -162,6 +167,13 @@ typedef struct {
   of_harmony h;
   uint32_t seed;
   uint32_t cycles;               /* 4-bar cycles played */
+  /* the song form (of_song.h): sections one after the other, or a loop that evolves */
+  uint8_t form;                  /* enum of_form; FORM_LOOP = no sections */
+  uint8_t nsec, sec;             /* the sections, the one playing */
+  uint8_t sec_type[16], sec_len[16];   /* the kind, the length in bars */
+  uint8_t sec_bar;               /* bars played of the current section */
+  uint8_t progs[3][OF_BARS];     /* the verse's, the chorus's, the bridge's chords */
+  uint8_t root0, keychg, jump;   /* the home key, a key change on the last chorus, a jump asked for */
 } of_session;
 
 static of_session S;
@@ -169,7 +181,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_AMIGA, C_FORM, C_NEXTSEC, C_KEYCHG };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -208,6 +220,8 @@ typedef struct {
   volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
   volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
+  volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;   /* the song form, for the top bar */
+  volatile uint16_t arr;                  /* the roles playing in this section (all when LOOP) */
   volatile uint8_t cue[OF_LAYERS];        /* the layers in the headphones */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
@@ -223,9 +237,12 @@ typedef struct {
   int32_t tempo_min, tempo_max;          /* BPM */
   int32_t key;                           /* -1 any, 0..11 */
   int32_t mood;                          /* -1 any, 0 dark, 1 bright */
+  int32_t form;                          /* enum of_form */
+  int32_t keychg;                        /* 1 = the last chorus goes up a step */
+  int32_t all_scales;                    /* 1 = the rarer scales too */
 } of_settings;
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
-static volatile of_settings SET = { 80, 126, -1, -1 };
+static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0 };
 
 /* ---- small helpers -------------------------------------------------------------------------------------------- */
 static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }
