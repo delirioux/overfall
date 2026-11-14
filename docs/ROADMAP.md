@@ -1,6 +1,7 @@
 # Overfall roadmap
 
-The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23:59 CET).
+The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23:59 CET). The design is in
+[DESIGN.md](DESIGN.md).
 
 ## 0.0 Skeleton (done)
 
@@ -8,27 +9,43 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] CI: build and vibe-check on every push to main and dev
 - [x] A firmware that plays on the keys and passes vibe-check (two flows, HOME overview)
 
-## 0.1 The engine
+## 0.1 It plays
 
-- [ ] Move [Sardine](https://github.com/delirioux/sardine)'s layer engine in: lead, chord, bass, drums, the styles
-- [ ] Rate tables from the host's sample rate (no fixed 44.1 kHz)
-- [ ] Notes, knob values and style changes from the control flow to the audio flow through queues and swaps
-- [ ] All synthesised: no samples in the firmware
-- [ ] Felucca and its ports credited (`CREDITS.md`, `LICENSING.md`)
+- [ ] Voice pool and layer structure (16 layers, free roles)
+- [ ] First engines: analog-style, FM, drum synthesis
+- [ ] The composer: key, chords, tempo, parts, feel controls; a fresh groove at every start
+- [ ] Main screen in the house layout with the stereo and LOAD meters
 
-## 0.2 The VIBE
+## 0.2 Your input
 
-- [ ] Pages on the full 480 × 320 screen in the house layout (SOUND · ENV · LFO · ARP · FX · SEQ where it fits)
-- [ ] The 16 pads: drops, mutes and fills, with their colours
-- [ ] Audio in as a live layer: pumped and spaced with the mix
-- [ ] The DAW's song position and an external MIDI clock
+- [ ] Pitch detector (careful and quick modes)
+- [ ] Catch: record up to 16 bars, analyse tempo, key, chords and notes; LAYER, SEED or BOTH
+- [ ] Audio layer: tempo-following playback, pitch and speed, chop and reverse, filter, tape, stomp box chain
+- [ ] Live layer: autotune, harmoniser, vocoder, delay throws, pump
+
+## 0.3 The rest of the band
+
+- [ ] Engines: wavetable, granular, physical modelling
+- [ ] Composer: writing modes, song form (auto or by hand), modulation, all scales
+- [ ] Siren Space: positions and movement per layer, composer and hand control
+
+## 0.4 Perform and keep
+
+- [ ] Pad modes: play, mute, drop/fill, scene
+- [ ] Sessions saved on the device; audio takes saved as files through media
+- [ ] DAW parameters, song position, MIDI out per layer
 - [ ] FOCUS: every control reachable with DATA + ENTER
-- [ ] Parameters and an Editor layout for the plugin
-- [ ] Saving grooves with `vibe_store_*`
 
-## 0.3 The entry
+## 0.5 The entry
 
 - [ ] Logo and `icon.png` (16:9)
+- [ ] Measured within budget in the browser and with vibe-check
 - [ ] A GitHub release with the `.wasm` and a screenshot
 - [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
 - [ ] Manual and cheat sheet
+
+## After the contest
+
+- [ ] Saving single layers and sounds for other sessions
+- [ ] Siren Space on more than two speakers, once the hosts offer more outputs
+- [ ] A real CPU meter, if the SDK adds a way to measure it
