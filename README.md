@@ -14,7 +14,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.3 has:
+In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.4 has:
 
 - **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
   break, bridge, outro), 13 scales, seven feel controls per layer; engines analog, FM, drum, PHYS (modelled strings,
@@ -26,7 +26,15 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
 - **Patterns and the song:** the whole band – sounds, mix, effects, feel, space – caught on a pad, then chained into a
   song (pattern 1 twice, then pattern 3 ...) that plays as saved.
-- **Sessions:** saved on the device with their samples and takes (8 slots), back at power-on, kept with your DAW project.
+- **NEW SONG, step by step:** pick a style (house, tech house, French disco, eurodance, trance, ambient techno, oldskool,
+  80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass ...), then tempo and key, the song form, the parts and
+  their sounds, the chords – built in one go, or kept as a template of your own.
+- **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
+  and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
+  brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
+- **Sessions:** saved on the device with their samples and takes (8 slots), back at power-on, kept with your DAW project;
+  **EXPORT** the song as a `.overfall` file (IMPORT it on any VIBE FM), as a WAV mix and as WAV stems (a layer each, plus
+  the room) – 32-bit float, 24-bit or 16-bit.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
 
 The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in

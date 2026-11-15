@@ -362,6 +362,8 @@ static void ss_audio_op(int op)
   publish_session(); publish_bar(0);
 }
 
+#include "of_export.h"
+
 static void apply_cmd(const of_cmdmsg *m)
 {
   int li = m->layer % OF_LAYERS;
@@ -559,6 +561,7 @@ static void apply_cmd(const of_cmdmsg *m)
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
     break; }
+  case C_EXPORT: xp_start(m->a); break;               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
     pt_reset(0);
@@ -850,6 +853,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   if (src == CK_INTERNAL || src == CK_CLKIN) a_host_led = 0;
   if (host) a_host_led = 1;
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
+  xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
   int running = use_clk ? (MC.start == CS_PLAY ? (a_playing && !clk_arm) : 1) : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
   PUB.lead = (uint8_t)(host ? 1 : use_clk ? 2 : 0);
   /* the clock out: the SDK makes it, silent while a host leads */
@@ -887,6 +891,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     int m = frames - s0 < OF_SUB ? frames - s0 : OF_SUB;
 
     double sub_pos = a_pos; int sub_run = running;
+    int xp_on = XP.state == XP_REC;
     /* the sequencer: every step boundary inside this sub-block */
     if (running) {
       double end = a_pos + m / (double)sps;
@@ -905,6 +910,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
           a_barno++;
+          xp_bar_line();
           /* a key still held: the hand keeps the layer for this bar too */
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
@@ -1129,6 +1135,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           ensemble_tick(i, x, &wl, &wr, d1, d2);
           float sl, sr; sp_tick(i, x, &sl, &sr);
           L += sl * gs[i] + wl * gw[i]; R += sr * gs[i] + wr * gw[i];
+          if (xp_on) xp_layer(i, sl * gs[i] + wl * gw[i], sr * gs[i] + wr * gw[i]);
           send += x * rs[i]; dsend += x * gd[i];
           continue;
         }
@@ -1138,6 +1145,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           float duck = 1.0f - pm[i] * pe;
           x *= duck; xr *= duck;
           L += x * gl[i] * 1.414f; R += xr * gr[i] * 1.414f;
+          if (xp_on) xp_layer(i, x * gl[i] * 1.414f, xr * gr[i] * 1.414f);
           send += (x + xr) * 0.5f * rs[i]; dsend += (x + xr) * 0.5f * gd[i];
           continue;
         }
@@ -1146,6 +1154,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         x *= 1.0f - pm[i] * pe;
         float sl, sr; sp_tick(i, x, &sl, &sr);
         L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i]; dsend += x * gd[i];
+        if (xp_on) xp_layer(i, sl * gs[i], sr * gs[i]);
       }
       if (++en_pos >= EN_N) en_pos = 0;
       if (++sp_w >= SP_D) sp_w = 0;
@@ -1155,10 +1164,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float rl, rr;
       reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
+      float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
       if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       master_tick(&L, &R);
+      if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
       { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) gr_tick(gsrc[s0 + k]); }
       if (a_cue_ok) {

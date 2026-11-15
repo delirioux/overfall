@@ -20,7 +20,8 @@
 #include "of_samples.h"
 #include "of_audio.h"
 
-#define SS_SLOTS 9                      /* 0 = the host's (VIBE_EV_SAVE), 1-8 the player's */
+#define SS_SLOTS 10                     /* 0 = the host's (VIBE_EV_SAVE), 1-8 the player's, 9 = EXPORT / IMPORT's */
+#define SS_XSLOT 9
 #define SS_MAGIC 0x5346564Fu            /* "OVFS" */
 #define SS_VER 1
 

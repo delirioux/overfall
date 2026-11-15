@@ -102,6 +102,8 @@ static int kb_n, kb_i, kb_multi, kb_idx[KIT_E];
 static int kb_target = -1;               /* the pack (of_pack.h): the layer a kit is loaded for */
 static void pk_built(int k);
 static void pk_sources_changed(void);
+static int xi_is_song(const char *n);
+static void xi_start(const char *path);
 static void kb_next(void);
 static void kit_build(void);
 
@@ -339,7 +341,7 @@ static void sb_list(void)
       int k = 0; char nm[112];
       for (char *p = t1; p < e && k < 111; p++) nm[k++] = *p;
       nm[k] = 0;
-      if (sb_n < SB_MAX && (int)(e - t1) < 111 && (kind == 'd' || sb_is_wav(nm))) {
+      if (sb_n < SB_MAX && (int)(e - t1) < 111 && (kind == 'd' || sb_is_wav(nm) || xi_is_song(nm))) {
         sb_e[sb_n].kind = kind == 'd'; sb_e[sb_n].bytes = by;
         for (int i = 0; i <= k; i++) sb_e[sb_n].name[i] = nm[i];
         sb_n++;
@@ -616,6 +618,7 @@ static void drop_work(void)
   char p[VIBE_MEDIA_PATH]; int n = 0; while (dq[0][n]) { p[n] = dq[0][n]; n++; } p[n] = 0;
   for (int i = 1; i < dq_n; i++) { int k = 0; while (dq[i][k]) { dq[i - 1][k] = dq[i][k]; k++; } dq[i - 1][k] = 0; }
   dq_n--;
+  if (xi_is_song(p)) { xi_start(p); return; }             /* a song file let go on the window: IMPORT */
   ld_start(p, THEN_DROP);
 }
 
@@ -708,6 +711,7 @@ static void sb_enter(void)
     int k = 0; for (const char *q = sb_e[sb_sel].name; *q && k < 47; q++) sb_label[k++] = *q; sb_label[k] = 0;
     sb_go(sb_e[sb_sel].kind == 3 ? "*" : p);
   } else if (sb_e[sb_sel].kind == 1) sb_go(p);
+  else if (xi_is_song(sb_e[sb_sel].name)) xi_start(p);     /* a song file: IMPORT */
   else ld_start(p, THEN_PREVIEW);
 }
 
@@ -795,7 +799,15 @@ static void draw_samples(void)
   /* the selected file */
   vg_rect(240, 46, 240, 188, PANEL);
   int file = sb_n && sb_path[0] && sb_e[sb_sel].kind == 0;
-  if (file) {
+  if (file && xi_is_song(sb_e[sb_sel].name)) {             /* a song file: IMPORT */
+    char nm[40]; int n = 0;
+    for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
+    nm[n] = 0;
+    of_text_fit(nm, 250, 52, VG_BOLD, FOAM, VG_LEFT, 224);
+    vg_text("AN OVERFALL SONG FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
+    vg_text("ENTER: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
+    vg_text("THE SONG THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
+  } else if (file) {
     char nm[40]; int n = 0;
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
     nm[n] = 0;

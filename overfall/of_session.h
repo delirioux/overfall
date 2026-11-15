@@ -20,6 +20,7 @@ static of_ssinfo ss_info[SS_SLOTS];
 static uint8_t ss_info_ok;
 static struct { uint8_t on, slot; } ss_resume_set = { 1, 0 };   /* AT POWER-ON, and which slot was used last */
 static char ss_msg[48];
+static int ss_x_done;                   /* EXPORT: the session is in slot 9 (1), it failed (-1) */
 
 static void ss_name(char *o, int slot, const char *file, int k)
 {
@@ -170,7 +171,7 @@ static int ss_write(int slot)
   if (ss_write_patterns(slot) != 0) return -1;
   ss_name(nm, slot, "song", -1);
   if (vibe_store_write(nm, &SSF, sizeof SSF) != 0) return -1;
-  ss_resume_set.slot = (uint8_t)slot; ss_resume_save();
+  if (slot != SS_XSLOT) { ss_resume_set.slot = (uint8_t)slot; ss_resume_save(); }
   ss_info_ok = 0;
   return 0;
 }
@@ -336,14 +337,16 @@ static void ss_work(void)
   VIBE_ACQUIRE();
   if (ss_state == SS_SAVE_WAIT) {
     ss_state = SS_IDLE;
-    if (ss_write(ss_slot) == 0) ss_say("SAVED TO SLOT ", ss_slot); else toast("SAVING FAILED: THE CARD IS FULL?");
+    int ok = ss_write(ss_slot) == 0;
+    if (ss_slot == SS_XSLOT) ss_x_done = ok ? 1 : -1;      /* EXPORT's song file: it writes on from here */
+    else if (ok) ss_say("SAVED TO SLOT ", ss_slot); else toast("SAVING FAILED: THE CARD IS FULL?");
   } else if (ss_state == SS_LOAD_CLEAR) {
     ss_fill_pools(ss_slot);
     ss_ui_from(&SSF.s);
     ss_state = SS_IDLE;
     ss_cmd(SS_OP_APPLY);                                   /* (the answer needs no wait: the ring keeps the order) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
-    ss_say("LOADED SLOT ", ss_slot);
+    if (ss_slot == SS_XSLOT) toast("THE SONG IS IN: PRESS PLAY"); else ss_say("LOADED SLOT ", ss_slot);
   }
 }
 

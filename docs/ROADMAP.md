@@ -79,7 +79,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   time with the bars; placed by role when a groove starts, by hand on the knobs or the pads as a floor plan; ROOM size,
   tone and AMOUNT; speaker-safe (the ear delay on the low band only: the mono sum within 0.05 dB of plain panning)
 
-## 0.4 Perform and keep
+## 0.4 Perform and keep (0.4.0: 15 November 2026)
 
 - [x] The layer's page (DATA push): its sound alone as a scope and a spectrum; VOL, INSTR, TRANSPOSE (octaves),
   VARIATION (other notes from the same sound); links to SOUND, ARP/GATE, FX, SPACE, FEEL
@@ -137,15 +137,14 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
   parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it
   plays again without the stick they came from; AT POWER-ON: the last session or a new groove
-- [ ] EXPORT: the song as a file of its own (".overfall": session, parts, feel, form, pedals, the samples it uses) and
-  as WAV to finish the mix elsewhere – the whole song from its first bar to its end (the form played once), or N bars;
-  the stereo mix, and stems (one WAV per layer, the same length, effects on or dry), in a format named by its
-  use: STUDIO (32-bit float, as Overfall runs – for mixing and mastering, the default), MUSIC (24-bit, 44.1 kHz –
-  streaming and distribution), VIDEO (24-bit, 48 kHz – film, YouTube, broadcast), CD (16-bit, 44.1 kHz, dithered);
-  a rate that differs from the running one is converted carefully; written into the media's
-  "VIBE FM/overfall/" folder (the card or a stick on the VIBE, the chosen folder in the browser, the media folder in
-  the plugin), a piece per frame so nothing clicks
-- [ ] IMPORT: a ".overfall" song back, from the browser (dropped onto the window) or from the media
+- [x] EXPORT (MENU > SESSIONS): the song as a file of its own (".overfall": the whole session with its patterns, song,
+  samples and takes) and as WAV to finish the mix elsewhere – the whole song (its form played once, or the song of
+  patterns) or N bars, then a 3 s tail; the stereo mix (after the master) and stems (a stereo WAV per layer as it sits
+  in the mix, plus FX: the room and the delay; together they make the mix before the master), all the same length;
+  STUDIO (32-bit float), 24-bit or 16-bit (dithered); played once in real time from the top, more passes when there
+  are more than 7 files (each pass the same song); into "VIBE FM/overfall/" on the media, a piece per frame
+- [ ] EXPORT at another rate than the running one (44.1 kHz from a 48 kHz VIBE), converted carefully
+- [x] IMPORT: a ".overfall" song back, picked in the sample browser or dropped onto the window (MENU > LOAD: IMPORT)
 - [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, MIDI clock out
   with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
   one layer on CV + GATE (1 V/oct) or GATE as a clock

@@ -10,15 +10,15 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
+enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "NEW SONG, STEP BY STEP", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
-  "SESSIONS", "SAVE TO", "LOAD", "AT POWER-ON",
+  "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
@@ -53,7 +53,7 @@ static const char *sec_what(int h)
   switch (h) {
   case M_H_START: return "NEW SONG STEP BY STEP; HOW A NEW GROOVE BEGINS";
   case M_H_NOW: return "TEMPO, SWING, FORM, CHORDS, HAND PLAY, REC";
-  case M_H_SES: return "SAVE, LOAD, WHAT HAPPENS AT POWER-ON";
+  case M_H_SES: return "SAVE, LOAD, EXPORT, WHAT HAPPENS AT POWER-ON";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THE DEVICE, AUDIO, LOAD, MEMORY, VERSION";
   case M_CREDITS: return "WHO MADE WHAT";
@@ -85,8 +85,8 @@ static void menu_change(int i, float t)
     u_cue_en = !u_cue_en; { uint8_t v = (uint8_t)u_cue_en; vibe_store_write("cue", &v, 1); }
     if (!u_cue_en) for (int l = 0; l < OF_LAYERS; l++) if (PUB.cue[l]) cmd_send(C_CUE, (uint8_t)l, 0, 0, 0.0f);   /* off: nothing cued */
     break;
-  case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_SLOTS - 1) v = SS_SLOTS - 1; m_save_slot = v; m_confirm = -1; break; }
-  case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v > SS_SLOTS - 1) v = SS_SLOTS - 1; m_load_slot = v; m_confirm = -1; break; }
+  case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
+  case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
   case M_RESUME: ss_resume_set.on = d > 0; ss_resume_save(); break;
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
@@ -142,6 +142,7 @@ static int menu_event(const vibe_event *e)
     if (m_sel == M_RESUME) menu_change(M_RESUME, ss_resume_set.on ? -1.0f : 1.0f);
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_NEWSONG) wz_open();
+    else if (m_sel == M_EXPORT) u_page = PG_EXPORT;
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_HAND) u_page = PG_HAND;
     else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_page = PG_CHORDS; }
@@ -171,7 +172,7 @@ static void menu_value(int i, char *out)
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_NEWSONG: case M_NEW: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEWSONG: case M_NEW: case M_EXPORT: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_AUTOSTART: { const char *s = SET.autostart ? "THE BAND PLAYS" : "WAIT FOR PLAY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -188,8 +189,8 @@ static void menu_value(int i, char *out)
     if (!ss_info_ok) ss_info_load();
     int sl = i == M_SAVE ? m_save_slot : m_load_slot, n = 0;
     const of_ssinfo *f = &ss_info[sl];
-    for (const char *p = sl ? "SLOT " : "AUTO"; *p; p++) out[n++] = *p;
-    if (sl) out[n++] = (char)('0' + sl);
+    for (const char *p = sl == SS_XSLOT ? "IMPORT" : sl ? "SLOT " : "AUTO"; *p; p++) out[n++] = *p;
+    if (sl && sl != SS_XSLOT) out[n++] = (char)('0' + sl);
     for (const char *p = "   "; *p; p++) out[n++] = *p;
     if (f->ok == 1) {
       for (const char *p = NOTE_NAME[f->root % 12]; *p; p++) out[n++] = *p;
@@ -223,7 +224,7 @@ static void menu_value(int i, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_VERSION: { const char *s = "0.3.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_VERSION: { const char *s = "0.4.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -312,7 +313,7 @@ static void draw_menu(void)
     kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };
-  int act = m_sel == M_NEWSONG || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
+  int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, PANEL2);
