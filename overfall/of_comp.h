@@ -246,30 +246,40 @@ static void gen_lead_motif(of_layer *ly, int bar0, uint32_t *r)
   }
 }
 
-static void gen_lead(of_layer *ly, uint32_t *r)
+/* a 4-bar phrase of the lead from bar b0 (call, call again, answer) */
+static void gen_lead_block(of_layer *ly, int b0, uint32_t *r)
 {
-  for (int bar = 0; bar < OF_BARS; bar++) clear_bar(ly, bar);
-  gen_lead_motif(ly, 0, r);
+  for (int bar = b0; bar < b0 + 4; bar++) clear_bar(ly, bar);
+  gen_lead_motif(ly, b0, r);
   /* bar 3 repeats bar 1 (fitted to its chord), bar 4 answers */
+  int d2 = S.h.prog[b0 + 2];
   for (int s = 0; s < OF_STEPS; s++) {
-    of_step *src = &ly->part[s], *dst = &ly->part[2 * OF_STEPS + s];
+    of_step *src = &ly->part[b0 * OF_STEPS + s], *dst = &ly->part[(b0 + 2) * OF_STEPS + s];
     if (dst->hand) continue;
     *dst = *src; dst->hand = 0;
-    if (dst->n && s % 4 == 0 && !is_chord_tone(dst->note[0], S.h.prog[2])) {
+    if (dst->n && s % 4 == 0 && !is_chord_tone(dst->note[0], d2)) {
       int up = dst->note[0] + 1, dn = dst->note[0] - 1;
-      while (!is_chord_tone(up, S.h.prog[2]) && up < dst->note[0] + 5) up++;
-      while (!is_chord_tone(dn, S.h.prog[2]) && dn > dst->note[0] - 5) dn--;
+      while (!is_chord_tone(up, d2) && up < dst->note[0] + 5) up++;
+      while (!is_chord_tone(dn, d2) && dn > dst->note[0] - 5) dn--;
       dst->note[0] = (uint8_t)(up - dst->note[0] <= dst->note[0] - dn ? up : dn);
     }
   }
-  uint32_t r2 = *r ^ 0x5bd1e995u;
-  for (int s = 0; s < OF_STEPS; s++) { of_step *st = &ly->part[3 * OF_STEPS + s]; if (!st->hand) st->n = 0; }
-  of_step *b = &ly->part[3 * OF_STEPS];
-  int deg = S.h.prog[3], pos = 5;
+  uint32_t r2 = *r ^ 0x5bd1e995u ^ (uint32_t)b0;
+  for (int s = 0; s < OF_STEPS; s++) { of_step *st = &ly->part[(b0 + 3) * OF_STEPS + s]; if (!st->hand) st->n = 0; }
+  of_step *b = &ly->part[(b0 + 3) * OF_STEPS];
+  int deg = S.h.prog[b0 + 3], pos = 5;
   for (int s = 0; s < 12; s += 2) if (of_rf(&r2) < 0.3f + ly->feel[F_DENSITY] * 0.4f) {
     pos += of_ri(&r2, 3) - 1; step_set(&b[s], sc_note(pos, 4), 85, 7);
   }
   step_set(&b[12], sc_note(deg, 5) - 12 >= 60 ? sc_note(deg, 4) : sc_note(deg, 5), 92, 14);
+}
+
+/* the lead: a phrase per 4 bars of the progression */
+static void gen_lead(of_layer *ly, uint32_t *r)
+{
+  int L = prog_len(&S.h);
+  for (int b0 = 0; b0 < L; b0 += 4) gen_lead_block(ly, b0, r);
+  ly->bars = (uint8_t)L;
 }
 
 static void gen_bar(int li, int bar, uint32_t *r)
@@ -294,7 +304,10 @@ static void gen_layer(int li)
   uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u + ly->var * 0x27D4EB2Fu;   /* VARIATION */
   if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) return;  /* a take and the input are the player's: never rewritten */
   if (ly->role == R_LEAD) { gen_lead(ly, &r); return; }
-  for (int bar = 0; bar < OF_BARS; bar++) gen_bar(li, bar, &r);
+  /* the chords' layers as long as the progression (4, 8, 16 bars); the beat stays 4 */
+  int L = ly->role == R_DRUMS || ly->role == R_PERC ? OF_BARS : prog_len(&S.h);
+  for (int bar = 0; bar < L; bar++) gen_bar(li, bar, &r);
+  ly->bars = (uint8_t)L;
 }
 
 /* ---- a fresh session ------------------------------------------------------------------------------------------ */
@@ -357,7 +370,7 @@ static void comp_new(uint32_t seed)
     static const uint8_t RB_[] = { S_HARMMAJOR, S_MELMINOR, S_LYDIAN }, RD_[] = { S_PHRYGDOM, S_HUNGMINOR, S_DBLHARM, S_LOCRIAN };
     S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
   }
-  memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+  memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
   {
     int lo = SET.tempo_min, hi = SET.tempo_max;
@@ -387,15 +400,15 @@ static void comp_evolve(void)
   S.cycles++;
   uint32_t r = S.seed ^ (S.cycles * 0x9E3779B9u);
   /* every 4 cycles, sometimes a new progression for the harmony */
-  int new_prog = S.form == 0 && (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;   /* a song's chords are its sections' */
-  if (new_prog) memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+  int new_prog = S.form == 0 && !S.h.user && (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;   /* a song's chords are its sections'; yours stay */
+  if (new_prog) { memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS); S.h.plen = OF_BARS; }
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
     if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) continue;
     if (new_prog && ly->role != R_DRUMS && ly->role != R_PERC) { gen_layer(li); continue; }
     if (of_rf(&r) < 0.3f) {
       if (ly->role == R_LEAD) { ly->seed = of_rng(&r); gen_layer(li); }
-      else { uint32_t r2 = of_rng(&r); gen_bar(li, of_ri(&r, OF_BARS), &r2); }
+      else { uint32_t r2 = of_rng(&r); gen_bar(li, of_ri(&r, ly->role == R_DRUMS || ly->role == R_PERC ? OF_BARS : prog_len(&S.h)), &r2); }
     }
   }
 }

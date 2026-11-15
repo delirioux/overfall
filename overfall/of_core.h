@@ -221,10 +221,13 @@ static const char *const NOTE_NAME[12] = { "C", "C#", "D", "Eb", "E", "F", "F#",
 typedef struct {
   uint8_t root;                  /* 0..11 */
   uint8_t scale;                 /* enum of_scale */
-  uint8_t prog[OF_BARS];         /* scale degree of each bar's chord */
+  uint8_t prog[OF_MAXBARS];      /* scale degree of each bar's chord */
+  uint8_t plen;                  /* the progression's bars: 4, 8 or 16 (0 = 4) */
+  uint8_t user;                  /* 1: the progression is the player's (CHORDS): nothing rewrites it */
   uint8_t sevenths;              /* 1 = the chords may carry sevenths */
   float bpm;
 } of_harmony;
+static int prog_len(const of_harmony *h) { return h->plen == 8 || h->plen == 16 ? h->plen : 4; }
 
 /* ---- the session: owned by the audio flow after init ----------------------------------------------------------- */
 typedef struct {
@@ -266,7 +269,8 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG };
+enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY };   /* C_PROG: a = which; b = the bar; f = the value */
 enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY };   /* C_LAYER_ADD: how the new layer plays */
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
@@ -325,6 +329,7 @@ typedef struct {
   volatile int8_t rec_layer;              /* REC: the layer being recorded (-1 none) */
   volatile uint8_t rec_state, rec_count, rec_pass, rec_bars, rec_undo;
   volatile uint8_t rec_startband;          /* bumps when REC started the band (the control flow's PLAY follows) */   /* 0 off, 1 count-in, 2 recording; bars left; the pass; its length; undo ready */
+  volatile uint8_t prog[OF_MAXBARS], plen, puser;   /* the chord progression (degrees), its bars, the player's or not */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;

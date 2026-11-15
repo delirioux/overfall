@@ -58,7 +58,7 @@ static void song_harmony(void)
 {
   int t = sec_type();
   if (t < 0) return;
-  memcpy(S.h.prog, S.progs[SECT_PROG[t]], OF_BARS);
+  if (!S.h.user) { memcpy(S.h.prog, S.progs[SECT_PROG[t]], OF_BARS); S.h.plen = OF_BARS; }   /* (yours: every section plays it) */
   int last_chorus = 0;
   if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);

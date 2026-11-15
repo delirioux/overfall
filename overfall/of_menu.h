@@ -9,14 +9,14 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "HAND PLAY", "REC (NOTES INTO A PART)",
+  "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
   "SESSIONS", "SAVE TO", "LOAD", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
@@ -51,7 +51,7 @@ static const char *sec_what(int h)
 {
   switch (h) {
   case M_H_START: return "HOW A NEW GROOVE BEGINS: TEMPO, KEY, MOOD, FORM";
-  case M_H_NOW: return "TEMPO, SWING, FORM, SECTION, HAND PLAY, REC";
+  case M_H_NOW: return "TEMPO, SWING, FORM, CHORDS, HAND PLAY, REC";
   case M_H_SES: return "SAVE, LOAD, WHAT HAPPENS AT POWER-ON";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THE DEVICE, AUDIO, LOAD, MEMORY, VERSION";
@@ -142,6 +142,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_HAND) u_page = PG_HAND;
+    else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_page = PG_CHORDS; }
     else if (m_sel == M_CREDITS) u_page = PG_CREDITS;
     else if (m_sel == M_REC) { u_page = PG_REC; u_rec_from_seq = 0; }
     else if (m_sel == M_CLKIN) { u_page = PG_CLKIN; u_ret_from_midi = 0; }
@@ -160,6 +161,7 @@ static void menu_value(int i, char *out)
   char b[16];
   out[0] = 0;
   switch (i) {
+  case M_CHORDS: { md_cpy(out, PUB.puser ? "YOURS" : "THE COMPOSER'S"); int n = (int)strlen(out); md_cpy(out + n, "  -  ENTER"); break; }
   case M_REC: { md_cpy(out, RM_NAME[RCS.mode % 3]); int n = (int)strlen(out); md_cpy(out + n, "  -  ENTER"); break; }
   case M_HAND: { if (!HS.rest) md_cpy(out, "PLAYS ALONG  -  ENTER"); else { vg_itoa(HS.rest, out); int n = (int)strlen(out); md_cpy(out + n, HS.rest == 1 ? " BAR  -  ENTER" : " BARS  -  ENTER"); } break; }
   case M_CLKIN: { ck_value(1, out); int n = 0; while (out[n]) n++; const char *s = " PPQ  -  ENTER"; while (*s) out[n++] = *s++; out[n] = 0; break; }

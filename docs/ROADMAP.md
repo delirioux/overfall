@@ -90,6 +90,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   1/32, depth, smooth) on any layer, the audio and the input too
 - [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
 - [ ] LFO (K3: shapes, rates in time, destinations)
+- [x] CHORDS page (SHIFT + F5, MENU > NOW PLAYING): the progression by hand, a chord per bar within the key (I-VII),
+  4 / 8 / 16 bars; pads 1-7 put a chord in and step on; yours once changed (LOCK: nothing rewrites it, every section
+  plays it), SEVENTHS, COPY 1-4, NEW (an idea), 16 slots to SAVE / LOAD; the chords' layers as long as the progression
 - [x] ADD (F1) for any layer: ready-made ones that play along at once (string bed, reeltape flutes / choir, brass
   stabs, organ, keys, pizzicato, arpeggio, gated pad, marimba, bell and flute melodies, sub / busy bass, shakers, drone,
   choir cloud), the eight roles, your own synth (INIT, no notes), a sample, a take, the live input
@@ -177,6 +180,6 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
-- [ ] Saving single layers and sounds for other sessions
+- [ ] Saving single layers for other sessions (sounds: done, SAVE on SOUND)
 - [ ] Siren Space on more than two speakers (the outputs come in 0.4)
 - [ ] A real CPU meter, if the SDK adds a way to measure it

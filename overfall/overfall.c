@@ -106,8 +106,9 @@ static void publish_bar(int gbar)
     if (!(S.L[i].feel_pend & (1u << f))) PUB.feel_to[i][f] = S.L[i].feel[f];
   }
   publish_song();
-  PUB.chord_deg = S.h.prog[gbar % OF_BARS];
-  PUB.next_deg = S.h.prog[(gbar + 1) % OF_BARS];
+  { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
+    for (int k = 0; k < OF_MAXBARS; k++) PUB.prog[k] = S.h.prog[k];
+    PUB.plen = (uint8_t)L; PUB.puser = S.h.user; }
 }
 
 /* TRANSPOSE: a layer's notes moved by its octaves (not drums, kits, slices) */
@@ -446,7 +447,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
-    if (S.form == FORM_LOOP) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC) gen_layer(i); sec_bright = 0.0f; }
+    if (S.form == FORM_LOOP) { if (!S.h.user) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC) gen_layer(i); sec_bright = 0.0f; }
     else song_harmony();
     publish_session(); publish_song();
     break; }
@@ -714,6 +715,26 @@ static void apply_cmd(const of_cmdmsg *m)
       gen_layer(li);
     }
     publish_session();
+    break; }
+  case C_PROG: {                                        /* CHORDS: the progression by hand (yours from then on) */
+    int L = prog_len(&S.h), harm = 1;
+    switch (m->a) {
+    case PO2_SET: if (m->b < OF_MAXBARS) { S.h.prog[m->b] = (uint8_t)((int)m->f % 7); S.h.user = 1; } break;
+    case PO2_LEN: {
+      int nl = (int)m->f; if (nl != 4 && nl != 8 && nl != 16) break;
+      for (int b = L; b < nl; b++) S.h.prog[b] = S.h.prog[b % L];   /* longer: what there is, again */
+      S.h.plen = (uint8_t)nl; S.h.user = 1; break; }
+    case PO2_SEV: S.h.sevenths = (uint8_t)(m->f > 0.5f); break;
+    case PO2_LOCK: S.h.user = (uint8_t)(m->f > 0.5f); harm = 0; break;
+    case PO2_NEW: {                                      /* the composer's idea: a progression per 4 bars */
+      uint32_t r = S.seed ^ (uint32_t)a_clock * 2654435761u;
+      for (int b0 = 0; b0 < L; b0 += 4) memcpy(&S.h.prog[b0], PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+      S.h.user = 1; break; }
+    case PO2_COPY: for (int b = 4; b < L; b++) S.h.prog[b] = S.h.prog[b % 4]; S.h.user = 1; break;
+    default: harm = 0; break;
+    }
+    if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
+    publish_bar(((int)rc_pos() / OF_STEPS) % OF_MAXBARS);
     break; }
   case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
     int role = m->a;
