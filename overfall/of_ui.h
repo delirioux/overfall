@@ -23,10 +23,11 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
-static int u_help;                        /* HOME overview open */
+static int u_help;                        /* HOME: 0 off, 1 the controls, 2 every scope, 3 the mixer */
+static int u_fx_back = 0;                 /* where FX (a layer's board on the LIVE page) goes back to */
 static int u_shift;
 static int u_padmode = PM_PLAY;          /* PLAY until the band runs: the pads sound from the start (house rule 1) */
 static uint32_t u_gen;                    /* PUB.gen seen last */
@@ -94,6 +95,18 @@ static void ui_init(void)
 
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
 static int page_main(void) { u_page = PG_MAIN; return 1; }
+static void cue_toggle(void);
+/* the wheel, faster on long lists: turned quickly in one direction, a detent goes further */
+static int u_accel(float v)
+{
+  static uint64_t last; static int dir;
+  uint64_t now = vibe_frames();
+  int d = v > 0 ? 1 : v < 0 ? -1 : 0;
+  float dt = (float)(now - last) / SR;
+  int m = d == dir && dt < 0.03f ? 8 : d == dir && dt < 0.07f ? 3 : 1;
+  last = now; dir = d;
+  return d * m;
+}
 #include "of_catchui.h"
 #include "of_liveui.h"
 #include "of_sampleui.h"
@@ -101,6 +114,7 @@ static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); 
 static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); cmd_send(C_PAN, (uint8_t)li, 0, 0, u_pan[li]); }
 static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_PUMP, (uint8_t)li, 0, 0, u_pump[li]); }
 static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
+#include "of_params.h"
 #include "of_learn.h"
 #include "of_midiui.h"
 #include "of_pedalui.h"
@@ -110,6 +124,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_trackerui.h"
 #include "of_spaceui.h"
 #include "of_session.h"
+#include "of_layerui.h"
 #include "of_menu.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
@@ -154,7 +169,7 @@ void vibe_on_event(const vibe_event *e)
 {
   u_sync();
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = !u_help; return; }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = (u_help + 1) % 4; return; }   /* the controls, every scope, the mixer, off */
   if (e->type == VIBE_EV_MEDIA) { sb_media(e); return; }
   if (e->type == VIBE_EV_PEDAL) { pedal_event(e); return; }
   if (e->type == VIBE_EV_CLOCK) { cmd_send(C_CLK_PULSE, 0, 0, 0, e->value); return; }
@@ -164,14 +179,16 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
     else if (u_page == PG_MIDI || u_page == PG_PEDAL) u_page = PG_MENU;
-    else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE) u_page = PG_MAIN;
-    else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = PG_TAPE; }
+    else if (u_page == PG_SOUND || u_page == PG_ARP) u_page = PG_LAYER;
+    else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
+    else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
     else if (u_page == PG_MENU || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
-  if (u_help) return;
+  if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
+  if (u_help == 1 || (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD)) return;
   /* the same on every page: MENU, the layer with < >, tempo on A, swing on B */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
     if (u_page == PG_MENU) u_page = PG_MAIN;
@@ -189,6 +206,12 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + e->value * 0.5f, 40.0f, 240.0f)); return; }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
+  /* K1-K6: the selected layer's pages, from wherever a layer is in view */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES
+      && u_page != PG_MIDI && u_page != PG_PEDAL && lpage_key(e->id)) return;
+  if (u_page == PG_LAYER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && layer_event(e)) return;
+  if (u_page == PG_SOUND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sound_event(e)) return;
+  if (u_page == PG_ARP && e->type != VIBE_EV_NOTE && arp_event(e)) return;
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
   if (u_page == PG_SPACE && e->type != VIBE_EV_NOTE && space_event(e)) return;
@@ -218,17 +241,10 @@ void vibe_on_event(const vibe_event *e)
       if (at >= n) at = n - 1;
       if (n) u_sel = list[at];
     } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
-      ml_pick(u_sel, MLP_LEVEL + (e->id - VE_1));      /* MIDI LEARN: this knob of the selected layer */
-    } else if (e->id == VE_4 && u_shift) {
-      /* SHIFT + knob 4: the next sound that suits this layer's role */
-      int role = PUB.role[u_sel], cur = PUB.preset[u_sel], d = t > 0 ? 1 : -1;
-      if (!role || role >= R_TAKE || PUB.engine[u_sel] == E_SAMPLE) break;
-      for (int k = 1; k <= N_PRESET; k++) {
-        int c = ((cur + d * k) % N_PRESET + N_PRESET) % N_PRESET;
-        if (PRESET[c].roles & RB(role)) { cmd_send(C_PRESET, (uint8_t)u_sel, (uint8_t)c, 0, 0.0f); toast(PRESET[c].name); break; }
-      }
+      static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
+      ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
     } else if (e->id == VE_1) set_level(u_sel, u_level[u_sel] + t * 0.01f);
-    else if (e->id == VE_2) set_pan(u_sel, u_pan[u_sel] + t * 0.02f);
+    else if (e->id == VE_2) { if (t != 0.0f) instr_step(u_sel, t > 0 ? 1 : -1); }   /* INSTR (the place is on SPACE) */
     else if (e->id == VE_3) set_pump(u_sel, u_pump[u_sel] + t * 0.01f);
     else if (e->id == VE_4) set_energy(u_sel, u_energy[u_sel] + t * 0.01f);
     break; }
@@ -247,20 +263,12 @@ void vibe_on_event(const vibe_event *e)
       else { sb_open(); u_page = PG_SAMPLES; }
       break;
     case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
-    case VB_K1:
-      if (PUB.role[u_sel] == R_AUDIO) { u_page = PG_TAPE; break; }
-      if (PUB.engine[u_sel] == E_SAMPLE) { u_page = PG_TRACKER; break; }
-      toast("SOUND PAGES: COMING SOON");
-      break;
     case VB_F5: u_page = PG_FEEL; break;
     case VB_F4: u_page = PG_SPACE; sp_room = 0; break;
-    case VB_ENTER: case VB_DATA_PUSH:                    /* CUE: the selected layer in the headphones */
+    case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
-      if (!PUB.role[u_sel]) break;
-      if (!PUB.cue_host) { toast("NO HEADPHONE OUTPUT ON THIS HOST"); break; }
-      if (!PH_PRIVATE) { toast("HEADPHONES: SET PRIVATE CUE IN THE MENU"); break; }
-      cmd_send(C_CUE, (uint8_t)u_sel, (uint8_t)!PUB.cue[u_sel], 0, 0.0f);
-      toast(PUB.cue[u_sel] ? "CUE OFF" : "CUE: IN THE HEADPHONES");
+      if (u_shift) { cue_toggle(); break; }              /* SHIFT + DATA push: CUE */
+      if (PUB.role[u_sel]) u_page = PG_LAYER;
       break;
     case VB_OCT_DOWN: case VB_OCT_UP: {                  /* the host moved the keys; say where they are */
       static char ob[24]; int o = vibe_keys_octave_get(), n = 0;
@@ -292,9 +300,6 @@ void vibe_on_event(const vibe_event *e)
         break;
       }
       toast("SCENES: COMING SOON (0.4)");
-      break;
-    case VB_K2: case VB_K3: case VB_K4: case VB_K5: case VB_K6:
-      toast("COMING SOON");
       break;
     default: break;
     }
@@ -450,12 +455,10 @@ static void draw_encoders(void)
   float db = of_db(g);
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(db, 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  int pan = (int)(u_pan[li] * 100.0f);
-  if (pan == 0) { b[0] = 'C'; b[1] = 0; }
-  else { b[0] = pan < 0 ? 'L' : 'R'; b[1] = ' '; vg_itoa(pan < 0 ? -pan : pan, b + 2); }
+  { const char *nm = instr_ok(li) && PUB.preset[li] < N_PRESET ? PRESET[PUB.preset[li]].name : "-"; int n = 0; while (*nm && n < 13) b[n++] = *nm++; b[n] = 0; }
   vg_itoa((int)(u_pump[li] * 100.0f + 0.5f), c); { int n = (int)strlen(c); c[n] = ' '; c[n + 1] = '%'; c[n + 2] = 0; }
   vg_itoa((int)(u_energy[li] * 100.0f + 0.5f), d);
-  const char *K[4] = { "LEVEL", "SPACE", "PUMP", "ENERGY" };
+  const char *K[4] = { "LEVEL", "INSTR", "PUMP", "ENERGY" };
   const char *Vv[4] = { a, b, c, d };
   vg_rect(0, 238, 480, 42, PANEL);
   for (int i = 0; i < 4; i++) {
@@ -502,12 +505,28 @@ static void update_leds(void)
 
 static const char *const HELP[] = {
   "KEYS", "play the selected layer", "DATA", "select a layer",
-  "KNOBS 1-4", "level, space, pump, energy", "SHIFT + KNOB 4", "another sound for the layer", "PADS", "mute (hold: solo) or play",
+  "KNOBS 1-4", "level, instrument (the sound), pump, energy", "DATA PUSH / ENTER", "the layer's page", "PADS", "mute (hold: solo) or play",
+  "K1-K6", "the layer's SOUND, ENV, LFO, ARP/GATE, FX, SEQ", "SHIFT + DATA PUSH", "cue the layer (PRIVATE CUE, CUE on)",
   "SHIFT + TOP PADS", "pad mode: play, mute", "ADD / SHIFT + ADD", "samples from your media / a new groove",
-  "PLAY / STOP", "start, stop", "ENTER", "cue the layer in the headphones", "SHIFT + ENTER", "MIDI learn: a knob or pad, then your controller", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
+  "PLAY / STOP", "start, stop", "SHIFT + ENTER", "MIDI learn: a knob or pad, then your controller", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
   "LIVE", "the input as a channel, with pedals",
   "< >", "previous / next layer", "A / B", "tempo / swing",
-  "MENU", "settings, system, credits", "HOME", "this overview",
+  "MENU", "settings, system, credits", "HOME", "this overview; again: every scope; again: the mixer",
+};
+
+static const char *const HELP_LAYER[] = {
+  "KNOBS 1-4", "volume, instrument, transpose (octaves), variation", "DATA", "another layer",
+  "DATA PUSH / SOUND", "the sound's panel", "ARP/GATE, FX", "the arpeggiator and trance gate, the pedals",
+  "SPACE, FEEL", "the layer's place, its feel", "K1-K6", "SOUND, ENV, LFO, ARP/GATE, FX, SEQ",
+  "SHIFT + ENTER", "MIDI learn: a knob, then your controller", "SHIFT + DATA PUSH", "cue", "RETURN", "back to the layers",
+};
+static const char *const HELP_SOUND[] = {
+  "DATA", "pick a row", "KNOBS 1-4", "turn the row (SHIFT: fine)", "DATA PUSH", "the row as the sound had it",
+  "K2 (ENV)", "straight to the envelope", "SHIFT + ENTER", "MIDI learn a knob", "RETURN", "the layer's page",
+};
+static const char *const HELP_ARP[] = {
+  "ARP ON/OFF, GATE ON/OFF", "F1, F2", "PATTERN", "the next gate pattern", "PADS", "the gate's 16 steps",
+  "DATA", "ARP or GATE row", "KNOBS 1-4", "the row", "DATA PUSH", "the row on / off", "RETURN", "the layer's page",
 };
 
 static const char *const HELP_LIVE[] = {
@@ -592,9 +611,13 @@ void vibe_on_draw(uint16_t *fb)
   pedal_work();
   sb_work();
   ss_work();
+  tk_work();
   sampling_work();
-  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); in_init = 1; } }
+  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   vg_clear(BG);
+  ul_sync();
+  if (u_help == 2) { draw_scopes_all(); return; }
+  if (u_help == 3) { draw_mixer(); return; }
   if (u_help) {
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
     else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
@@ -606,14 +629,19 @@ void vibe_on_draw(uint16_t *fb)
     else if (u_page == PG_PEDAL) vg_controls("PEDAL", HELP_PEDAL, (int)(sizeof HELP_PEDAL / sizeof HELP_PEDAL[0] / 2));
     else if (u_page == PG_MIDI) vg_controls("MIDI, CLOCK & CV", HELP_MIDI, (int)(sizeof HELP_MIDI / sizeof HELP_MIDI[0] / 2));
     else if (u_page == PG_SAMPLES) vg_controls("SAMPLES", HELP_SAMPLES, (int)(sizeof HELP_SAMPLES / sizeof HELP_SAMPLES[0] / 2));
+    else if (u_page == PG_LAYER) vg_controls("LAYER", HELP_LAYER, (int)(sizeof HELP_LAYER / sizeof HELP_LAYER[0] / 2));
+    else if (u_page == PG_SOUND) vg_controls("SOUND", HELP_SOUND, (int)(sizeof HELP_SOUND / sizeof HELP_SOUND[0] / 2));
+    else if (u_page == PG_ARP) vg_controls("ARP / GATE", HELP_ARP, (int)(sizeof HELP_ARP / sizeof HELP_ARP[0] / 2));
     else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
     return;
   }
   if (u_page != PG_MAIN) {
-    ml_state = ML_OFF;                                   /* MIDI LEARN lives on the main page: leaving it cancels */
+    if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
+    if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
-    if (u_toast && vibe_frames() < u_toast_until) {
+    if (ml_state != ML_OFF) draw_learn();
+    else if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;
       vg_round(240 - w / 2, 140, w, 30, 5, TEAL_D);
       vg_text(u_toast, 240, 147, VG_BOLD, FOAM, VG_CENTER);

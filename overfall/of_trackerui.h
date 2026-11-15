@@ -15,6 +15,48 @@ static const char *const RT_NAME[3] = { "OFF", "1/16", "1/32" };
 static void am_ui_new(int l) { memset(&u_am[l], 0, sizeof u_am[l]); }
 static void am_send(int l, int what, float v) { cmd_send(C_TRACKER, (uint8_t)l, (uint8_t)what, 0, v); }
 
+/* the steps, tracker-style: the wheel walks them, DATA push plays the one under the cursor */
+static int tk_cur;
+static int tk_off_n; static uint8_t tk_off_note[OF_POLY]; static uint64_t tk_off_at; static int tk_off_l;
+static void tk_note_name(int nt, char *o) { const char *nm = NOTE_NAME[nt % 12]; int n = 0; o[n++] = nm[0]; o[n++] = nm[1] ? nm[1] : '-'; o[n++] = (char)('0' + (nt / 12 - 1 + 10) % 10); o[n] = 0; }
+static void tk_work(void)
+{
+  if (tk_off_n && vibe_frames() >= tk_off_at) { for (int k = 0; k < tk_off_n; k++) cmd_send(C_NOTE_OFF, (uint8_t)tk_off_l, tk_off_note[k], 0, 0.0f); tk_off_n = 0; }
+}
+static void tk_play(int l)
+{
+  if (ul_for != l) return;
+  int L = (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+  const of_step *st = &UL.part[tk_cur % L];
+  tk_work(); tk_off_at = 0; tk_work();
+  for (int k = 0; k < st->n && k < OF_POLY; k++) { cmd_send(C_NOTE_ON, (uint8_t)l, st->note[k], st->vel ? st->vel : 100, 0.0f); tk_off_note[k] = st->note[k]; }
+  tk_off_n = st->n; tk_off_l = l; tk_off_at = vibe_frames() + (uint64_t)(SR * 0.25f);
+}
+static void draw_tk_steps(int l)
+{
+  vg_rect(286, 50, 190, 184, 0x0C161D);
+  if (ul_for != l) return;
+  int L = (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+  if (tk_cur >= L) tk_cur = L - 1;
+  int now = PUB.step >= 0 ? PUB.step % L : -1;
+  for (int r = 0; r < 9; r++) {
+    int i = tk_cur - 4 + r, y = 54 + r * 20;
+    if (i < 0 || i >= L) continue;
+    if (i == tk_cur) vg_rect(286, y - 2, 190, 19, 0x12303A);
+    if (i == now) vg_rect(286, y - 2, 3, 19, FOAM);
+    char b[40]; int n = 0;
+    b[n++] = (char)('0' + (i / 16 + 1) / 10); b[n++] = (char)('0' + (i / 16 + 1) % 10); b[n++] = '.'; b[n++] = (char)('0' + (i % 16 + 1) / 10); b[n++] = (char)('0' + (i % 16 + 1) % 10); b[n] = 0;
+    vg_text(b, 294, y, VG_SMALL, i % 4 ? FAINT : DIM, VG_LEFT);
+    const of_step *st = &UL.part[i];
+    if (!st->n) { vg_text("---", 340, y, VG_SMALL, FAINT, VG_LEFT); continue; }
+    char nb[8]; tk_note_name(st->note[0], nb);
+    vg_text(nb, 340, y, VG_SMALL, i == tk_cur ? FOAM : TEXT2, VG_LEFT);
+    if (st->n > 1) { char cb[4] = { '+', (char)('0' + st->n - 1), 0, 0 }; vg_text(cb, 372, y, VG_SMALL, DIM, VG_LEFT); }
+    vg_itoa(st->vel, b); vg_text(b, 400, y, VG_SMALL, TEAL, VG_LEFT);
+    vg_itoa(st->len, b); vg_text(b, 440, y, VG_SMALL, FAINT, VG_LEFT);
+  }
+}
+
 static int tracker_event(const vibe_event *e)
 {
   int l = u_sel;
@@ -22,6 +64,7 @@ static int tracker_event(const vibe_event *e)
   if (PUB.engine[l] != E_SAMPLE) { u_page = PG_MAIN; return 0; }
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : (e->value < 0 ? -1 : 0);
+    if (e->id == VE_DATA) { tk_cur += u_accel(e->value); if (tk_cur < 0) tk_cur = 0; return 1; }   /* the steps */
     if (e->id == VE_1) { a->bits = vd_clamp(a->bits + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 0, a->bits); }
     else if (e->id == VE_2) { a->rate = vd_clamp(a->rate + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 1, a->rate); }
     else if (e->id == VE_3 && d) { a->arp += d; if (a->arp < 0) a->arp = 0; if (a->arp > 4) a->arp = 4; am_send(l, 2, (float)a->arp); }
@@ -34,6 +77,7 @@ static int tracker_event(const vibe_event *e)
   case VB_F1: a->pp = !a->pp; am_send(l, 4, (float)a->pp); toast(a->pp ? "PING-PONG WHILE HELD" : "PING-PONG OFF"); return 1;
   case VB_F2: a->retrig = (a->retrig + 1) % 3; am_send(l, 5, (float)a->retrig); toast(a->retrig ? (a->retrig == 1 ? "RETRIGGER 1/16" : "RETRIGGER 1/32") : "RETRIGGER OFF"); return 1;
   case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 6; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
+  case VB_DATA_PUSH: tk_play(l); return 1;
   default: return 0;
   }
 }
@@ -53,8 +97,8 @@ static void draw_tracker(void)
   int steps = 2 + (int)((1.0f - a->bits) * 30.0f), hold = 1 + (int)(a->rate * 15.0f);
   int px = 20, py = 140;
   float held = 0.0f;
-  for (int x = 0; x < 440; x++) {
-    float ph = x / 440.0f * 2.0f;
+  for (int x = 0; x < 250; x++) {
+    float ph = x / 250.0f * 2.0f;
     if (x % (hold * 2) == 0) held = vd_sin(ph);
     float y = held;
     if (a->bits > 0.01f) y = (float)(int)(y * steps + (y >= 0 ? 0.5f : -0.5f)) / steps;
@@ -62,10 +106,11 @@ static void draw_tracker(void)
     if (x) vg_line(px, py, 20 + x, yy, 2, TEAL);
     px = 20 + x; py = yy;
   }
-  int y = 60;
-  if (a->arp) { vg_text("ARP", 400, y, VG_SMALL, DIM, VG_LEFT); vg_text(ARP_NAME[a->arp], 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
-  if (a->pp) { vg_text("PING-PONG", 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
-  if (a->retrig) { vg_text("RETRIG", 400, y, VG_SMALL, DIM, VG_LEFT); vg_text(RT_NAME[a->retrig], 470, y, VG_SMALL, TEAL, VG_RIGHT); }
+  int y = 210, xx = 20;
+  if (a->arp) { xx += vg_text("ARP ", xx, y, VG_SMALL, DIM, VG_LEFT); xx += vg_text(ARP_NAME[a->arp], xx, y, VG_SMALL, TEAL, VG_LEFT) + 12; }
+  if (a->pp) xx += vg_text("PING-PONG", xx, y, VG_SMALL, TEAL, VG_LEFT) + 12;
+  if (a->retrig) { xx += vg_text("RETRIG ", xx, y, VG_SMALL, DIM, VG_LEFT); vg_text(RT_NAME[a->retrig], xx, y, VG_SMALL, TEAL, VG_LEFT); }
+  draw_tk_steps(l);
   char v1[12], v2[12], v4[12];
   vg_itoa(16 - (int)(a->bits * 14.0f + 0.5f), v1); { int n = (int)strlen(v1); const char *q = " BIT"; while (*q) v1[n++] = *q++; v1[n] = 0; }
   if (a->rate < 0.01f) { v2[0] = 'F'; v2[1] = 'U'; v2[2] = 'L'; v2[3] = 'L'; v2[4] = 0; }

@@ -36,6 +36,8 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
                         float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
+  double L0 = 0.0;                                        /* the loop points (TAPE's wheel): a part of the loop */
+  if (ly->tp_llen && ly->tp_llen < L) { L0 = ly->tp_lstart; if (L0 + ly->tp_llen > L) L0 = L - ly->tp_llen; L = ly->tp_llen; }
   float rsps = rate * 60.0f / bpm / 4.0f;                 /* the source's samples per step */
   float fade = rate * 0.003f;                             /* 3 ms at the loop's edges */
   double spd = ly->tp_speed < 0 ? 0.5 : ly->tp_speed > 0 ? 2.0 : 1.0;
@@ -59,6 +61,7 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
     }
     if (ly->tp_rev) q = L - q;
     if (q < 0.0) q = 0.0;
+    q += L0;
     float fi = lat + (float)q * rsps;
     uint32_t i = (uint32_t)fi;
     if (i + 1 >= avail) continue;

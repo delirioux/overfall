@@ -177,9 +177,12 @@ static int midi_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA) {
-      int d = e->value > 0 ? 1 : -1, i = md_sel;
-      do { i += d; } while (i >= 0 && i < MD_COUNT && !md_selectable(i));
-      if (i >= 0 && i < MD_COUNT) md_sel = i;
+      int a = u_accel(e->value), d = a > 0 ? 1 : -1;
+      for (int r = a > 0 ? a : -a; r > 0; r--) {
+        int i = md_sel;
+        do { i += d; } while (i >= 0 && i < MD_COUNT && !md_selectable(i));
+        if (i >= 0 && i < MD_COUNT) md_sel = i; else break;
+      }
       md_clr_armed = 0;
       return 1;
     }

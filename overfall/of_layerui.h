@@ -1,0 +1,548 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – a layer's own pages, and HOME's overviews.
+ *
+ * DATA push on the main page opens the selected layer's page 1: its sound alone as a scope and a spectrum, and four
+ * knobs – VOL, INSTR (another sound for its role), TRANSPOSE (octaves), VARIATION (other notes from the same sound,
+ * from the next bar). From there, and with K1-K6 anywhere: SOUND (K1; TAPE on an audio layer, TRACKER on a sample
+ * layer), ENV (K2: SOUND at its envelope), LFO (K3, to come), ARP / GATE (K4), FX (K5: the layer's own pedalboard),
+ * SEQ (K6, to come). SPACE and FEEL keep their F keys.
+ *
+ * SOUND: the engine's panel in rows of four – DATA picks the row, knobs 1-4 turn it, DATA push puts the knob 1
+ * of the row back where the sound had it. ARP / GATE: F1 the arp on / off, F2 the gate on / off, F3 the next gate
+ * pattern, the pads are the gate's 16 steps.
+ *
+ * HOME, pressed again and again: the controls of the page, every layer's scope, the mixer, and back.
+ */
+#ifndef OF_LAYERUI_H
+#define OF_LAYERUI_H
+
+static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
+static int pg_row;                      /* SOUND / ARP: the row DATA picks */
+static int arp_row;
+static int u_cue_en = 1;                /* (kept in "cue") */                /* MENU > CUE: SHIFT + DATA push cues a layer (with PRIVATE CUE) */
+
+/* ---- shared -------------------------------------------------------------------------------------------------- */
+static void lp_title(const char *page, int l)
+{
+  char b[48]; int n = 0;
+  vg_text(page, 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  int x = 14 + vg_text_width(page, VG_BOLD) + 10;
+  b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
+  for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q; q++) b[n++] = *q;
+  b[n++] = ' '; b[n++] = ' ';
+  const char *snd = PUB.role[l] == R_AUDIO ? "AUDIO" : PUB.engine[l] == E_SAMPLE ? (PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE")
+                  : PUB.preset[l] < N_PRESET ? PRESET[PUB.preset[l]].name : ENGINE_NAME[PUB.engine[l] % E_COUNT];
+  for (const char *q = snd; *q && n < 44; q++) b[n++] = *q;
+  b[n] = 0;
+  vg_text(b, x, 31, VG_BOLD, ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT);
+}
+
+static void fkeys(const char *const F[6], int lit)
+{
+  for (int i = 0; i < 6; i++) {
+    int x = i * 80;
+    vg_round(x + 3, 287, 74, 28, 4, (lit >> i) & 1 ? TEAL_D : PANEL2);
+    if (F[i]) vg_text(F[i], x + 40, 293, VG_BOLD, (lit >> i) & 1 ? FOAM : DIM, VG_CENTER);
+  }
+}
+
+static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
+{
+  vg_rect(0, 238, 480, 42, PANEL);
+  for (int i = 0; i < 4; i++) {
+    int x = i * 120;
+    if (i) vg_rect(x, 242, 1, 34, LINE);
+    if (!K[i]) continue;
+    vg_text(K[i], x + 10, 242, VG_SMALL, (hl >> i) & 1 ? TEAL : DIM, VG_LEFT);
+    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+  }
+}
+
+static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP; }
+
+/* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
+static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && PUB.engine[l] != E_SAMPLE; }
+static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); toast(PRESET[c].name); }
+static void instr_step(int l, int d)
+{
+  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
+  int role = PUB.role[l], cur = PUB.preset[l];
+  for (int k = 1; k <= N_PRESET; k++) {
+    int c = ((cur + d * k) % N_PRESET + N_PRESET) % N_PRESET;
+    if (PRESET[c].roles & RB(role)) { instr_set(l, c); return; }
+  }
+}
+/* MIDI learn: a CC's 0..127 over the sounds that suit the role */
+static void instr_abs(int l, float n)
+{
+  if (!instr_ok(l)) return;
+  int role = PUB.role[l], cnt = 0;
+  for (int c = 0; c < N_PRESET; c++) if (PRESET[c].roles & RB(role)) cnt++;
+  if (!cnt) return;
+  int want = (int)(n * cnt); if (want >= cnt) want = cnt - 1;
+  for (int c = 0, i = 0; c < N_PRESET; c++) if (PRESET[c].roles & RB(role)) { if (i++ == want) { if (c != PUB.preset[l]) instr_set(l, c); return; } }
+}
+static void var_set(int l, int v)
+{
+  if (!PUB.role[l] || PUB.role[l] >= R_TAKE) { toast("A TAKE, THE INPUT, AUDIO: THEIR NOTES ARE YOURS"); return; }
+  if (v < 0) v = 0; if (v > 31) v = 31;
+  if (ul_for == l) { UL.var = (uint8_t)v; ul_hold = vibe_frames() + (uint64_t)(SR * 0.4f); }
+  cmd_send(C_VAR, (uint8_t)l, (uint8_t)v, 0, 0.0f);
+}
+
+/* SHIFT + DATA push: the selected layer in the headphones (MENU: HEADPHONES = PRIVATE CUE, CUE = ON) */
+static void cue_toggle(void)
+{
+  int l = u_sel;
+  if (!PUB.role[l]) return;
+  if (!u_cue_en) { toast("CUE IS OFF: MENU > CUE"); return; }
+  if (!PUB.cue_host) { toast("NO HEADPHONE OUTPUT ON THIS HOST"); return; }
+  if (!PH_PRIVATE) { toast("HEADPHONES: SET PRIVATE CUE IN THE MENU"); return; }
+  cmd_send(C_CUE, (uint8_t)l, (uint8_t)!PUB.cue[l], 0, 0.0f);
+  toast(PUB.cue[l] ? "CUE OFF" : "CUE: IN THE HEADPHONES");
+}
+
+/* K1-K6: the layer's pages, from wherever the layer is in view */
+static void open_fx(void);
+static int lpage_key(int id)
+{
+  int l = u_sel;
+  if (!PUB.role[l]) return 0;
+  int n, env;
+  switch (id) {
+  case VB_K1: case VB_K2:
+    if (PUB.role[l] == R_AUDIO) { u_page = PG_TAPE; return 1; }
+    if (PUB.engine[l] == E_SAMPLE) { u_page = PG_TRACKER; return 1; }
+    if (PUB.role[l] == R_INPUT) { toast("THE INPUT'S SOUND IS ON LIVE (F3)"); return 1; }
+    ptab(PUB.engine[l], &n, &env);
+    pg_row = id == VB_K2 ? env : 0;
+    u_page = PG_SOUND; return 1;
+  case VB_K3: toast("LFO: COMING SOON"); return 1;
+  case VB_K4: if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) arp_row = 1; u_page = PG_ARP; return 1;
+  case VB_K5: open_fx(); return 1;
+  case VB_K6: toast("SEQ: COMING SOON"); return 1;
+  default: return 0;
+  }
+}
+
+/* ---- the spectrum: a 1024-point FFT of the watched layer -------------------------------------------------------- */
+#define FFT_N 1024
+#define SPEC_B 56
+static float fft_re[FFT_N], fft_im[FFT_N], fft_cos[FFT_N / 2], fft_sin[FFT_N / 2], fft_win[FFT_N];
+static float spec_db[SPEC_B], spec_pk[SPEC_B];
+static int fft_ready;
+
+static void fft_init(void)
+{
+  for (int i = 0; i < FFT_N / 2; i++) { fft_cos[i] = vd_sin((float)i / FFT_N + 0.25f); fft_sin[i] = -vd_sin((float)i / FFT_N); }
+  for (int i = 0; i < FFT_N; i++) fft_win[i] = 0.5f - 0.5f * vd_sin((float)i / FFT_N + 0.25f);
+  for (int b = 0; b < SPEC_B; b++) spec_db[b] = spec_pk[b] = -90.0f;
+  fft_ready = 1;
+}
+static void fft_run(void)
+{
+  for (int i = 1, j = 0; i < FFT_N; i++) {
+    int bit = FFT_N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { float t = fft_re[i]; fft_re[i] = fft_re[j]; fft_re[j] = t; t = fft_im[i]; fft_im[i] = fft_im[j]; fft_im[j] = t; }
+  }
+  for (int len = 2; len <= FFT_N; len <<= 1) {
+    int st = FFT_N / len;
+    for (int i = 0; i < FFT_N; i += len)
+      for (int k = 0; k < len / 2; k++) {
+        float wr = fft_cos[k * st], wi = fft_sin[k * st];
+        float *ar = &fft_re[i + k], *ai = &fft_im[i + k], *br = &fft_re[i + k + len / 2], *bi = &fft_im[i + k + len / 2];
+        float tr = *br * wr - *bi * wi, ti = *br * wi + *bi * wr;
+        *br = *ar - tr; *bi = *ai - ti; *ar += tr; *ai += ti;
+      }
+  }
+}
+static void spec_update(void)
+{
+  if (!fft_ready) fft_init();
+  uint32_t w = wsc_w;
+  VIBE_ACQUIRE();
+  for (int i = 0; i < FFT_N; i++) { fft_re[i] = wsc[(w - FFT_N + i) % WSC_N] * fft_win[i]; fft_im[i] = 0.0f; }
+  fft_run();
+  float hz = SR / FFT_N;
+  for (int b = 0; b < SPEC_B; b++) {
+    float f0 = 30.0f * vd_exp2(b * 9.3f / SPEC_B), f1 = 30.0f * vd_exp2((b + 1) * 9.3f / SPEC_B);
+    int k0 = (int)(f0 / hz), k1 = (int)(f1 / hz);
+    if (k1 <= k0) k1 = k0 + 1;
+    if (k1 > FFT_N / 2) k1 = FFT_N / 2;
+    float m = 0.0f;
+    for (int k = k0; k < k1; k++) { float p = fft_re[k] * fft_re[k] + fft_im[k] * fft_im[k]; if (p > m) m = p; }
+    float db = 10.0f * vd_log2(m * (4.0f / (FFT_N * FFT_N)) + 1e-12f) * 0.30103f;
+    spec_db[b] = db > spec_db[b] ? db : spec_db[b] - 1.2f;
+    spec_pk[b] = db > spec_pk[b] ? db : spec_pk[b] - 0.25f;
+  }
+}
+
+static void draw_scope_box(int x, int y, int w, int h, uint32_t col)
+{
+  vg_rect(x, y, w, h, 0x0A1218);
+  vg_rect(x, y + h / 2, w, 1, LINE);
+  uint32_t wp = wsc_w;
+  VIBE_ACQUIRE();
+  /* a still picture: start where the sound rises through zero */
+  int span = w * 2, st = (int)wp - span - 600;
+  for (int i = 0; i < 600; i++) { float a = wsc[(uint32_t)(st + i) % WSC_N], b = wsc[(uint32_t)(st + i + 1) % WSC_N]; if (a <= 0.0f && b > 0.0f) { st += i; break; } }
+  int px = 0, py = y + h / 2;
+  for (int i = 0; i < w; i++) {
+    float v = wsc[(uint32_t)(st + i * 2) % WSC_N];
+    int yy = y + h / 2 - (int)(vd_clamp(v * 1.5f, -1.0f, 1.0f) * (h / 2 - 3));
+    if (i) vg_line(x + px, py, x + i, yy, 2, col);
+    px = i; py = yy;
+  }
+  vg_text("SCOPE", x + 6, y + 4, VG_SMALL, FAINT, VG_LEFT);
+}
+
+static void draw_spec_box(int x, int y, int w, int h, uint32_t col)
+{
+  spec_update();
+  vg_rect(x, y, w, h, 0x0A1218);
+  for (int db = -12; db >= -72; db -= 12) { int yy = y + (int)((-db) / 84.0f * h); vg_rect(x, yy, w, 1, 0x101C24); }
+  float bw = (float)w / SPEC_B;
+  for (int b = 0; b < SPEC_B; b++) {
+    float n = vd_clamp((spec_db[b] + 84.0f) / 84.0f, 0.0f, 1.0f), pk = vd_clamp((spec_pk[b] + 84.0f) / 84.0f, 0.0f, 1.0f);
+    int bx = x + (int)(b * bw), bww = (int)bw - 1; if (bww < 1) bww = 1;
+    int hh = (int)(n * (h - 4));
+    if (hh > 0) vg_rect(bx, y + h - hh, bww, hh, col);
+    vg_rect(bx, y + h - (int)(pk * (h - 4)) - 1, bww, 2, FOAM);
+  }
+  static const int FQ[] = { 100, 1000, 10000 }; static const char *const FQN[] = { "100", "1k", "10k" };
+  for (int i = 0; i < 3; i++) { int xx = x + (int)(vd_log2(FQ[i] / 30.0f) / 9.3f * w); vg_rect(xx, y + 18, 1, h - 18, 0x1A2A34); vg_text(FQN[i], xx + 3, y + h - 14, VG_SMALL, FAINT, VG_LEFT); }
+  vg_text("SPECTRUM", x + 6, y + 4, VG_SMALL, FAINT, VG_LEFT);
+}
+
+/* ---- page 1 ---------------------------------------------------------------------------------------------------- */
+static int layer_event(const vibe_event *e)
+{
+  int l = u_sel;
+  if (e->type == VIBE_EV_ENCODER) {
+    float t = e->value; int d = t > 0 ? 1 : t < 0 ? -1 : 0;
+    if (e->id == VE_DATA) return 0;                     /* (the layer, as on the main page) */
+    if (ml_state == ML_PICK && e->id <= VE_4) { static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_TRANS, MLP_VAR }; ml_pick(l, P[e->id]); return 1; }
+    if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
+    if (e->id == VE_2) { if (d) instr_step(l, d); return 1; }
+    if (e->id == VE_3) { if (!d) return 1; if (arp_drum_ui(l)) { toast("DRUMS AND KITS STAY WHERE THEY ARE"); return 1; } par_set(&P_OCT, l, par_get(&P_OCT, l) + d); return 1; }
+    if (e->id == VE_4) { if (d) var_set(l, (ul_for == l ? UL.var : 0) + d); return 1; }
+    return 0;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_F1: lpage_key(VB_K1); return 1;
+  case VB_F2: lpage_key(VB_K4); return 1;
+  case VB_F3: lpage_key(VB_K5); return 1;
+  case VB_F4: u_page = PG_SPACE; sp_room = 0; return 1;
+  case VB_F5: u_page = PG_FEEL; return 1;
+  case VB_F6: toast("SEQ: COMING SOON"); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } lpage_key(VB_K1); return 1;
+  default: return 0;
+  }
+}
+
+static void draw_layer(void)
+{
+  int l = u_sel;
+  lp_title("LAYER", l);
+  uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
+  if (!PUB.role[l]) { vg_text("AN EMPTY SLOT", 240, 130, VG_BOLD, FAINT, VG_CENTER); return; }
+  draw_scope_box(8, 50, 228, 182, col);
+  draw_spec_box(244, 50, 228, 182, col);
+  char a[16], b[24], c[16], d[16];
+  float g = u_level[l] * u_level[l] * 1.4f;
+  if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
+  else { vg_ftoa(of_db(g), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
+  { const char *s = instr_ok(l) && PUB.preset[l] < N_PRESET ? PRESET[PUB.preset[l]].name : "-"; int n = 0; while (*s && n < 13) b[n++] = *s++; b[n] = 0; }
+  if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
+  { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
+  static const char *const K[4] = { "VOL", "INSTR", "TRANSPOSE", "VARIATION" };
+  const char *Vv[4] = { a, b, c, d };
+  knobs4(K, Vv, 0);
+  static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SEQ" };
+  fkeys(F, 0);
+}
+
+/* drums, kits, slices: no transposing, no arp */
+static int arp_drum_ui(int l)
+{
+  int r = PUB.role[l];
+  if (r == R_DRUMS || r == R_PERC || PUB.engine[l] == E_DRUM) return 1;
+  if (PUB.engine[l] == E_SAMPLE && PUB.kit[l] < KIT_MAX) return 1;
+  return r == R_AUDIO || r == R_INPUT;
+}
+
+/* ---- SOUND ----------------------------------------------------------------------------------------------------- */
+static int sound_event(const vibe_event *e)
+{
+  int l = u_sel, n, env;
+  const of_prow *R = ptab(PUB.engine[l], &n, &env);
+  if (!R) { u_page = PG_LAYER; return 0; }
+  if (pg_row >= n) pg_row = n - 1;
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA) { pg_row += e->value > 0 ? 1 : -1; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; return 1; }
+    if (e->id <= VE_4) {
+      const of_par *p = &R[pg_row].p[e->id];
+      if (!p->name) return 1;
+      if (ml_state == ML_PICK) { ml_pick_par(l, (PUB.engine[l] << 8) | (pg_row << 2) | e->id); return 1; }
+      par_turn(p, l, e->value, u_shift);
+      return 1;
+    }
+    return 0;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_DATA_PUSH:
+    if (u_shift) { cue_toggle(); return 1; }
+    if (PUB.preset[l] < N_PRESET) {                      /* the row as the sound had it */
+      of_layer t; memset(&t, 0, sizeof t); t.patch = PRESET[PUB.preset[l]].patch;
+      for (int k = 0; k < 4; k++) {
+        const of_par *p = &R[pg_row].p[k];
+        if (!p->name || p->ty == PT_FEEL) continue;
+        const uint8_t *f = (const uint8_t *)&t + p->off;
+        float v = p->ty == PT_F ? *(const float *)(const void *)f : p->ty == PT_U8 ? (float)*f : (float)*(const int8_t *)f;
+        par_set(p, l, v);
+      }
+      toast("THE ROW AS THE SOUND HAD IT");
+    }
+    return 1;
+  case VB_F1: lpage_key(VB_K4); return 1;
+  case VB_F2: open_fx(); return 1;
+  case VB_F6: u_page = PG_LAYER; return 1;
+  default: return 0;
+  }
+}
+
+static void draw_sound(void)
+{
+  int l = u_sel, n, env;
+  const of_prow *R = ptab(PUB.engine[l], &n, &env);
+  lp_title("SOUND", l);
+  if (!R) return;
+  if (pg_row >= n) pg_row = n - 1;
+  int rh = n > 5 ? 30 : 36, y0 = 50;
+  for (int r = 0; r < n; r++) {
+    int y = y0 + r * rh, sel = r == pg_row;
+    vg_round(4, y, 472, rh - 4, 4, sel ? 0x12303A : PANEL2);
+    if (sel) vg_rect(4, y, 3, rh - 4, TEAL);
+    vg_text(R[r].title, 14, y + (rh - 4) / 2 - 9, VG_SMALL, sel ? TEAL : (r == env ? WARN : DIM), VG_LEFT);
+    for (int k = 0; k < 4; k++) {
+      const of_par *p = &R[r].p[k];
+      if (!p->name) continue;
+      int x = 104 + k * 93;
+      float v = par_get(p, l);
+      char b[20]; par_text(p, v, b);
+      vg_text(p->name, x, y + 2, VG_SMALL, FAINT, VG_LEFT);
+      vg_text(b, x, y + 14, VG_SMALL, sel ? FOAM : TEXT2, VG_LEFT);
+      if (rh >= 34) hbar(x, y + rh - 7, 87, 2, par_norm(p, v), sel ? TEAL : TEAL_D, LINE);
+    }
+  }
+  const char *K[4], *Vv[4]; static char vb[4][20];
+  for (int k = 0; k < 4; k++) {
+    const of_par *p = &R[pg_row].p[k];
+    K[k] = p->name; Vv[k] = vb[k]; vb[k][0] = 0;
+    if (p->name) par_text(p, par_get(p, l), vb[k]);
+  }
+  knobs4(K, Vv, 0xF);
+  static const char *const F[6] = { "ARP/GATE", "FX", 0, 0, 0, "LAYER" };
+  fkeys(F, 0);
+}
+
+/* ---- ARP / GATE ------------------------------------------------------------------------------------------------ */
+/* a layer's first ARP or GATE: its settings to start from (else every one of them would be 0) */
+static void arp_ui_defaults(int l)
+{
+  if (ul_for != l || UL.arp_len > 0.0f || UL.gt_len) return;
+  static const of_par PAT = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
+  par_set(&PR_ARP[0].p[0], l, AM_UP); par_set(&PR_ARP[0].p[1], l, AR_16); par_set(&PR_ARP[0].p[2], l, 1.0f); par_set(&PR_ARP[0].p[3], l, 0.6f);
+  par_set(&PR_ARP[1].p[0], l, GR_16); par_set(&PR_ARP[1].p[1], l, 1.0f); par_set(&PR_ARP[1].p[2], l, 0.2f); par_set(&PR_ARP[1].p[3], l, 16.0f);
+  par_set(&PAT, l, (float)GT_PAT[2]);
+}
+static int arp_event(const vibe_event *e)
+{
+  int l = u_sel;
+  if (!PUB.role[l]) return 0;
+  int noarp = arp_drum_ui(l);
+  arp_ui_defaults(l);
+  if (e->type == VIBE_EV_PAD) {                          /* the gate's steps */
+    if (!e->down || e->id >= 16) return 1;
+    uint16_t pat = (uint16_t)par_get(&(of_par){ "", LO(gt_pat), PT_U16, UN_NUM, 0, 65535, 0 }, l);
+    pat ^= (uint16_t)(1u << e->id);
+    of_par pp = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
+    par_set(&pp, l, (float)pat);
+    if (ul_for == l && !UL.gt_on) { of_par on = { "ON", LO(gt_on), PT_U8, UN_NUM, 0, 1, 0 }; par_set(&on, l, 1.0f); }
+    return 1;
+  }
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA) { arp_row = e->value > 0 ? 1 : 0; if (noarp) arp_row = 1; return 1; }
+    if (e->id <= VE_4) {
+      const of_par *p = &PR_ARP[arp_row].p[e->id];
+      if (ml_state == ML_PICK) { ml_pick_par(l, (PTAB_ARP << 8) | (arp_row << 2) | e->id); return 1; }
+      par_turn(p, l, e->value, u_shift);
+      return 1;
+    }
+    return 0;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  of_par aon = { "ARP", LO(arp_on), PT_U8, UN_NUM, 0, 1, 0 }, gon = { "GATE", LO(gt_on), PT_U8, UN_NUM, 0, 1, 0 };
+  switch (e->id) {
+  case VB_F1:
+    if (noarp) { toast("DRUMS, KITS, AUDIO: NO ARP (THE GATE WORKS)"); return 1; }
+    par_set(&aon, l, ul_for == l && UL.arp_on ? 0.0f : 1.0f); toast(ul_for == l && UL.arp_on ? "ARP ON" : "ARP OFF"); arp_row = 0; return 1;
+  case VB_F2: par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); toast(ul_for == l && UL.gt_on ? "GATE ON" : "GATE OFF"); arp_row = 1; return 1;
+  case VB_F3: {
+    static int pi;
+    pi = (pi + 1) % GT_PATS;
+    of_par pp = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
+    par_set(&pp, l, (float)GT_PAT[pi]);
+    if (ul_for == l && !UL.gt_on) par_set(&gon, l, 1.0f);
+    toast(GT_PAT_NAME[pi]); arp_row = 1; return 1; }
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
+  case VB_F6: u_page = PG_LAYER; return 1;
+  default: return 0;
+  }
+}
+
+static void draw_arp(void)
+{
+  int l = u_sel;
+  lp_title("ARP / GATE", l);
+  int ok = ul_for == l, noarp = arp_drum_ui(l);
+  for (int r = 0; r < 2; r++) {
+    int y = 50 + r * 92, sel = r == arp_row;
+    int on = ok && (r ? UL.gt_on : UL.arp_on);
+    vg_round(4, y, 472, 86, 5, sel ? 0x12303A : PANEL2);
+    if (sel) vg_rect(4, y, 3, 86, TEAL);
+    vg_text(PR_ARP[r].title, 14, y + 6, VG_BOLD, sel ? TEAL : DIM, VG_LEFT);
+    vg_text(r == 0 && noarp ? "NOT ON THIS LAYER" : on ? "ON" : "OFF", 14, y + 24, VG_SMALL, on ? FOAM : FAINT, VG_LEFT);
+    for (int k = 0; k < 4; k++) {
+      const of_par *p = &PR_ARP[r].p[k];
+      int x = 110 + k * 92;
+      float v = ok ? par_get(p, l) : p->lo;
+      char b[20]; par_text(p, v, b);
+      vg_text(p->name, x, y + 6, VG_SMALL, FAINT, VG_LEFT);
+      vg_text(b, x, y + 20, VG_BOLD, sel ? FOAM : TEXT2, VG_LEFT);
+    }
+  }
+  /* the gate's pattern, as the pads have it; the step playing now lit */
+  if (ok) {
+    int len = UL.gt_len < 4 ? 16 : UL.gt_len;
+    float iv = GR_STEPS[UL.gt_rate % GR_COUNT];
+    int now = PUB.step >= 0 ? (int)(PUB.step / iv) % len : -1;
+    for (int k = 0; k < 16; k++) {
+      int x = 110 + k * 22, y = 50 + 92 + 46;
+      int open = (UL.gt_pat >> k) & 1, in = k < len;
+      vg_round(x, y, 18, 30, 3, !in ? 0x0C151B : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
+      if (k == now && UL.gt_on) vg_rect(x, y + 32, 18, 3, FOAM);
+    }
+  }
+  const char *K[4], *Vv[4]; static char vb[4][20];
+  for (int k = 0; k < 4; k++) { const of_par *p = &PR_ARP[arp_row].p[k]; K[k] = p->name; Vv[k] = vb[k]; par_text(p, ok ? par_get(p, l) : p->lo, vb[k]); }
+  knobs4(K, Vv, 0xF);
+  static const char *const F[6] = { "ARP ON/OFF", "GATE ON/OFF", "PATTERN", 0, 0, "LAYER" };
+  fkeys(F, ok ? (UL.arp_on ? 1 : 0) | (UL.gt_on ? 2 : 0) : 0);
+}
+
+/* ---- FX: the layer's own pedalboard (LIVE's board page) ----------------------------------------------------------- */
+static void open_fx(void)
+{
+  int l = u_sel;
+  if (!PUB.role[l]) return;
+  if (PUB.role[l] == R_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
+  if (ul_for == l) { u_lboard_n[l] = UL.board_n > OF_PEDALS ? OF_PEDALS : UL.board_n; memcpy(u_lboard[l], UL.board, sizeof u_lboard[l]); }
+  u_bt = l; u_pedal_sel = 0; u_fx_back = u_page == PG_TAPE ? PG_TAPE : PG_LAYER; u_page = PG_LIVE;
+}
+
+/* ---- HOME: every layer's scope, the mixer ----------------------------------------------------------------------- */
+static void draw_scopes_all(void)
+{
+  vg_rect(0, 0, 480, 320, BG);
+  vg_text("SCOPES", 8, 5, VG_BOLD, TEAL, VG_LEFT);
+  vg_text("HOME: THE MIXER", 472, 5, VG_SMALL, DIM, VG_RIGHT);
+  uint32_t w = lsc_w;
+  VIBE_ACQUIRE();
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int cx = (i % 4) * 120, cy = 26 + (i / 4) * 73;
+    int sel = i == u_sel;
+    vg_round(cx + 2, cy + 2, 116, 69, 4, sel ? 0x12303A : PANEL2);
+    char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
+    { int n = 3; for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && n < 12; q++) b[n++] = *q; b[n] = 0; }
+    uint32_t col = PUB.role[i] ? ROLE_COLOUR[PUB.role[i] % R_COUNT] : FAINT;
+    if (PUB.mute[i]) col = FAINT;
+    vg_text(b, cx + 7, cy + 5, VG_SMALL, PUB.role[i] ? col : FAINT, VG_LEFT);
+    if (!PUB.role[i]) continue;
+    if (PUB.mute[i]) vg_text("M", cx + 112, cy + 5, VG_SMALL, WARN, VG_RIGHT);
+    int mid = cy + 44, px = 0, py = mid;
+    vg_rect(cx + 6, mid, 108, 1, LINE);
+    for (int k = 0; k < 108; k++) {
+      int v = lsc[i][(w - 108 + k) % LSC_N];
+      int yy = mid - v * 24 / 127;
+      if (k) vg_line(cx + 6 + px, py, cx + 6 + k, yy, 1, col);
+      px = k; py = yy;
+    }
+  }
+}
+
+static void draw_mixer(void)
+{
+  vg_rect(0, 0, 480, 320, BG);
+  vg_text("MIXER", 8, 5, VG_BOLD, TEAL, VG_LEFT);
+  vg_text("DATA: LAYER  1 LEVEL  2 PUMP  3 ENERGY  4 WIDTH   HOME: CLOSE", 472, 7, VG_SMALL, DIM, VG_RIGHT);
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int x = i * 30, sel = i == u_sel, has = PUB.role[i] != 0;
+    vg_round(x + 1, 26, 28, 252, 3, sel ? 0x12303A : PANEL2);
+    uint32_t col = has ? ROLE_COLOUR[PUB.role[i] % R_COUNT] : FAINT;
+    char b[4]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = 0;
+    vg_text(b, x + 15, 30, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
+    if (!has) continue;
+    char r3[4] = { ROLE_NAME[PUB.role[i] % R_COUNT][0], ROLE_NAME[PUB.role[i] % R_COUNT][1], ROLE_NAME[PUB.role[i] % R_COUNT][2], 0 };
+    vg_text(r3, x + 15, 44, VG_SMALL, col, VG_CENTER);
+    /* the fader and the meter */
+    int ty = 64, th = 160;
+    vg_rect(x + 9, ty, 3, th, LINE);
+    float mv = vd_clamp(PUB.meter[i], 0.0f, 1.0f);
+    int mh = (int)(vd_clamp((of_db(mv) + 60.0f) / 60.0f, 0.0f, 1.0f) * th);
+    vg_rect(x + 18, ty + th - mh, 4, mh, PUB.mute[i] ? FAINT : (mv > 0.9f ? HOT : TEAL));
+    int fy = ty + th - (int)(vd_clamp(u_level[i], 0.0f, 1.0f) * th);
+    vg_round(x + 4, fy - 4, 13, 8, 2, sel ? FOAM : TEXT2);
+    /* mute, solo */
+    vg_round(x + 4, 232, 22, 16, 3, PUB.mute[i] ? WARN : LINE);
+    vg_text("M", x + 15, 234, VG_SMALL, PUB.mute[i] ? BG : DIM, VG_CENTER);
+    vg_round(x + 4, 252, 22, 16, 3, PUB.solo[i] ? TEAL : LINE);
+    vg_text("S", x + 15, 254, VG_SMALL, PUB.solo[i] ? BG : DIM, VG_CENTER);
+  }
+  char a[16], c[16], d[16], e4[16];
+  int l = u_sel;
+  if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
+  else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
+  vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d); vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), e4);
+  vg_rect(0, 282, 480, 38, PANEL);
+  static const char *const K[4] = { "LEVEL", "PUMP", "ENERGY", "WIDTH" };
+  const char *Vv[4] = { a, c, d, e4 };
+  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
+}
+
+static int mixer_event(const vibe_event *e)
+{
+  if (e->type != VIBE_EV_ENCODER) return 0;
+  int l = u_sel; float t = e->value;
+  if (e->id == VE_DATA) {
+    int list[OF_LAYERS], n = active_list(list), at = 0;
+    for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
+    at += t > 0 ? 1 : -1; if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at];
+    return 1;
+  }
+  if (!PUB.role[l]) return 1;
+  if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
+  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
+  else if (e->id == VE_4) u_width_set(l, t);
+  else return 0;
+  return 1;
+}
+
+#endif

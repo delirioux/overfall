@@ -72,6 +72,7 @@ static int space_event(const vibe_event *e)
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } /* fall through: the place back in the middle */
   case VB_F3: sp_set(l, 0, 0.0f); sp_set(l, 1, 0.2f); sp_set(l, 2, 0.0f); sp_set(l, 3, 0.0f); toast("IN THE MIDDLE, STILL"); return 1;
   case VB_F4:
     if (!sp_clip_has || u_shift) { sp_clip[0] = PUB.spb_az[l]; sp_clip[1] = PUB.spb_dist[l]; sp_clip[2] = PUB.spb_h[l]; sp_clip[3] = PUB.spb_move[l]; sp_clip[4] = PUB.spb_bars[l]; sp_clip[5] = PUB.spb_depth[l]; sp_clip_has = 1; toast("PLACE COPIED"); }

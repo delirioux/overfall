@@ -22,6 +22,7 @@
 #include "of_tape.h"
 #include "of_sampling.h"
 #include "of_sessfile.h"
+#include "of_arp.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -107,6 +108,15 @@ static void publish_bar(int gbar)
   PUB.next_deg = S.h.prog[(gbar + 1) % OF_BARS];
 }
 
+/* TRANSPOSE: a layer's notes moved by its octaves (not drums, kits, slices) */
+static int tr_note(int li, int note)
+{
+  const of_layer *ly = &S.L[li];
+  if (!ly->oct || arp_drum(ly)) return note;
+  int n = note + 12 * ly->oct;
+  return n < 0 ? 0 : n > 127 ? 127 : n;
+}
+
 static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
 {
   if (pend_n >= PEND_N) return;
@@ -138,7 +148,8 @@ static void step_fire(int gstep, float sps, int any_solo)
     vel *= sg;
     if (vel > 127.0f) vel = 127.0f;
     int32_t gate = (int32_t)(st->len * 0.25f * sps);
-    for (int k = 0; k < st->n; k++) schedule(i, st->note[k], (int)vel, (int32_t)d, gate);
+    if (arp_active(ly)) { arp_part(i, st, (int)vel, st->len * 0.25f + d / sps); continue; }   /* ARP plays the chord */
+    for (int k = 0; k < st->n; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)d, gate);
   }
 }
 
@@ -174,6 +185,7 @@ static void ss_audio_op(int op)
   if (op == SS_OP_CLEAR) {
     memset(S.L, 0, sizeof S.L);
     memset(AU, 0, sizeof AU);
+    memset(ARP, 0, sizeof ARP);
   } else {
     S = SSF.s;
     memcpy(AU, SSF.au, sizeof AU);
@@ -183,7 +195,8 @@ static void ss_audio_op(int op)
       if (ly->role == R_INPUT) memset(ly, 0, sizeof *ly);  /* the live input is plugged in again by hand (LIVE) */
       ly->pb = 0; ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0;
     }
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) S.L[i].pb = (uint8_t)pb_alloc();
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO || (S.L[i].role && S.L[i].role != R_INPUT && S.L[i].board_n)) S.L[i].pb = (uint8_t)pb_alloc();
+    memset(ARP, 0, sizeof ARP);
     au_gc();
   }
   au_publish();
@@ -198,13 +211,35 @@ static void apply_cmd(const of_cmdmsg *m)
   switch (m->type) {
   case C_NOTE_ON:
     if (ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) {
-      voice_on(li, m->a, m->b / 127.0f, -1, 1); midi_note_on(li, m->a, m->b / 127.0f, -1, 0);
+      int nt = tr_note(li, m->a);
+      if (arp_active(ly)) arp_hand(li, nt, m->b, 1);         /* ARP: the held keys are its chord */
+      else { voice_on(li, nt, m->b / 127.0f, -1, 1); midi_note_on(li, nt, m->b / 127.0f, -1, 0); }
       a_hand_end[li] = a_barno + 1;                         /* the hand takes over until the next bar line */
       for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }   /* and what was due goes */
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && !V[i].held && V[i].note != m->a) { vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].gate = 0; }
     }
     break;
-  case C_NOTE_OFF: voice_off(li, m->a); midi_note_off(li, m->a); break;
+  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); break; }
+  case C_PARAM: {                                        /* a field of the layer: a | b<<8 = offset | type<<12 */
+    int off = m->a | ((m->b & 0x0F) << 8), ty = m->b >> 4;
+    if (!ly->role || off < 0 || off + 4 > (int)sizeof(of_layer)) break;
+    uint8_t *f = (uint8_t *)ly + off;
+    int was_oct = ly->oct, was_arp = ly->arp_on;
+    if (ty == 0) { float v = m->f; memcpy(f, &v, 4); }
+    else if (ty == 1) *f = (uint8_t)(int)m->f;
+    else if (ty == 2) *(int8_t *)f = (int8_t)(int)m->f;
+    else if (ty == 3) { uint16_t v = (uint16_t)(int)m->f; memcpy(f, &v, 2); }
+    if ((ly->arp_on || ly->gt_on) && ly->arp_len <= 0.0f && ly->gt_len == 0) arp_layer_defaults(ly);   /* first time on */
+    if (ly->oct != was_oct || ly->arp_on != was_arp) {    /* the held notes were the old ones: let them go */
+      for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { V[i].held = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].gate = 0; }
+      ARP[li].hn = 0; ARP[li].pn = 0;
+    }
+    if (off == (int)offsetof(of_layer, board_n) || off >= (int)offsetof(of_layer, board)) { }
+    break; }
+  case C_WATCH: wl_layer = (int8_t)(m->a < OF_LAYERS ? m->a : -1); break;
+  case C_VAR:                                            /* VARIATION: other notes from the same sound, from the next bar */
+    if (ly->role && ly->role != R_TAKE && ly->role != R_INPUT && ly->role != R_AUDIO) { ly->var = m->a; a_dirty[li] = 1; }
+    break;
   case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
   case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; ly->sp_az = ly->pan * 90.0f; PUB.spb_az[li] = ly->sp_az; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
   case C_PUMP:  ly->pump = vd_clamp(m->f, 0.0f, 1.0f); PUB.pump[li] = ly->pump; midi_cc(li, 17, ly->pump); break;
@@ -230,6 +265,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_TB_CLEAR: ly->board_n = 0; break;
   case C_TB_PUT:
     if (m->a < OF_PEDALS) { of_pedal_cfg *p = &ly->board[m->a]; p->type = m->b & 0x7F; p->on = (m->b & 0x80) != 0; if (m->a >= ly->board_n) ly->board_n = (uint8_t)(m->a + 1); }
+    if (!ly->pb && ly->role != R_INPUT) ly->pb = (uint8_t)pb_alloc();   /* FX: any layer gets a board's state when it gets a pedal */
     break;
   case C_TB_PARAM:
     if (m->a < OF_PEDALS && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
@@ -524,6 +560,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   for (uint32_t k = cmd_r; k != w; k++) apply_cmd(&cmd_q[k % CMD_N]);
   VIBE_RELEASE(); cmd_r = w;
   au_copy();
+  if (wl_layer >= 0 && wl_layer < OF_LAYERS) {           /* the layer page's layer, as it is now */
+    wl_seq++; VIBE_RELEASE();
+    memcpy(&WL, &S.L[wl_layer], sizeof WL);
+    VIBE_RELEASE(); wl_seq++;
+  }
 
   /* tempo and position: who leads – the host (a DAW, a MIDI clock), CLK IN, or Overfall itself (the MIDI page) */
   const vibe_transport_info *tp = vibe_transport();
@@ -683,6 +724,70 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float *b = lbuf[d->layer];
       for (int k = 0; k < m && d->active; k++) b[k] += drum_tick(d, p);
       nd++;
+    }
+
+    /* ARP: the grid's ticks in this sub-block (the band's position, or its own clock when stopped) */
+    {
+      static double a_free;
+      double st0 = sub_run ? sub_pos : a_free, en0 = st0 + m / (double)sps;
+      a_free = sub_run ? en0 : a_free + m / (double)sps;
+      if (a_free > 65536.0) a_free -= 65536.0;           /* (a whole number of every grid) */
+      float base = 0.012f * SR;
+      for (int i = 0; i < OF_LAYERS; i++) {
+        of_layer *ly = &S.L[i];
+        of_arpst *a = &ARP[i];
+        if (!arp_active(ly)) { a->hn = 0; a->pn = 0; continue; }
+        double iv = AR_STEPS[ly->arp_rate % AR_COUNT];
+        double t0 = (double)(int64_t)(st0 / iv) * iv; if (t0 < st0 - 1e-9) t0 += iv;
+        for (double t = t0; t < en0; t += iv) {
+          float into = (float)(t - st0);
+          if (!a->hn && a->prem <= into) break;
+          uint8_t nn[OF_POLY]; int vel = 100;
+          int k = arp_next(ly, a, nn, &vel);
+          float v = vel * (0.75f + 0.5f * ly->feel[F_ENERGY]); if (v > 127.0f) v = 127.0f;
+          int32_t gate = (int32_t)(iv * sps * vd_clamp(ly->arp_len, 0.05f, 1.0f));
+          for (int j = 0; j < k; j++) schedule(i, nn[j], (int)v, (int32_t)(into * sps + (sub_run ? base : 0.0f)), gate);
+        }
+        if (a->prem > 0.0f) a->prem -= m / sps;
+      }
+      /* FX: a played layer's own pedalboard (the audio layers have theirs in tape_fx) */
+      for (int i = 0; i < OF_LAYERS; i++) {
+        of_layer *ly = &S.L[i];
+        if (ly->role && ly->role != R_AUDIO && ly->role != R_INPUT && ly->pb && ly->pb < PB_N && ly->board_n) pb_mono(&pbs[ly->pb], ly->board, ly->board_n, lbuf[i], m);
+      }
+      /* GATE */
+      for (int i = 0; i < OF_LAYERS; i++) {
+        of_layer *ly = &S.L[i];
+        of_arpst *a = &ARP[i];
+        if (!ly->role || !ly->gt_on) { a->gt_g = 1.0f; continue; }
+        double iv = GR_STEPS[ly->gt_rate % GR_COUNT];
+        int len = ly->gt_len < 4 ? 16 : ly->gt_len > 16 ? 16 : ly->gt_len;
+        float lo = 1.0f - vd_clamp(ly->gt_depth, 0.0f, 1.0f);
+        float c = 1.0f - vd_exp2(-1.0f / ((0.0008f + ly->gt_smooth * ly->gt_smooth * 0.03f) * SR) * 1.4427f);
+        float g = a->gt_g;
+        int stereo = i == lv_slot && lv_on && lv_st;
+        for (int k = 0; k < m; k++) {
+          double p = st0 + k / (double)sps;
+          int stp = (int)(p / iv) % len;
+          float want = (ly->gt_pat >> stp) & 1 ? 1.0f : lo;
+          g += (want - g) * c;
+          lbuf[i][k] *= g;
+          if (stereo) lv_r[k] *= g;
+        }
+        a->gt_g = g;
+      }
+    }
+    /* the taps: the watched layer whole, every layer small (HOME) */
+    {
+      int w = wl_layer;
+      if (w >= 0 && w < OF_LAYERS) { uint32_t p = wsc_w; for (int k = 0; k < m; k++) wsc[(p + k) % WSC_N] = lbuf[w][k] * (S.L[w].level * S.L[w].level * 1.4f); VIBE_RELEASE(); wsc_w = p + m; }
+      static int lsc_d;
+      for (int k = 0; k < m; k++) if (++lsc_d >= LSC_DIV) {
+        lsc_d = 0;
+        uint32_t p = lsc_w % LSC_N;
+        for (int i = 0; i < OF_LAYERS; i++) { float x = lbuf[i][k] * 90.0f; lsc[i][p] = (int8_t)(x > 127.0f ? 127 : x < -127.0f ? -127 : x); }
+        lsc_w++;
+      }
     }
 
     /* the mix */

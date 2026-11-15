@@ -17,6 +17,7 @@ static float fl_clip[F_COUNT]; static int fl_has_clip;
 static float fl_now(int l, int f) { return PUB.feel[l][f]; }
 static float fl_to(int l, int f)  { return PUB.feel_to[l][f]; }
 
+static int fl_last;                      /* the feel control turned last (DATA push puts it back) */
 static void fl_set(int l, int f, float v)
 {
   v = vd_clamp(v, 0.0f, 1.0f);
@@ -39,12 +40,17 @@ static int feel_event(const vibe_event *e)
       int f = e->id + fl_bank * 4;
       if (f >= F_COUNT) return 1;
       fl_set(u_sel, f, fl_to(u_sel, f) + e->value * 0.01f);
+      fl_last = f;
       return 1;
     }
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
+  case VB_DATA_PUSH:                                    /* the control turned last, back to the middle */
+    if (u_shift) { cue_toggle(); return 1; }
+    fl_set(u_sel, fl_last, 0.5f); toast("BACK TO THE MIDDLE");
+    return 1;
   case VB_F1: fl_bank = 0; return 1;
   case VB_F2: fl_bank = 1; return 1;
   case VB_F3:                                           /* TO ALL: this layer's feel on every layer */

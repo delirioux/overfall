@@ -173,7 +173,18 @@ typedef struct {
   uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars */
   float sp_depth;                /* how far it sways / flies */
   uint8_t board_n;
-  of_pedal_cfg board[OF_PEDALS]; /* its own pedalboard */             /* bits: feel controls on their way */
+  of_pedal_cfg board[OF_PEDALS]; /* its own pedalboard (FX, K5) */
+  /* the layer page */
+  int8_t oct;                    /* TRANSPOSE: octaves, -3..3 (not on drums and kits) */
+  uint8_t var;                   /* VARIATION: 0 = the part as made; others: other notes from the same sound */
+  /* ARP / GATE (K4) */
+  uint8_t arp_on, arp_mode, arp_rate, arp_oct;   /* AM_*, AR_* (of_arp.h), 1..4 octaves */
+  float arp_len;                 /* a note's length, 0.1..1 of the step */
+  uint8_t gt_on, gt_rate, gt_len;/* the trance gate: on, GR_*, the pattern's steps (4..16) */
+  uint16_t gt_pat;               /* bit k: step k open */
+  float gt_depth, gt_smooth;     /* how far a closed step goes down 0..1; 0 hard .. 1 soft */
+  /* TAPE: the loop points (the wheel): where it starts and how long it is, in steps; 0 long = the whole loop */
+  uint16_t tp_lstart, tp_llen;             /* bits: feel controls on their way */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -221,7 +232,7 @@ static of_session S;
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -271,6 +282,19 @@ typedef struct {
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
+
+/* the layer page: the watched layer as the audio flow has it (seqlock: odd while it writes), its sound and spectrum */
+static of_layer WL;
+static volatile uint32_t wl_seq;
+static volatile int8_t wl_layer = -1;
+#define WSC_N 2048
+static volatile float wsc[WSC_N];                /* the watched layer's sound, mono */
+static volatile uint32_t wsc_w;
+/* HOME: every layer's scope, small (one point every LSC_DIV samples) */
+#define LSC_N 128
+#define LSC_DIV 4
+static volatile int8_t lsc[OF_LAYERS][LSC_N];
+static volatile uint32_t lsc_w;
 
 /* phase scope: the audio flow writes points, the display reads the newest ones */
 #define SCOPE_N 512

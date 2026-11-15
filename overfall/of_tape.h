@@ -14,7 +14,7 @@ static int pb_alloc(void)
 {
   for (int k = 1; k < PB_N; k++) {
     int used = 0;
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO && S.L[i].pb == k) used = 1;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].pb == k) used = 1;
     if (!used) { pb_reset(&pbs[k]); return k; }
   }
   return 0;

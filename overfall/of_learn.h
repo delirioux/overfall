@@ -13,14 +13,18 @@
 #define OF_LEARN_H
 
 #define ML_N 16
-enum { MLP_NONE, MLP_LEVEL, MLP_PAN, MLP_PUMP, MLP_ENERGY, MLP_MUTE, MLP_COUNT };
-static const char *const MLP_NAME[MLP_COUNT] = { "-", "LEVEL", "PAN", "PUMP", "ENERGY", "MUTE" };
+enum { MLP_NONE, MLP_LEVEL, MLP_PAN, MLP_PUMP, MLP_ENERGY, MLP_MUTE, MLP_INSTR, MLP_TRANS, MLP_VAR, MLP_PAR, MLP_COUNT };
+static const char *const MLP_NAME[MLP_COUNT] = { "-", "LEVEL", "PAN", "PUMP", "ENERGY", "MUTE", "INSTR", "TRANSPOSE", "VARIATION", "" };
 
-typedef struct { uint8_t cc, layer, param, last; } of_learn;   /* param 0: an empty entry; last: the CC's last value */
+/* param 0: an empty entry; last: the CC's last value; pid: MLP_PAR's parameter (of_params.h) */
+typedef struct { uint8_t cc, layer, param, last; uint16_t pid, _r; } of_learn;
+static void instr_abs(int l, float n);
+static void var_set(int l, int v);
+static int arp_drum_ui(int l);
 static of_learn ML[ML_N];
 
 enum { ML_OFF, ML_PICK, ML_WAIT };                             /* SHIFT + ENTER: pick a control, then the CC */
-static int ml_state, ml_layer, ml_param, ml_pad_held;
+static int ml_state, ml_layer, ml_param, ml_pad_held, ml_pid;
 static char ml_msg[48];
 
 static int ml_free_cc(int cc)
@@ -33,9 +37,9 @@ static void ml_load(void)
 {
   of_learn t[ML_N];
   memset(ML, 0, sizeof ML);
-  if (vibe_store_read("learn", t, sizeof t) != (int)sizeof t) return;
+  if (vibe_store_read("learn", t, sizeof t) != (int)sizeof t) return;   /* (an older build's table: forgotten) */
   for (int i = 0, n = 0; i < ML_N; i++)                      /* the sound ones, packed */
-    if (t[i].param && t[i].param < MLP_COUNT && t[i].layer < OF_LAYERS && ml_free_cc(t[i].cc)) ML[n++] = t[i];
+    if (t[i].param && t[i].param < MLP_COUNT && t[i].layer < OF_LAYERS && ml_free_cc(t[i].cc) && (t[i].param != MLP_PAR || par_of(t[i].pid))) ML[n++] = t[i];
 }
 
 
@@ -53,7 +57,8 @@ static void ml_describe(const of_learn *m, char *o)
   o[n++] = (char)('0' + (m->layer + 1) / 10); o[n++] = (char)('0' + (m->layer + 1) % 10); o[n++] = ' '; o[n] = 0;
   n = ml_cat(o, n, PUB.role[m->layer] ? ROLE_NAME[PUB.role[m->layer] % R_COUNT] : "(EMPTY)");
   o[n++] = ' '; o[n] = 0;
-  ml_cat(o, n, MLP_NAME[m->param]);
+  const of_par *p = m->param == MLP_PAR ? par_of(m->pid) : 0;
+  ml_cat(o, n, p ? p->name : MLP_NAME[m->param]);
 }
 
 /* SHIFT + ENTER: arm, or (armed) cancel */
@@ -67,19 +72,21 @@ static void ml_arm(void)
 static void ml_pick(int layer, int param)
 {
   if (!PUB.role[layer]) return;
-  ml_layer = layer; ml_param = param; ml_state = ML_WAIT;
+  ml_layer = layer; ml_param = param; ml_pid = 0; ml_state = ML_WAIT;
 }
+/* a knob of SOUND or ARP / GATE */
+static void ml_pick_par(int layer, int pid) { if (!par_of(pid)) return; ml_pick(layer, MLP_PAR); ml_pid = pid; }
 
 /* the CC that came while waiting: bind it */
 static void ml_bind(int cc, int v)
 {
   int slot = -1;
   for (int i = 0; i < ML_N; i++)                               /* the same CC on the same control: the same entry */
-    if (ML[i].param == ml_param && ML[i].layer == ml_layer && ML[i].cc == cc) slot = i;
+    if (ML[i].param == ml_param && ML[i].layer == ml_layer && ML[i].cc == cc && ML[i].pid == ml_pid) slot = i;
   for (int i = 0; i < ML_N && slot < 0; i++) if (ML[i].param == MLP_NONE) slot = i;
   ml_state = ML_OFF;
   if (slot < 0) { toast("MIDI LEARN FULL: CLEAR ONE ON THE MIDI PAGE"); return; }
-  ML[slot].cc = (uint8_t)cc; ML[slot].layer = (uint8_t)ml_layer; ML[slot].param = (uint8_t)ml_param; ML[slot].last = (uint8_t)v;
+  ML[slot].cc = (uint8_t)cc; ML[slot].layer = (uint8_t)ml_layer; ML[slot].param = (uint8_t)ml_param; ML[slot].last = (uint8_t)v; ML[slot].pid = (uint16_t)ml_pid;
   ml_save();
   ml_describe(&ML[slot], ml_msg);
   toast(ml_msg);
@@ -117,6 +124,16 @@ static int ml_cc(int cc, int v)
     case MLP_MUTE:                                             /* a button's press (crossing 64 upwards) flips it */
       if (v >= 64 && was < 64) { u_mute[l] = !u_mute[l]; cmd_send(C_MUTE, (uint8_t)l, u_mute[l], 0, 0.0f); }
       break;
+    case MLP_INSTR: instr_abs(l, v / 127.0f); break;
+    case MLP_TRANS: if (!arp_drum_ui(l)) { int o = (v * 7) / 128 - 3; if (((was * 7) / 128 - 3) != o || was == v) par_set(&P_OCT, l, (float)o); } break;
+    case MLP_VAR: { int nv = (v * 32) / 128; if ((was * 32) / 128 != nv) var_set(l, nv); break; }
+    case MLP_PAR: {
+      const of_par *p = par_of(m->pid);
+      int t = m->pid >> 8;
+      if (!p || (t != PTAB_ARP && t != PUB.engine[l])) break;   /* another engine now: not this knob any more */
+      if (par_is_int(p)) { float nv = par_from(p, v / 127.0f), ov = par_from(p, was / 127.0f); if (nv == ov && was != v) break; }
+      par_set(p, l, par_from(p, v / 127.0f));
+      break; }
     default: break;
     }
   }
@@ -133,7 +150,7 @@ static void draw_learn(void)
   vg_text("MIDI LEARN", 240, 113, VG_SMALL, TEAL, VG_CENTER);
   vg_text(t, 240, 129, VG_BOLD, FOAM, VG_CENTER);
   if (ml_state == ML_WAIT) {
-    of_learn m = { 0, (uint8_t)ml_layer, (uint8_t)ml_param, 0 };
+    of_learn m = { 0, (uint8_t)ml_layer, (uint8_t)ml_param, 0, (uint16_t)ml_pid, 0 };
     char b[48]; ml_describe(&m, b);
     vg_text(b + 6, 240, 148, VG_SMALL, TEAL, VG_CENTER);     /* (without the "CC 0  ") */
   }

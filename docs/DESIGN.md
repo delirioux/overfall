@@ -181,7 +181,14 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   CC out per layer, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per layer; the pedal
   works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
-- **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer; the synth pages follow.
+- **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer, and the engine's panel on every other.
+- **The layer's page** (15 Nov): DATA push opens it – the layer alone as a scope and a spectrum, VOL · INSTR · TRANSPOSE
+  · VARIATION. Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
+  of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
+- **ARP and GATE share K4**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
+  closes any layer (the audio and the input too). TAPE's CHOP is something else: it rearranges the take.
+- **HOME pressed again** shows every layer's scope, then the mixer, then closes. This goes beyond the SDK's house rule
+  5 (HOME again closes the overview); RETURN still closes from any of them.
 - **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
   STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.

@@ -702,7 +702,7 @@ static int sample_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : -1;
-    if (e->id == VE_DATA) sb_select(d);
+    if (e->id == VE_DATA) sb_select(u_accel(e->value));
     else if (e->id == VE_1) { sb_pv += d; if (sb_pv < 0) sb_pv = 0; if (sb_pv > 2) sb_pv = 2; }
     else if (e->id == VE_2) sb_pv_db = vd_clamp(sb_pv_db + t * 0.5f, -30.0f, 6.0f);
     else if (e->id == VE_3) { int v = d > 0; if (v != sb_sort) { sb_sort = v; if (sb_path[0] && !sb_fav_mode()) sb_go(sb_path); } }

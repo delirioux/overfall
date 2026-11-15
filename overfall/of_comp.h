@@ -291,7 +291,7 @@ static void gen_bar(int li, int bar, uint32_t *r)
 static void gen_layer(int li)
 {
   of_layer *ly = &S.L[li];
-  uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u;
+  uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u + ly->var * 0x27D4EB2Fu;   /* VARIATION */
   if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) return;  /* a take and the input are the player's: never rewritten */
   if (ly->role == R_LEAD) { gen_lead(ly, &r); return; }
   for (int bar = 0; bar < OF_BARS; bar++) gen_bar(li, bar, &r);

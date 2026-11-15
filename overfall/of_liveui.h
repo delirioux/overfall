@@ -138,6 +138,7 @@ static int live_event(const vibe_event *e)
     of_pedal t = UB[to]; UB[to] = UB[u_pedal_sel]; UB[u_pedal_sel] = t;
     u_pedal_sel = to; board_send();
     return 1; }
+  case VB_DATA_PUSH:                                    /* the selected pedal on or off, as F6 */
   case VB_F6:
     if (!UBN) return 1;
     UB[u_pedal_sel].on = !UB[u_pedal_sel].on;
@@ -183,7 +184,7 @@ static void draw_live(void)
     buf[0] = (char)('0' + (u_bt + 1) / 10); buf[1] = (char)('0' + (u_bt + 1) % 10); buf[2] = ' '; buf[3] = 0;
     { int n = 3; for (const char *q = ROLE_NAME[PUB.role[u_bt] % R_COUNT]; *q; q++) buf[n++] = *q; buf[n] = 0; }
     vg_text(buf, 80, 31, VG_BOLD, TEAL, VG_LEFT);
-    vg_text("THE LAYER'S OWN BOARD, AFTER TAPE", 468, 31, VG_SMALL, DIM, VG_RIGHT);
+    vg_text(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT);
   } else {
   vg_text("LIVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   const char *mode = u_live_mode < 0 ? "INPUT OFF" : u_live_mode == 0 ? "IN 1" : u_live_mode == 1 ? "IN 2" : "IN 1+2";

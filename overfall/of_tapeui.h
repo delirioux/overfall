@@ -16,6 +16,15 @@ static void am_ui_new(int l);
 static void tape_ui_new(int l) { tape_reset_ui(l); am_ui_new(l); }
 static void tp_send(int l, int what, float v) { cmd_send(C_TAPE, (uint8_t)l, (uint8_t)what, 0, v); }
 
+/* the loop points (the wheel): the loop's length in steps, as the watched layer has it */
+static const of_par P_LSTART = { "START", LO(tp_lstart), PT_U16, UN_NUM, 0.0f, 4096.0f, 0 };
+static const of_par P_LLEN = { "LENGTH", LO(tp_llen), PT_U16, UN_NUM, 0.0f, 4096.0f, 0 };
+static int tape_len(int l)
+{
+  if (ul_for != l) return 0;
+  return UL.smp_src ? (UL.loop_steps ? UL.loop_steps : 64) : (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+}
+
 static int tape_event(const vibe_event *e)
 {
   int l = u_sel;
@@ -23,6 +32,25 @@ static int tape_event(const vibe_event *e)
   if (PUB.role[l] != R_AUDIO) { u_page = PG_MAIN; return 0; }
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : (e->value < 0 ? -1 : 0);
+    if (e->id == VE_DATA) {                             /* the wheel: where the loop starts; SHIFT: how long it is */
+      int L = tape_len(l);
+      if (!L || !d) return 1;
+      int len = UL.tp_llen && UL.tp_llen < L ? UL.tp_llen : L, st = UL.tp_lstart;
+      if (u_shift) {
+        static const int LEN[] = { 1, 2, 4, 8, 16, 32, 64, 128, 256 };
+        int i = 0; while (i < 9 && LEN[i] < len) i++;
+        i += d; if (i < 0) i = 0;
+        int nl = i >= 9 || LEN[i] >= L ? 0 : LEN[i];
+        par_set(&P_LLEN, l, (float)nl);
+        len = nl ? nl : L;
+      } else {
+        if (len >= L) { toast("THE WHOLE LOOP: SHIFT + DATA MAKES IT SHORTER"); return 1; }
+        st += u_accel(e->value);
+      }
+      if (st < 0) st = 0; if (st > L - len) st = L - len;
+      par_set(&P_LSTART, l, (float)st);
+      return 1;
+    }
     if (e->id == VE_1 && d) { t->pitch += d; if (t->pitch < -24) t->pitch = -24; if (t->pitch > 24) t->pitch = 24; tp_send(l, 0, (float)t->pitch); }
     else if (e->id == VE_2 && d) { t->speed += d; if (t->speed < -1) t->speed = -1; if (t->speed > 1) t->speed = 1; tp_send(l, 2, (float)t->speed); }
     else if (e->id == VE_3) {                           /* stops at OPEN on the way across */
@@ -80,6 +108,21 @@ static void draw_tape(void)
   tape_reel(330, 128, 56, ang * 0.8f, PUB.playing);
   vg_line(150, 184, 330, 184, 2, 0x5A4630);
   vg_round(214, 174, 52, 18, 3, 0x2A3A44);
+  /* the loop points: the whole loop, the part that plays */
+  {
+    int L = tape_len(l);
+    if (L) {
+      int len = UL.tp_llen && UL.tp_llen < L ? UL.tp_llen : L, st = UL.tp_lstart; if (st > L - len) st = L - len;
+      vg_rect(20, 204, 440, 12, 0x101C24);
+      for (int k = 0; k <= L; k += 16) vg_rect(20 + k * 440 / L, 202, 1, 16, LINE);
+      vg_rect(20 + st * 440 / L, 204, len * 440 / L > 2 ? len * 440 / L : 2, 12, len < L ? TEAL : TEAL_D);
+      char lb[40]; int n = 0;
+      const char *q = len < L ? "LOOP " : "THE WHOLE LOOP  (DATA: MOVE, SHIFT + DATA: LENGTH)"; while (*q) lb[n++] = *q++;
+      if (len < L) { vg_itoa(len, lb + n); n = (int)strlen(lb); q = len == 1 ? " STEP FROM " : " STEPS FROM "; while (*q) lb[n++] = *q++; vg_itoa(st + 1, lb + n); n = (int)strlen(lb); }
+      lb[n] = 0;
+      vg_text(lb, 20, 220, VG_SMALL, len < L ? TEAL : FAINT, VG_LEFT);
+    }
+  }
   /* what is on */
   int y = 60;
   if (t->keep) { vg_text("PITCH KEPT", 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }

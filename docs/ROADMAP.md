@@ -77,9 +77,21 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 ## 0.4 Perform and keep
 
-- [ ] The layer pages on the six colour keys, for every engine: SOUND (K1: the full synth panel – oscillators or
-  operators, the model, the table, the grains, the filter), ENV (K2), LFO (K3: shapes, rates in time, destinations),
-  ARP (K4), FX (K5: the layer's own pedalboard, as LIVE's), SEQ (K6: the steps and a piano roll, editing the part)
+- [x] The layer's page (DATA push): its sound alone as a scope and a spectrum; VOL, INSTR, TRANSPOSE (octaves),
+  VARIATION (other notes from the same sound); links to SOUND, ARP/GATE, FX, SPACE, FEEL
+- [x] SOUND (K1): every engine's panel in rows of four (DATA the row, knobs 1-4 the row, DATA push the row as the
+  sound had it); ENV (K2) is its envelope row; TAPE on an audio layer, TRACKER on a sample layer
+- [x] ARP / GATE (K4): an arpeggiator (up, down, up + down, random, as played, chord; 1/4 .. 1/32 and triplets; 1-4
+  octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
+  1/32, depth, smooth) on any layer, the audio and the input too
+- [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
+- [ ] LFO (K3: shapes, rates in time, destinations), SEQ (K6: the steps and a piano roll, editing the part)
+- [x] Cue on SHIFT + DATA push, with its own switch (MENU > CUE); main knob 2 is INSTR, the place is SPACE's
+- [x] HOME again: every layer's scope; again: the mixer (level, pump, energy, width; pads mute)
+- [x] MIDI learn for INSTR, TRANSPOSE, VARIATION and every SOUND and ARP / GATE knob (TONE included)
+- [x] The wheel: faster on long lists; TAPE: the loop points (DATA moves, SHIFT + DATA sets the length); TRACKER:
+  walks the steps (DATA push plays one); DATA push on SPACE (back to the middle), FEEL (the last control to the
+  middle), LIVE (the pedal on / off)
 
 - [ ] Pad modes: play, mute, drop/fill, scene
 - [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
