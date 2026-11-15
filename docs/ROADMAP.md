@@ -136,6 +136,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] Spotify Connect (the VIBE, Premium): a song from the Spotify app plays through Overfall and FOLLOW can listen to
   it, so the band picks up its key – listened to only, never recorded or sampled
 
+- [ ] The session format frozen for 1.0 (from then on older sessions are upgraded, not refused), then tested by hand:
+  saving and loading sessions – with an audio take (a CATCH take and a sample loop) in them, which the test player
+  cannot record
 - [x] Logo and `icon.png` (16:9)
 - [ ] Measured within budget in the browser and with vibe-check
 - [ ] A GitHub release with the `.wasm` and a screenshot
