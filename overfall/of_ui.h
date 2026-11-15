@@ -23,10 +23,11 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
+static int u_rec_from_seq;                /* REC's page opened from SEQ: RETURN goes back there */
 static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: RETURN goes back there */
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
@@ -136,6 +137,8 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_spaceui.h"
 #include "of_session.h"
 #include "of_layerui.h"
+#include "of_recui.h"
+#include "of_sequi.h"
 #include "of_menu.h"
 #include "of_songui.h"
 
@@ -144,6 +147,7 @@ static int u_note_midi;                  /* the note being sent came from MIDI o
 static void layer_note(int note, int down, float vel)
 {
   if (!PUB.role[u_sel]) return;
+  if (down) sq_heard(u_sel, note);
   if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
   else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
 }
@@ -209,7 +213,8 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
     u_help = 0;
-    if (u_page == PG_CATCH) catch_event(e);              /* on CATCH: record, stop */
+    if (u_page == PG_SEQ) sq_rec_toggle();               /* on SEQ: notes into the layer's part */
+    else if (u_page == PG_CATCH) catch_event(e);         /* on CATCH: record, stop */
     else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); c_open(); u_page = PG_CATCH; }
     return;
   }
@@ -229,7 +234,8 @@ void vibe_on_event(const vibe_event *e)
     if (u_help) u_help = 0;
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
     else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_HAND) u_page = PG_MENU;
-    else if (u_page == PG_SOUND || u_page == PG_ARP) u_page = PG_LAYER;
+    else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_SEQ) u_page = PG_LAYER;
+    else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
@@ -253,7 +259,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG
-      && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && lpage_key(e->id)) return;
+      && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && lpage_key(e->id)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;
   if (u_page == PG_LAYER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && layer_event(e)) return;
   if (u_page == PG_SOUND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sound_event(e)) return;
@@ -267,6 +273,8 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_PEDAL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && pedal_page_event(e)) return;
   if (u_page == PG_CLKIN && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && clkin_event(e)) return;
   if (u_page == PG_HAND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && hand_event(e)) return;
+  if (u_page == PG_REC && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && rec_event(e)) return;
+  if (u_page == PG_SEQ && e->type != VIBE_EV_NOTE && seq_event(e)) return;
   if (u_page == PG_MIDI && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && midi_event(e)) return;
   if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
@@ -571,6 +579,7 @@ static void draw_padmode(void)
 
 static void update_leds(void)
 {
+  if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
@@ -594,8 +603,9 @@ void vibe_on_draw(uint16_t *fb)
   tk_work();
   sampling_work();
   pt_ui_work();
+  sq_work();
   if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
-  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
+  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   vg_clear(BG);
   ul_sync();
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
@@ -604,7 +614,7 @@ void vibe_on_draw(uint16_t *fb)
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
     if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;

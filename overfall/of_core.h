@@ -253,7 +253,7 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -308,6 +308,9 @@ typedef struct {
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */
+  volatile int8_t rec_layer;              /* REC: the layer being recorded (-1 none) */
+  volatile uint8_t rec_state, rec_count, rec_pass, rec_bars, rec_undo;
+  volatile uint8_t rec_startband;          /* bumps when REC started the band (the control flow's PLAY follows) */   /* 0 off, 1 count-in, 2 recording; bars left; the pass; its length; undo ready */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
@@ -352,6 +355,18 @@ typedef struct {
   uint8_t midi;                          /* 1: notes from MIDI / the DAW play along (only the keys and pads take over) */
 } of_handset;
 static volatile of_handset HS = { 2, HB_BAR, 1, 0, HR_OFF, 0 };
+/* ---- REC (MENU > REC, of_recui.h): notes played into the selected layer's part, on the SEQ page ------------------- */
+enum { RM_OVERDUB, RM_REPLACE, RM_CLEAN };        /* add to the part / the steps you play over / an empty part */
+typedef struct {
+  uint8_t mode;                          /* RM_* */
+  uint8_t quant;                         /* 0: 1/16 (the part's grid), 1: 1/8, 2: 1/4 */
+  uint8_t len;                           /* bars: 0 = the part's own length, else 1, 2, 4, 8, 16 */
+  uint8_t count;                         /* bars of count-in: 0, 1, 2 */
+  uint8_t loop;                          /* 1: round and round, each pass adding (UNDO: the last pass) */
+} of_recset;
+static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
+enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
+enum { SO_SET, SO_CLEAR };                        /* C_STEP */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0, 0 };
 

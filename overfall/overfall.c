@@ -126,11 +126,130 @@ static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
   p->layer = (uint8_t)layer; p->note = (uint8_t)note; p->vel = (uint8_t)vel; p->delay = delay; p->gate = gate;
 }
 
+/* ---- REC: notes played into a layer's part ------------------------------------------------------------------- */
+enum { RQ_OFF, RQ_COUNT, RQ_REC };
+static int8_t rc_layer = -1;
+static uint8_t rc_state, rc_count, rc_pass, rc_bars;
+static uint8_t rc_done;                         /* bar lines passed while recording */
+static of_step rc_undo[OF_STEPS * OF_MAXBARS];
+static uint8_t rc_undo_bars, rc_undo_ok;
+static uint32_t rc_repl[OF_STEPS * OF_MAXBARS / 32];   /* REPLACE: steps already cleared in this pass */
+static uint8_t rc_new[OF_STEPS * OF_MAXBARS];   /* a note written ahead of the playhead: the step's old notes + 1 (heard live already) */
+static int16_t rc_held_step[128];               /* a held key: the step its note went to (-1 none) */
+static double rc_held_t0[128];
+
+static void rc_publish(void)
+{
+  PUB.rec_layer = rc_layer; PUB.rec_state = rc_state; PUB.rec_count = rc_count; PUB.rec_pass = rc_pass; PUB.rec_bars = rc_bars;
+  PUB.rec_undo = rc_undo_ok;
+}
+
+static void rc_snapshot(void)
+{
+  if (rc_layer < 0) return;
+  memcpy(rc_undo, S.L[rc_layer].part, sizeof rc_undo); rc_undo_bars = S.L[rc_layer].bars; rc_undo_ok = 1;
+  memset(rc_repl, 0, sizeof rc_repl);
+}
+
+static void rc_clear_part(of_layer *ly, int bars)
+{
+  for (int s = 0; s < bars * OF_STEPS && s < OF_STEPS * OF_MAXBARS; s++) { ly->part[s].n = 0; ly->part[s].hand = 1; }   /* kept empty */
+}
+
+/* the band's place in the pattern, in steps */
+static double rc_pos(void) { double p = a_pos - pt_off; if (p < 0) p += OF_CYCLE; return p; }
+
+static void rc_stop(void)
+{
+  rc_state = RQ_OFF; rc_layer = -1;
+  for (int n = 0; n < 128; n++) rc_held_step[n] = -1;
+  memset(rc_new, 0, sizeof rc_new);
+  rc_publish();
+}
+
+static void rc_start(int li)
+{
+  of_layer *ly = &S.L[li];
+  if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) return;
+  int have = layer_bars(ly), want = RCS.len ? RCS.len : have;
+  if (want != 1 && want != 2 && want != 4 && want != 8 && want != 16) want = have;
+  if (want > have) {                                     /* a longer part: what there is, again */
+    for (int s = have * OF_STEPS; s < want * OF_STEPS; s++) ly->part[s] = ly->part[s % (have * OF_STEPS)];
+    ly->bars = (uint8_t)want;
+  } else if (want < have) ly->bars = (uint8_t)want;      /* (the bars after it are kept, unheard) */
+  rc_layer = (int8_t)li; rc_bars = (uint8_t)want; rc_pass = 0; rc_done = 0;
+  for (int n = 0; n < 128; n++) rc_held_step[n] = -1;
+  memset(rc_new, 0, sizeof rc_new);
+  rc_snapshot();
+  if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); VIBE_RELEASE(); PUB.rec_startband = (uint8_t)(PUB.rec_startband + 1); }
+  rc_count = RCS.count;
+  rc_state = rc_count ? RQ_COUNT : RQ_REC;
+  if (rc_state == RQ_REC && RCS.mode == RM_CLEAN) rc_clear_part(ly, rc_bars);
+  rc_publish();
+}
+
+/* a bar line (the pattern's bar): the count-in runs out, a pass ends */
+static void rc_bar_line(int bar)
+{
+  if (rc_state == RQ_OFF) return;
+  if (rc_layer < 0 || !S.L[rc_layer].role) { rc_stop(); return; }
+  if (rc_state == RQ_COUNT) {
+    if (rc_count) rc_count--;
+    if (!rc_count) { rc_state = RQ_REC; rc_done = 0; if (RCS.mode == RM_CLEAN) rc_clear_part(&S.L[rc_layer], rc_bars); }
+    rc_publish();
+    return;
+  }
+  rc_done++;
+  if (rc_done >= rc_bars) {                              /* a whole pass */
+    if (!RCS.loop) { rc_stop(); return; }
+    rc_done = 0; rc_pass++;
+    rc_snapshot();                                       /* UNDO takes back the pass to come */
+  }
+  (void)bar;
+  rc_publish();
+}
+
+/* a key went down on the layer being recorded */
+static void rc_note_on(int li, int note, int vel)
+{
+  if (rc_state != RQ_REC || li != rc_layer || note < 0 || note > 127) return;
+  of_layer *ly = &S.L[li];
+  int L = rc_bars * OF_STEPS;
+  double pos = rc_pos();
+  static const int G[3] = { 1, 2, 4 };
+  int g = G[RCS.quant % 3];
+  int q = (int)((pos + g * 0.5) / g) * g;
+  int idx = ((q % L) + L) % L, now = (int)pos % L;
+  of_step *st = &ly->part[idx];
+  if (RCS.mode == RM_REPLACE && !(rc_repl[idx >> 5] & (1u << (idx & 31)))) { st->n = 0; rc_repl[idx >> 5] |= 1u << (idx & 31); }
+  int old = st->n, have = 0;
+  for (int k = 0; k < st->n; k++) if (st->note[k] == note) have = 1;
+  if (!have) {
+    if (st->n < OF_POLY) st->note[st->n++] = (uint8_t)note; else st->note[OF_POLY - 1] = (uint8_t)note;
+    if (!old || vel > st->vel) st->vel = (uint8_t)vel;
+    if (!old) st->len = 3;
+  }
+  st->hand = 1;                                          /* the composer leaves it alone */
+  if (idx != now && !have) rc_new[idx] = (uint8_t)(old + 1);   /* ahead of the playhead: heard live, not again this pass */
+  rc_held_step[note] = (int16_t)idx; rc_held_t0[note] = pos;
+}
+
+static void rc_note_off(int li, int note)
+{
+  if (li != rc_layer || note < 0 || note > 127 || rc_held_step[note] < 0) return;
+  of_step *st = &S.L[li].part[rc_held_step[note]];
+  double d = rc_pos() - rc_held_t0[note]; if (d < 0) d += OF_CYCLE;
+  int lq = (int)(d * 4.0 + 0.5) - 1; if (lq < 1) lq = 1; if (lq > 255) lq = 255;
+  if (lq > st->len || st->n <= 1) st->len = (uint8_t)lq;
+  rc_held_step[note] = -1;
+}
+
 /* HAND PLAY: does a note played into layer li (from MIDI / the DAW: midi) take the layer's part over? */
 static int hand_takes(int li, int midi)
 {
   const of_layer *ly = &S.L[li];
   if (!HS.rest) return 0;                                    /* it plays along */
+  if (rc_state != RQ_OFF && li == rc_layer) return 0;        /* recording: the part plays on while you add to it */
   if (midi && HS.midi) return 0;
   if (HS.drums && (ly->role == R_DRUMS || ly->role == R_PERC || ly->engine == E_DRUM)) return 0;
   return 1;
@@ -165,7 +284,9 @@ static void step_fire(int gstep, float sps, int any_solo)
       uint8_t nn[3], vv[3]; int k = song_drums(gstep % OF_STEPS, nn, vv);
       for (int j = 0; j < k; j++) schedule(i, nn[j], vv[j], (int32_t)base, (int32_t)(sps * 0.5f));
     }
-    if (!st->n) continue;
+    int nplay = st->n;
+    if (i == rc_layer && rc_new[step]) { nplay = rc_new[step] - 1; rc_new[step] = 0; }   /* REC: played live already */
+    if (!nplay) continue;
     float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR;
     if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
     float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
@@ -181,7 +302,7 @@ static void step_fire(int gstep, float sps, int any_solo)
     if (vel > 127.0f) vel = 127.0f;
     int32_t gate = (int32_t)(st->len * 0.25f * sps);
     if (arp_active(ly)) { arp_part(i, st, (int)vel, st->len * 0.25f + d / sps); continue; }   /* ARP plays the chord */
-    for (int k = 0; k < st->n; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)d, gate);
+    for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)d, gate);
   }
 }
 
@@ -214,7 +335,7 @@ static void ss_audio_op(int op)
     a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
     a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
   }
-  pt_reset(op == SS_OP_CLEAR);                           /* (a load fills the patterns between CLEAR and APPLY) */
+  pt_reset(op == SS_OP_CLEAR); rc_stop(); rc_undo_ok = 0;                           /* (a load fills the patterns between CLEAR and APPLY) */
   if (op == SS_OP_CLEAR) {
     memset(S.L, 0, sizeof S.L);
     memset(AU, 0, sizeof AU);
@@ -247,6 +368,7 @@ static void apply_cmd(const of_cmdmsg *m)
       int nt = tr_note(li, m->a);
       if (arp_active(ly)) arp_hand(li, nt, m->b, 1);         /* ARP: the held keys are its chord */
       else { voice_on(li, nt, m->b / 127.0f, -1, 1); midi_note_on(li, nt, m->b / 127.0f, -1, 0); }
+      rc_note_on(li, m->a, m->b);                            /* REC */
       if (hand_takes(li, m->f > 0.5f)) {                     /* HAND PLAY: the hand takes over (the rest of this bar + HS.rest) */
         a_hand_end[li] = a_barno + 1 + HS.rest; a_hand_layer = li; PUB.hand[li] = (uint8_t)(1 + HS.rest);
         for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }   /* and what was due goes */
@@ -254,7 +376,7 @@ static void apply_cmd(const of_cmdmsg *m)
       }
     }
     break;
-  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); break; }
+  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); rc_note_off(li, m->a); break; }
   case C_PARAM: {                                        /* a field of the layer: a | b<<8 = offset | type<<12 */
     int off = m->a | ((m->b & 0x0F) << 8), ty = m->b >> 4;
     if (!ly->role || off < 0 || off + 4 > (int)sizeof(of_layer)) break;
@@ -420,6 +542,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEW: {
     pt_reset(0);                                         /* the patterns stay; the composer writes again */
+    rc_stop(); rc_undo_ok = 0;
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
@@ -428,6 +551,19 @@ static void apply_cmd(const of_cmdmsg *m)
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
+    break; }
+  case C_REC:                                            /* REC on the SEQ page: a = RO_*, the layer */
+    if (m->a == RO_START) rc_start(li);
+    else if (m->a == RO_STOP) rc_stop();
+    else if (m->a == RO_UNDO && rc_undo_ok && (rc_layer == li || rc_layer < 0)) { memcpy(ly->part, rc_undo, sizeof rc_undo); ly->bars = rc_undo_bars; rc_undo_ok = 0; memset(rc_new, 0, sizeof rc_new); rc_publish(); }
+    else if (m->a == RO_CLEAR && ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) { if (rc_layer != li) { int keep = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)keep; } rc_clear_part(ly, layer_bars(ly)); rc_publish(); }
+    publish_bar(0);
+    break;
+  case C_STEP: {                                         /* SEQ: a step set or cleared by hand; a = the step, f = note | vel << 8 | len << 16 */
+    if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
+    of_step *st = &ly->part[m->a % (OF_STEPS * OF_MAXBARS)];
+    if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; }
+    else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }
     break; }
   case C_PAT:                                            /* patterns and the song (of_pattern.h) */
     if (pt_cmd(m->a, m->b, m->f, a_playing)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); publish_bar(0); }
@@ -668,7 +804,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
         if (step % OF_STEPS == 0) {                          /* patterns: the song moves on at the bar line */
-          if (pt_bar_line(step)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); }
+          if (pt_bar_line(step)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
             pt_stop_now = 0; a_playing = 0; all_off(); pend_n = 0; midi_all_off();
             VIBE_RELEASE(); PUB.pt_ended = (uint8_t)(PUB.pt_ended + 1);
@@ -676,7 +812,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           }
           step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;   /* from here on: the pattern's own step */
         } else step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;
-        if (step % 4 == 0) ct_beat(step % OF_STEPS == 0);
+        if (step % 4 == 0) { ct_beat(step % OF_STEPS == 0); if (rc_state == RQ_COUNT) { clk_env = 1.0f; clk_f = step % OF_STEPS == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; } }
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
           a_barno++;
@@ -698,6 +834,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
             }
           }
           for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; if (pt_mode == PT_FREE) gen_layer(i); }   /* a pattern's notes stay */
+          rc_bar_line(bar);
           hand_bar_line(bar);
           publish_bar(bar);
         }

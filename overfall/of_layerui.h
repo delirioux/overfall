@@ -122,7 +122,9 @@ static int lpage_key(int id)
   case VB_K3: toast("LFO: COMING SOON"); return 1;
   case VB_K4: if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) arp_row = 1; u_page = PG_ARP; return 1;
   case VB_K5: open_fx(); return 1;
-  case VB_K6: toast("SEQ: COMING SOON"); return 1;
+  case VB_K6:
+    if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES: TAPE IS K1"); return 1; }
+    u_page = PG_SEQ; return 1;
   default: return 0;
   }
 }

@@ -89,7 +89,12 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
   1/32, depth, smooth) on any layer, the audio and the input too
 - [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
-- [ ] LFO (K3: shapes, rates in time, destinations), SEQ (K6: the steps and a piano roll, editing the part)
+- [ ] LFO (K3: shapes, rates in time, destinations)
+- [x] SEQ (K6): the part as a piano roll (yours bright, the composer's dim), the pads as one bar's 16 steps (empty: the
+  pen note goes in, with notes: cleared), knobs bar / note / length / velocity; REC records the keys into the part
+- [x] REC page (MENU, F5 on SEQ): OVERDUB (default) / REPLACE / CLEAN, quantise 1/16 / 1/8 / 1/4, length (the part's
+  or 1-16 bars), count-in 0-2 bars with a click, LOOP (each pass adds; UNDO takes the last pass back); recorded notes
+  are the player's – the composer never rewrites them
 - [x] Cue on SHIFT + DATA push, with its own switch (MENU > CUE); main knob 2 is INSTR, the place is SPACE's
 - [x] HOME again: every layer's scope; again: the mixer (level, pump, energy, width; pads mute)
 - [x] The step line on every screen: the bar's 16 steps under the top bar (the step now lit), and a hairline with

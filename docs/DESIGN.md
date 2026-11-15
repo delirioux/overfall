@@ -211,3 +211,7 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
 - **HAND PLAY** (15 Nov): playing a layer yourself takes its part over for the rest of the bar plus two bars by default
   (it was only the rest of the bar); a page of its own in MENU sets how long, where the part comes back, a fade-in,
   drums, room from the other melodies and MIDI.
+- **SEQ and REC** (15 Nov): REC on the SEQ page records the keys (and MIDI) into the selected layer's part – OVERDUB by
+  default, REPLACE and CLEAN on the REC page; the part's grid is a 16th, so quantise is 1/16, 1/8 or 1/4 (no free
+  timing, no triplets). Elsewhere REC opens CATCH as before. Recorded and pad-set steps carry the hand flag: the composer
+  keeps them when it evolves the part. While recording, HAND PLAY leaves the part playing.
