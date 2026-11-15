@@ -469,35 +469,41 @@ static void draw_topbar(void)
   draw_stepline(21);
 }
 
+/* a layer's row on the home screen: 30 px, the role big, six rows in view (DATA scrolls) */
+#define ROW_H 30
+#define ROWS_SHOWN 6
 static void draw_row(int y, int li, int sel, int step)
 {
   char num[4];
   int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
-  if (sel) vg_rect(4, y, 342, 22, PANEL2);
-  vg_rect(4, y + (sel ? 0 : 5), 3, sel ? 22 : 12, role ? (sel ? ROLE_COLOUR[role % R_COUNT] : (ROLE_COLOUR[role % R_COUNT] & 0xFEFEFE) >> 1) : LINE);   /* the role's colour */
+  if (sel) vg_rect(4, y, 342, ROW_H - 2, PANEL2);
+  vg_rect(4, y + (sel ? 0 : 6), 3, sel ? ROW_H - 2 : 16, role ? (sel ? ROLE_COLOUR[role % R_COUNT] : (ROLE_COLOUR[role % R_COUNT] & 0xFEFEFE) >> 1) : LINE);   /* the role's colour */
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
-  vg_text(num, 12, y + 4, VG_SMALL, sel ? TEAL : FAINT, VG_LEFT);
+  vg_text(num, 12, y + 6, VG_MED, sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
-  vg_text(ROLE_NAME[role], 34, y + 3, VG_MED, (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(ROLE_NAME[role], 36, y + 3, VG_BIG, (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   if (PUB.hand[li]) {                                    /* HAND PLAY: yours for so many bars */
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
-    vg_text(hb, 116, y + 4, VG_BOLD, WARN, VG_LEFT);
-  } else vg_text(ENGINE_LABEL(role, PUB.engine[li]), 116, y + 4, VG_SMALL, DIM, VG_LEFT);
+    vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);
+  } else {
+    const char *el = ENGINE_LABEL(role, PUB.engine[li]);
+    vg_text(el, 140, y + (vg_text_width(el, VG_MED) <= 60 ? 7 : 8), vg_text_width(el, VG_MED) <= 60 ? VG_MED : VG_SMALL, DIM, VG_LEFT);
+  }
   uint16_t mask = PUB.bar_mask[li];
   int cur = step < 0 ? -1 : step % OF_STEPS;
   for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
-    vg_rect(180 + s * 6, y + 8, 4, 6, c);
+    vg_rect(204 + s * 5, y + 10, 4, 8, c);
   }
-  hbar(280, y + 9, 30, 4, u_level[li], mute ? FAINT : FOAM, LINE);
+  hbar(286, y + 11, 26, 5, u_level[li], mute ? FAINT : FOAM, LINE);
   float m = PUB.meter[li];
-  if (!mute && m > 0.01f) vg_rect(280, y + 15, (int)(30 * vd_clamp(m, 0.0f, 1.0f)), 1, TEAL);
-  vg_circle(322, y + 11, 6, LINE);
-  vg_circle(322 + u_pan[li] * 4.0f, y + 11, 2, mute ? FAINT : TEAL);
-  if (mute) vg_text("M", 342, y + 4, VG_BOLD, WARN, VG_RIGHT);
-  else if (solo) vg_text("S", 342, y + 4, VG_BOLD, TEAL, VG_RIGHT);
-  if (PUB.cue[li] && PH_PRIVATE) vg_text("C", mute || solo ? 330 : 342, y + 4, VG_BOLD, FOAM, VG_RIGHT);
+  if (!mute && m > 0.01f) vg_rect(286, y + 18, (int)(26 * vd_clamp(m, 0.0f, 1.0f)), 2, TEAL);
+  vg_circle(324, y + 14, 6, LINE);
+  vg_circle(324 + u_pan[li] * 4.0f, y + 14, 2, mute ? FAINT : TEAL);
+  if (mute) vg_text("M", 344, y + 6, VG_BOLD, WARN, VG_RIGHT);
+  else if (solo) vg_text("S", 344, y + 6, VG_BOLD, TEAL, VG_RIGHT);
+  if (PUB.cue[li] && PH_PRIVATE) vg_text("C", mute || solo ? 334 : 344, y + 6, VG_BOLD, FOAM, VG_RIGHT);
 }
 
 static void draw_meters(void)
@@ -641,8 +647,8 @@ void vibe_on_draw(uint16_t *fb)
   int list[OF_LAYERS], n = active_list(list), at = 0;
   for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
   if (at < u_top) u_top = at;
-  if (at >= u_top + 8) u_top = at - 7;
-  if (u_top > n - 8) u_top = n - 8 < 0 ? 0 : n - 8;
+  if (at >= u_top + ROWS_SHOWN) u_top = at - (ROWS_SHOWN - 1);
+  if (u_top > n - ROWS_SHOWN) u_top = n - ROWS_SHOWN < 0 ? 0 : n - ROWS_SHOWN;
   char buf[12];
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
@@ -652,10 +658,11 @@ void vibe_on_draw(uint16_t *fb)
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   if (pd_seen) { char pc[48]; pedal_caption(pc); vg_text(pc, 300, 31, VG_SMALL, WARN, VG_RIGHT); }
   int step = PUB.step;
-  for (int r = 0; r < 8 && u_top + r < n; r++) draw_row(48 + r * 23, list[u_top + r], list[u_top + r] == u_sel, step);
-  if (n > 8) {
-    vg_rect(348, 48, 2, 8 * 23 - 2, LINE);
-    vg_rect(348, 48 + (8 * 23 - 2) * u_top / n, 2, (8 * 23 - 2) * 8 / n, FAINT);
+  for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) draw_row(46 + r * ROW_H, list[u_top + r], list[u_top + r] == u_sel, step);
+  if (n > ROWS_SHOWN) {                                  /* the scroll bar */
+    int H = ROWS_SHOWN * ROW_H - 2;
+    vg_rect(348, 46, 2, H, LINE);
+    vg_rect(348, 46 + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
   }
   if (u_shift) draw_padmode();
   draw_meters();
