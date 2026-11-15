@@ -11,20 +11,20 @@
 #include "of_core.h"
 
 #define SM_POOL (8u * 1024u * 1024u)    /* 16 MB of 16-bit samples */
-#define SM_MAX 64
+#define SM_MAX 192
 static int16_t sm_pool[SM_POOL];
 
-typedef struct { uint32_t off, len; float rate; } of_smp;
+typedef struct { uint32_t off, len; float rate; uint32_t ls, le; } of_smp;   /* ls < le: a loop (the WAV's smpl chunk), a held note holds */
 static of_smp SMP[SM_MAX];
 static volatile uint32_t sm_n;          /* published samples (one writer: the control flow) */
 static uint32_t sm_top;                 /* the control flow's: the pool's next free sample */
 
 /* ---- kits: several samples (or pieces of one) under the notes – a drum kit by drum type, a multisampled instrument by
    its roots, a sliced loop by slice. Built by the control flow, published like the samples (kit_n after the kit). --- */
-#define KIT_MAX 8
+#define KIT_MAX 16
 #define KIT_E 32
 typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
-typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE */
+typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
 static of_kit KIT[KIT_MAX];
 static volatile uint32_t kit_n;
 
@@ -81,10 +81,20 @@ static void smp_loop_render(const of_layer *ly, float *b, int m, double pos, flo
   loop_render(&sm_pool[s->off], s->len, s->rate, ly->loop_bpm, 0, (double)(ly->loop_steps ? ly->loop_steps : 64), 0, b, m, pos, sps, ly);
 }
 
+/* a multisample's own envelope (the pack sets it), where it has one */
+static void sm_kit_env(int kit, float *att, float *rel)
+{
+  if (kit < 0 || (uint32_t)kit >= kit_n) return;
+  VIBE_ACQUIRE();
+  if (KIT[kit].att > 0.0f) *att = KIT[kit].att;
+  if (KIT[kit].rel > 0.0f) *rel = KIT[kit].rel;
+}
+
 /* ---- a sample voice ------------------------------------------------------------------------------------------- */
 static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float *b, int m)
 {
   const int16_t *d; uint32_t len; double step;
+  uint32_t lps = 0, lpe = 0;                              /* the loop, if the sample has one */
   VIBE_ACQUIRE();
   if (p->mode >= SM_KIT) {
     if (p->smp >= kit_n) { v->active = 0; return; }
@@ -95,11 +105,13 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
     if (en->smp >= sm_n) { v->active = 0; return; }
     const of_smp *s = &SMP[en->smp];
     d = &sm_pool[s->off + en->off]; len = en->len;
+    if (en->off == 0 && s->le > s->ls && s->le <= len) { lps = s->ls; lpe = s->le; }
     step = s->rate / SR * (p->mode == SM_MULTI ? vd_exp2(((float)v->note - en->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
   } else {
     if (p->smp >= sm_n) { v->active = 0; return; }
     const of_smp *s = &SMP[p->smp];
     d = &sm_pool[s->off]; len = s->len;
+    if (s->le > s->ls && s->le <= len) { lps = s->ls; lpe = s->le; }
     step = s->rate / SR * (p->mode == SM_PLAY ? vd_exp2(((float)v->note - p->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
   }
   /* TRACKER: arpeggio and slide move the pitch once a sub-block */
@@ -113,6 +125,7 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
   if (v->am_sl != 0.0f) v->am_sl *= vd_coef(0.02f + ly->am_slide * 0.5f, SR / m);
   if (semi != 0.0f) step *= vd_exp2(semi / 12.0f);
   int pp = ly->am_pp && (p->mode == SM_PLAY || p->mode == SM_MULTI);
+  if (pp || p->mode == SM_KIT || p->mode == SM_SLICE) lpe = 0;
   float hold = ly->am_rate > 0.01f ? vd_exp2(ly->am_rate * 5.0f) : 0.0f;
   float q = ly->am_bits > 0.01f ? vd_exp2(15.0f - ly->am_bits * 14.0f) : 0.0f;
   int32_t rt = ly->am_retrig ? (int32_t)(a_step_samples * (ly->am_retrig == 1 ? 1.0f : 0.5f)) : 0;
@@ -127,12 +140,13 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
       if (v->am_dir > 0 && v->spos >= (double)len - 2.0) v->am_dir = -1;
       else if (v->am_dir < 0 && v->spos <= 1.0) v->am_dir = 1;
     }
+    if (lpe && v->spos >= (double)lpe - 1.0) v->spos -= (double)(lpe - lps);   /* round the loop */
     uint32_t i = (uint32_t)v->spos;
     if (i + 1 >= len) { v->active = 0; return; }
     float fr = (float)(v->spos - i);
     float e = vd_env_next(&v->amp);
     if (v->amp.stage == 0) { v->active = 0; return; }
-    float ef = (!pp && (float)v->spos > fo) ? vd_clamp((float)len - (float)v->spos, 0.0f, 64.0f) / 64.0f : 1.0f;
+    float ef = (!pp && !lpe && (float)v->spos > fo) ? vd_clamp((float)len - (float)v->spos, 0.0f, 64.0f) / 64.0f : 1.0f;
     float y = (d[i] + (d[i + 1] - d[i]) * fr);
     if (hold > 0.0f) { v->am_hph += 1.0f; if (v->am_hph >= hold) { v->am_hph -= hold; v->am_hold = y; } y = v->am_hold; }
     if (q > 0.0f) { float t = y * (1.0f / 32768.0f) * q; y = (float)(int)(t + (t >= 0.0f ? 0.5f : -0.5f)) / q * 32768.0f; }

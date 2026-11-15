@@ -453,15 +453,16 @@ static void apply_cmd(const of_cmdmsg *m)
     else song_harmony();
     publish_session(); publish_song();
     break; }
-  case C_PRESET:                                         /* another sound for a played layer (not a sample, a take, the input) */
-    if (!ly->role || ly->role >= R_TAKE || ly->engine == E_SAMPLE || !snd_ok(m->a)) break;
+  case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
+    int c = (int)m->f;
+    if (!ly->role || ly->role >= R_TAKE || !snd_ok(c)) break;   /* (a sampled instrument may go back to a synth) */
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
-    if ((snd_patch(m->a)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
+    if ((snd_patch(c)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     VIBE_ACQUIRE();
-    ly->preset = m->a; ly->patch = *snd_patch(m->a); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
+    ly->preset = (uint16_t)c; ly->patch = *snd_patch(c); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
     for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;   /* its setting is gone */
     publish_session();
-    break;
+    break; }
   case C_SPACE:                                          /* Siren Space: a = which, f = the value */
     switch (m->a) {
     case 0: { float a = m->f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; ly->sp_az = a;
@@ -719,6 +720,15 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break; }
+  case C_KIT_SOUND:                                     /* a loaded kit or multisample (the pack) as this layer's sound: a = the kit */
+    if (!ly->role || ly->role >= R_TAKE || m->a >= kit_n) break;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+    VIBE_ACQUIRE();
+    ly->patch.engine = E_SAMPLE; ly->engine = E_SAMPLE;
+    ly->patch.p.sm.smp = m->a; ly->patch.p.sm.mode = KIT[m->a].kind; ly->patch.p.sm.root = 60.0f;
+    for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND) ly->lfo[k].dest = LFD_NONE;
+    publish_session();
+    break;
   case C_LFO: {                                         /* LFO k (a) of the layer: field b = f */
     of_lfo *o = &ly->lfo[m->a & 1];
     switch (m->b) {
@@ -1194,6 +1204,7 @@ void vibe_on_init(float sample_rate)
   board_default(board, &board_n);
   au_publish();
   wt_init();
+  lib_init();                                            /* the library's made sounds (read-only from here) */
   gr_init();
   sp_init();
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */

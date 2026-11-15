@@ -34,6 +34,8 @@ typedef struct {
   uint64_t off, data_off, data_len;
   int fmt, ch, bits, have_fmt;
   float rate;
+  int root;                             /* the smpl chunk's: the note (-1 none), a loop */
+  uint32_t ls, le;
 } of_wav;
 
 static uint32_t rd32(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
@@ -42,13 +44,13 @@ static int sm_eq4(const uint8_t *p, const char *s) { return p[0] == s[0] && p[1]
 static void wav_begin(of_wav *w, const char *path)
 {
   int n = 0; while (path[n] && n < VIBE_MEDIA_PATH - 1) { w->path[n] = path[n]; n++; } w->path[n] = 0;
-  w->state = 1; w->off = 0; w->have_fmt = 0; w->data_off = w->data_len = 0;
+  w->state = 1; w->off = 0; w->have_fmt = 0; w->data_off = w->data_len = 0; w->root = -1; w->ls = w->le = 0;
 }
 
 /* a few reads; 1 = found, 0 = ask again later, -1 = no */
 static int wav_walk(of_wav *w)
 {
-  uint8_t h[48];
+  uint8_t h[64];
   for (int tries = 0; tries < 24 && w->state == 1; tries++) {
     if (w->off == 0) {
       int r = vibe_media_read(w->path, 0, h, 12);
@@ -56,7 +58,7 @@ static int wav_walk(of_wav *w)
       if (r < 12 || !sm_eq4(h, "RIFF") || !sm_eq4(h + 8, "WAVE")) { w->state = -1; break; }
       w->off = 12; continue;
     }
-    int r = vibe_media_read(w->path, w->off, h, 8 + 40);
+    int r = vibe_media_read(w->path, w->off, h, 8 + 40 + 12);
     if (r == VIBE_MEDIA_PENDING) return 0;
     if (r < 8) { w->state = -1; break; }
     uint32_t size = rd32(h + 4);
@@ -65,6 +67,10 @@ static int wav_walk(of_wav *w)
       w->fmt = h[8] | h[9] << 8; w->ch = h[10] | h[11] << 8; w->rate = (float)rd32(h + 12); w->bits = h[22] | h[23] << 8;
       if (w->fmt == 0xFFFE && r >= 8 + 26) w->fmt = h[32] | h[33] << 8;      /* WAVE_FORMAT_EXTENSIBLE: the subformat */
       w->have_fmt = 1;
+    } else if (sm_eq4(h, "smpl") && r >= 8 + 36) {         /* the note, and a loop (before the data: Overfall's pack) */
+      uint32_t unity = rd32(h + 8 + 12);
+      if (unity > 0 && unity < 128) w->root = (int)unity;
+      if (rd32(h + 8 + 28) >= 1 && r >= 8 + 52) { w->ls = rd32(h + 8 + 36 + 8); w->le = rd32(h + 8 + 36 + 12) + 1; if (w->le <= w->ls) w->ls = w->le = 0; }
     } else if (sm_eq4(h, "data")) {
       if (!w->have_fmt) { w->state = -1; break; }
       w->data_off = w->off + 8; w->data_len = size;
@@ -93,6 +99,9 @@ static void sb_after_load(int idx);
 static void grab(void);
 static void resample_start(int layer);
 static int kb_n, kb_i, kb_multi, kb_idx[KIT_E];
+static int kb_target = -1;               /* the pack (of_pack.h): the layer a kit is loaded for */
+static void pk_built(int k);
+static void pk_sources_changed(void);
 static void kb_next(void);
 static void kit_build(void);
 
@@ -101,7 +110,7 @@ static void ld_start(const char *path, int then)
   int have = sm_find(path);
   if (have >= 0) { LD.then = then; sb_after_load(have); return; }
   if (LD.state != LD_IDLE) return;
-  if (sm_n >= SM_MAX) { toast("64 SAMPLES ARE LOADED: NO ROOM FOR MORE"); return; }
+  if (sm_n >= SM_MAX) { toast("192 SAMPLES ARE LOADED: NO ROOM FOR MORE"); return; }
   /* the newest sample gives its room back when no layer plays it */
   if (sm_n && !kb_active && !sm_used((int)sm_n - 1)) {
     cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
@@ -157,7 +166,7 @@ static int sm_publish_new(uint32_t len, float rate, const char *name, uint32_t h
 {
   int idx = (int)sm_n;
   of_smp *s = &SMP[idx];
-  s->off = sm_top; s->len = len; s->rate = rate;
+  s->off = sm_top; s->len = len; s->rate = rate; s->ls = s->le = 0;
   sm_top += len;
   int n = 0; while (name[n] && n < 23) { char c = name[n]; sm_name[idx][n] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c); n++; }
   sm_name[idx][n] = 0;
@@ -174,6 +183,8 @@ static void ld_finish(void)
   const char *nm = LD.w.path; for (const char *p = LD.w.path; *p; p++) if (*p == '/') nm = p + 1;
   char b[24]; int n = 0; while (nm[n] && nm[n] != '.' && n < 23) { b[n] = nm[n]; n++; } b[n] = 0;
   int idx = sm_publish_new(LD.out, LD.w.rate, b, fnv(LD.w.path));
+  if (LD.w.le > LD.w.ls && LD.w.le <= LD.out) { SMP[idx].ls = LD.w.ls; SMP[idx].le = LD.w.le; VIBE_RELEASE(); }
+  if (LD.w.root > 0) sm_root[idx] = (float)LD.w.root;      /* the file says its note: no guessing */
   LD.state = LD_IDLE;
   sb_after_load(idx);
 }
@@ -404,7 +415,7 @@ static void sb_guess(void)
 /* ---- kits ------------------------------------------------------------------------------------------------------ */
 static int kit_new(int kind, const char *name)
 {
-  if (kit_n >= KIT_MAX) { toast("8 KITS ARE LOADED: NO ROOM FOR MORE"); return -1; }
+  if (kit_n >= KIT_MAX) { toast("16 KITS ARE LOADED: NO ROOM FOR MORE"); return -1; }
   int k = (int)kit_n;
   memset(&KIT[k], 0, sizeof KIT[k]);
   memset(KIT[k].map, 255, sizeof KIT[k].map);
@@ -545,7 +556,8 @@ static void kit_build(void)
     }
     for (int note = 0; note < 128; note++) { int t = drum_type(note); if (ent_of_type[t] >= 0) kt->map[note] = (uint8_t)ent_of_type[t]; }
   }
-  if (!kt->n) { toast("NO SAMPLES FOR A KIT HERE"); return; }
+  if (!kt->n) { toast("NO SAMPLES FOR A KIT HERE"); kb_target = -1; return; }
+  if (kb_target >= 0) { pk_built(k); return; }           /* the pack's: onto the layer it was asked for */
   kit_publish(k);
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
@@ -674,6 +686,7 @@ static void sb_media(const vibe_event *e)
 {
   if (e->id == VIBE_MEDIA_EV_DROPPED) { drop_take(); sb_work(); return; }
   if (e->id == VIBE_MEDIA_EV_SOURCES) {
+    pk_sources_changed();
     if (!sb_path[0]) sb_want = 1;
     else if (!e->down) sb_go("");                         /* a stick was pulled: back to the sources */
   }

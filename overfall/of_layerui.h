@@ -60,11 +60,11 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
   }
 }
 
-static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO; }
+static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_BROWSE; }
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
-static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && PUB.engine[l] != E_SAMPLE; }
-static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
+static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && (PUB.engine[l] != E_SAMPLE || PUB.kit[l] < KIT_MAX); }   /* (a pack instrument may go back to a synth) */
+static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
 /* the sounds that suit a role: the built-in ones, the INIT starts, then your own */
 static int instr_fits(int c, int role) { return snd_ok(c) && (snd_roles(c) & RB(role)); }
 static void instr_step(int l, int d)
@@ -109,6 +109,7 @@ static void cue_toggle(void)
 
 /* K1-K6: the layer's pages, from wherever the layer is in view */
 static void open_fx(void);
+static void br_open(void);
 static int lpage_key(int id)
 {
   int l = u_sel;
@@ -244,7 +245,7 @@ static int layer_event(const vibe_event *e)
   case VB_F3: lpage_key(VB_K5); return 1;
   case VB_F4: u_page = PG_SPACE; sp_room = 0; return 1;
   case VB_F5: u_page = PG_FEEL; return 1;
-  case VB_F6: toast("SEQ: COMING SOON"); return 1;
+  case VB_F6: br_open(); return 1;                      /* SOUNDS: every sound, by mood, kind and style */
   case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } lpage_key(VB_K1); return 1;
   default: return 0;
   }
@@ -262,13 +263,13 @@ static void draw_layer(void)
   float g = u_level[l] * u_level[l] * 1.4f;
   if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(of_db(g), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  { const char *s = instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 13) b[n++] = *s++; b[n] = 0; }
+  { const char *s = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 15) b[n++] = *s++; b[n] = 0; }
   if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
   { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
   static const char *const K[4] = { "VOL", "INSTR", "TRANSPOSE", "VARIATION" };
   const char *Vv[4] = { a, b, c, d };
   knobs4(K, Vv, 0);
-  static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SEQ" };
+  static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SOUNDS" };
   fkeys(F, 0);
 }
 
@@ -334,7 +335,7 @@ static void sv_begin(int l)
   sv_auto = 0;
   int p = PUB.preset[l];
   sv_slot = -1;
-  if (p >= N_PRESET && snd_ok(p)) { sv_slot = p - N_PRESET; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
+  if (p >= N_PRESET && p < SND_GEN && snd_ok(p)) { sv_slot = p - N_PRESET; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
   else {
     for (int k = 0; k < N_USOUND; k++) if (!US[k].used) { sv_slot = k; break; }
     if (sv_slot < 0) sv_slot = 0;
@@ -359,7 +360,7 @@ static void sv_commit(int l)
   VIBE_RELEASE();
   u->used = 1;
   us_save_file();
-  cmd_send(C_PRESET, (uint8_t)l, (uint8_t)(N_PRESET + sv_slot), 0, 0.0f);   /* the layer is that sound now */
+  cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)(N_PRESET + sv_slot));   /* the layer is that sound now */
   sv_open = 0;
   toast("SAVED: IN INSTR ON EVERY LAYER IT SUITS");
 }

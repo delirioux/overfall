@@ -126,11 +126,35 @@ static const of_preset PRESET[] = {
 #define N_USOUND 32
 typedef struct { uint8_t used, _r; uint16_t roles; char name[14]; uint8_t _p[2]; of_patch patch; } of_usound;
 static of_usound US[N_USOUND];
-#define N_SOUND (N_PRESET + N_USOUND)
-static int snd_ok(int i) { return i >= 0 && (i < N_PRESET || (i < N_SOUND && US[i - N_PRESET].used)); }
-static const char *snd_name(int i) { return i >= 0 && i < N_PRESET ? PRESET[i].name : snd_ok(i) ? US[i - N_PRESET].name : "-"; }
-static uint16_t snd_roles(int i) { return i >= 0 && i < N_PRESET ? PRESET[i].roles : snd_ok(i) ? US[i - N_PRESET].roles : 0; }
-static const of_patch *snd_patch(int i) { return i >= 0 && i < N_PRESET ? &PRESET[i].patch : &US[(i - N_PRESET) % N_USOUND].patch; }
+#include "of_lib.h"
+/* a sound's number: the built-in ones, then your own (32), then the library's made ones (of_lib.h) */
+#define SND_GEN (N_PRESET + N_USOUND)
+#define N_SOUND (SND_GEN + N_GEN)
+static int snd_ok(int i)
+{
+  if (i < 0) return 0;
+  if (i < N_PRESET) return 1;
+  if (i < SND_GEN) return US[i - N_PRESET].used;
+  return i - SND_GEN < gen_n;
+}
+static const char *snd_name(int i)
+{
+  if (!snd_ok(i)) return "-";
+  return i < N_PRESET ? PRESET[i].name : i < SND_GEN ? US[i - N_PRESET].name : GEN[i - SND_GEN].name;
+}
+static uint16_t snd_roles(int i)
+{
+  if (!snd_ok(i)) return 0;
+  return i < N_PRESET ? PRESET[i].roles : i < SND_GEN ? US[i - N_PRESET].roles : GEN[i - SND_GEN].roles;
+}
+static const of_patch *snd_patch(int i)
+{
+  if (i >= 0 && i < N_PRESET) return &PRESET[i].patch;
+  if (i >= SND_GEN && i - SND_GEN < N_GEN) return &GEN[i - SND_GEN].patch;
+  return &US[((i - N_PRESET) % N_USOUND + N_USOUND) % N_USOUND].patch;
+}
+
+static void sm_kit_env(int kit, float *att, float *rel);   /* (of_samples.h) */
 
 /* ================================================================================================================
  * voices
@@ -237,7 +261,9 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     v->am_sl = (ly->am_slide > 0.0f && sm_last[layer]) ? (float)sm_last[layer] - note : 0.0f;
     sm_last[layer] = (uint8_t)note;
     if (ly->patch.p.sm.mode == SM_HIT || ly->patch.p.sm.mode == SM_KIT || ly->patch.p.sm.mode == SM_SLICE) v->gate = -1;   /* plays to its end */
-    vd_env_set(&v->amp, 0.001f, 0.05f, 1.0f, 0.12f, SR);
+    float att = 0.001f, rel = 0.12f;
+    if (ly->patch.p.sm.mode == SM_MULTI) sm_kit_env(ly->patch.p.sm.smp, &att, &rel);   /* the pack's: their own swell and tail */
+    vd_env_set(&v->amp, att, 0.05f, 1.0f, rel, SR);
     vd_env_gate(&v->amp, 1);
   } else if (ly->patch.engine == E_ANALOG) {
     const an_patch *p = &ly->patch.p.an;

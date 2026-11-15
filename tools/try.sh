@@ -57,4 +57,5 @@ i=0; while [ $i -lt 50 ] && ! python3 -c "import urllib.request; urllib.request.
 python3 tools/cheat.py
 python3 -m webbrowser "$URL" >/dev/null 2>&1 || echo "open $URL"
 echo "Overfall: $URL – press the power button. Ctrl+C stops the emulator."
+echo "The Overfall Pack (pianos, brass, strings, kits): press Media in the emulator and pick $(pwd)/pack"
 wait $EMU

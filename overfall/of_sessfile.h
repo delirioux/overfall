@@ -33,7 +33,7 @@ typedef struct {
   uint32_t saves;                       /* how often this slot was written */
 } of_sshead;
 
-typedef struct { uint32_t len; float rate, root; uint32_t hash; char name[24]; } of_ssmp;
+typedef struct { uint32_t len; float rate, root; uint32_t hash; char name[24]; uint32_t ls, le; } of_ssmp;
 typedef struct { of_kit k; char name[24]; } of_sskit;
 
 typedef struct {

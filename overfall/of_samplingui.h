@@ -74,7 +74,7 @@ static void name_tail(char *o, int root, int minor, float bpm)
 
 static int sm_room(uint32_t len)
 {
-  if (sm_n >= SM_MAX) { toast("64 SAMPLES ARE LOADED: NO ROOM FOR MORE"); return 0; }
+  if (sm_n >= SM_MAX) { toast("192 SAMPLES ARE LOADED: NO ROOM FOR MORE"); return 0; }
   if (len > SM_POOL - sm_top) { toast("SAMPLE MEMORY FULL"); return 0; }
   return 1;
 }

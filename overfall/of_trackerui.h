@@ -87,11 +87,11 @@ static void draw_tracker(void)
   int l = u_sel;
   const of_amui *a = &u_am[l];
   char b[32];
-  vg_text("TRACKER", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  int tx = 12 + vg_text("TRACKER", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; const char *nm = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE";
     for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }
-  vg_text(b, 70, 31, VG_BOLD, TEAL, VG_LEFT);
+  vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT);
   /* a stair-stepped wave: what the bits and the rate do to it */
   vg_rect(0, 50, 480, 184, 0x0A1218);
   int steps = 2 + (int)((1.0f - a->bits) * 30.0f), hold = 1 + (int)(a->rate * 15.0f);

@@ -126,7 +126,7 @@ static int ss_write(int slot)
   memset(SSF.smp, 0, sizeof SSF.smp); memset(SSF.kit, 0, sizeof SSF.kit);
   for (int i = 0; i < nsm; i++) if (smap[i] >= 0) {
     of_ssmp *m = &SSF.smp[smap[i]];
-    m->len = SMP[i].len; m->rate = SMP[i].rate; m->root = sm_root[i]; m->hash = sm_hash[i];
+    m->len = SMP[i].len; m->rate = SMP[i].rate; m->root = sm_root[i]; m->hash = sm_hash[i]; m->ls = SMP[i].ls; m->le = SMP[i].le;
     memcpy(m->name, sm_name[i], sizeof m->name);
   }
   for (int k = 0; k < nkt; k++) if (kmap[k] >= 0) {
@@ -227,6 +227,7 @@ static void ss_fill_pools(int slot)
     char b[24]; memcpy(b, m->name, sizeof b); b[23] = 0;
     int idx = sm_publish_new(len, m->rate, b, m->hash);
     sm_root[idx] = m->root;
+    if (m->le > m->ls && m->le <= len) { SMP[idx].ls = m->ls; SMP[idx].le = m->le; VIBE_RELEASE(); }
     sm_pinned[idx] = 1;
   }
   for (int k = 0; k < SSF.h.nkit; k++) {

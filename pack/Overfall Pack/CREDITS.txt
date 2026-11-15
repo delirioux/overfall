@@ -1,0 +1,31 @@
+THE OVERFALL PACK – the sampled instruments and kits for Overfall (a VIBE FM firmware by delirioux)
+
+Put the folder "Overfall Pack" on the VIBE's card or a USB stick (at the top), or in the media folder of the plugin or
+the browser emulator. Overfall finds it by itself. Made by tools/make_pack.py from the sources below; every file is
+16-bit mono WAV at 32 kHz. The sustained instruments carry a loop ('smpl' chunk) whose seam is crossfaded into the
+sound. The drum kits are 44.1 kHz one-shots resampled to 32 kHz.
+
+STEINWAY – a Steinway D, 13 notes (C1 .. C7), velocity layer 12 of 16, from the bitKlavier Grand Sample Library
+  (Piano Bar mic image) by Daniel Trueman, Princeton University, recorded January 2021 in Taplin Auditorium.
+  https://doi.org/10.34770/r75s-9j74 – Creative Commons Attribution 4.0 International (CC BY 4.0), LICENSES/CC-BY-4.0.txt.
+  Changed: mixed to mono, cut to 3.0 s with a fade, resampled to 32 kHz, normalised, renamed.
+
+UPRIGHT – the Yamaha upright of the Versilian Community Sample Library (VCSL) by Sam Gossner and contributors,
+  "Chordophones/Zithers/Upright Piano, Yamaha/Sustains", CC0 1.0. Cut to 2.4 s with a fade.
+TENOR SAX – VCSL's tenor saxophone, "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato", CC0 1.0. Looped.
+
+TRUMPET, TROMBONE, HORN, VIOLINS, CELLOS, FLUTE, CLARINET, HARP, UPRIGHT BASS – the Versilian Studios Chamber
+  Orchestra 2 Community Edition (VSCO 2 CE) by Sam Gossner and contributors, CC0 1.0
+  (https://github.com/sgossner/VSCO-2-CE): Brass/Trumpet/sus, Brass/Tenor Trombone/sus, Brass/F Horn/sus,
+  Strings/Violin Section/susVib, Strings/Cello Section/susvib, Woodwinds/Flute/susvib, Woodwinds/Clarinet/susLong,
+  Strings/Harp, Strings/Solo Contrabass/Pizz. Mixed to mono, a high-pass where it helps, looped (the sustained ones)
+  or cut with a fade (harp, bass), normalised.
+
+CRISP KIT – Daurade's drum kit (kick, snare, clap, hat, open hat), synthesized, CC0 1.0 (github.com/delirioux/daurade).
+GATED KIT, BOX KIT – Snapper's drum kit, synthesized, the snare, clap and toms with a gated room, CC0 1.0
+  (github.com/delirioux/snapper).
+LATIN PERC – nine of Manta's percussion one-shots (kick, timbal, bongo, shaker, mambo bell, conga, tumba, clave,
+  guiro): from VCSL (CC0 1.0) and synthesized, CC0 1.0 (github.com/delirioux/manta).
+
+To the extent possible under law, delirioux waives all copyright and related rights to the changes made here and to
+the CC0 sounds: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/ – the Steinway stays CC BY 4.0.

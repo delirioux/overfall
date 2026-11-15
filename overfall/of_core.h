@@ -165,7 +165,7 @@ typedef struct {
   float level, pan, pump, rev;   /* level 0..1 (fader), pan -1..1, pump 0..1, reverb send 0..1 */
   float width, dly;              /* stereo ensemble 0..1, delay send 0..1 */
   float feel[F_COUNT];
-  uint8_t preset;               /* index into PRESET */
+  uint16_t preset;              /* the sound (of_synth.h snd_*): built-in, yours, the library's */
   of_patch patch;
   uint8_t bars;                  /* the part's length: 4 for generated parts, 4/8/16 for takes */
   of_step part[OF_STEPS * OF_MAXBARS];
@@ -281,7 +281,7 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND };
 enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
 enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY };   /* C_PROG: a = which; b = the bar; f = the value */
 enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY };   /* C_LAYER_ADD: how the new layer plays */
@@ -316,7 +316,7 @@ typedef struct {
   volatile float peak_l, peak_r, corr;
   volatile float load;                   /* estimated processing load 0..1 */
   volatile uint8_t voices;
-  volatile uint8_t preset[OF_LAYERS];    /* index into PRESET (the patch's name) */
+  volatile uint16_t preset[OF_LAYERS];   /* the sound (snd_*) */
   volatile uint8_t au_free;               /* free slots for audio takes */
   volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
   volatile uint8_t kit[OF_LAYERS];        /* the kit a layer plays, 255 = none */
