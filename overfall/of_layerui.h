@@ -317,19 +317,28 @@ static void us_load_file(void)
   VIBE_RELEASE();
 }
 
+/* a new sound's name: SYNTH and its slot's number – it follows the slot until a letter is changed */
+static int sv_auto;
+static void sv_auto_name(void)
+{
+  const char *a = "SYNTH"; int n = 0;
+  while (*a) sv_name[n++] = *a++;
+  sv_name[n++] = (char)('0' + (sv_slot + 1) / 10); sv_name[n++] = (char)('0' + (sv_slot + 1) % 10);
+  while (n < 13) sv_name[n++] = ' ';
+  sv_name[13] = 0;
+  sv_auto = 1;
+}
+
 static void sv_begin(int l)
 {
+  sv_auto = 0;
   int p = PUB.preset[l];
   sv_slot = -1;
   if (p >= N_PRESET && snd_ok(p)) { sv_slot = p - N_PRESET; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
   else {
     for (int k = 0; k < N_USOUND; k++) if (!US[k].used) { sv_slot = k; break; }
     if (sv_slot < 0) sv_slot = 0;
-    const char *b = p < N_PRESET ? PRESET[p].name : "SOUND";
-    if (b[0] == 'I' && b[1] == 'N' && b[2] == 'I' && b[3] == 'T' && b[4] == ' ') b += 5;   /* (INIT ANALOG: MY ANALOG) */
-    int n = 0; const char *my = "MY "; while (*my) sv_name[n++] = *my++;
-    while (*b && n < 13) sv_name[n++] = *b++;
-    sv_name[n] = 0;
+    sv_auto_name();                                      /* SYNTH01, SYNTH02 ...: ready to save as it is */
   }
   for (int n = (int)strlen(sv_name); n < 13; n++) sv_name[n] = ' ';
   sv_name[13] = 0;
@@ -366,7 +375,8 @@ static int sv_event(const vibe_event *e)
       const char *q = SV_CH; int n = (int)sizeof SV_CH - 1, i = 0;
       while (i < n && q[i] != sv_name[sv_cur]) i++;
       sv_name[sv_cur] = q[((i + d) % n + n) % n];
-    } else if (e->id == VE_3) { sv_slot = ((sv_slot + d) % N_USOUND + N_USOUND) % N_USOUND; }
+      sv_auto = 0;                                       /* (your name now: it stays) */
+    } else if (e->id == VE_3) { sv_slot = ((sv_slot + d) % N_USOUND + N_USOUND) % N_USOUND; if (sv_auto) sv_auto_name(); }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return e->type == VIBE_EV_PAD;
