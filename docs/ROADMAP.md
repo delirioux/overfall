@@ -127,6 +127,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   -> LAYERS (parts and sounds) -> CHORDS (4 / 8 / 16 bars) -> DONE (build it, or keep it as TEMPLATE01 ...); each
   style has its own beat and bass line (four to the floor, disco, breakbeat, 80s with tom fills, son clave and tumbao,
   sparse, drum & bass; offbeat, octave, rolling, anticipated, sustained and walking bass)
+- [x] A NEW EMPTY GROOVE (MENU > STARTING GROOVE, ENTER twice): no layers, the key, scale, tempo and chords that
+  played stay – a song of your own from nothing, layer by layer with ADD
 - [x] The Overfall Pack (pack/, on the card or a stick): Steinway, upright piano, trumpet, trombone, horn, violins,
   cellos, flute, clarinet, tenor sax, harp, upright bass (looped where they sustain), four drum kits; CC0 and CC BY,
   found by itself, loaded when a sound asks for it
