@@ -493,6 +493,7 @@ static int sound_event(const vibe_event *e)
 /* a knob as on the panel: a 270 degree track and the value on it */
 static void big_knob(int cx, int cy, int r, float v, uint32_t on)
 {
+  if (of_vf_on && cx % 120 == 60 && cx < 480) vf_encoder(VE_1 + cx / 120, cx - 60, cy - r - 20, 120, 2 * r + 60);   /* FOCUS: a knob */
   const int N = 36;
   float a0 = 0.375f, span = 0.75f;                        /* (turns: from lower left round to lower right) */
   for (int i = 0; i < N; i++) {

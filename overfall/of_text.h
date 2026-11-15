@@ -11,6 +11,7 @@
 #include "of_font.h"
 
 static uint16_t *of_fb;                  /* the frame vibe_on_draw got */
+static int of_vf_on;                     /* FOCUS (SDK 10): while drawing, a soft key's caption registers its key */
 
 static uint32_t of_utf8(const char **s)
 {
@@ -58,6 +59,8 @@ static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
 {
   if (!of_own(font) || !of_fb) return vg_text(t, x, y, font, c, align);
   const of_font *f = &OF_FONTS[font];
+  if (of_vf_on && y == 293 && font == VG_BOLD && align == VG_CENTER && x % 80 == 40 && x < 480 && *t)
+    vf_key(VB_F1 + x / 80, x - 37, 287, 74, 28);          /* FOCUS: a soft key with a caption is a stop on the walk */
   int w = of_text_width(t, font);
   if (align == VG_CENTER) x -= w / 2; else if (align == VG_RIGHT) x -= w;
   while (*t) {

@@ -103,6 +103,7 @@ static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off)
 /* a value in the knob row under the screen: big where it fits, as on the SOUND pages */
 static void kv_text(const char *v, int x, uint32_t c)
 {
+  if (of_vf_on && x >= 10 && (x - 10) % 120 == 0 && x < 480) vf_encoder(VE_1 + (x - 10) / 120, x - 10, 238, 120, 42);   /* FOCUS: the knob's value */
   if (vg_text_width(v, VG_BIG) <= 106) vg_text(v, x, 254, VG_BIG, c, VG_LEFT);
   else if (vg_text_width(v, VG_MED) <= 106) vg_text(v, x, 258, VG_MED, c, VG_LEFT);
   else of_text_fit(v, x, 259, VG_SMALL, c, VG_LEFT, 108);
@@ -256,6 +257,7 @@ static void go_home(void)
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
+  if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
     if (u_page != PG_MAIN) { go_home(); return; }
@@ -674,9 +676,19 @@ static void update_leds(void)
   vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f);
 }
 
+static void draw_frame(void);
+/* FOCUS (SDK 10): every knob value and soft key on the display is a stop – ENTER or DATA held 0.6 s (or SHIFT + DATA)
+ * shows the frame, DATA walks, ENTER presses a key or turns a knob with DATA, RETURN ends */
 void vibe_on_draw(uint16_t *fb)
 {
   of_fb = fb;
+  vf_begin(); of_vf_on = 1;
+  draw_frame();
+  of_vf_on = 0; vf_end(0xFF8A1F);
+}
+
+static void draw_frame(void)
+{
   u_sync();
   update_leds();
   pedal_work();

@@ -166,9 +166,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] DROP / FILL (SHIFT + pad 3): FILL 1 (a snare run on the last beat), FILL 2 (toms and snare, half a bar), RISER
   (noise over 4 bars), SWEEP (the band's filter down over a bar); DROP 1 / 2 / 4 bars (pads and textures stay), BREAK to
   the bass; held: beat repeat 1/4, 1/8, 1/16 and TAPE stop; one-shots KICK, SNARE, CLAP and STAB (the band's chord)
-- [ ] Only if cheap: FOCUS (every
-  control reachable with DATA + ENTER, for small controllers such as an MPK mini), EXPORT at another rate (44.1 kHz
-  from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
+- [x] FOCUS (SDK 10): every knob value and every soft key on a page is a stop – ENTER or DATA held 0.6 s (or SHIFT +
+  DATA turned) shows the frame, DATA walks, ENTER presses the key or takes the knob (DATA turns it), RETURN ends; in the
+  plugin and the browser a click on a key or a knob does the same – for small controllers such as an MPK mini
+- [ ] Only if cheap: EXPORT at another rate (44.1 kHz from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
 
 ## 0.6 Sound (until 29 November)
