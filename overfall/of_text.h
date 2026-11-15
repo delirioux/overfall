@@ -10,7 +10,8 @@
 #include "vibe_gfx.h"
 #include "of_font.h"
 
-static uint16_t *of_fb;                  /* the frame vibe_on_draw got */
+static uint16_t *of_fb;                  /* the frame drawn into: the display's, or the stage's */
+static int of_w = 480, of_h = 320;
 static int of_vf_on;                     /* FOCUS (SDK 10): while drawing, a soft key's caption registers its key */
 
 static uint32_t of_utf8(const char **s)
@@ -27,12 +28,13 @@ static const of_glyph *of_glyph_of(const of_font *f, uint32_t cp)
   for (int i = 95; i < f->count; i++) if (f->g[i].cp == cp) return &f->g[i];
   return 0;
 }
-static int of_own(int font) { return font >= VG_SMALL && font <= VG_BIG; }
+static int of_own(int font) { int b = font & 0xFF; return b >= VG_SMALL && b <= VG_BIG && !(font & ~(0xFF | VG_X2)); }
+static const of_font *of_face(int font) { return &OF_FONTS[(font & 0xFF) + ((font & VG_X2) ? 4 : 0)]; }   /* | VG_X2: the stage's sizes */
 
 static int of_text_width(const char *t, int font)
 {
   if (!of_own(font)) return vg_text_width(t, font);
-  const of_font *f = &OF_FONTS[font]; int w = 0;
+  const of_font *f = of_face(font); int w = 0;
   while (*t) {
     const char *s0 = t; uint32_t cp = of_utf8(&t);
     const of_glyph *g = of_glyph_of(f, cp);
@@ -41,12 +43,12 @@ static int of_text_width(const char *t, int font)
   }
   return w;
 }
-static int of_font_height(int font) { return of_own(font) ? OF_FONTS[font].height : vg_font_height(font); }
+static int of_font_height(int font) { return of_own(font) ? of_face(font)->height : vg_font_height(font); }
 
 static inline void of_blend(int x, int y, uint32_t c, int a15)
 {
-  if ((unsigned)x >= 480u || (unsigned)y >= 320u) return;
-  uint16_t *p = &of_fb[y * 480 + x];
+  if ((unsigned)x >= (unsigned)of_w || (unsigned)y >= (unsigned)of_h) return;
+  uint16_t *p = &of_fb[y * of_w + x];
   if (a15 >= 15) { *p = (uint16_t)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c & 0xFF) >> 3)); return; }
   uint32_t d = *p;
   int dr = (int)((d >> 11) & 31) << 3, dg = (int)((d >> 5) & 63) << 2, db = (int)(d & 31) << 3;
@@ -58,7 +60,7 @@ static inline void of_blend(int x, int y, uint32_t c, int a15)
 static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
 {
   if (!of_own(font) || !of_fb) return vg_text(t, x, y, font, c, align);
-  const of_font *f = &OF_FONTS[font];
+  const of_font *f = of_face(font);
   if (of_vf_on && y == 293 && font == VG_BOLD && align == VG_CENTER && x % 80 == 40 && x < 480 && *t)
     vf_key(VB_F1 + x / 80, x - 37, 287, 74, 28);          /* FOCUS: a soft key with a caption is a stop on the walk */
   int w = of_text_width(t, font);

@@ -254,9 +254,11 @@ static void go_home(void)
   u_page = PG_MAIN; u_push_home = 0;
 }
 
+static void stage_event(const vibe_event *e);   /* (of_stage.h) */
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
+  if (e->type == VIBE_EV_STAGE) { if (e->id <= VIBE_STAGE_WHEEL) stage_event(e); return; }   /* the stage (of_stage.h) */
   if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
@@ -681,7 +683,7 @@ static void draw_frame(void);
  * shows the frame, DATA walks, ENTER presses a key or turns a knob with DATA, RETURN ends */
 void vibe_on_draw(uint16_t *fb)
 {
-  of_fb = fb;
+  of_fb = fb; of_w = 480; of_h = 320;
   vf_begin(); of_vf_on = 1;
   draw_frame();
   of_vf_on = 0; vf_end(0xFF8A1F);
@@ -774,5 +776,7 @@ static void draw_frame(void)
     vg_text(u_toast, 240, 147, VG_BOLD, FOAM, VG_CENTER);
   }
 }
+
+#include "of_stage.h"
 
 #endif

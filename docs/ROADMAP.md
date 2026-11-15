@@ -171,6 +171,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   plugin and the browser a click on a key or a knob does the same – for small controllers such as an MPK mini
 - [x] EXPORT's RATE (knob 4): as it runs, or an industry standard – 44.1 kHz (music, CD, streaming), 48 kHz (video,
   broadcast), 88.2 / 96 kHz (high resolution) – converted with a Kaiser-windowed sinc (32 taps, images below -95 dB)
+- [x] The stage (SDK 23): a 1280 x 720 live mixing view of its own in the plugin and the browser – key, chord,
+  section, BPM and PLAY / STOP; every layer as a channel strip (name, sound, fader, meter, dB, MUTE, SOLO); the FORM
+  with its playhead and the chord row; click a lane to select it, drag or wheel a fader, click M / S / PLAY
 - [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
 
@@ -204,8 +207,6 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## After the contest
 
-- [ ] The stage (SDK 23): a big screen of its own in the plugin and the browser, up to 1280 x 720, drawn by Overfall –
-  the full-screen live view first, before the Editor page
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
 - [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
   not touch files: the firmware writes them), and a song dropped onto the browser window is loaded

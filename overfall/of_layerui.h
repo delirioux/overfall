@@ -697,7 +697,7 @@ static int mx_focus;                     /* 1: snapped onto the selected lane */
 
 /* the meter: a column of LEDs – green to -12 dB, amber to -3 dB, red above – with a peak that holds a moment and a
  * clip LED on top that stays lit for two seconds */
-static float vu_hold[OF_LAYERS];
+static float vu_hold[OF_LAYERS] = { [0 ... OF_LAYERS - 1] = -100.0f };   /* (nothing held yet) */
 static uint64_t vu_hold_t[OF_LAYERS], vu_clip_t[OF_LAYERS];
 static void vu_leds(int i, int x, int y, int w, int h, int focus)
 {
