@@ -107,6 +107,7 @@ typedef struct {
   float attack;                  /* s */
   float length;                  /* s: how long a tape runs (a real one: 8 s); 0 = for ever */
   float release;                 /* s */
+  uint8_t vel;                   /* 1: the keys play loud and soft; 0: every key the same, as the real ones */
 } me_patch;
 
 /* GRAIN: a cloud of short grains from a source – one of Overfall's own, or a sample */

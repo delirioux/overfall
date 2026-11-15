@@ -66,9 +66,10 @@ static const of_prow PR_GR[] = {
   { "CLOUD",      { FV("SPRAY", patch.p.gr.spray, UN_PCT, 0.0f, 1.0f), FV("POSITION", patch.p.gr.pos, UN_PCT, 0.0f, 1.0f), FV("SCAN", patch.p.gr.scan, UN_HZ, 0.0f, 2.0f), FV("DETUNE", patch.p.gr.detune, UN_CT, 0.0f, 100.0f) } },
   { "AMP",        { FV("ATTACK", patch.p.gr.aa, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.gr.ar, UN_S, 0.01f, 8.0f), NOPAR, NOPAR } },
 };
+static const char *const ME_VEL[2] = { "OFF", "ON" };
 static const of_prow PR_ME[] = {
   { "TAPE",       { EN("TAPE", patch.p.me.tape, PT_U8, 0, ME_N - 1, ME_NAME), FV("TONE", patch.p.me.tone, UN_PCT, 0.0f, 1.0f), FV("WOBBLE", patch.p.me.wobble, UN_PCT, 0.0f, 1.0f), FV("AGE", patch.p.me.age, UN_PCT, 0.0f, 1.0f) } },
-  { "PLAY",       { FV("ATTACK", patch.p.me.attack, UN_S, 0.004f, 2.0f), FV("LENGTH", patch.p.me.length, UN_S, 0.0f, 12.0f), FV("RELEASE", patch.p.me.release, UN_S, 0.01f, 4.0f), NOPAR } },
+  { "PLAY",       { FV("ATTACK", patch.p.me.attack, UN_S, 0.004f, 2.0f), FV("LENGTH", patch.p.me.length, UN_S, 0.0f, 12.0f), FV("RELEASE", patch.p.me.release, UN_S, 0.01f, 4.0f), EN("VELOCITY", patch.p.me.vel, PT_U8, 0, 1, ME_VEL) } },
 };
 static const of_prow PR_ARP[] = {
   { "ARP",        { EN("MODE", arp_mode, PT_U8, 0, AM_COUNT - 1, AM_NAME), EN("RATE", arp_rate, PT_U8, 0, AR_COUNT - 1, AR_NAME), NU("OCTAVES", arp_oct, PT_U8, 1, 4), FV("LENGTH", arp_len, UN_PCT, 0.1f, 1.0f) } },

@@ -942,6 +942,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       else if (ly->patch.engine == E_REEL) { me_render(v, &ly->patch.p.me, ly->feel, lbuf[v->layer], m); nfm++; }
       else v->active = 0;
     }
+    me_clock += m;                                       /* REELTAPE's motor */
     for (int i = 0; i < OF_DVOICES; i++) {
       of_dvoice *d = &DV[i];
       if (!d->active) continue;

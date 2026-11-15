@@ -178,6 +178,7 @@ static of_dvoice DV[OF_DVOICES];
 static float SR = 48000.0f;
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
 static float sec_bright;                /* the song form's sweep (a build), added to every layer's brightness */
+static double me_clock;                 /* REELTAPE: samples played (one motor drives every tape: its wow is shared) */
 #include "of_engines.h"
 static uint32_t voice_clock;
 /* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */

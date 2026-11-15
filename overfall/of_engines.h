@@ -250,8 +250,16 @@ static void me_on(of_voice *v, const me_patch *p)
   vd_env_set(&v->amp, p->attack > 0.004f ? p->attack : 0.004f, 0.2f, 1.0f, p->release > 0.01f ? p->release : 0.01f, SR);
   vd_env_gate(&v->amp, 1);
   v->pm_t = 0.0f;
-  v->pm_lp = (float)(v->note * 37 % 100) / 100.0f;      /* each key's tape wobbles at its own phase */
   v->pm_lp2 = 0.0f;
+  /* each key's own tape: a little out of tune, a little louder or softer (more on a worn one) */
+  uint32_t h = (uint32_t)v->note * 2654435761u ^ (uint32_t)(v->layer * 40503u);
+  h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+  float spread = 0.3f + vd_clamp(p->age, 0.0f, 1.0f);
+  float u1 = (float)(h & 1023) / 1023.0f - 0.5f, u2 = (float)((h >> 10) & 1023) / 1023.0f - 0.5f;
+  v->mg[0] = vd_exp2(u1 * 8.0f * spread / 1200.0f);      /* up to +-4 cents (+-5 worn) */
+  v->mg[1] = vd_exp2(u2 * 0.5f * spread);                /* up to +-1.5 dB */
+  v->pm_lp = (float)(h >> 20 & 255) / 255.0f;            /* its flutter's phase */
+  v->md[0][0] = 0.0f;                                    /* the head bump's state */
 }
 
 static void me_render(of_voice *v, const me_patch *p, const float *feel, float *out, int n)
@@ -261,16 +269,23 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
   static const float FRAME[ME_N] = { 0.66f, 0.18f, 0.12f, 0.82f };   /* saw, near-sine, the "ah", saw-to-square */
   static const float DET[ME_N] = { 7.0f, 0.0f, 5.0f, 3.0f };         /* cents between the three heads */
   float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.0f);
-  float age = vd_clamp(p->age, 0.0f, 1.0f);
+  float age = vd_clamp(p->age, 0.0f, 1.0f), wobble = vd_clamp(p->wobble, 0.0f, 1.0f);
+  float sat = 1.0f + age * 1.5f;                         /* tape saturation: more on a worn tape */
+  float bump = 1.0f - vd_exp2(-6.2831853f * 120.0f / SR * 1.4427f);   /* the head bump: a lift around 120 Hz */
+  float vel = p->vel ? v->vel : 0.8f;
   for (int s0 = 0; s0 < n; s0 += OF_SUB) {
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
     v->pm_t += m / SR;
     if (p->length > 0.05f && v->pm_t > p->length && v->amp.stage && v->amp.stage != 3) {   /* the tape ran out */
       vd_env_set(&v->amp, 0.01f, 0.2f, 1.0f, 0.06f, SR); vd_env_gate(&v->amp, 0);
     }
-    v->pm_lp += m / SR * 0.55f; if (v->pm_lp > 1000.0f) v->pm_lp -= 1000.0f;
-    float wob = vd_clamp(p->wobble, 0.0f, 1.0f) * (0.0065f * vd_sin(v->pm_lp) + 0.0018f * vd_sin(v->pm_t * 7.3f));
-    float pf = v->freq * lay_pmul[v->layer] * (1.0f + wob);
+    /* wow: one motor for every tape (shared, slow); flutter: each tape its own (fast); the pinch roller grabbing:
+       the note comes in a little flat and settles */
+    float tm = (float)(me_clock / SR);
+    float wow = 0.0065f * vd_sin(tm * 0.55f + v->layer * 0.13f) + 0.0025f * vd_sin(tm * 0.23f);
+    float flut = 0.0018f * vd_sin(v->pm_t * 7.3f + v->pm_lp);
+    float grab = -0.010f * (0.4f + age) * vd_exp2(-v->pm_t / 0.035f * 1.4427f);
+    float pf = v->freq * lay_pmul[v->layer] * v->mg[0] * (1.0f + wobble * (wow + flut) + grab);
     int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
     float fx = FRAME[t] * (WT_F - 1);
     if (t == ME_CHOIR) fx += 0.4f * vd_sin(v->pm_t * 0.21f);            /* the voices drift between a and o */
@@ -282,7 +297,7 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
     if (t == ME_BRASS) cut *= 0.45f + 0.75f * v->amp.level;           /* brass opens as it swells */
     vd_svf_set(&v->fc, vd_clamp(cut, 60.0f, SR * 0.45f), 0.6f, SR);
     v->pm_lp2 += (vd_noise_next(&v->nz) * age - v->pm_lp2) * 0.002f * m;   /* a worn tape's level drifts */
-    float drift = 1.0f + 0.25f * v->pm_lp2;
+    float lvl_g = v->mg[1] * (1.0f + 0.25f * v->pm_lp2);
     for (int i = 0; i < m; i++) {
       float x = of_lerp(wt_read(wa, v->ph1), wt_read(wb, v->ph1), ff);
       if (DET[t] > 0.0f) {
@@ -295,9 +310,14 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
       float nz = vd_noise_next(&v->nz);
       if (t == ME_FLUTE) x += nz * 0.10f;                  /* breath */
       x += nz * age * 0.03f;                               /* hiss on the tape */
+      if (v->pm_t < 0.012f) x += nz * 0.12f * (1.0f - v->pm_t / 0.012f);   /* the scrape as the tape meets the head */
       vd_svf_out o = vd_svf_tick(&v->flt, &v->fc, x);
+      float y = o.lp;
+      v->md[0][0] += (y - v->md[0][0]) * bump;             /* the head bump */
+      y += v->md[0][0] * 0.35f;
+      y = y * sat; y = y / (1.0f + vd_absf(y)) / sat * 1.25f;  /* tape: the peaks pressed softly (quiet notes as they were) */
       float a = vd_env_next(&v->amp);
-      out[s0 + i] += o.lp * a * v->vel * 0.40f * drift;
+      out[s0 + i] += y * a * vel * 0.38f * lvl_g;
     }
   }
   if (!v->amp.stage) v->active = 0;
