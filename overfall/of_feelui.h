@@ -80,8 +80,9 @@ static void draw_feel(void)
   vg_text("FEEL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   b[0] = (char)('0' + (u_sel + 1) / 10); b[1] = (char)('0' + (u_sel + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; for (const char *p = ROLE_NAME[PUB.role[u_sel] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }
-  vg_text(b, 52, 31, VG_BOLD, TEAL, VG_LEFT);
-  vg_text("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  int tx = 12 + vg_text_width("FEEL", VG_BOLD) + 8;
+  tx += vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
+  of_text_fit("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   /* the layers as tabs */
   int list[OF_LAYERS], n = active_list(list), at = 0;
   for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
@@ -89,8 +90,7 @@ static void draw_feel(void)
   for (int t = 0; t < 8 && first + t < n; t++) {
     int l = list[first + t], x = 4 + t * 59, sel = l == u_sel;
     vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2);
-    char nm[8]; int k = 0; for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p && k < 6; p++) nm[k++] = *p; nm[k] = 0;
-    vg_text(nm, x + 28, 49, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
+    of_text_fit(ROLE_NAME[PUB.role[l] % R_COUNT], x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
   /* the seven sliders */
   for (int f = 0; f < F_COUNT; f++) {

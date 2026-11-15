@@ -55,7 +55,7 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     if (!K[i]) continue;
-    vg_text(K[i], x + 10, 242, VG_SMALL, (hl >> i) & 1 ? TEAL : DIM, VG_LEFT);
+    of_text_fit(K[i], x + 10, 241, VG_SMALL, (hl >> i) & 1 ? TEAL : DIM, VG_LEFT, 108);
     kv_text(Vv[i], x + 10, FOAM);
   }
 }
@@ -412,8 +412,8 @@ static void draw_save(void)
   vg_text(b, 36, 142, VG_MED, TEXT2, VG_LEFT);
   vg_text(US[sv_slot].used ? US[sv_slot].name : "EMPTY", 120, 142, VG_MED, US[sv_slot].used ? WARN : DIM, VG_LEFT);
   if (US[sv_slot].used) vg_text("SAVING REPLACES IT", 444, 142, VG_SMALL, WARN, VG_RIGHT);
-  vg_text("KNOB 1 / DATA: WHICH LETTER  2: THE CHARACTER  3: THE SLOT", 240, 176, VG_SMALL, DIM, VG_CENTER);
-  vg_text("IN INSTR ON EVERY LAYER IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER);
+  of_text_fit("KNOB 1 / DATA: WHICH LETTER  2: THE CHARACTER  3: THE SLOT", 240, 174, VG_SMALL, DIM, VG_CENTER, 428);
+  of_text_fit("IN INSTR ON EVERY LAYER IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER, 428);
   const char *K[4] = { "LETTER", "CHARACTER", "SLOT", 0 };
   static char v1[4], v2[4], v3[4];
   vg_itoa(sv_cur + 1, v1); v2[0] = sv_name[sv_cur] == ' ' ? '_' : sv_name[sv_cur]; v2[1] = 0; vg_itoa(sv_slot + 1, v3);
@@ -518,7 +518,7 @@ static void draw_sound(void)
   for (int r = 0; r < n; r++) {
     int x = 4 + r * tw, sel = r == pg_row;
     vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2);
-    vg_text(R[r].title, x + tw / 2, 51, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER);
+    of_text_fit(R[r].title, x + tw / 2, 49, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER, tw - 6);
   }
   /* the page: four big knobs, over knobs 1-4 */
   vg_round(4, 74, 472, 206, 6, PANEL);
@@ -775,8 +775,8 @@ static void mx_lane(int i, int x, int w, int focus)
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
-  vg_text("MIXER", 8, 5, VG_BOLD, TEAL, VG_LEFT);
-  vg_text(mx_focus ? "DATA: LEVEL  PUSH: ALL LANES  2 PUMP 3 ENERGY 4 WIDTH" : "DATA: LANE  PUSH: ITS LEVEL  2 PUMP 3 ENERGY 4 WIDTH", 472, 7, VG_SMALL, DIM, VG_RIGHT);
+  int tx = 8 + vg_text("MIXER", 8, 3, VG_BOLD, TEAL, VG_LEFT) + 12;
+  of_text_fit(mx_focus ? "DATA: LEVEL  PUSH: ALL LANES  2 PUMP 3 ENERGY 4 WIDTH" : "DATA: LANE  PUSH: ITS LEVEL  2 PUMP 3 ENERGY 4 WIDTH", 472, 3, VG_SMALL, DIM, VG_RIGHT, 472 - tx);
   int list[OF_LAYERS], n = active_list(list);
   if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); mx_focus = 0; return; }
   int fsel = -1; for (int j = 0; j < n; j++) if (list[j] == u_sel) fsel = j;

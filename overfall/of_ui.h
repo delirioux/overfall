@@ -104,7 +104,8 @@ static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off)
 static void kv_text(const char *v, int x, uint32_t c)
 {
   if (vg_text_width(v, VG_BIG) <= 106) vg_text(v, x, 254, VG_BIG, c, VG_LEFT);
-  else vg_text(v, x, 257, VG_MED, c, VG_LEFT);
+  else if (vg_text_width(v, VG_MED) <= 106) vg_text(v, x, 258, VG_MED, c, VG_LEFT);
+  else of_text_fit(v, x, 259, VG_SMALL, c, VG_LEFT, 108);
 }
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 static void cue_toggle(void);
@@ -424,49 +425,52 @@ static void draw_topbar(void)
 {
   char buf[24];
   vg_rect(0, 0, 480, 26, PANEL);
-  vg_text("OVERFALL", 8, 5, VG_BOLD, TEAL, VG_LEFT);
-  vg_rect(78, 6, 1, 14, LINE);
-  int x = 86;
-  x += vg_text(NOTE_NAME[PUB.root % 12], x, 5, VG_BOLD, FOAM, VG_LEFT) + 4;
-  vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, 5, VG_BOLD, FOAM, VG_LEFT);
-  chord_name(PUB.chord_deg, PUB.seventh, buf);
-  vg_text(buf, 170, 5, VG_BOLD, TEAL, VG_LEFT);
+  const int Y = 3;
+  /* from the right: the samples' memory, the load, the beat, the tempo */
+  int xr = 476;
+  float ld = PUB.load;                                     /* two small bars, one over the other: the load (amber when */
+  hbar(xr - 24, 6, 24, 5, ld, ld > 0.85f ? WARN : TEAL, LINE);   /* high), the samples' memory (MENU > SYSTEM: the numbers) */
+  hbar(xr - 24, 14, 24, 5, (float)sm_top / (float)SM_POOL, FOAM, LINE);
+  xr -= 32;
   int step = PUB.step;
+  int beat = step < 0 ? -1 : (step % OF_STEPS) / 4;
+  for (int b = 3; b >= 0; b--) { xr -= 6; vg_rect(xr, 10, 4, 6, b <= beat ? TEAL : LINE); }
+  xr -= 14;
+  if (PUB.playing) vg_tri(xr, 7, xr, 19, xr + 9, 13, TEAL); else vg_rect(xr, 8, 9, 9, DIM);
+  xr -= 6;
+  xr -= vg_text(vg_ftoa(PUB.bpm, 1, buf), xr, Y, VG_BOLD, FOAM, VG_RIGHT) + 6;
+  vg_rect(xr, 6, 1, 14, LINE);
+  /* from the left: the name, the key, the chord, where the song is */
+  int x = 8;
+  x += vg_text("OVERFALL", x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
+  vg_rect(x, 6, 1, 14, LINE); x += 7;
+  x += vg_text(NOTE_NAME[PUB.root % 12], x, Y, VG_BOLD, FOAM, VG_LEFT) + 4;
+  x += vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, Y, VG_BOLD, FOAM, VG_LEFT) + 8;
+  chord_name(PUB.chord_deg, PUB.seventh, buf);
+  x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
+  vg_rect(x, 6, 1, 14, LINE); x += 7;
   if (PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0) {
     /* a pattern holds or the song runs: which, and its bar */
-    vg_rect(212, 6, 1, 14, LINE);
     int n = 0;
     if (PUB.pt_mode == PT_SONG) { buf[n++] = 'S'; buf[n++] = (char)('0' + (PUB.sg_slot + 1) / 10 % 10); buf[n++] = (char)('0' + (PUB.sg_slot + 1) % 10); buf[n++] = ' '; }
     buf[n++] = 'P'; buf[n++] = (char)('0' + (PUB.pt_cur + 1) / 10); buf[n++] = (char)('0' + (PUB.pt_cur + 1) % 10); buf[n++] = ' '; buf[n] = 0;
-    int w = vg_text(buf, 218, 5, VG_BOLD, TEAL, VG_LEFT);
+    x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT);
     char b2[8]; vg_itoa(PUB.pt_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.pt_len, b2 + n);
-    vg_text(b2, 218 + w, 5, VG_SMALL, FOAM, VG_LEFT);
+    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
   } else if (PUB.form) {
-    /* the song form: the section and its bar, where the chord-to-come and the bar were */
-    vg_rect(212, 6, 1, 14, LINE);
+    /* the song form: the section and its bar */
     int n = 0; for (const char *p = SECT_NAME[PUB.sec_type % SC_COUNT]; *p; p++) buf[n++] = *p;
     buf[n++] = ' '; buf[n] = 0;
-    int w = vg_text(buf, 218, 5, VG_BOLD, WARN, VG_LEFT);
+    x += vg_text(buf, x, Y, VG_BOLD, WARN, VG_LEFT);
     char b2[8]; vg_itoa(PUB.sec_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.sec_len, b2 + n);
-    vg_text(b2, 218 + w, 5, VG_SMALL, FOAM, VG_LEFT);
+    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
   } else {
-  chord_name(PUB.next_deg, PUB.seventh, buf);
-  vg_text("\xE2\x86\x92", 214, 5, VG_SMALL, DIM, VG_LEFT);
-  vg_text(buf, 227, 5, VG_SMALL, DIM, VG_LEFT);
-  vg_rect(266, 6, 1, 14, LINE);
-  buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
-  vg_text(buf, 272, 5, VG_BOLD, FOAM, VG_LEFT);
+    chord_name(PUB.next_deg, PUB.seventh, buf);
+    x += vg_text("\xE2\x86\x92", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
+    x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
+    buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
+    if (x + 24 < xr) vg_text(buf, x, Y, VG_BOLD, FOAM, VG_LEFT);
   }
-  vg_rect(294, 6, 1, 14, LINE);
-  vg_text(vg_ftoa(PUB.bpm, 1, buf), 300, 5, VG_BOLD, FOAM, VG_LEFT);
-  if (PUB.playing) vg_tri(340, 7, 340, 19, 349, 13, TEAL); else vg_rect(340, 8, 9, 9, DIM);
-  int beat = step < 0 ? -1 : (step % OF_STEPS) / 4;
-  for (int b = 0; b < 4; b++) vg_rect(354 + b * 6, 10, 4, 6, b <= beat ? TEAL : LINE);
-  vg_text("LOAD", 409, 5, VG_SMALL, DIM, VG_RIGHT);
-  float ld = PUB.load;
-  hbar(412, 10, 16, 6, ld, ld > 0.85f ? WARN : TEAL, LINE);
-  vg_text("MEM", 459, 5, VG_SMALL, DIM, VG_RIGHT);
-  hbar(462, 10, 14, 6, (float)sm_top / (float)SM_POOL, TEAL, LINE);   /* the samples' memory */
   draw_stepline(21);
 }
 
@@ -614,7 +618,7 @@ static void update_leds(void)
 
 void vibe_on_draw(uint16_t *fb)
 {
-  (void)fb;
+  of_fb = fb;
   u_sync();
   update_leds();
   pedal_work();

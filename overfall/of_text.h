@@ -1,0 +1,96 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – its text, a size up from the SDK's (of_font.h): easier on the eyes, every screen. VG_SMALL, VG_BOLD,
+ * VG_MED and VG_BIG are drawn from Overfall's own tables straight into the frame; anything else (VG_HUGE, a sign the
+ * tables lack) goes to the SDK as before. After this header, vg_text / vg_text_width / vg_font_height are these.
+ */
+#ifndef OF_TEXT_H
+#define OF_TEXT_H
+#include "vibe_gfx.h"
+#include "of_font.h"
+
+static uint16_t *of_fb;                  /* the frame vibe_on_draw got */
+
+static uint32_t of_utf8(const char **s)
+{
+  const unsigned char *p = (const unsigned char *)*s; uint32_t c = *p;
+  if (c < 0x80) { *s += 1; return c; }
+  if ((c >> 5) == 6 && p[1]) { c = ((c & 31) << 6) | (p[1] & 63); *s += 2; return c; }
+  if ((c >> 4) == 14 && p[1] && p[2]) { c = ((c & 15) << 12) | ((p[1] & 63) << 6) | (p[2] & 63); *s += 3; return c; }
+  *s += 1; return '?';
+}
+static const of_glyph *of_glyph_of(const of_font *f, uint32_t cp)
+{
+  if (cp >= 32 && cp < 127 && f->g[cp - 32].cp == cp) return &f->g[cp - 32];
+  for (int i = 95; i < f->count; i++) if (f->g[i].cp == cp) return &f->g[i];
+  return 0;
+}
+static int of_own(int font) { return font >= VG_SMALL && font <= VG_BIG; }
+
+static int of_text_width(const char *t, int font)
+{
+  if (!of_own(font)) return vg_text_width(t, font);
+  const of_font *f = &OF_FONTS[font]; int w = 0;
+  while (*t) {
+    const char *s0 = t; uint32_t cp = of_utf8(&t);
+    const of_glyph *g = of_glyph_of(f, cp);
+    if (g) w += g->adv;
+    else { char one[5]; int n = (int)(t - s0); for (int i = 0; i < n; i++) one[i] = s0[i]; one[n] = 0; w += vg_text_width(one, font); }
+  }
+  return w;
+}
+static int of_font_height(int font) { return of_own(font) ? OF_FONTS[font].height : vg_font_height(font); }
+
+static inline void of_blend(int x, int y, uint32_t c, int a15)
+{
+  if ((unsigned)x >= 480u || (unsigned)y >= 320u) return;
+  uint16_t *p = &of_fb[y * 480 + x];
+  if (a15 >= 15) { *p = (uint16_t)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c & 0xFF) >> 3)); return; }
+  uint32_t d = *p;
+  int dr = (int)((d >> 11) & 31) << 3, dg = (int)((d >> 5) & 63) << 2, db = (int)(d & 31) << 3;
+  int sr = (int)(c >> 16) & 255, sg = (int)(c >> 8) & 255, sb = (int)c & 255;
+  int r = dr + (sr - dr) * a15 / 15, g = dg + (sg - dg) * a15 / 15, b = db + (sb - db) * a15 / 15;
+  *p = (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}
+
+static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
+{
+  if (!of_own(font) || !of_fb) return vg_text(t, x, y, font, c, align);
+  const of_font *f = &OF_FONTS[font];
+  int w = of_text_width(t, font);
+  if (align == VG_CENTER) x -= w / 2; else if (align == VG_RIGHT) x -= w;
+  while (*t) {
+    const char *s0 = t; uint32_t cp = of_utf8(&t);
+    const of_glyph *g = of_glyph_of(f, cp);
+    if (!g) {                                              /* a sign Overfall's tables lack: the SDK draws it */
+      char one[5]; int n = (int)(t - s0); for (int i = 0; i < n; i++) one[i] = s0[i]; one[n] = 0;
+      x += vg_text(one, x, y + (f->ascent - 13) / 2, font, c, VG_LEFT);
+      continue;
+    }
+    const uint8_t *bits = OF_BITS + g->off;
+    for (int j = 0, k = 0; j < g->h; j++) for (int i = 0; i < g->w; i++, k++) {
+      int v = (bits[k >> 1] >> ((k & 1) * 4)) & 15;
+      if (v) of_blend(x + g->x + i, y + g->y + j, c, v);
+    }
+    x += g->adv;
+  }
+  return w;
+}
+
+/* a hint where room is short: at Overfall's size if it fits in maxw, else at the SDK's (smaller), else not at all */
+static int of_text_fit(const char *t, int x, int y, int font, uint32_t c, int align, int maxw)
+{
+  if (maxw <= 0) return 0;
+  if (of_text_width(t, font) <= maxw) return of_text(t, x, y, font, c, align);
+  if (of_own(font) && vg_text_width(t, font) <= maxw) return vg_text(t, x, y + 1, font, c, align);
+  return 0;
+}
+
+/* the SDK's own, smaller size: for a footnote that must fit */
+static int of_text_sdk(const char *t, int x, int y, int font, uint32_t c, int align) { return vg_text(t, x, y, font, c, align); }
+
+#define vg_text of_text
+#define vg_text_width of_text_width
+#define vg_font_height of_font_height
+#endif

@@ -190,7 +190,7 @@ static void draw_song(void)
   }
   /* the patterns, as the pads lie */
   int sp = u_slot < n ? SG.s[u_slot].pat : -1;
-  vg_text("PATTERNS", 8, 48, VG_SMALL, FAINT, VG_LEFT);
+  of_text_sdk("PATTERNS", 8, 47, VG_SMALL, FAINT, VG_LEFT);
   for (int k = 0; k < PT_N; k++) {
     int x = 8 + (k % 4) * 57, y = 62 + (k / 4) * 42;
     const of_pat *p = &PT[k];
@@ -213,10 +213,10 @@ static void draw_song(void)
   }
   /* the slots */
   vg_rect(240, 46, 1, 186, LINE);
-  vg_text("SLOT", 250, 48, VG_SMALL, FAINT, VG_LEFT);
-  vg_text("PATTERN", 290, 48, VG_SMALL, FAINT, VG_LEFT);
-  vg_text("TIMES", 382, 48, VG_SMALL, FAINT, VG_LEFT);
-  vg_text("BARS", 470, 48, VG_SMALL, FAINT, VG_RIGHT);
+  of_text_sdk("SLOT", 250, 47, VG_SMALL, FAINT, VG_LEFT);
+  of_text_sdk("PATTERN", 290, 47, VG_SMALL, FAINT, VG_LEFT);
+  of_text_sdk("TIMES", 382, 47, VG_SMALL, FAINT, VG_LEFT);
+  of_text_sdk("BARS", 470, 47, VG_SMALL, FAINT, VG_RIGHT);
   if (!n) {
     vg_text("NO SLOTS YET", 356, 110, VG_BOLD, DIM, VG_CENTER);
     vg_text("SAVE A PATTERN ON A PAD,", 356, 134, VG_SMALL, FAINT, VG_CENTER);

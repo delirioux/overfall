@@ -180,23 +180,23 @@ static void draw_live(void)
   char buf[24];
   int lb = u_bt >= 0;                                   /* an audio layer's board */
   if (lb) {
-    vg_text("PEDALS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+    int tx = 12 + vg_text("PEDALS", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
     buf[0] = (char)('0' + (u_bt + 1) / 10); buf[1] = (char)('0' + (u_bt + 1) % 10); buf[2] = ' '; buf[3] = 0;
     { int n = 3; for (const char *q = ROLE_NAME[PUB.role[u_bt] % R_COUNT]; *q; q++) buf[n++] = *q; buf[n] = 0; }
-    vg_text(buf, 80, 31, VG_BOLD, TEAL, VG_LEFT);
-    vg_text(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT);
+    tx += vg_text(buf, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
+    of_text_fit(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   } else {
-  vg_text("LIVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  int tx = 12 + vg_text("LIVE", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
   const char *mode = u_live_mode < 0 ? "INPUT OFF" : u_live_mode == 0 ? "IN 1" : u_live_mode == 1 ? "IN 2" : "IN 1+2";
-  int mx = vg_text(mode, 48, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT);
-  if (u_live_mode >= 0) vg_text(IN_TYPE[u_in_type[u_live_mode == 1] % 3], 56 + mx, 31, VG_SMALL, DIM, VG_LEFT);
-  vg_text("MONITOR", 172, 31, VG_SMALL, DIM, VG_LEFT);
-  vg_text(LV.dry ? "DRY" : "FX", 236, 31, VG_BOLD, FOAM, VG_LEFT);
+  tx += vg_text(mode, tx, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT) + 8;
+  if (u_live_mode >= 0) tx += vg_text(IN_TYPE[u_in_type[u_live_mode == 1] % 3], tx, 31, VG_SMALL, DIM, VG_LEFT) + 8;
+  tx += vg_text("MONITOR", tx, 31, VG_SMALL, DIM, VG_LEFT) + 5;
+  tx += vg_text(LV.dry ? "DRY" : "FX", tx, 31, VG_BOLD, FOAM, VG_LEFT) + 10;
   if (LV.on && LV.heard > 0) {                          /* the note the tracker hears (FOLLOW, the voice pedals) */
     char nb[8]; int n = 0;
     for (const char *p = NOTE_NAME[LV.heard % 12]; *p; p++) nb[n++] = *p;
     nb[n++] = (char)('0' + (LV.heard / 12 - 1) % 10); nb[n] = 0;
-    vg_text(nb, 270, 31, VG_BOLD, LV.follow ? TEAL : FOAM, VG_LEFT);
+    vg_text(nb, tx, 31, VG_BOLD, LV.follow ? TEAL : FOAM, VG_LEFT);
   }
   vg_text("IN", 330, 31, VG_SMALL, DIM, VG_LEFT);
   float il = vd_clamp((of_db(LV.in_l) + 48.0f) / 48.0f, 0.0f, 1.0f), ir = vd_clamp((of_db(LV.in_r) + 48.0f) / 48.0f, 0.0f, 1.0f);

@@ -96,13 +96,13 @@ static int space_event(const vibe_event *e)
 static void draw_space(void)
 {
   char b[32];
-  vg_text("SPACE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("SIREN SPACE", 64, 31, VG_SMALL, DIM, VG_LEFT);
-  vg_text("ROOM", 160, 31, VG_SMALL, DIM, VG_LEFT);
+  int tx = 12 + vg_text("SPACE", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
+  tx += vg_text("SIREN SPACE", tx, 31, VG_SMALL, DIM, VG_LEFT) + 10;
+  tx += vg_text("ROOM", tx, 31, VG_SMALL, DIM, VG_LEFT) + 5;
   { static const char *const RN[4] = { "STUDIO", "ROOM", "HALL", "CATHEDRAL" };
     int r = (int)(ROOM_SIZE * 3.99f); int n = 0; for (const char *p = RN[r]; *p; p++) b[n++] = *p; b[n++] = ' ';
     vg_itoa(4 + (int)(ROOM_SIZE * ROOM_SIZE * 60.0f), b + n); n = (int)strlen(b); b[n++] = ' '; b[n++] = 'm'; b[n] = 0;
-    vg_text(b, 196, 31, VG_SMALL, TEXT2, VG_LEFT); }
+    vg_text(b, tx, 31, VG_SMALL, TEXT2, VG_LEFT); }
   int l = u_sel;
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }

@@ -124,7 +124,7 @@ static void ck_value(int r, char *o)
 static void draw_clkin(void)
 {
   vg_text("CLK IN", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("DATA: walk  KNOB 1 / ENTER: change", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  of_text_fit("DATA: walk  KNOB 1 / ENTER: change", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("CLK IN", VG_BOLD));
   const int rh = 22, y0 = 50;
   vg_rect(4, y0 - 2, 472, CK_R_COUNT * rh + 4, PANEL);
   char v[48];
@@ -155,8 +155,8 @@ static void draw_clkin(void)
   vg_text("LEADS", 370, 242, VG_SMALL, DIM, VG_LEFT);
   static const char *const LD[3] = { "OVERFALL", "MIDI / DAW", "CLK IN" };
   kv_text(LD[PUB.lead % 3], 370, PUB.lead == 2 ? TEAL : FOAM);
-  vg_text("RISING EDGE, ABOUT +5 V - A KORG SENDER ON 'FALL': SET IT TO 'RISE'", 240, 290, VG_SMALL, FAINT, VG_CENTER);
-  vg_text("DIN SYNC'S START / STOP LINE IS NOT READ: THE PULSES START AND STOP", 240, 304, VG_SMALL, FAINT, VG_CENTER);
+  of_text_sdk("RISING EDGE, ABOUT +5 V - A KORG SENDER ON 'FALL': SET IT TO 'RISE'", 240, 285, VG_SMALL, FAINT, VG_CENTER);
+  of_text_sdk("DIN SYNC'S START / STOP LINE IS NOT READ: THE PULSES START AND STOP", 240, 301, VG_SMALL, FAINT, VG_CENTER);
 }
 
 #endif

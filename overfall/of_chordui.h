@@ -77,11 +77,11 @@ static void draw_chords(void)
 {
   int L = PUB.plen == 8 || PUB.plen == 16 ? PUB.plen : 4;
   if (ch_bar >= L) ch_bar = L - 1;
-  vg_text("CHORDS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  int tx = 12 + vg_text("CHORDS", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
   { char k[24]; int n = 0; const char *q = NOTE_NAME[PUB.root % 12]; while (*q) k[n++] = *q++; k[n++] = ' ';
     for (q = SCALE_NAME[PUB.scale % S_COUNT]; *q && n < 20; q++) k[n++] = *q; k[n] = 0;
-    vg_text(k, 90, 32, VG_SMALL, TEAL, VG_LEFT); }
-  vg_text(PUB.puser ? "YOURS: NOTHING REWRITES THEM" : "THE COMPOSER'S: TURN ONE TO MAKE THEM YOURS", 472, 32, VG_SMALL, PUB.puser ? WARN : DIM, VG_RIGHT);
+    tx += vg_text(k, tx, 31, VG_SMALL, TEAL, VG_LEFT) + 12; }
+  of_text_fit(PUB.puser ? "YOURS: NOTHING REWRITES THEM" : "THE COMPOSER'S: TURN ONE TO MAKE THEM YOURS", 472, 31, VG_SMALL, PUB.puser ? WARN : DIM, VG_RIGHT, 472 - tx);
   /* the bars: four a row */
   int rows = L / 4, ch = rows == 1 ? 120 : rows == 2 ? 86 : 44;
   int now = PUB.step >= 0 ? (PUB.step / OF_STEPS) % L : -1;

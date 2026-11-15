@@ -244,29 +244,30 @@ static void draw_credits(void)
 /* the menu's first page: its sections, each with what is in it */
 static void draw_menu_sections(void)
 {
-  vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("DATA: choose  PUSH: open  RETURN: back", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  int tx = 12 + vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
+  of_text_fit("DATA: choose  PUSH: open  RETURN: back", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - tx);
   vg_rect(4, 46, 472, 234, PANEL);
   int y = 50;
   for (int h = 0; h < M_COUNT; h++) {
     if (MENU_KIND[h] != MI_HEAD) continue;
     int sel = h == m_hsel;
-    if (sel) { vg_rect(6, y, 468, 36, PANEL2); vg_rect(6, y, 3, 36, TEAL); }
-    vg_text(MENU_LABEL[h], 20, y + 1, VG_BIG, sel ? FOAM : TEXT2, VG_LEFT);
-    vg_text(sec_what(h), 20, y + 22, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT);
-    vg_text(">", 462, y + 8, VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
-    y += 38;
+    if (sel) { vg_rect(6, y, 468, 38, PANEL2); vg_rect(6, y, 3, 38, TEAL); }
+    vg_text(MENU_LABEL[h], 20, y, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+    of_text_fit(sec_what(h), 20, y + 19, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT, 430);
+    vg_text(">", 462, y + 4, VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
+    y += 39;
   }
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }
 
+static int m_tx;
 static void draw_menu(void)
 {
   if (m_sec < 0) { draw_menu_sections(); return; }
   int end = sec_end(m_sec);
   { char t[40]; int n = 0; const char *q = "MENU  >  "; while (*q) t[n++] = *q++; for (q = MENU_LABEL[m_sec]; *q && n < 38; q++) t[n++] = *q; t[n] = 0;
-    vg_text(t, 12, 31, VG_BOLD, FOAM, VG_LEFT); }
-  vg_text("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+    m_tx = 12 + vg_text(t, 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12; }
+  of_text_fit("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - m_tx);
   const int ROWS = 7, rh = 26, y0 = 50;
   int first = m_sec + 1, cnt = end - first;
   /* keep the frame in view, within the section */

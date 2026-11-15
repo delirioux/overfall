@@ -8,6 +8,7 @@
  */
 #include "vibe.h"
 #include "vibe_gfx.h"
+#include "of_text.h"
 #include "vibe_dsp.h"
 #include "of_core.h"
 #include "of_synth.h"
