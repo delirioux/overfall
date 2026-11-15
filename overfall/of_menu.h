@@ -9,18 +9,18 @@
 #define OF_MENU_H
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
-enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
+enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
        M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
   MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE",
   "SESSIONS", "SAVE TO", "LOAD", "AT POWER-ON",
-  "CONNECTIONS", "MIDI, CLOCK & CV", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
+  "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
   "Overfall by delirioux",
@@ -109,6 +109,7 @@ static int menu_event(const vibe_event *e)
     if (m_sel == M_RESUME) menu_change(M_RESUME, ss_resume_set.on ? -1.0f : 1.0f);
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
+    else if (m_sel == M_CLKIN) { u_page = PG_CLKIN; u_ret_from_midi = 0; }
     else if (m_sel == M_PEDAL) u_page = PG_PEDAL;
     else if (m_sel == M_SECTION) { if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST"); }
     else if (m_sel == M_LIBRARY) vibe_request(VIBE_REQ_FIRMWARE_MENU);
@@ -124,6 +125,7 @@ static void menu_value(int i, char *out)
   char b[16];
   out[0] = 0;
   switch (i) {
+  case M_CLKIN: { ck_value(1, out); int n = 0; while (out[n]) n++; const char *s = " PPQ  -  ENTER"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TMIN: vg_itoa(SET.tempo_min, out); break;
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }

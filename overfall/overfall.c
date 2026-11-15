@@ -347,11 +347,22 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_MIDI_RAW: if (MS.thru) vibe_midi_send(m->a, m->b, (uint8_t)m->f); break;
   case C_CLK_PULSE: {
     int leads = MS.clock_src == CK_CLKIN || (MS.clock_src == CK_AUTO && !a_host_prev);
-    if (clk_pulse(m->f)) { if (leads) { a_pos = 0.0; a_next = 0; a_started = 0; } break; }
-    if (!leads) break;
+    int fresh = clk_pulse(m->f);
+    if (leads && clk_arm) {                              /* START = PLAY: this pulse is bar 1 */
+      clk_arm = 0; clk_count = 0; clk_base = 0.0;
+      a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play();
+      break;
+    }
+    if (fresh) {
+      clk_base = 0.0;
+      if (!leads) break;
+      if (MC.start == CS_PULSES && MC.first == CF_BAR1) { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
+      else clk_base = a_pos;                             /* KEEP: the pulses go on from where the band is */
+      break;
+    }
+    if (!leads || (MC.start == CS_PLAY && !a_playing)) break;
     /* the phase: where the pulses say the band is */
-    int ppq = MS.clk_ppq ? MS.clk_ppq : 4;
-    double want = (double)clk_count * 4.0 / ppq;
+    double want = clk_base + (double)clk_count * 4.0 / clk_ppq() * clk_mul();
     want -= (double)OF_CYCLE * (double)(int64_t)(want / OF_CYCLE);
     double err = want - a_pos;
     if (err > OF_CYCLE / 2) err -= OF_CYCLE;
@@ -371,8 +382,8 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_SOLO:  ly->solo = m->a; PUB.solo[li] = m->a; break;
   case C_PLAY:
     a_playing = m->a;
-    if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); }
-    else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
+    if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); clk_arm = 0; }
+    else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* (START = PLAY: on the next pulse) */
     break;
   case C_NEW: {
     pt_reset(0);                                         /* the patterns stay; the composer writes again */
@@ -581,7 +592,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   if (src == CK_INTERNAL || src == CK_CLKIN) a_host_led = 0;
   if (host) a_host_led = 1;
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
-  int running = use_clk ? 1 : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
+  int running = use_clk ? (MC.start == CS_PLAY ? (a_playing && !clk_arm) : 1) : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
   PUB.lead = (uint8_t)(host ? 1 : use_clk ? 2 : 0);
   /* the clock out: the SDK makes it, silent while a host leads */
   {

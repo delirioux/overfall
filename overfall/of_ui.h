@@ -23,10 +23,11 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
+static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: RETURN goes back there */
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
 static int u_fx_back = 0;                 /* where FX (a layer's board on the LIVE page) goes back to */
@@ -119,6 +120,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_params.h"
 #include "of_learn.h"
 #include "of_midiui.h"
+#include "of_clkui.h"
 #include "of_pedalui.h"
 #include "of_feelui.h"
 #include "of_tapeui.h"
@@ -207,13 +209,14 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_MEDIA) { sb_media(e); return; }
   if (e->type == VIBE_EV_PEDAL) { pedal_event(e); return; }
-  if (e->type == VIBE_EV_CLOCK) { cmd_send(C_CLK_PULSE, 0, 0, 0, e->value); return; }
+  if (e->type == VIBE_EV_CLOCK) { ck_pulse_seen(e->value); cmd_send(C_CLK_PULSE, 0, 0, 0, e->value); return; }
   if (e->type == VIBE_EV_MIDI) { midi_in_raw(e); return; }
   if (e->type == VIBE_EV_SAVE) { ss_host_save(); return; }
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
-    else if (u_page == PG_MIDI || u_page == PG_PEDAL) u_page = PG_MENU;
+    else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
+    else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN) u_page = PG_MENU;
     else if (u_page == PG_SOUND || u_page == PG_ARP) u_page = PG_LAYER;
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
@@ -238,7 +241,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG
-      && u_page != PG_MIDI && u_page != PG_PEDAL && lpage_key(e->id)) return;
+      && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && lpage_key(e->id)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;
   if (u_page == PG_LAYER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && layer_event(e)) return;
   if (u_page == PG_SOUND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sound_event(e)) return;
@@ -250,6 +253,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_TAPE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && tape_event(e)) return;
   if (u_page == PG_FEEL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && feel_event(e)) return;
   if (u_page == PG_PEDAL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && pedal_page_event(e)) return;
+  if (u_page == PG_CLKIN && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && clkin_event(e)) return;
   if (u_page == PG_MIDI && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && midi_event(e)) return;
   if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
@@ -581,7 +585,7 @@ void vibe_on_draw(uint16_t *fb)
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
     if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;

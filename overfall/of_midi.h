@@ -136,22 +136,53 @@ static void gate_tick(int m)
 }
 
 /* ---- CLK IN ------------------------------------------------------------------------------------------------------ */
+/* The settings (MENU > CLK IN, of_clkui.h; the control flow writes them, "clkin"): the common sync standards –
+ *   1 PPQ a pulse a beat · 2 PPQ Korg volca / SQ-1, Teenage Engineering Pocket Operators · 4 PPQ a pulse a 16th step
+ *   (Eurorack, Arturia "1 step") · 8 · 12 PPQ Roland CR-78 · 24 PPQ DIN Sync24 (Roland, Elektron) · 48 PPQ Sync48
+ *   (Korg DIN, Linn) · 96 PPQ
+ * the tempo as the pulses say, half or double; what starts the band (the pulses, or PLAY on the next pulse); how long
+ * without pulses means stopped; whether a new run of pulses starts at bar 1; how smoothly the tempo follows.
+ * The VIBE reports rising edges only. */
+enum { CS_PULSES, CS_PLAY };            /* what starts the band */
+enum { CF_BAR1, CF_KEEP };              /* the first pulse of a run */
+typedef struct { uint8_t ppq, mul, start, stop, first, smooth; } of_clkset;   /* mul 0 half, 1 as is, 2 double; stop 0 AUTO, 1-4: 0.5, 1, 2, 4 s; smooth 0 tight, 1 normal, 2 smooth */
+static volatile of_clkset MC = { 4, 1, CS_PULSES, 0, CF_BAR1, 1 };
+#define CLK_NPPQ 8
+static const uint8_t CLK_PPQS[CLK_NPPQ] = { 1, 2, 4, 8, 12, 24, 48, 96 };
+static int clk_ppq(void) { int p = MC.ppq; for (int i = 0; i < CLK_NPPQ; i++) if (CLK_PPQS[i] == p) return p; return 4; }
+static float clk_mul(void) { return MC.mul == 0 ? 0.5f : MC.mul == 2 ? 2.0f : 1.0f; }
+
 static float clk_bpm;
 static uint64_t clk_last;               /* a_clock of the last pulse */
 static uint32_t clk_count;              /* pulses since the clock started */
 static uint8_t clk_run;
+static float clk_iv;                    /* seconds between the last two pulses (0: not known yet) */
+static double clk_base;                 /* the band's step when the count began */
+static uint8_t clk_arm;                 /* START = PLAY: PLAY was pressed, the next pulse starts the band */
 
-static int clk_alive(void) { return clk_run && a_clock - clk_last < (uint64_t)(SR * 1.0f); }
+/* how long without a pulse means the clock stopped: AUTO = four pulses missed (0.25 .. 4 s) */
+static float clk_timeout(void)
+{
+  static const float T[5] = { 0.0f, 0.5f, 1.0f, 2.0f, 4.0f };
+  if (MC.stop >= 1 && MC.stop <= 4) return T[MC.stop];
+  float t = clk_iv > 0.0f ? clk_iv * 4.0f : 2.0f;
+  return t < 0.25f ? 0.25f : t > 4.0f ? 4.0f : t;
+}
+
+static int clk_alive(void) { return clk_run && a_clock - clk_last < (uint64_t)(SR * clk_timeout()); }
 
 /* a pulse: interval = seconds since the one before (0 = the first). Returns 1 when the clock (re)started. */
 static int clk_pulse(float interval)
 {
-  int ppq = MS.clk_ppq ? MS.clk_ppq : 4;
-  int fresh = !clk_alive() || interval <= 0.0f || interval > 1.0f;
+  int ppq = clk_ppq();
+  int fresh = !clk_alive() || interval <= 0.0f || interval > clk_timeout();
   clk_last = a_clock;
-  if (fresh) { clk_run = 1; clk_count = 0; return 1; }
-  float bpm = 60.0f / (interval * ppq);
-  if (bpm >= 20.0f && bpm <= 400.0f) clk_bpm = clk_bpm > 0.0f ? clk_bpm + (bpm - clk_bpm) * (ppq >= 24 ? 0.08f : 0.35f) : bpm;
+  if (fresh) { clk_run = 1; clk_count = 0; clk_iv = 0.0f; return 1; }
+  clk_iv = interval;
+  float bpm = 60.0f / (interval * ppq) * clk_mul();
+  static const float K_FINE[3] = { 0.25f, 0.08f, 0.03f }, K_COARSE[3] = { 0.6f, 0.35f, 0.15f };
+  float k = (ppq >= 24 ? K_FINE : K_COARSE)[MC.smooth % 3];
+  if (bpm >= 20.0f && bpm <= 400.0f) clk_bpm = clk_bpm > 0.0f ? clk_bpm + (bpm - clk_bpm) * k : bpm;
   clk_count++;
   return 0;
 }

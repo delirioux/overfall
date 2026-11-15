@@ -113,9 +113,13 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   "VIBE FM/overfall/" folder (the card or a stick on the VIBE, the chosen folder in the browser, the media folder in
   the plugin), a piece per frame so nothing clicks
 - [ ] IMPORT: a ".overfall" song back, from the browser (dropped onto the window) or from the media
-- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN (1, 2, 4, 24 pulses), MIDI clock out
+- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, MIDI clock out
   with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
   one layer on CV + GATE (1 V/oct) or GATE as a clock
+- [x] CLK IN page (MENU): the sync standards – 1, 2 (Korg volca, Pocket Operators), 4 (16th steps, Eurorack), 8, 12
+  (Roland CR-78), 24 (DIN Sync24), 48 (Sync48: Korg DIN, Linn), 96 PPQ; tempo half / as is / double; started by the
+  pulses or by PLAY on the next pulse; stopped after AUTO (4 pulses missed) or 0.5-4 s; a new run at bar 1 or keeping
+  the place; tempo tight / normal / smooth; the pulses shown as they come (light, tempo, count, who leads)
 - [ ] DAW parameters, song position
 - [ ] The mixer convention: level, pan, mute, solo and select per layer as parameters, so any mixer controller
   (Mackie Control) works the layers on real faders

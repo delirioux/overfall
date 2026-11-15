@@ -18,6 +18,8 @@ enum { MD_H_CLOCK, MD_SRC, MD_PPQ, MD_CLKOUT,
 #define MD_COUNT (MD_MLCLR + 1)
 
 #define MD_LAYER(i) ((i) >= MD_L0 && (i) < MD_H_LEARN)
+static void mc_load(void);
+static void ck_value(int r, char *o);
 static int md_sel = MD_SRC, md_top;
 
 static void ms_save(void)
@@ -34,12 +36,13 @@ static void ms_load(void)
 {
   ms_default(&MS);
   of_midiset c;
-  if (vibe_store_read("midi", &c, sizeof c) != (int)sizeof c) return;
+  if (vibe_store_read("midi", &c, sizeof c) != (int)sizeof c) { mc_load(); return; }
   MS.clock_src = c.clock_src % 4; MS.clk_ppq = c.clk_ppq; MS.clock_out = c.clock_out & 1;
   MS.notes_out = c.notes_out & 1; MS.thru = c.thru & 1; MS.cc_out = c.cc_out & 1; MS.in_mode = c.in_mode & 1;
   MS.cv_layer = c.cv_layer < OF_LAYERS ? c.cv_layer : 255; MS.gate_mode = c.gate_mode % 4;
   for (int i = 0; i < OF_LAYERS; i++) { MS.lay_out[i] = c.lay_out[i] & 1; MS.lay_ch[i] = c.lay_ch[i] & 15; }
   if (MS.clk_ppq != 1 && MS.clk_ppq != 2 && MS.clk_ppq != 4 && MS.clk_ppq != 24) MS.clk_ppq = 4;
+  mc_load();                                               /* CLK IN's own page */
 }
 
 /* ---- what comes in -------------------------------------------------------------------------------------------- */
@@ -154,7 +157,7 @@ static void md_change(int i, int knob, float t)
   if (!d) return;
   switch (i) {
   case MD_SRC: MS.clock_src = (uint8_t)((MS.clock_src + 4 + d) % 4); break;
-  case MD_PPQ: { static const uint8_t P[4] = { 1, 2, 4, 24 }; int k = 0; for (int j = 0; j < 4; j++) if (P[j] == MS.clk_ppq) k = j; k += d; if (k < 0) k = 0; if (k > 3) k = 3; MS.clk_ppq = P[k]; break; }
+  case MD_PPQ: return;                                     /* CLK IN has a page of its own (ENTER) */
   case MD_CLKOUT: MS.clock_out = d > 0; break;
   case MD_NOTES: MS.notes_out = d > 0; break;
   case MD_CC: MS.cc_out = d > 0; break;
@@ -202,6 +205,7 @@ static int midi_event(const vibe_event *e)
       while (md_sel > 0 && !md_selectable(md_sel)) md_sel--;
       return 1;
     }
+    if (md_sel == MD_PPQ) { u_page = PG_CLKIN; u_ret_from_midi = 1; return 1; }
     /* ENTER flips an ON / OFF */
     if (md_sel == MD_CLKOUT || md_sel == MD_NOTES || md_sel == MD_CC || md_sel == MD_THRU) {
       volatile uint8_t *v = md_sel == MD_CLKOUT ? &MS.clock_out : md_sel == MD_NOTES ? &MS.notes_out : md_sel == MD_CC ? &MS.cc_out : &MS.thru;
@@ -216,7 +220,7 @@ static int md_cpy(char *o, const char *s) { int n = 0; while (s[n]) { o[n] = s[n
 
 static const char *md_label(int i, char *b)
 {
-  static const char *const L[MD_L0] = { "CLOCK", "CLOCK SOURCE", "CLK IN PULSES", "CLOCK OUT (MIDI)",
+  static const char *const L[MD_L0] = { "CLOCK", "CLOCK SOURCE", "CLK IN", "CLOCK OUT (MIDI)",
     "MIDI OUT", "NOTES OUT", "KNOBS AS CC", "MIDI THRU", "MIDI IN", "NOTES IN", "CV / GATE", "CV + GATE: LAYER", "GATE OUT",
     "LAYERS: NOTES OUT  -  CHANNEL" };
   if (i < MD_L0) return L[i];
@@ -249,7 +253,7 @@ static void md_value(int i, char *o)
     static const char *const LD[3] = { "  (OVERFALL)", "  (MIDI / DAW)", "  (CLK IN)" };
     if (MS.clock_src == CK_AUTO) md_cpy(o + n, LD[PUB.lead % 3]);
     break; }
-  case MD_PPQ: { vg_itoa(MS.clk_ppq, o); int n = (int)strlen(o); md_cpy(o + n, MS.clk_ppq == 1 ? " A QUARTER" : MS.clk_ppq == 24 ? " A QUARTER (DIN SYNC)" : " A QUARTER"); break; }
+  case MD_PPQ: { ck_value(1, o); int n = (int)strlen(o); md_cpy(o + n, " PPQ  -  ENTER: CLK IN"); break; }
   case MD_CLKOUT: md_cpy(o, MS.clock_out ? "ON  24 PPQ + START / STOP" : "OFF"); break;
   case MD_NOTES: md_cpy(o, MS.notes_out ? "ON" : "OFF"); break;
   case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 16 ENERGY 17 PUMP" : "OFF"); break;

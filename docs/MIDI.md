@@ -4,7 +4,7 @@ Plug in any MIDI keyboard or controller and it does what it does on the other de
 Daurade, Sill, Sardine, Manta, Snapper on the FM-1): the same messages, the same meanings. The common part is
 marked ●, what only Overfall does ◆.
 
-Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thru, notes in) and **MENU › PEDAL**.
+Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thru, notes in), **MENU › CLK IN** and **MENU › PEDAL**.
 
 ## Coming in
 
@@ -53,6 +53,26 @@ Never learned, as on the FM-1, because they mean something already: CC 0 / 32 (b
 | Clock | CLOCK OUT: 24 PPQ with start / stop, at Overfall's tempo (silent while a host leads) |
 | Thru | MIDI THRU: channel messages from the input passed on |
 | CV / GATE | one layer as 1 V/oct (C2 = 0 V) and gate, or the gate as a clock (1/16, 1/8, 1/4) |
+
+## CLK IN (MENU › CLK IN)
+
+A pulse clock on the rear jack: each rising edge (about +5 V) is a pulse. Set it to the sender's standard:
+
+| PPQ | For |
+|---|---|
+| 1 | a pulse a beat: metronomes, simple clocks |
+| 2 | Korg volca, SQ-1, monologue / minilogue; Teenage Engineering Pocket Operators |
+| 4 | a pulse a 16th step: Eurorack clocks, Arturia "1 step" |
+| 8 | a pulse a 32nd |
+| 12 | Roland CR-78, CSQ-600 |
+| 24 | DIN Sync24: Roland TR-606 / 808 / 909, TB-303; Elektron |
+| 48 | Sync48: older Korg DIN sync (KPR-77, DDM), Linn LM-2 |
+| 96 | fine clocks: sync boxes, DAW sync plug-ins |
+
+Also: TEMPO (half, as the pulses say, double), STARTS THE BAND (the pulses, or PLAY on the next pulse – for Korg pulses
+that never stop), STOPPED AFTER (AUTO: four pulses missed; or 0.5, 1, 2, 4 s), A NEW RUN OF PULSES (starts at bar 1, or
+keeps the place), TEMPO FOLLOWS (tight, normal, smooth). Falling-edge senders (a Korg set to "fall") must be set to
+"rise"; DIN sync's start / stop line is not read – the pulses themselves start and stop the band.
 
 ## Not (yet)
 
