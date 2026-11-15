@@ -307,16 +307,34 @@ static int sound_event(const vibe_event *e)
         float v = p->ty == PT_F ? *(const float *)(const void *)f : p->ty == PT_U8 ? (float)*f : (float)*(const int8_t *)f;
         par_set(p, l, v);
       }
-      toast("THE ROW AS THE SOUND HAD IT");
+      toast("THIS PAGE AS THE SOUND HAD IT");
     }
     return 1;
   case VB_F1: lpage_key(VB_K4); return 1;
   case VB_F2: open_fx(); return 1;
+  case VB_F3: if (pg_row > 0) pg_row--; return 1;                 /* the pages */
+  case VB_F4: if (pg_row < n - 1) pg_row++; return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }
 }
 
+/* a knob as on the panel: a 270 degree track and the value on it */
+static void big_knob(int cx, int cy, int r, float v, uint32_t on)
+{
+  const int N = 36;
+  float a0 = 0.375f, span = 0.75f;                        /* (turns: from lower left round to lower right) */
+  for (int i = 0; i < N; i++) {
+    float t0 = a0 + span * i / N, t1 = a0 + span * (i + 1) / N;
+    int lit = (float)(i + 1) / N <= v + 0.001f;
+    vg_line(cx + r * vd_sin(t0 + 0.25f), cy + r * vd_sin(t0), cx + r * vd_sin(t1 + 0.25f), cy + r * vd_sin(t1), 4.0f, lit ? on : LINE);
+  }
+  float t = a0 + span * vd_clamp(v, 0.0f, 1.0f);
+  vg_line(cx, cy, cx + (r - 8) * vd_sin(t + 0.25f), cy + (r - 8) * vd_sin(t), 3.0f, FOAM);
+  vg_circle(cx, cy, 5, PANEL2);
+}
+
+/* SOUND: one page of four settings at a time, big; DATA or F3 / F4 turn the pages */
 static void draw_sound(void)
 {
   int l = u_sel, n, env;
@@ -324,31 +342,30 @@ static void draw_sound(void)
   lp_title("SOUND", l);
   if (!R) return;
   if (pg_row >= n) pg_row = n - 1;
-  int rh = n > 5 ? 30 : 36, y0 = 50;
+  { char b[8]; vg_itoa(pg_row + 1, b); int k = (int)strlen(b); b[k++] = '/'; vg_itoa(n, b + k); vg_text(b, 472, 31, VG_BOLD, DIM, VG_RIGHT); }
+  /* the pages as tabs */
+  int tw = 472 / n;
   for (int r = 0; r < n; r++) {
-    int y = y0 + r * rh, sel = r == pg_row;
-    vg_round(4, y, 472, rh - 4, 4, sel ? 0x12303A : PANEL2);
-    if (sel) vg_rect(4, y, 3, rh - 4, TEAL);
-    vg_text(R[r].title, 14, y + (rh - 4) / 2 - 9, VG_SMALL, sel ? TEAL : (r == env ? WARN : DIM), VG_LEFT);
-    for (int k = 0; k < 4; k++) {
-      const of_par *p = &R[r].p[k];
-      if (!p->name) continue;
-      int x = 104 + k * 93;
-      float v = par_get(p, l);
-      char b[20]; par_text(p, v, b);
-      vg_text(p->name, x, y + 2, VG_SMALL, FAINT, VG_LEFT);
-      vg_text(b, x, y + 14, VG_SMALL, sel ? FOAM : TEXT2, VG_LEFT);
-      if (rh >= 34) hbar(x, y + rh - 7, 87, 2, par_norm(p, v), sel ? TEAL : TEAL_D, LINE);
-    }
+    int x = 4 + r * tw, sel = r == pg_row;
+    vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2);
+    vg_text(R[r].title, x + tw / 2, 51, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER);
   }
-  const char *K[4], *Vv[4]; static char vb[4][20];
+  /* the page: four big knobs, over knobs 1-4 */
+  vg_round(4, 74, 472, 206, 6, PANEL);
   for (int k = 0; k < 4; k++) {
     const of_par *p = &R[pg_row].p[k];
-    K[k] = p->name; Vv[k] = vb[k]; vb[k][0] = 0;
-    if (p->name) par_text(p, par_get(p, l), vb[k]);
+    int cx = k * 120 + 60;
+    if (k) vg_rect(k * 120, 84, 1, 186, LINE);
+    if (!p->name) continue;
+    float v = par_get(p, l);
+    char b[20]; par_text(p, v, b);
+    vg_text(p->name, cx, 84, VG_MED, TEXT2, VG_CENTER);
+    big_knob(cx, 156, 38, par_norm(p, v), pg_row == env ? WARN : TEAL);
+    vg_text(b, cx, 214, VG_BIG, FOAM, VG_CENTER);
+    char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
+    vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
   }
-  knobs4(K, Vv, 0xF);
-  static const char *const F[6] = { "ARP/GATE", "FX", 0, 0, 0, "LAYER" };
+  static const char *const F[6] = { "ARP/GATE", "FX", "< PAGE", "PAGE >", 0, "LAYER" };
   fkeys(F, 0);
 }
 

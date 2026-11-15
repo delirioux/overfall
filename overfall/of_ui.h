@@ -186,7 +186,11 @@ void vibe_on_event(const vibe_event *e)
 {
   u_sync();
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0; return; }   /* every scope, the mixer, off */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
+    if (u_page != PG_MAIN) { go_home(); return; }
+    u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0;
+    return;
+  }
   /* the global buttons: the same on every page and over the scopes and the mixer */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {

@@ -79,8 +79,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 - [x] The layer's page (DATA push): its sound alone as a scope and a spectrum; VOL, INSTR, TRANSPOSE (octaves),
   VARIATION (other notes from the same sound); links to SOUND, ARP/GATE, FX, SPACE, FEEL
-- [x] SOUND (K1): every engine's panel in rows of four (DATA the row, knobs 1-4 the row, DATA push the row as the
-  sound had it); ENV (K2) is its envelope row; TAPE on an audio layer, TRACKER on a sample layer
+- [x] SOUND (K1): every engine's panel as pages of four big knobs (DATA or F3 / F4 the page, knobs 1-4 its settings,
+  DATA push the page as the sound had it); ENV (K2) is its envelope row; TAPE on an audio layer, TRACKER on a sample layer
 - [x] ARP / GATE (K4): an arpeggiator (up, down, up + down, random, as played, chord; 1/4 .. 1/32 and triplets; 1-4
   octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
   1/32, depth, smooth) on any layer, the audio and the input too

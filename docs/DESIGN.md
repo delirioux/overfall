@@ -111,7 +111,7 @@ The sample browser and the sample editor:
 ![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
 A layer's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ on K1–K6), their content per
-engine. SOUND is a full synth panel in rows of four: DATA picks the row, encoders 1–4 turn it. FX is a pedalboard, the
+engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA (or F3 / F4) turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
 same pedals as LIVE. SEQ shows the part as a piano roll with the pads as the bar's 16 steps; hand edits are kept when the
 part evolves.
 
@@ -187,7 +187,7 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
 - **ARP and GATE share K4**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
   closes any layer (the audio and the input too). TAPE's CHOP is something else: it rearranges the take.
-- **HOME** (15 Nov) shows every layer's scope, again the mixer, again closes – the overview of the controls is gone
+- **HOME** (15 Nov) from any page goes back to the layers; there it shows every layer's scope, again the mixer, again closes – the overview of the controls is gone
   (the cheat sheet has them). The VIBE's Protocol 3.2 asks HOME tapped to show the controls (a SHOULD); vibe-check
   passes as the display changes. RETURN closes from any of them.
 - **Global buttons** (15 Nov): PLAY, STOP, REC and MENU work the same on every page and over the scopes and the mixer
