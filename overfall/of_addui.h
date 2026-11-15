@@ -2,7 +2,7 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – ADD (F1): a new layer of any kind in the first free slot. First the ready-made ones (a sound and a way of
- * playing: a string bed, mellotron flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push (or ENTER) takes
+ * playing: a string bed, reeltape flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push (or ENTER) takes
  * it. A played role gets a sound that suits it and a part the composer writes to the chords there are; YOUR OWN SYNTH
  * an INIT sound and an empty part (to design on SOUND, to play and record on SEQ); the rest open their own pages.
  */
@@ -13,10 +13,10 @@ enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY };
 typedef struct { const char *name, *what; uint8_t kind, role; const char *sound; uint8_t style; } of_addrow;
 static const of_addrow ADDROW[] = {
   /* ready-made: a sound and a way of playing, the part written to the chords there are */
-  { "STRING BED",      "MELLOTRON VIOLINS, LONG CHORDS",                      AK_READY, R_PAD, "MELLO STRINGS", AS_SPARSE },
-  { "MELLOTRON FLUTES","THE TAPE FLUTES, SOFT CHORDS",                        AK_READY, R_PAD, "MELLO FLUTE", AS_AUTO },
-  { "MELLOTRON CHOIR", "AAH ON THE CHORDS",                                   AK_READY, R_PAD, "MELLO CHOIR", AS_SPARSE },
-  { "BRASS STABS",     "SHORT HITS ON THE CHORDS",                            AK_READY, R_CHORDS, "MELLO BRASS", AS_SPARSE },
+  { "STRING BED",      "TAPE VIOLINS, LONG CHORDS",                      AK_READY, R_PAD, "REEL STRINGS", AS_SPARSE },
+  { "REELTAPE FLUTES", "THE TAPE FLUTES, SOFT CHORDS",                        AK_READY, R_PAD, "REEL FLUTE", AS_AUTO },
+  { "REELTAPE CHOIR",  "AAH ON THE CHORDS",                                   AK_READY, R_PAD, "REEL CHOIR", AS_SPARSE },
+  { "BRASS STABS",     "SHORT HITS ON THE CHORDS",                            AK_READY, R_CHORDS, "REEL BRASS", AS_SPARSE },
   { "ORGAN",           "CHORDS IN RHYTHM",                                    AK_READY, R_CHORDS, "ORGAN", AS_AUTO },
   { "KEYS",            "ELECTRIC KEYS, COMPING",                              AK_READY, R_CHORDS, "PPG KEYS", AS_AUTO },
   { "PIZZICATO",       "PLUCKED STRINGS, LIGHT",                              AK_READY, R_PLUCK, "NYLON", AS_SPARSE },

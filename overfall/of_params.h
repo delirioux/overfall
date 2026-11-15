@@ -88,7 +88,7 @@ static const of_prow *ptab(int t, int *n, int *env)
   case E_PHYS: r = PR_PM; *n = (int)(sizeof PR_PM / sizeof PR_PM[0]); e = 2; break;
   case E_WAVE: r = PR_WT; *n = (int)(sizeof PR_WT / sizeof PR_WT[0]); e = 3; break;
   case E_GRAIN: r = PR_GR; *n = (int)(sizeof PR_GR / sizeof PR_GR[0]); e = 2; break;
-  case E_MELLO: r = PR_ME; *n = (int)(sizeof PR_ME / sizeof PR_ME[0]); e = 1; break;
+  case E_REEL: r = PR_ME; *n = (int)(sizeof PR_ME / sizeof PR_ME[0]); e = 1; break;
   case PTAB_ARP: r = PR_ARP; *n = 2; break;
   default: break;
   }

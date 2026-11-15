@@ -238,7 +238,7 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
   if (!v->amp.stage) v->active = 0;
 }
 
-/* ---- MELLOTRON ---------------------------------------------------------------------------------------------------
+/* ---- REELTAPE ----------------------------------------------------------------------------------------------------
    A tape per key: violins (three bowed saws), a flute (a soft wave and breath), a choir (the vowel table) and brass,
    read from the band-limited wavetables. The tape wobbles (wow and flutter), wears (hiss, duller, the level drifting)
    and runs out after LENGTH seconds as a real one does after eight. */

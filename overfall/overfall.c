@@ -939,7 +939,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       else if (ly->patch.engine == E_PHYS) { pm_render(v, i, &ly->patch.p.pm, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_WAVE) { wt_render(v, &ly->patch.p.wt, ly->feel, lbuf[v->layer], m); nfm++; }
       else if (ly->patch.engine == E_GRAIN) { gr_render(v, &ly->patch.p.gr, lbuf[v->layer], m); nfm += 2; }
-      else if (ly->patch.engine == E_MELLO) { me_render(v, &ly->patch.p.me, ly->feel, lbuf[v->layer], m); nfm++; }
+      else if (ly->patch.engine == E_REEL) { me_render(v, &ly->patch.p.me, ly->feel, lbuf[v->layer], m); nfm++; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {

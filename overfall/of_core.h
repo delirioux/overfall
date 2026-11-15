@@ -33,10 +33,10 @@ int strcmp(const char *a, const char *b);
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */
 enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
-enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_GRAIN, E_MELLO, E_COUNT };
+enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_GRAIN, E_REEL, E_COUNT };
 
 static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
-static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE", "GRAIN", "MELLOTRON" };
+static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE", "GRAIN", "REELTAPE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
 static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
@@ -97,7 +97,7 @@ typedef struct {
   float aa, ad, as, ar;          /* the amp */
 } wt_patch;
 
-/* MELLOTRON: a tape per key – a few simple knobs */
+/* REELTAPE: a tape per key, as the 1960s tape keyboards – a few simple knobs */
 enum { ME_STRINGS, ME_FLUTE, ME_CHOIR, ME_BRASS, ME_N };
 typedef struct {
   uint8_t tape;                  /* ME_*: what is on the tapes */

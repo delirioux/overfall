@@ -25,7 +25,7 @@ typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
   { .engine = E_WAVE, .p.wt = { tb, ps, pe, pd, lr, lp, dt, ct, rs, ea, aa, ad, as, ar } }
 #define GR(sr, sz, dn, sp, ps, sc, dt, aa, ar) { .engine = E_GRAIN, .p.gr = { sr, 0, sz, dn, sp, ps, sc, dt, aa, ar, 0.0f } }
 #define DR(tu, kd, kp, st, ss, hd, ht, drv) { .engine = E_DRUM, .p.dr = { tu, kd, kp, st, ss, hd, ht, drv } }
-#define ME(tp, tn, wb, ag, at, ln, rl) { .engine = E_MELLO, .p.me = { tp, tn, wb, ag, at, ln, rl } }
+#define ME(tp, tn, wb, ag, at, ln, rl) { .engine = E_REEL, .p.me = { tp, tn, wb, ag, at, ln, rl } }
 
 static const of_preset PRESET[] = {
   /* drums */
@@ -111,12 +111,12 @@ static const of_preset PRESET[] = {
   { "INIT PHYS",   RB_INIT | RB_MELODY, PM(PM_STRING, 2.0f, 0.50f, 0.3f, 0.5f, 0.0f, 0.30f, 0.0f) },
   { "INIT GRAIN",  RB_INIT | RB_MELODY, GR(0, 0.080f, 20.0f, 0.20f, 0.3f, 0.02f, 5.0f, 0.3f, 1.0f) },
   { "INIT DRUMS",  RB_INIT | RB(R_DRUMS) | RB(R_PERC), DR(0.0f, 0.40f, 0.60f, 0.40f, 0.50f, 0.050f, 0.50f, 0.0f) },
-  /* mellotron: tapes of strings, flute, choir, brass (added after the INIT sounds: the numbers before stay) */
-  { "MELLO STRINGS", RB(R_PAD) | RB(R_CHORDS), ME(ME_STRINGS, 0.45f, 0.35f, 0.25f, 0.12f, 8.0f, 0.35f) },
-  { "MELLO FLUTE",   RB(R_LEAD) | RB(R_PAD), ME(ME_FLUTE, 0.40f, 0.40f, 0.30f, 0.06f, 8.0f, 0.25f) },
-  { "MELLO CHOIR",   RB(R_PAD) | RB(R_TEXTURE), ME(ME_CHOIR, 0.40f, 0.30f, 0.30f, 0.18f, 8.0f, 0.50f) },
-  { "MELLO BRASS",   RB(R_CHORDS) | RB(R_LEAD), ME(ME_BRASS, 0.50f, 0.25f, 0.20f, 0.08f, 8.0f, 0.25f) },
-  { "INIT MELLO",    RB_INIT | RB_MELODY, ME(ME_STRINGS, 0.50f, 0.30f, 0.20f, 0.08f, 8.0f, 0.30f) },
+  /* reeltape: tapes of strings, flute, choir, brass (added after the INIT sounds: the numbers before stay) */
+  { "REEL STRINGS", RB(R_PAD) | RB(R_CHORDS), ME(ME_STRINGS, 0.45f, 0.35f, 0.25f, 0.12f, 8.0f, 0.35f) },
+  { "REEL FLUTE",   RB(R_LEAD) | RB(R_PAD), ME(ME_FLUTE, 0.40f, 0.40f, 0.30f, 0.06f, 8.0f, 0.25f) },
+  { "REEL CHOIR",   RB(R_PAD) | RB(R_TEXTURE), ME(ME_CHOIR, 0.40f, 0.30f, 0.30f, 0.18f, 8.0f, 0.50f) },
+  { "REEL BRASS",   RB(R_CHORDS) | RB(R_LEAD), ME(ME_BRASS, 0.50f, 0.25f, 0.20f, 0.08f, 8.0f, 0.25f) },
+  { "INIT REELTAPE",    RB_INIT | RB_MELODY, ME(ME_STRINGS, 0.50f, 0.30f, 0.20f, 0.08f, 8.0f, 0.30f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -229,7 +229,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   if (ly->patch.engine == E_PHYS) { v->freq = f; pm_on(v, best, &ly->patch.p.pm); }
   else if (ly->patch.engine == E_WAVE) { v->freq = f; wt_on(v, &ly->patch.p.wt); }
   else if (ly->patch.engine == E_GRAIN) { v->freq = f; gr_on(v, &ly->patch.p.gr); }
-  else if (ly->patch.engine == E_MELLO) { v->freq = f; me_on(v, &ly->patch.p.me); }
+  else if (ly->patch.engine == E_REEL) { v->freq = f; me_on(v, &ly->patch.p.me); }
   else if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
     v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = 1; v->am_rt = 0; v->am_rtn = 0;
