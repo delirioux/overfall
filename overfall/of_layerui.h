@@ -289,7 +289,7 @@ static int sound_event(const vibe_event *e)
     if (e->id == VE_DATA) { pg_row += e->value > 0 ? 1 : -1; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; return 1; }
     if (e->id <= VE_4) {
       const of_par *p = &R[pg_row].p[e->id];
-      if (!p->name) return 1;
+      if (!par_shown(p, l)) return 1;
       if (ml_state == ML_PICK) { ml_pick_par(l, (PUB.engine[l] << 8) | (pg_row << 2) | e->id); return 1; }
       par_turn(p, l, e->value, u_shift);
       return 1;
@@ -358,7 +358,7 @@ static void draw_sound(void)
     const of_par *p = &R[pg_row].p[k];
     int cx = k * 120 + 60;
     if (k) vg_rect(k * 120, 84, 1, 186, LINE);
-    if (!p->name) continue;
+    if (!par_shown(p, l)) continue;
     float v = par_get(p, l);
     char b[20]; par_text(p, v, b);
     vg_text(p->name, cx, 84, VG_MED, TEXT2, VG_CENTER);

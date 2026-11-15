@@ -120,6 +120,21 @@ static void ul_sync(void)
   UL = t; ul_for = u_sel;
 }
 
+/* a setting the layer's sound uses: the physical models each use only some (BODY: the string; DETUNE: the bars and
+ * bells; VIBRATO: not the string; RING: not the flute) – the others are hidden and their knob does nothing */
+static int par_shown(const of_par *p, int l)
+{
+  if (!p->name) return 0;
+  if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS) return 1;
+  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA;
+  size_t o = p->off;
+  if (o == LO(patch.p.pm.body)) return m == PM_STRING;
+  if (o == LO(patch.p.pm.detune)) return modal;
+  if (o == LO(patch.p.pm.vib)) return m != PM_STRING;
+  if (o == LO(patch.p.pm.decay)) return m != PM_BLOWN;
+  return 1;
+}
+
 static float par_get(const of_par *p, int l)
 {
   if (p->ty == PT_FEEL) return PUB.feel_to[l][F_BRIGHT];
