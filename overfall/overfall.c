@@ -715,6 +715,19 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break; }
+  case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
+    int role = m->a;
+    if (ly->role || role < R_DRUMS || role > R_TEXTURE) break;
+    float base[F_COUNT]; for (int f = 0; f < F_COUNT; f++) base[f] = 0.5f;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) { for (int f = 0; f < F_COUNT; f++) base[f] = S.L[i].feel[f]; break; }
+    uint32_t r = S.seed ^ (uint32_t)(li * 7919) ^ (uint32_t)a_clock * 2654435761u;
+    layer_setup(li, role, &r, base);
+    if (m->b == 1) {                                     /* to design: a plain sound, nothing written */
+      for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB_INIT) && (PRESET[i].roles & RB(role))) { ly->preset = (uint8_t)i; ly->patch = PRESET[i].patch; ly->engine = ly->patch.engine; break; }
+      for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
+    } else gen_layer(li);                                /* the composer writes its part, to the chords there are */
+    publish_session();
+    break; }
   case C_PREVIEW: if (m->a == 255) PV.on = 0; else pv_start(m->a, m->f, m->b / 255.0f); break;
   case C_AUDIO_MAKE: {
     /* the last take, kept as sound */
