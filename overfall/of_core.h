@@ -28,6 +28,7 @@ int strcmp(const char *a, const char *b);
 #define OF_MAXBARS     16      /* the longest part (a caught take) */
 #define OF_CYCLE       (OF_STEPS * OF_MAXBARS)   /* the sequencer's loop, in steps */
 #define OF_POLY        4       /* notes per step per layer */
+#define OF_VARS        64      /* VARIATION: the part as made (0) and 64 others from the same sound */
 #define OF_SUB         16      /* control-rate sub-block (samples) */
 
 /* ---- roles and engines ---------------------------------------------------------------------------------------- */

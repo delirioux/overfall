@@ -87,7 +87,7 @@ static void instr_abs(int l, float n)
 static void var_set(int l, int v)
 {
   if (!PUB.role[l] || PUB.role[l] >= R_TAKE) { toast("A TAKE, THE INPUT, AUDIO: THEIR NOTES ARE YOURS"); return; }
-  if (v < 0) v = 0; if (v > 31) v = 31;
+  if (v < 0) v = 0; if (v > OF_VARS) v = OF_VARS;
   if (ul_for == l) { UL.var = (uint8_t)v; ul_hold = vibe_frames() + (uint64_t)(SR * 0.4f); }
   cmd_send(C_VAR, (uint8_t)l, (uint8_t)v, 0, 0.0f);
 }

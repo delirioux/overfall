@@ -126,7 +126,7 @@ static int ml_cc(int cc, int v)
       break;
     case MLP_INSTR: instr_abs(l, v / 127.0f); break;
     case MLP_TRANS: if (!arp_drum_ui(l)) { int o = (v * 7) / 128 - 3; if (((was * 7) / 128 - 3) != o || was == v) par_set(&P_OCT, l, (float)o); } break;
-    case MLP_VAR: { int nv = (v * 32) / 128; if ((was * 32) / 128 != nv) var_set(l, nv); break; }
+    case MLP_VAR: { int nv = (v * (OF_VARS + 1)) / 128; if ((was * (OF_VARS + 1)) / 128 != nv) var_set(l, nv); break; }
     case MLP_PAR: {
       const of_par *p = par_of(m->pid);
       int t = m->pid >> 8;
