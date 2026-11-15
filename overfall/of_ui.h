@@ -162,17 +162,63 @@ static void layer_note(int note, int down, float vel)
   else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
 }
 
+/* DROP / FILL (of_dropfill.h): the map, top row first */
+static const char *const DF_NAME[16] = { "FILL 1", "FILL 2", "RISER", "SWEEP", "DROP", "DROP", "DROP", "BREAK",
+                                         "1/4", "1/8", "1/16", "TAPE", "KICK", "SNARE", "CLAP", "STAB" };
+static const char *const DF_SUB[16] = { "LAST BEAT", "HALF BAR", "4 BARS", "1 BAR DOWN", "1 BAR", "2 BARS", "4 BARS", "TO BASS",
+                                        "HOLD", "HOLD", "HOLD", "HOLD", "ONE-SHOT", "ONE-SHOT", "ONE-SHOT", "THE BAND" };
+static const uint32_t DF_COL[4] = { 0xC9822E, 0xC0444A, 0x6C63D9, 0xB59A3A };
+static uint8_t df_held[16];
+static uint64_t df_stab_off;                             /* the stab's notes end then */
+static uint8_t df_stab_note[OF_LAYERS];
+
+static void df_pad(int pad, int down, float vel)
+{
+  df_held[pad] = (uint8_t)down;
+  if (pad < 12) {
+    static const uint8_t A[12] = { DF_FILL1, DF_FILL2, DF_RISER, DF_SWEEP, DF_DROP1, DF_DROP2, DF_DROP4, DF_BREAK, DF_REP4, DF_REP8, DF_REP16, DF_TAPE };
+    if (pad >= 8 || down) cmd_send(C_DF, A[pad], (uint8_t)down, 0, 0.0f);
+    return;
+  }
+  if (pad < 15) {                                        /* a one-shot on the first drum layer */
+    static const uint8_t N[3] = { 36, 38, 39 };
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) {
+      if (down) cmd_send(C_NOTE_ON, (uint8_t)l, N[pad - 12], (uint8_t)vd_clamp((vel > 0.0f ? vel : 0.9f) * 127.0f, 1.0f, 127.0f), 0.0f);
+      else cmd_send(C_NOTE_OFF, (uint8_t)l, N[pad - 12], 0, 0.0f);
+      break;
+    }
+    return;
+  }
+  if (!down) return;                                     /* STAB: the band's chord, short, on its chord-playing layers */
+  for (int l = 0; l < OF_LAYERS; l++) {
+    int r = PUB.role[l];
+    if (r != R_CHORDS && r != R_PAD && r != R_LEAD && r != R_BASS && r != R_PLUCK) continue;
+    int n = scale_note_ctl(0, r == R_BASS ? 2 : 4);
+    df_stab_note[l] = (uint8_t)n;
+    cmd_send(C_NOTE_ON, (uint8_t)l, (uint8_t)n, 115, 0.0f);
+  }
+  df_stab_off = vibe_frames() + (uint64_t)(SR * 0.18f);
+}
+static void df_tick(void)
+{
+  if (!df_stab_off || vibe_frames() < df_stab_off) return;
+  df_stab_off = 0;
+  for (int l = 0; l < OF_LAYERS; l++) if (df_stab_note[l]) { cmd_send(C_NOTE_OFF, (uint8_t)l, df_stab_note[l], 0, 0.0f); df_stab_note[l] = 0; }
+}
+
 static void pad_event(int pad, int down, float vel)
 {
   /* SHIFT held: the top row picks the pad mode */
   if (u_shift && pad < 4) {
     if (down) {
-      if (pad == PM_DROP) toast("DROP / FILL: COMING SOON");
-      else { u_padmode = pad; if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES"); }
+      u_padmode = pad;
+      if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
+      if (pad == PM_DROP) toast("DROP / FILL: FILLS, DROPS, REPEATS, ONE-SHOTS");
     }
     return;
   }
   if (u_padmode == PM_SCENE) { scene_pad(pad, down); return; }
+  if (u_padmode == PM_DROP) { df_pad(pad, down, vel); return; }
   if (u_padmode == PM_MUTE) {
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
@@ -607,7 +653,7 @@ static void draw_padmode(void)
   for (int i = 0; i < 4; i++) {
     int x = 6 + i * 85, on = i == u_padmode;
     vg_round(x, 32, 81, 22, 4, on ? TEAL : PANEL2);
-    vg_text(M[i], x + 40, 35, VG_BOLD, on ? BG : (i >= 2 ? FAINT : DIM), VG_CENTER);
+    vg_text(M[i], x + 40, 35, VG_BOLD, on ? BG : DIM, VG_CENTER);
   }
 }
 
@@ -622,6 +668,7 @@ static void update_leds(void)
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
+    else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] ? 1.0f : 0.3f; }
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f);
@@ -635,6 +682,7 @@ void vibe_on_draw(uint16_t *fb)
   pedal_work();
   sb_work();
   pk_work();
+  df_tick();
   xu_work();
   xi_work();
   ss_work();
@@ -684,6 +732,18 @@ void vibe_on_draw(uint16_t *fb)
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   if (pd_seen) { char pc[48]; pedal_caption(pc); vg_text(pc, 300, 31, VG_SMALL, WARN, VG_RIGHT); }
   int step = PUB.step;
+  if (u_padmode == PM_DROP && !u_shift) {                /* DROP / FILL: the pads' map */
+    vg_rect(4, 28, 344, 24, BG);
+    vg_text("DROP / FILL", 12, 31, VG_SMALL, TEAL, VG_LEFT);
+    vg_text("SHIFT + PAD 1: PLAY AGAIN", 346, 31, VG_SMALL, FAINT, VG_RIGHT);
+    for (int p = 0; p < 16; p++) {
+      int x = 6 + (p % 4) * 86, y = 50 + (p / 4) * 46, h = df_held[p];
+      vg_round(x, y, 82, 42, 4, h ? DF_COL[p / 4] : PANEL2);
+      vg_rect(x, y, 82, 3, DF_COL[p / 4]);
+      vg_text(DF_NAME[p], x + 41, y + 5, VG_BOLD, h ? BG : FOAM, VG_CENTER);
+      of_text_sdk(DF_SUB[p], x + 41, y + 23, VG_SMALL, h ? BG : DIM, VG_CENTER);
+    }
+  } else
   for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) draw_row(46 + r * ROW_H, list[u_top + r], list[u_top + r] == u_sel, step);
   if (n > ROWS_SHOWN) {                                  /* the scroll bar */
     int H = ROWS_SHOWN * ROW_H - 2;

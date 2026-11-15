@@ -264,9 +264,12 @@ static void xu_work(void)
   }
 }
 
+static struct { int on, i, n; uint64_t off; uint32_t size, got; char path[VIBE_MEDIA_PATH], name[32]; int stage; } XI;
+
 static void xu_start(void)
 {
   if (xu_busy()) return;
+  if (XI.on) { toast("STILL IMPORTING"); return; }
   if (PUB.lead == 1) { toast("THE HOST LEADS THE TRANSPORT: EXPORT FROM ITS OWN SIDE"); return; }
   memset(&XU, 0, sizeof XU);
   { int k = 0; for (const char *q = "OVERFALL"; *q; q++) XU.base[k++] = *q; XU.base[k] = 0;
@@ -289,10 +292,9 @@ static void xu_start(void)
 static void xu_stop(void) { if (xu_busy()) xu_fail("EXPORT STOPPED"); }
 
 /* ---- IMPORT: a .overfall into slot 9, then loaded ------------------------------------------------------------- */
-static struct { int on, i, n; uint64_t off; uint32_t size, got; char path[VIBE_MEDIA_PATH], name[32]; int stage; } XI;
 static uint8_t *xi_data; static uint32_t xi_cap;
-static uint8_t xi_mem[REC_MAX * 2 + 65536];             /* a part is gathered here before it is stored (a take is the biggest) */
-_Static_assert(sizeof(of_ssfile) <= sizeof xi_mem, "the session file must fit the import buffer");
+#define xi_mem xp_mem.imp                                /* a part is gathered here before it is stored (EXPORT's rings, idle now) */
+_Static_assert(sizeof(of_ssfile) <= sizeof xp_mem.imp, "the session file must fit the import buffer");
 
 static int xi_is_song(const char *n)
 {

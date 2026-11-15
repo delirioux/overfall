@@ -26,7 +26,10 @@ typedef struct {
   uint8_t n, src[XP_SLOTS];              /* the sources of this pass: a layer 0..15, XP_FX, XP_MIX */
 } of_xp;
 static of_xp XP;
-static float xp_ring[XP_SLOTS][XP_RING * 2];   /* as Overfall runs: the control flow makes the file's format */
+/* the rings, as Overfall runs (the control flow makes the file's format); IMPORT gathers a part in the same memory
+ * (of_exportui.h) – the two never run at once */
+static union { float ring[XP_SLOTS][XP_RING * 2]; uint8_t imp[REC_MAX * 2 + 65536]; } xp_mem;
+#define xp_ring xp_mem.ring
 static int8_t xp_slot_of[OF_LAYERS + 2]; /* a source's slot in this pass, -1 none */
 static float xp_acc[XP_SLOTS][2];        /* this frame's sum per slot */
 static uint32_t xp_pre, xp_bars_seen;

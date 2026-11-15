@@ -274,6 +274,8 @@ static void hand_bar_line(int bar)
 }
 
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
+#include "of_dropfill.h"
+
 static void step_fire(int gstep, float sps, int any_solo)
 {
   float base = 0.012f * SR;                                   /* lets groove push ahead as well as lay back */
@@ -284,6 +286,7 @@ static void step_fire(int gstep, float sps, int any_solo)
     if (a_barno < a_hand_end[i]) continue;                  /* played by hand: its part rests for the rest of the bar */
     int step = gstep % (layer_bars(ly) * OF_STEPS);
     const of_step *st = &ly->part[step];
+    if ((ly->role == R_DRUMS || ly->role == R_PERC) && df_fill_step(i, gstep, (int32_t)base, sps)) continue;   /* DROP / FILL: a fill */
     if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
       uint8_t nn[3], vv[3]; int k = song_drums(gstep % OF_STEPS, nn, vv);
       for (int j = 0; j < k; j++) schedule(i, nn[j], vv[j], (int32_t)base, (int32_t)(sps * 0.5f));
@@ -561,7 +564,8 @@ static void apply_cmd(const of_cmdmsg *m)
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
     break; }
-  case C_EXPORT: xp_start(m->a); break;               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
+  case C_EXPORT: xp_start(m->a); break;
+  case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
     pt_reset(0);
@@ -968,6 +972,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       }
     }
     { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; lfo_apply(rp, m); }   /* the LFOs (K3), put back after the mix */
+    df_block(m);                                           /* DROP / FILL: the drop, the break */
     /* the gliding feel: across a bar at most */
     {
       float stp = m / (16.0f * sps);
@@ -1094,7 +1099,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] : 0.0f;   /* (an LFO on LEVEL) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] : 0.0f;   /* (an LFO on LEVEL; a DROP) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
@@ -1168,6 +1173,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float pv = PV.on ? pv_tick() : 0.0f;
       if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
+      df_frame(&L, &R);                                   /* DROP / FILL: riser, sweep, beat repeat, tape stop */
       master_tick(&L, &R);
       if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
