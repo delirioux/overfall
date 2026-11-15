@@ -518,58 +518,102 @@ static void draw_scopes_all(void)
   }
 }
 
+/* HOME's third page: a fader for every layer that is there, across the whole screen. DATA picks a lane, DATA push
+ * snaps onto it (drawn wider, DATA is its level), push again: all lanes. Knobs 2-4: pump, energy, width. */
+static int mx_focus;                     /* 1: snapped onto the selected lane */
+
+static void mx_lane(int i, int x, int w, int focus)
+{
+  int sel = i == u_sel;
+  uint32_t col = ROLE_COLOUR[PUB.role[i] % R_COUNT];
+  vg_round(x + 1, 26, w - 2, 254, 4, focus ? 0x12303A : sel ? 0x10283A : PANEL2);
+  if (sel) vg_rect(x + 1, 26, w - 2, 3, focus ? FOAM : TEAL);
+  int cx = x + w / 2;
+  char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = 0;
+  vg_text(b, cx, 32, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
+  { const char *nm = ROLE_NAME[PUB.role[i] % R_COUNT]; char r[12]; int k = 0;
+    int maxc = w >= 48 ? 8 : 3; while (nm[k] && k < maxc) { r[k] = nm[k]; k++; } r[k] = 0;
+    vg_text(r, cx, 47, focus ? VG_BOLD : VG_SMALL, PUB.mute[i] ? FAINT : col, VG_CENTER); }
+  /* the fader, its scale (focus), the meter beside it */
+  int ty = 68, th = focus ? 150 : 158;
+  int fw = focus ? 10 : (w >= 40 ? 6 : 3);
+  int fx = cx - (focus ? 30 : w >= 40 ? 10 : 6);
+  vg_rect(fx - fw / 2, ty, fw, th, LINE);
+  if (focus) {                                           /* dB marks: 0, -6, -12, -24, -48 */
+    static const int DB[5] = { 0, -6, -12, -24, -48 };
+    for (int k = 0; k < 5; k++) {
+      float lv = vd_sqrt(vd_exp2(DB[k] / 6.0206f) / 1.4f);
+      int y = ty + th - (int)(vd_clamp(lv, 0.0f, 1.0f) * th);
+      vg_rect(fx + 10, y, 8, 1, DIM);
+      char t[6]; vg_itoa(DB[k], t); vg_text(t, fx + 22, y - 7, VG_SMALL, DIM, VG_LEFT);
+    }
+  }
+  float mv = vd_clamp(PUB.meter[i], 0.0f, 1.0f);
+  int mh = (int)(vd_clamp((of_db(mv) + 60.0f) / 60.0f, 0.0f, 1.0f) * th);
+  int mx = focus ? cx + 34 : cx + (w >= 40 ? 8 : 4), mwid = focus ? 8 : w >= 40 ? 5 : 3;
+  vg_rect(mx, ty, mwid, th, 0x0C151B);
+  vg_rect(mx, ty + th - mh, mwid, mh, PUB.mute[i] ? FAINT : (mv > 0.9f ? HOT : TEAL));
+  int fy = ty + th - (int)(vd_clamp(u_level[i], 0.0f, 1.0f) * th);
+  int capw = focus ? 34 : w >= 40 ? 20 : 12;
+  vg_round(fx - capw / 2, fy - 5, capw, 10, 2, sel ? FOAM : TEXT2);
+  if (focus) vg_rect(fx - capw / 2 + 3, fy, capw - 6, 1, BG);
+  /* the level in dB */
+  char a[12];
+  if (u_level[i] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
+  else vg_ftoa(of_db(u_level[i] * u_level[i] * 1.4f), focus ? 1 : 0, a);
+  if (focus) { int n = (int)strlen(a); a[n++] = ' '; a[n++] = 'd'; a[n++] = 'B'; a[n] = 0; }
+  if (focus || w >= 34) vg_text(a, cx, ty + th + 6, focus ? VG_BIG : VG_SMALL, sel ? FOAM : TEXT2, VG_CENTER);
+  /* mute, solo */
+  int bw = focus ? 60 : (w - 8) / 2 < 26 ? (w - 8) / 2 : 26, by = 256;
+  vg_round(cx - bw - 1, by, bw, 18, 3, PUB.mute[i] ? WARN : LINE);
+  vg_text("M", cx - bw / 2 - 1, by + 2, VG_SMALL, PUB.mute[i] ? BG : DIM, VG_CENTER);
+  vg_round(cx + 1, by, bw, 18, 3, PUB.solo[i] ? TEAL : LINE);
+  vg_text("S", cx + 1 + bw / 2, by + 2, VG_SMALL, PUB.solo[i] ? BG : DIM, VG_CENTER);
+}
+
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
   vg_text("MIXER", 8, 5, VG_BOLD, TEAL, VG_LEFT);
-  vg_text("DATA: LAYER  1 LEVEL  2 PUMP  3 ENERGY  4 WIDTH   HOME: CLOSE", 472, 7, VG_SMALL, DIM, VG_RIGHT);
-  for (int i = 0; i < OF_LAYERS; i++) {
-    int x = i * 30, sel = i == u_sel, has = PUB.role[i] != 0;
-    vg_round(x + 1, 26, 28, 252, 3, sel ? 0x12303A : PANEL2);
-    uint32_t col = has ? ROLE_COLOUR[PUB.role[i] % R_COUNT] : FAINT;
-    char b[4]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = 0;
-    vg_text(b, x + 15, 30, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
-    if (!has) continue;
-    char r3[4] = { ROLE_NAME[PUB.role[i] % R_COUNT][0], ROLE_NAME[PUB.role[i] % R_COUNT][1], ROLE_NAME[PUB.role[i] % R_COUNT][2], 0 };
-    vg_text(r3, x + 15, 44, VG_SMALL, col, VG_CENTER);
-    /* the fader and the meter */
-    int ty = 64, th = 160;
-    vg_rect(x + 9, ty, 3, th, LINE);
-    float mv = vd_clamp(PUB.meter[i], 0.0f, 1.0f);
-    int mh = (int)(vd_clamp((of_db(mv) + 60.0f) / 60.0f, 0.0f, 1.0f) * th);
-    vg_rect(x + 18, ty + th - mh, 4, mh, PUB.mute[i] ? FAINT : (mv > 0.9f ? HOT : TEAL));
-    int fy = ty + th - (int)(vd_clamp(u_level[i], 0.0f, 1.0f) * th);
-    vg_round(x + 4, fy - 4, 13, 8, 2, sel ? FOAM : TEXT2);
-    /* mute, solo */
-    vg_round(x + 4, 232, 22, 16, 3, PUB.mute[i] ? WARN : LINE);
-    vg_text("M", x + 15, 234, VG_SMALL, PUB.mute[i] ? BG : DIM, VG_CENTER);
-    vg_round(x + 4, 252, 22, 16, 3, PUB.solo[i] ? TEAL : LINE);
-    vg_text("S", x + 15, 254, VG_SMALL, PUB.solo[i] ? BG : DIM, VG_CENTER);
+  vg_text(mx_focus ? "DATA: LEVEL  PUSH: ALL LANES  2 PUMP 3 ENERGY 4 WIDTH" : "DATA: LANE  PUSH: ITS LEVEL  2 PUMP 3 ENERGY 4 WIDTH", 472, 7, VG_SMALL, DIM, VG_RIGHT);
+  int list[OF_LAYERS], n = active_list(list);
+  if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); mx_focus = 0; return; }
+  int fsel = -1; for (int j = 0; j < n; j++) if (list[j] == u_sel) fsel = j;
+  if (fsel < 0) mx_focus = 0;
+  if (mx_focus && n > 1) {                               /* the snapped lane wide, the others share the rest */
+    int fw = 200, ow = (480 - fw) / (n - 1), x = 0;
+    for (int j = 0; j < n; j++) { int w = j == fsel ? fw : ow; if (j == n - 1) w = 480 - x; mx_lane(list[j], x, w, j == fsel); x += w; }
+  } else {
+    int x = 0;
+    for (int j = 0; j < n; j++) { int w = j == n - 1 ? 480 - x : 480 / n; mx_lane(list[j], x, w, mx_focus); x += w; }
   }
-  char a[16], c[16], d[16], e4[16];
+  char c[16], d[16], e4[16];
   int l = u_sel;
-  if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
-  else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
   vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d); vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), e4);
   vg_rect(0, 282, 480, 38, PANEL);
   static const char *const K[4] = { "LEVEL", "PUMP", "ENERGY", "WIDTH" };
-  const char *Vv[4] = { a, c, d, e4 };
-  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
+  const char *Vv[4] = { mx_focus ? "DATA" : "PUSH DATA", c, d, e4 };
+  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, i ? FOAM : TEAL, VG_LEFT); }
 }
 
 static int mixer_event(const vibe_event *e)
 {
+  int l = u_sel;
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH) {   /* snap onto the lane, and back */
+    if (PUB.role[l]) mx_focus = !mx_focus;
+    return 1;
+  }
   if (e->type != VIBE_EV_ENCODER) return 0;
-  int l = u_sel; float t = e->value;
+  float t = e->value;
   if (e->id == VE_DATA) {
+    if (mx_focus && PUB.role[l]) { set_level(l, u_level[l] + u_accel(t) * 0.01f); return 1; }
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
     at += t > 0 ? 1 : -1; if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at];
     return 1;
   }
   if (!PUB.role[l]) return 1;
-  if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
-  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
   else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
   else if (e->id == VE_4) u_width_set(l, t);
   else return 0;
