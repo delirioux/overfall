@@ -30,8 +30,7 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
 
 The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in
-[overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**), and on the device
-HOME shows every control of the page you are on.
+[overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**).
 
 ## Try it
 

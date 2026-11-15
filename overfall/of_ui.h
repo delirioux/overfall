@@ -26,7 +26,9 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
 enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
-static int u_help;                        /* HOME: 0 off, 1 the controls, 2 every scope, 3 the mixer */
+static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
+static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
+static void go_home(void);
 static int u_fx_back = 0;                 /* where FX (a layer's board on the LIVE page) goes back to */
 static int u_shift;
 static int u_padmode = PM_PLAY;          /* PLAY until the band runs: the pads sound from the start (house rule 1) */
@@ -167,11 +169,42 @@ static void pad_event(int pad, int down, float vel)
 }
 
 
+/* RETURN held: from any page or overview straight back to the layers (a running CATCH take is left alone) */
+static void go_home(void)
+{
+  u_help = 0;
+  if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) return;
+  if (u_page == PG_CATCH) c_kill_preview();
+  if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
+  u_bt = -1; ml_state = ML_OFF;
+  u_page = PG_MAIN;
+}
+
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = (u_help + 1) % 4; return; }   /* the controls, every scope, the mixer, off */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) { u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0; return; }   /* every scope, the mixer, off */
+  /* the global buttons: the same on every page and over the scopes and the mixer */
+  if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {
+    if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
+    cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
+    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it */
+    return;
+  }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
+    u_help = 0;
+    if (u_page == PG_CATCH) catch_event(e);              /* on CATCH: record, stop */
+    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); c_open(); u_page = PG_CATCH; }
+    return;
+  }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
+    if (u_help) { u_help = 0; u_page = PG_MENU; return; }
+    if (u_page == PG_MENU) u_page = PG_MAIN;
+    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MENU; }
+    return;
+  }
   if (e->type == VIBE_EV_MEDIA) { sb_media(e); return; }
   if (e->type == VIBE_EV_PEDAL) { pedal_event(e); return; }
   if (e->type == VIBE_EV_CLOCK) { cmd_send(C_CLK_PULSE, 0, 0, 0, e->value); return; }
@@ -190,13 +223,8 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
-  if (u_help == 1 || (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD)) return;
-  /* the same on every page: MENU, the layer with < >, tempo on A, swing on B */
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
-    if (u_page == PG_MENU) u_page = PG_MAIN;
-    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MENU; }
-    return;
-  }
+  if (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
+  /* the same on every page: the layer with < >, tempo on A, swing on B */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
@@ -254,13 +282,7 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_REC: c_open(); u_page = PG_CATCH; break;
     case VB_F2: c_open(); u_page = PG_CATCH; break;
-    case VB_PLAY:
-      u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
-      { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it */
-      break;
-    case VB_STOP: u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f); break;
     case VB_F1:
       if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
       else { sb_open(); u_page = PG_SAMPLES; }
@@ -538,113 +560,6 @@ static void update_leds(void)
   vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f);
 }
 
-static const char *const HELP[] = {
-  "KEYS", "play the selected layer", "DATA", "select a layer",
-  "KNOBS 1-4", "level, instrument (the sound), pump, energy", "DATA PUSH / ENTER", "the layer's page", "PADS", "mute (hold: solo) or play",
-  "K1-K6", "the layer's SOUND, ENV, LFO, ARP/GATE, FX, SEQ", "SHIFT + DATA PUSH", "cue the layer (PRIVATE CUE, CUE on)",
-  "SHIFT + TOP PADS", "pad mode: play, mute, scene (patterns)", "F6", "SONG: patterns and the song", "ADD / SHIFT + ADD", "samples from your media / a new groove",
-  "PLAY / STOP", "start, stop", "SHIFT + ENTER", "MIDI learn: a knob or pad, then your controller", "SHIFT + F6 (twice)", "delete the layer", "CATCH or REC", "catch a phrase from the input",
-  "LIVE", "the input as a channel, with pedals",
-  "< >", "previous / next layer", "A / B", "tempo / swing",
-  "MENU", "settings, system, credits", "HOME", "this overview; again: every scope; again: the mixer",
-};
-
-static const char *const HELP_LAYER[] = {
-  "KNOBS 1-4", "volume, instrument, transpose (octaves), variation", "DATA", "another layer",
-  "DATA PUSH / SOUND", "the sound's panel", "ARP/GATE, FX", "the arpeggiator and trance gate, the pedals",
-  "SPACE, FEEL", "the layer's place, its feel", "K1-K6", "SOUND, ENV, LFO, ARP/GATE, FX, SEQ",
-  "SHIFT + ENTER", "MIDI learn: a knob, then your controller", "SHIFT + DATA PUSH", "cue", "RETURN", "back to the layers",
-};
-static const char *const HELP_SOUND[] = {
-  "DATA", "pick a row", "KNOBS 1-4", "turn the row (SHIFT: fine)", "DATA PUSH", "the row as the sound had it",
-  "K2 (ENV)", "straight to the envelope", "SHIFT + ENTER", "MIDI learn a knob", "RETURN", "the layer's page",
-};
-static const char *const HELP_SONG[] = {
-  "PADS", "an empty pad keeps the band as it is now", "SAVED PAD", "into the selected slot (SHIFT: save over)",
-  "DATA", "pick a slot", "KNOB 1 / 2 / 3", "the slot's pattern, times, bars",
-  "ENTER", "play the slot's pattern alone", "F1 / F2", "insert / delete a slot",
-  "SHIFT + F2 (twice)", "clear the slot's pattern", "F3 LOOP", "round again, or stop at the end",
-  "F4", "play / stop the song from this slot", "F5 FREE", "the composer writes again", "RETURN / F6", "the layers",
-};
-static const char *const HELP_ARP[] = {
-  "ARP ON/OFF, GATE ON/OFF", "F1, F2", "PATTERN", "the next gate pattern", "PADS", "the gate's 16 steps",
-  "DATA", "ARP or GATE row", "KNOBS 1-4", "the row", "DATA PUSH", "the row on / off", "RETURN", "the layer's page",
-};
-
-static const char *const HELP_LIVE[] = {
-  "INPUT / SHIFT + INPUT", "off, IN 1, IN 2, stereo / LINE, MIC, HI-Z", "FOLLOW", "the band takes key + chords from you",
-  "DATA", "select a pedal",
-  "KNOBS 1-4", "the selected pedal", "ADD / SHIFT + ADD", "add the next pedal / remove this one",
-  "MOVE / SHIFT + MOVE", "move it right / left", "BYPASS", "this pedal on or off",
-  "DRY", "skip all pedals", "RETURN", "back to the layers",
-};
-
-static const char *const HELP_SAMPLES[] = {
-  "DATA", "walk the list", "ENTER / DATA PUSH", "open, or hear the file",
-  "LOAD", "the file as a new layer", "KNOB 4 LOAD AS", "loop, hit, or played as a bass .. texture",
-  "KNOB 1 / 2 / 3", "preview off, as it is, in tempo / its level / sort by name or size",
-  "GRAB / RESAMPLE", "the input's last seconds / 4 bars of the mix (SHIFT: the layer)",
-  "KIT", "the folder: a drum kit, or by note names a multisample",
-  "FAV", "a favourite (a source of their own)",
-  "SOURCE", "back to the sources", "RETURN", "a folder up / back to the layers",
-};
-
-static const char *const HELP_SPACE[] = {
-  "DATA or < >", "pick a layer", "KNOBS 1-4", "angle, distance, height, width",
-  "SHIFT + KNOBS 1 / 2", "how fast it moves (bars a turn), how far", "PADS", "a floor plan: put the layer there",
-  "MOVE", "still, orbit, sway, fly-by", "ROOM", "the knobs: room size, tone, amount",
-  "CENTER / COPY", "back to the middle / its place to another", "SPREAD / ON-OFF", "a new layout / plain panning",
-};
-
-static const char *const HELP_TRACKER[] = {
-  "KNOB 1 BITS", "16 down to 2", "KNOB 2 RATE", "the sample held, full to 1/32",
-  "KNOB 3 ARP", "the tracker's 0xy: 0-4-7, 0-3-7, 0-7-12, 0-12", "KNOB 4 SLIDE", "from the last note, 20 .. 520 ms",
-  "PING-PONG", "back and forth while a key is held", "RETRIG", "again every 16th or 32nd",
-  "RESET", "clean again", "RETURN", "back to the layers",
-};
-
-static const char *const HELP_TAPE[] = {
-  "KNOB 1 PITCH", "semitones, -24 .. +24", "KNOB 2 SPEED", "half, as recorded, double",
-  "KNOBS 3 / 4", "filter (low-pass .. open .. high-pass), resonance", "KEEP PITCH", "the pitch stays at any tempo",
-  "REVERSE / CHOP", "backwards / shuffle, stutter, reversed slices", "PEDALS", "the layer's own pedalboard",
-  "RESET", "everything back", "RETURN", "back to the layers",
-};
-
-static const char *const HELP_FEEL[] = {
-  "DATA or < >", "pick a layer", "KNOBS 1-4", "the four controls lit",
-  "1-4 / 5-7", "which four the knobs turn", "TO ALL", "this layer's feel on every layer",
-  "COPY / PASTE", "to another layer (SHIFT: copy again)", "RANDOM / RESET", "a nudge / back to the middle",
-  "A CHANGE", "parts at the next bar, sound glides there", "RETURN", "back to the layers",
-};
-
-static const char *const HELP_PEDAL[] = {
-  "DATA", "pick a layer", "KNOB 1", "the footswitch's function for it",
-  "KNOB 2", "the expression pedal's for it", "ALL AUTO", "back to: keys sustain, drums mute, input catch",
-  "THE PEDAL", "always works on the selected layer", "RETURN", "back to the menu",
-};
-
-static const char *const HELP_MIDI[] = {
-  "DATA", "walk the list", "KNOB 1", "change the value",
-  "KNOB 2", "a layer's channel", "ENTER", "on / off; on a learned CC: clear it (twice: all)",
-  "MIDI LEARN", "SHIFT + ENTER on the main page",
-  "CLOCK SOURCE", "AUTO follows a DAW, MIDI clock or CLK IN", "RETURN", "back to the menu",
-};
-
-static const char *const HELP_MENU[] = {
-  "DATA", "walk the list", "KNOB 1", "change the value in the frame",
-  "ENTER", "do it (a new groove now)", "A / B", "tempo / swing, on every page",
-  "MENU or RETURN", "back to the layers", "HOME", "this overview",
-};
-
-static const char *const HELP_CATCH[] = {
-  "REC", "count-in, then the take; again: stop", "KNOBS 1-4", "length, input, gain, band (before)",
-  "KNOBS 1-4", "key, octave, snap, note (after)", "DATA", "select a note (after)",
-  "LAYER / SEED / BOTH", "keep it as a layer, let the band follow",
-  "SHIFT + SEED", "keep the take as a sample, saved as a WAV",
-  "SHIFT + LAYER", "keep the take as audio (3 at a time)", "PLAY", "hear it with the band",
-  "RETRY / DROP", "again, or let it go", "RETURN", "back to the layers",
-};
-
 void vibe_on_draw(uint16_t *fb)
 {
   (void)fb;
@@ -656,30 +571,12 @@ void vibe_on_draw(uint16_t *fb)
   tk_work();
   sampling_work();
   pt_ui_work();
+  if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   vg_clear(BG);
   ul_sync();
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
   if (u_help == 3) { draw_mixer(); draw_stepline(21); return; }
-  if (u_help) {
-    if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
-    else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
-    else if (u_page == PG_LIVE) vg_controls("LIVE", HELP_LIVE, (int)(sizeof HELP_LIVE / sizeof HELP_LIVE[0] / 2));
-    else if (u_page == PG_SPACE) vg_controls("SPACE", HELP_SPACE, (int)(sizeof HELP_SPACE / sizeof HELP_SPACE[0] / 2));
-    else if (u_page == PG_TRACKER) vg_controls("TRACKER", HELP_TRACKER, (int)(sizeof HELP_TRACKER / sizeof HELP_TRACKER[0] / 2));
-    else if (u_page == PG_TAPE) vg_controls("TAPE", HELP_TAPE, (int)(sizeof HELP_TAPE / sizeof HELP_TAPE[0] / 2));
-    else if (u_page == PG_FEEL) vg_controls("FEEL", HELP_FEEL, (int)(sizeof HELP_FEEL / sizeof HELP_FEEL[0] / 2));
-    else if (u_page == PG_PEDAL) vg_controls("PEDAL", HELP_PEDAL, (int)(sizeof HELP_PEDAL / sizeof HELP_PEDAL[0] / 2));
-    else if (u_page == PG_MIDI) vg_controls("MIDI, CLOCK & CV", HELP_MIDI, (int)(sizeof HELP_MIDI / sizeof HELP_MIDI[0] / 2));
-    else if (u_page == PG_SAMPLES) vg_controls("SAMPLES", HELP_SAMPLES, (int)(sizeof HELP_SAMPLES / sizeof HELP_SAMPLES[0] / 2));
-    else if (u_page == PG_LAYER) vg_controls("LAYER", HELP_LAYER, (int)(sizeof HELP_LAYER / sizeof HELP_LAYER[0] / 2));
-    else if (u_page == PG_SOUND) vg_controls("SOUND", HELP_SOUND, (int)(sizeof HELP_SOUND / sizeof HELP_SOUND[0] / 2));
-    else if (u_page == PG_ARP) vg_controls("ARP / GATE", HELP_ARP, (int)(sizeof HELP_ARP / sizeof HELP_ARP[0] / 2));
-    else if (u_page == PG_SONG) vg_controls("SONG", HELP_SONG, (int)(sizeof HELP_SONG / sizeof HELP_SONG[0] / 2));
-    else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
-    draw_stepline(25);   /* between the CONTROLS title and its line */
-    return;
-  }
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();

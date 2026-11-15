@@ -187,8 +187,12 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
 - **ARP and GATE share K4**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
   closes any layer (the audio and the input too). TAPE's CHOP is something else: it rearranges the take.
-- **HOME pressed again** shows every layer's scope, then the mixer, then closes. This goes beyond the SDK's house rule
-  5 (HOME again closes the overview); RETURN still closes from any of them.
+- **HOME** (15 Nov) shows every layer's scope, again the mixer, again closes – the overview of the controls is gone
+  (the cheat sheet has them). The VIBE's Protocol 3.2 asks HOME tapped to show the controls (a SHOULD); vibe-check
+  passes as the display changes. RETURN closes from any of them.
+- **Global buttons** (15 Nov): PLAY, STOP, REC and MENU work the same on every page and over the scopes and the mixer
+  (REC opens CATCH, and on CATCH records); RETURN held 0.6 s goes back to the layers from anywhere (not while a CATCH
+  take is running).
 - **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
   STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.
