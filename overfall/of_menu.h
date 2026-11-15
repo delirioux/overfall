@@ -10,12 +10,10 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_H_NOW, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
-       M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE,
-       M_H_CREDITS, M_CR1, M_CR2, M_CR3, M_CR4, M_CR5, M_COUNT };
+       M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
   MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
-  MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO,
-  MI_HEAD, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT, MI_TEXT,
+  MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_ACTION,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "HAND PLAY", "REC (NOTES INTO A PART)",
@@ -23,11 +21,14 @@ static const char *const MENU_LABEL[M_COUNT] = {
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
-  "Overfall by delirioux",
-  "Built with the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0",
-  "Pitch tracking: YIN (de Cheveigne and Kawahara, 2002)",
-  "Key finding: the Krumhansl-Kessler key profiles",
-  "Free software: GPL-3.0-only - the source is yours to read",
+};
+/* the CREDITS page (MENU > SYSTEM > CREDITS) */
+static const char *const CREDIT_LINE[][2] = {
+  { "OVERFALL", "by delirioux" },
+  { "BUILT WITH", "the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0" },
+  { "PITCH TRACKING", "YIN (de Cheveigne and Kawahara, 2002)" },
+  { "KEY FINDING", "the Krumhansl-Kessler key profiles" },
+  { "FREE SOFTWARE", "GPL-3.0-only: the source is yours to read" },
 };
 
 static int m_sel = M_TMIN, m_top;
@@ -110,6 +111,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_HAND) u_page = PG_HAND;
+    else if (m_sel == M_CREDITS) u_page = PG_CREDITS;
     else if (m_sel == M_REC) { u_page = PG_REC; u_rec_from_seq = 0; }
     else if (m_sel == M_CLKIN) { u_page = PG_CLKIN; u_ret_from_midi = 0; }
     else if (m_sel == M_PEDAL) u_page = PG_PEDAL;
@@ -192,11 +194,25 @@ static void menu_value(int i, char *out)
   }
 }
 
+static void draw_credits(void)
+{
+  vg_text("CREDITS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  vg_round(4, 50, 472, 228, 6, PANEL);
+  int n = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]);
+  for (int i = 0; i < n; i++) {
+    int y = 60 + i * 43;
+    vg_text(CREDIT_LINE[i][0], 20, y, VG_BOLD, TEAL, VG_LEFT);
+    vg_text(CREDIT_LINE[i][1], 20, y + 16, VG_MED, i ? TEXT2 : FOAM, VG_LEFT);
+  }
+  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+}
+
 static void draw_menu(void)
 {
   vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_text("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
-  const int ROWS = 9, rh = 20, y0 = 50;
+  const int ROWS = 7, rh = 26, y0 = 50;
   /* keep the frame in view */
   if (m_sel < m_top + 1) m_top = m_sel - 1 < 0 ? 0 : m_sel - 1;
   if (m_sel >= m_top + ROWS) m_top = m_sel - ROWS + 1;
@@ -207,13 +223,14 @@ static void draw_menu(void)
   for (int r = 0; r < ROWS && m_top + r < M_COUNT; r++) {
     int i = m_top + r, y = y0 + r * rh;
     int k = MENU_KIND[i];
-    if (k == MI_HEAD) { vg_text(MENU_LABEL[i], 12, y + 4, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 2, 456, 1, LINE); continue; }
-    if (k == MI_TEXT) { vg_text(MENU_LABEL[i], 24, y + 3, VG_SMALL, TEXT2, VG_LEFT); continue; }
+    if (k == MI_HEAD) { vg_text(MENU_LABEL[i], 12, y + 6, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 3, 456, 1, LINE); continue; }
     int sel = i == m_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    vg_text(MENU_LABEL[i], 24, y + 3, VG_MED, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
     menu_value(i, v);
-    vg_text(v, 466, y + 3, k == MI_INFO ? VG_SMALL : VG_BOLD, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+    /* big where label and value fit side by side, else the value a size down */
+    int lw = vg_text(MENU_LABEL[i], 20, y + 2, VG_BIG, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
+    int big = 20 + lw + 16 + vg_text_width(v, VG_BIG) <= 468;
+    vg_text(v, 466, big ? y + 2 : y + 6, big ? VG_BIG : VG_MED, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
   }
   /* scroll bar */
   vg_rect(476, y0, 2, ROWS * rh, LINE);
