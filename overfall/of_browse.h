@@ -58,7 +58,7 @@ static void br_tags(int e, unsigned *moods, int *fam, uint16_t *roles)
   if (e >= N_SOUND) { int k = e - N_SOUND; *moods = PK_MOODS[k]; *fam = PK_FAM[k]; *roles = pk_roles(k); return; }
   int md = MD_WARM;
   if (e < N_PRESET) lib_tag_preset(e, &md, fam);
-  else if (e < SND_GEN) br_tag_patch(&US[e - N_PRESET].patch, &md, fam);
+  else if (e < SND_GEN) br_tag_patch(&US[e - SND_USER].patch, &md, fam);
   else { md = GEN[e - SND_GEN].mood; *fam = GEN[e - SND_GEN].fam; }
   *moods = MB(md); *roles = snd_roles(e);
 }
@@ -184,7 +184,7 @@ static void draw_browse(void)
     if (sel) { vg_rect(6, y, 466, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     unsigned moods; int fam; uint16_t roles;
     br_tags(e, &moods, &fam, &roles);
-    int pack = e >= N_SOUND, user = e >= N_PRESET && e < SND_GEN;
+    int pack = e >= N_SOUND, user = e >= SND_USER && e < SND_GEN;
     vg_text(br_name(e), 16, y + 2, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
     char t[40]; int n = 0;
     const char *src = pack ? (pk_state == 1 ? "PACK  " : "PACK (NOT FOUND)  ") : user ? "YOURS  " : "";

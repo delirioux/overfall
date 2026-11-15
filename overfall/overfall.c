@@ -1259,3 +1259,12 @@ void vibe_on_init(float sample_rate)
 }
 
 #include "of_ui.h"
+/* the 1.0 session format, frozen: these sizes must not change (a new setting takes bytes from a spare[]) */
+_Static_assert(sizeof(of_patch) == 128, "of_patch: frozen at 128 bytes");
+_Static_assert(sizeof(of_layer) == 2708, "of_layer: frozen");
+_Static_assert(sizeof(of_session) == 43676, "of_session: frozen");
+_Static_assert(sizeof(of_tmpl) == 168, "of_tmpl (templates): frozen");
+_Static_assert(sizeof(of_kit) == 668, "of_kit: frozen");
+_Static_assert(sizeof(of_usound) == 148, "of_usound (your sounds): frozen");
+_Static_assert(sizeof(of_pat) == 43360, "of_pat (patterns): frozen");
+_Static_assert(sizeof(of_ssfile) == 64072, "of_ssfile (a session slot, a song file): frozen");

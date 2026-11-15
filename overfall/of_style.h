@@ -23,6 +23,7 @@ typedef struct {
   uint16_t snd[TP_LAYERS];               /* a sound (snd_*), or TP_PACK | the pack's instrument */
   uint8_t dstyle, bstyle;
   float energy, density, complexity, bright;
+  uint8_t spare[32];                     /* frozen for 1.0 */
 } of_tmpl;
 #define TP_PACK 0x8000
 #define TP_NONE 0xFFFF

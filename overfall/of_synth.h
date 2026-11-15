@@ -128,30 +128,35 @@ typedef struct { uint8_t used, _r; uint16_t roles; char name[14]; uint8_t _p[2];
 static of_usound US[N_USOUND];
 #include "of_lib.h"
 /* a sound's number: the built-in ones, then your own (32), then the library's made ones (of_lib.h) */
-#define SND_GEN (N_PRESET + N_USOUND)
+/* the numbers are fixed for 1.0 (sessions, templates and MIDI program changes keep them): the built-in sounds below
+ * SND_USER (room for more), yours from SND_USER, the library's made ones from SND_GEN – new made sounds only at its end */
+#define SND_USER 128
+#define SND_GEN (SND_USER + N_USOUND)
+_Static_assert(N_PRESET <= SND_USER, "the built-in sounds must stay below SND_USER");
 #define N_SOUND (SND_GEN + N_GEN)
 static int snd_ok(int i)
 {
   if (i < 0) return 0;
   if (i < N_PRESET) return 1;
-  if (i < SND_GEN) return US[i - N_PRESET].used;
+  if (i < SND_USER) return 0;
+  if (i < SND_GEN) return US[i - SND_USER].used;
   return i - SND_GEN < gen_n;
 }
 static const char *snd_name(int i)
 {
   if (!snd_ok(i)) return "-";
-  return i < N_PRESET ? PRESET[i].name : i < SND_GEN ? US[i - N_PRESET].name : GEN[i - SND_GEN].name;
+  return i < N_PRESET ? PRESET[i].name : i < SND_GEN ? US[i - SND_USER].name : GEN[i - SND_GEN].name;
 }
 static uint16_t snd_roles(int i)
 {
   if (!snd_ok(i)) return 0;
-  return i < N_PRESET ? PRESET[i].roles : i < SND_GEN ? US[i - N_PRESET].roles : GEN[i - SND_GEN].roles;
+  return i < N_PRESET ? PRESET[i].roles : i < SND_GEN ? US[i - SND_USER].roles : GEN[i - SND_GEN].roles;
 }
 static const of_patch *snd_patch(int i)
 {
   if (i >= 0 && i < N_PRESET) return &PRESET[i].patch;
   if (i >= SND_GEN && i - SND_GEN < N_GEN) return &GEN[i - SND_GEN].patch;
-  return &US[((i - N_PRESET) % N_USOUND + N_USOUND) % N_USOUND].patch;
+  return &US[((i - SND_USER) % N_USOUND + N_USOUND) % N_USOUND].patch;
 }
 
 static void sm_kit_env(int kit, float *att, float *rel);   /* (of_samples.h) */

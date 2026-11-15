@@ -159,8 +159,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 Overfall has its features; from here it is testing and fine-tuning. Only what is cheap still goes in.
 
-- [ ] The session format frozen for 1.0: from then on older sessions are upgraded, not refused
-- [ ] Band-wide MOOD under NOW PLAYING; STARTING GROOVE named for what it is (the next groove)
+- [x] The session format frozen for 1.0 (format 100, docs/DESIGN.md): fixed sizes with room to grow, fixed sound
+  numbers; from here older sessions are upgraded, not refused
+- [x] MOOD (EVERY LAYER) under NOW PLAYING; STARTING GROOVE is NEW GROOVES, its settings marked NEW:
 - [ ] Only if cheap: pad modes DROP / FILL, a controller's BANK - / + (vibe_areas) steps the pages, FOCUS (every
   control reachable with DATA + ENTER, for small controllers such as an MPK mini), EXPORT at another rate (44.1 kHz
   from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per

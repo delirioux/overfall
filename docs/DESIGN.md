@@ -158,6 +158,17 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
 
 ![Wordmark](logo/wordmark.png)
 
+## The session format (frozen for 1.0)
+
+From 0.5 on, what Overfall keeps – a session slot, a `.overfall` song file, patterns, your sounds, your templates – has
+a fixed layout (format 100). The sizes are checked at build time (`_Static_assert` at the end of `overfall.c`) and
+must not change: a new setting takes its bytes from a `spare[]` (in a layer, in the session, in a template, in a
+kit) or from a patch's `room`, and a zero there means "as before", so an older file loads as it was. If the layout
+ever has to change anyway, the format number goes up and the loader upgrades the older one – it never refuses it.
+The sound numbers are fixed too: the built-in sounds below 128 (room for more), your own from 128, the library's
+made sounds from 160 – new made sounds only at its end, so a session, a template or a MIDI program change keeps its
+sound. (Sessions keep the sound itself as well, not only its number.)
+
 ## Rules over everything
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.

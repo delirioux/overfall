@@ -335,7 +335,7 @@ static void sv_begin(int l)
   sv_auto = 0;
   int p = PUB.preset[l];
   sv_slot = -1;
-  if (p >= N_PRESET && p < SND_GEN && snd_ok(p)) { sv_slot = p - N_PRESET; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
+  if (p >= SND_USER && p < SND_GEN && snd_ok(p)) { sv_slot = p - SND_USER; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
   else {
     for (int k = 0; k < N_USOUND; k++) if (!US[k].used) { sv_slot = k; break; }
     if (sv_slot < 0) sv_slot = 0;
@@ -360,7 +360,7 @@ static void sv_commit(int l)
   VIBE_RELEASE();
   u->used = 1;
   us_save_file();
-  cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)(N_PRESET + sv_slot));   /* the layer is that sound now */
+  cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)(SND_USER + sv_slot));   /* the layer is that sound now */
   sv_open = 0;
   toast("SAVED: IN INSTR ON EVERY LAYER IT SUITS");
 }

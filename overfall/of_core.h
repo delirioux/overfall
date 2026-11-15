@@ -147,7 +147,8 @@ typedef struct {
 
 typedef struct {
   uint8_t engine;
-  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; pm_patch pm; wt_patch wt; gr_patch gr; me_patch me; } p;
+  union { an_patch an; fm_patch fm; dr_patch dr; sm_patch sm; pm_patch pm; wt_patch wt; gr_patch gr; me_patch me;
+          uint8_t room[124]; } p;          /* room: frozen for 1.0 – an engine may grow into it, the size stays */
 } of_patch;
 
 /* ---- parts ---------------------------------------------------------------------------------------------------- */
@@ -211,6 +212,7 @@ typedef struct {
   /* TAPE: the loop points (the wheel): where it starts and how long it is, in steps; 0 long = the whole loop */
   uint16_t tp_lstart, tp_llen;             /* bits: feel controls on their way */
   of_lfo lfo[2];                 /* LFO (K3): two per layer */
+  uint8_t spare[64];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -255,6 +257,7 @@ typedef struct {
   uint8_t progs[3][OF_BARS];     /* the verse's, the chorus's, the bridge's chords */
   uint8_t root0, keychg, jump;   /* the home key, a key change on the last chorus, a jump asked for */
   uint8_t dstyle, bstyle, style; /* NEW SONG (of_style.h): how the drums and the bass play (DS_* / BS_*, 0 = as ever), the style */
+  uint8_t spare[256];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;

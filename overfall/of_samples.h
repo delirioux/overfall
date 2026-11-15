@@ -24,7 +24,7 @@ static uint32_t sm_top;                 /* the control flow's: the pool's next f
 #define KIT_MAX 16
 #define KIT_E 32
 typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
-typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
+typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel, spare[4]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
 static of_kit KIT[KIT_MAX];
 static volatile uint32_t kit_n;
 

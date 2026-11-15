@@ -23,7 +23,7 @@
 #define SS_SLOTS 10                     /* 0 = the host's (VIBE_EV_SAVE), 1-8 the player's, 9 = EXPORT / IMPORT's */
 #define SS_XSLOT 9
 #define SS_MAGIC 0x5346564Fu            /* "OVFS" */
-#define SS_VER 1
+#define SS_VER 100                      /* 1.0's format, frozen: sizes stay; new fields come out of the spare bytes */
 
 typedef struct {
   uint32_t magic;
