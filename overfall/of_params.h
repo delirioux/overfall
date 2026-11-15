@@ -11,7 +11,7 @@
 #define OF_PARAMS_H
 
 enum { PT_F, PT_U8, PT_I8, PT_U16, PT_FEEL = 9 };
-enum { UN_PCT, UN_HZ, UN_S, UN_ST, UN_CT, UN_X, UN_ENUM, UN_NUM, UN_OCT, UN_BI };   /* UN_BI: -1..1 as % */
+enum { UN_PCT, UN_HZ, UN_S, UN_ST, UN_CT, UN_X, UN_ENUM, UN_NUM, UN_OCT, UN_BI, UN_P };   /* UN_BI: -1..1 as %; UN_P: a value that is a % already */
 typedef struct { const char *name; uint16_t off; uint8_t ty, unit; float lo, hi; const char *const *names; } of_par;
 typedef struct { const char *title; of_par p[4]; } of_prow;
 
@@ -52,7 +52,7 @@ static const of_prow PR_DR[] = {
 };
 static const of_prow PR_PM[] = {
   { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, 5, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },
-  { "PLAY",       { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_PCT, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), NOPAR } },
+  { "PLAY",       { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_P, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), NOPAR } },
   { "ENVELOPE",   { FV("RING", patch.p.pm.decay, UN_S, 0.05f, 12.0f), FV("RELEASE", patch.p.pm.release, UN_S, 0.01f, 6.0f), NOPAR, NOPAR } },
 };
 static const of_prow PR_WT[] = {
@@ -182,6 +182,7 @@ static void par_text(const of_par *p, float v, char *o)
   switch (p->unit) {
   case UN_ENUM: { int i = (int)v; const char *s = p->names && i >= 0 && i <= (int)p->hi ? p->names[i] : "?"; while (*s) o[n++] = *s++; o[n] = 0; return; }
   case UN_PCT: vg_itoa((int)(v * 100.0f + 0.5f), o); n = (int)strlen(o); o[n++] = ' '; o[n++] = '%'; o[n] = 0; return;
+  case UN_P: vg_ftoa(v, 1, o); n = (int)strlen(o); o[n++] = ' '; o[n++] = '%'; o[n] = 0; return;   /* PHYS DETUNE: the overtones stretched 0-10 % */
   case UN_BI: vg_itoa((int)(v * 100.0f + (v >= 0 ? 0.5f : -0.5f)), b); if (v > 0.004f) o[n++] = '+'; for (char *q = b; *q; q++) o[n++] = *q; o[n++] = ' '; o[n++] = '%'; o[n] = 0; return;
   case UN_HZ: if (v >= 1000.0f) { vg_ftoa(v / 1000.0f, 1, o); n = (int)strlen(o); o[n++] = ' '; o[n++] = 'k'; } else { vg_ftoa(v, v < 10.0f ? 2 : 0, o); n = (int)strlen(o); o[n++] = ' '; } o[n++] = 'H'; o[n++] = 'z'; o[n] = 0; return;
   case UN_S: if (v < 1.0f) { vg_itoa((int)(v * 1000.0f + 0.5f), o); n = (int)strlen(o); o[n++] = ' '; o[n++] = 'm'; o[n++] = 's'; } else { vg_ftoa(v, 2, o); n = (int)strlen(o); o[n++] = ' '; o[n++] = 's'; } o[n] = 0; return;
