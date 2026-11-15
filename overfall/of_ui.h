@@ -174,7 +174,10 @@ static void pad_event(int pad, int down, float vel)
   if (u_padmode == PM_PLAY) {
     int note;
     if (down) {
-      if (PUB.engine[u_sel] == E_DRUM) note = PAD_DRUM[pad];
+      int kt = PUB.engine[u_sel] == E_SAMPLE ? PUB.kit[u_sel] : 255, kk = -1;
+      if (kt < KIT_MAX) { VIBE_ACQUIRE(); kk = KIT[kt].kind; }
+      if (PUB.engine[u_sel] == E_DRUM || kk == SM_KIT) note = PAD_DRUM[pad];   /* drums, a sampled drum kit: the drums */
+      else if (kk == SM_SLICE) note = 36 + pad;                                 /* a sliced loop: pad n, slice n */
       else { int row = 3 - pad / 4, col = pad % 4; note = scale_note_ctl(row * 4 + col, PUB.role[u_sel] == R_BASS ? 2 : 4); }
       u_pad_note[pad] = note;
     } else note = u_pad_note[pad];
