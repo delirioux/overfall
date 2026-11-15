@@ -147,14 +147,14 @@ static void draw_clkin(void)
   vg_text("TEMPO IN", 130, 242, VG_SMALL, DIM, VG_LEFT);
   char t[16];
   if (alive && ck_iv > 0.0f) { vg_ftoa(60.0f / (ck_iv * clk_ppq()) * clk_mul(), 1, t); } else md_cpy(t, "-");
-  vg_text(t, 130, 256, VG_MED, FOAM, VG_LEFT);
+  kv_text(t, 130, FOAM);
   vg_rect(240, 242, 1, 34, LINE);
   vg_text("PULSES", 250, 242, VG_SMALL, DIM, VG_LEFT);
-  vg_itoa((int)ck_n, t); vg_text(t, 250, 256, VG_MED, FOAM, VG_LEFT);
+  vg_itoa((int)ck_n, t); kv_text(t, 250, FOAM);
   vg_rect(360, 242, 1, 34, LINE);
   vg_text("LEADS", 370, 242, VG_SMALL, DIM, VG_LEFT);
   static const char *const LD[3] = { "OVERFALL", "MIDI / DAW", "CLK IN" };
-  vg_text(LD[PUB.lead % 3], 370, 256, VG_MED, PUB.lead == 2 ? TEAL : FOAM, VG_LEFT);
+  kv_text(LD[PUB.lead % 3], 370, PUB.lead == 2 ? TEAL : FOAM);
   vg_text("RISING EDGE, ABOUT +5 V - A KORG SENDER ON 'FALL': SET IT TO 'RISE'", 240, 290, VG_SMALL, FAINT, VG_CENTER);
   vg_text("DIN SYNC'S START / STOP LINE IS NOT READ: THE PULSES START AND STOP", 240, 304, VG_SMALL, FAINT, VG_CENTER);
 }

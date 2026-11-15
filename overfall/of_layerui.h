@@ -56,7 +56,7 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
     if (i) vg_rect(x, 242, 1, 34, LINE);
     if (!K[i]) continue;
     vg_text(K[i], x + 10, 242, VG_SMALL, (hl >> i) & 1 ? TEAL : DIM, VG_LEFT);
-    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(Vv[i], x + 10, FOAM);
   }
 }
 
@@ -424,43 +424,47 @@ static int arp_event(const vibe_event *e)
   }
 }
 
+/* ARP / GATE: two pages (DATA, or F1 / F2 switch one on and go there), four big knobs each; GATE shows its steps */
 static void draw_arp(void)
 {
   int l = u_sel;
   lp_title("ARP / GATE", l);
   int ok = ul_for == l, noarp = arp_drum_ui(l);
+  static const char *const TAB[2] = { "ARP", "GATE" };
   for (int r = 0; r < 2; r++) {
-    int y = 50 + r * 92, sel = r == arp_row;
-    int on = ok && (r ? UL.gt_on : UL.arp_on);
-    vg_round(4, y, 472, 86, 5, sel ? 0x12303A : PANEL2);
-    if (sel) vg_rect(4, y, 3, 86, TEAL);
-    vg_text(PR_ARP[r].title, 14, y + 6, VG_BOLD, sel ? TEAL : DIM, VG_LEFT);
-    vg_text(r == 0 && noarp ? "NOT ON THIS LAYER" : on ? "ON" : "OFF", 14, y + 24, VG_SMALL, on ? FOAM : FAINT, VG_LEFT);
-    for (int k = 0; k < 4; k++) {
-      const of_par *p = &PR_ARP[r].p[k];
-      int x = 110 + k * 92;
-      float v = ok ? par_get(p, l) : p->lo;
-      char b[20]; par_text(p, v, b);
-      vg_text(p->name, x, y + 6, VG_SMALL, FAINT, VG_LEFT);
-      vg_text(b, x, y + 20, VG_BOLD, sel ? FOAM : TEXT2, VG_LEFT);
-    }
+    int x = 4 + r * 236, sel = r == arp_row, on = ok && (r ? UL.gt_on : UL.arp_on);
+    vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2);
+    char b[24]; int n = 0; for (const char *q = TAB[r]; *q; q++) b[n++] = *q;
+    const char *st = r == 0 && noarp ? "  -  NOT HERE" : on ? "  ON" : "  OFF"; for (const char *q = st; *q; q++) b[n++] = *q; b[n] = 0;
+    vg_text(b, x + 118, 51, VG_BOLD, sel ? BG : on ? TEAL : DIM, VG_CENTER);
   }
-  /* the gate's pattern, as the pads have it; the step playing now lit */
-  if (ok) {
+  int gate = arp_row == 1, on = ok && (gate ? UL.gt_on : UL.arp_on);
+  vg_round(4, 74, 472, 206, 6, PANEL);
+  int cy = gate ? 124 : 156, rr = gate ? 28 : 38, vy = gate ? 158 : 214;
+  for (int k = 0; k < 4; k++) {
+    const of_par *p = &PR_ARP[arp_row].p[k];
+    int cx = k * 120 + 60;
+    if (k) vg_rect(k * 120, 84, 1, gate ? 96 : 186, LINE);
+    float v = ok ? par_get(p, l) : p->lo;
+    char b[20]; par_text(p, v, b);
+    vg_text(p->name, cx, 80, VG_MED, TEXT2, VG_CENTER);
+    big_knob(cx, cy, rr, par_norm(p, v), on ? TEAL : TEAL_D);
+    vg_text(b, cx, vy, VG_BIG, on ? FOAM : TEXT2, VG_CENTER);
+  }
+  if (gate && ok) {                                      /* the steps, as the pads have them; the one playing lit */
     int len = UL.gt_len < 4 ? 16 : UL.gt_len;
     float iv = GR_STEPS[UL.gt_rate % GR_COUNT];
     int now = PUB.step >= 0 ? (int)(PUB.step / iv) % len : -1;
     for (int k = 0; k < 16; k++) {
-      int x = 110 + k * 22, y = 50 + 92 + 46;
+      int x = 12 + k * 29, y = 196;
       int open = (UL.gt_pat >> k) & 1, in = k < len;
-      vg_round(x, y, 18, 30, 3, !in ? 0x0C151B : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
-      if (k == now && UL.gt_on) vg_rect(x, y + 32, 18, 3, FOAM);
+      vg_round(x, y, 25, 54, 4, !in ? 0x0C151B : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
+      if (k == now && UL.gt_on) vg_rect(x, y + 58, 25, 4, FOAM);
+      if (k % 4 == 0) { char t[4]; vg_itoa(k + 1, t); vg_text(t, x + 2, y - 15, VG_SMALL, FAINT, VG_LEFT); }
     }
   }
-  const char *K[4], *Vv[4]; static char vb[4][20];
-  for (int k = 0; k < 4; k++) { const of_par *p = &PR_ARP[arp_row].p[k]; K[k] = p->name; Vv[k] = vb[k]; par_text(p, ok ? par_get(p, l) : p->lo, vb[k]); }
-  knobs4(K, Vv, 0xF);
-  static const char *const F[6] = { "ARP ON/OFF", "GATE ON/OFF", "PATTERN", 0, 0, "LAYER" };
+  if (!gate && noarp) vg_text("DRUMS, KITS, AUDIO: NO ARP - THE GATE WORKS ON EVERY LAYER", 240, 256, VG_SMALL, WARN, VG_CENTER);
+  static const char *const F[6] = { "ARP", "GATE", "PATTERN", 0, 0, "LAYER" };   /* (lit: on) */
   fkeys(F, ok ? (UL.arp_on ? 1 : 0) | (UL.gt_on ? 2 : 0) : 0);
 }
 

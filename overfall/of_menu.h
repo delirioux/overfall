@@ -228,7 +228,7 @@ static void draw_menu(void)
     int x = i * 160;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
-    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };
   int act = m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;

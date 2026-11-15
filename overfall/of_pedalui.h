@@ -213,14 +213,14 @@ static void draw_pedal_page(void)
   /* the jack, live */
   vg_rect(0, 238, 480, 42, PANEL);
   vg_text("SWITCH", 10, 242, VG_SMALL, DIM, VG_LEFT);
-  vg_text(pd_down ? "DOWN" : "UP", 10, 256, VG_MED, pd_down ? TEAL : FOAM, VG_LEFT);
+  kv_text(pd_down ? "DOWN" : "UP", 10, pd_down ? TEAL : FOAM);
   vg_rect(120, 242, 1, 34, LINE);
   vg_text("EXPRESSION", 130, 242, VG_SMALL, DIM, VG_LEFT);
   if (pd_expr >= 0.0f) hbar(130, 262, 100, 6, pd_expr, TEAL, LINE); else vg_text("-", 130, 256, VG_MED, FAINT, VG_LEFT);
   vg_rect(240, 242, 1, 34, LINE);
   vg_text("NOW ON", 250, 242, VG_SMALL, DIM, VG_LEFT);
   char c[48]; pedal_caption(c);
-  vg_text(c + 6, 250, 256, VG_MED, FOAM, VG_LEFT);
+  kv_text(c + 6, 250, FOAM);
   static const char *const F[6] = { "ALL AUTO", "", "", "", "", "" };
   c_softkeys(F, -1);
 }

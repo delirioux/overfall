@@ -387,7 +387,7 @@ static void c_encoders(const char *const *k, const char *const *v)
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     vg_text(k[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
-    vg_text(v[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(v[i], x + 10, FOAM);
   }
 }
 

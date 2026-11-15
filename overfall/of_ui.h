@@ -97,6 +97,12 @@ static void ui_init(void)
 }
 
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
+/* a value in the knob row under the screen: big where it fits, as on the SOUND pages */
+static void kv_text(const char *v, int x, uint32_t c)
+{
+  if (vg_text_width(v, VG_BIG) <= 106) vg_text(v, x, 254, VG_BIG, c, VG_LEFT);
+  else vg_text(v, x, 257, VG_MED, c, VG_LEFT);
+}
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 static void cue_toggle(void);
 /* the wheel, faster on long lists: turned quickly in one direction, a detent goes further */
@@ -442,7 +448,8 @@ static void draw_row(int y, int li, int sel, int step)
 {
   char num[4];
   int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
-  if (sel) { vg_rect(4, y, 342, 22, PANEL2); vg_rect(4, y, 3, 22, TEAL); }
+  if (sel) vg_rect(4, y, 342, 22, PANEL2);
+  vg_rect(4, y + (sel ? 0 : 5), 3, sel ? 22 : 12, role ? (sel ? ROLE_COLOUR[role % R_COUNT] : (ROLE_COLOUR[role % R_COUNT] & 0xFEFEFE) >> 1) : LINE);   /* the role's colour */
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
   vg_text(num, 12, y + 4, VG_SMALL, sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
@@ -529,7 +536,7 @@ static void draw_encoders(void)
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
-    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(Vv[i], x + 10, FOAM);
   }
 }
 

@@ -317,7 +317,7 @@ static void draw_midi(void)
     char kk[20]; int n = 0; for (const char *p = K[i]; *p && n < 15; p++) kk[n++] = *p; kk[n] = 0;
     char vv[20]; n = 0; for (const char *p = Vv[i]; *p && n < 12; p++) vv[n++] = *p; vv[n] = 0;
     vg_text(kk, x + 10, 242, VG_SMALL, DIM, VG_LEFT);
-    vg_text(vv, x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(vv, x + 10, FOAM);
   }
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }

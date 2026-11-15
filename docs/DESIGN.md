@@ -205,3 +205,6 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   session. Edits to a playing pattern are heard at once and kept by saving it again (SHIFT + its pad).
 - **The step line** (15 Nov): every screen shows the bar's 16 steps under the top bar and, as a hairline, the place in
   the pattern (the 4-bar loop, the section, or the pattern's own bars).
+- **Easy to read** (15 Nov): settings are shown as pages of four big knobs, each over the encoder that turns it, with
+  the pages as tabs on top (SOUND, ARP / GATE); the knob row under every page shows its values big where they fit; the
+  layer list marks each layer with its role's colour.

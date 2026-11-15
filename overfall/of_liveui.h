@@ -244,7 +244,7 @@ static void draw_live(void)
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
-    vg_text(Vv[i], x + 10, 256, VG_MED, FOAM, VG_LEFT);
+    kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "INPUT", "FOLLOW", "DRY", "ADD", "MOVE", "BYPASS" };
   static const char *const FL[6] = { "", "", "", "ADD", "MOVE", "BYPASS" };
