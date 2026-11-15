@@ -23,7 +23,7 @@
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ };
 static int u_page = PG_MAIN;
 static int u_sel;                         /* selected layer (slot) */
 static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
@@ -149,6 +149,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_chordui.h"
 #include "of_lfoui.h"
 #include "of_browse.h"
+#include "of_wizui.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static int u_note_midi;                  /* the note being sent came from MIDI or the DAW (HAND PLAY can let those play along) */
@@ -246,6 +247,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
     else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_HAND || u_page == PG_CREDITS) u_page = PG_MENU;
     else if (u_page == PG_BROWSE) br_back(0);
+    else if (u_page == PG_WIZ) u_page = PG_MENU;
     else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) u_page = PG_LAYER;
     else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
@@ -273,7 +275,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG
-      && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && lpage_key(e->id)) return;
+      && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && lpage_key(e->id)) return;
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
   if (u_page == PG_CHORDS && e->type != VIBE_EV_NOTE && chords_event(e)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;
@@ -282,6 +284,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_ARP && e->type != VIBE_EV_NOTE && arp_event(e)) return;
   if (u_page == PG_LFO && e->type != VIBE_EV_NOTE && lfo_event(e)) return;
   if (u_page == PG_BROWSE && e->type != VIBE_EV_NOTE && browse_event(e)) return;
+  if (u_page == PG_WIZ && e->type != VIBE_EV_NOTE && wiz_event(e)) return;
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
   if (u_page == PG_SPACE && e->type != VIBE_EV_NOTE && space_event(e)) return;
@@ -387,12 +390,12 @@ static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off)
 }
 
 /* chord name of a scale degree, e.g. "Am7" */
-static void chord_name(int deg, int seventh, char *out)
+static void ch_name_in(int deg, int seventh, int root, int scale, char *out)
 {
-  const int8_t *sc = SCALE[PUB.scale % S_COUNT];
+  const int8_t *sc = SCALE[scale % S_COUNT];
   int r = sc[deg % 7], t = sc[(deg + 2) % 7], f = sc[(deg + 4) % 7], sv = sc[(deg + 6) % 7];
   int third = (t - r + 12) % 12, fifth = (f - r + 12) % 12, sev = (sv - r + 12) % 12;
-  const char *nm = NOTE_NAME[(PUB.root + r) % 12];
+  const char *nm = NOTE_NAME[(root + r) % 12];
   int n = 0;
   while (*nm) out[n++] = *nm++;
   if (fifth == 6) { out[n++] = 'd'; out[n++] = 'i'; out[n++] = 'm'; }
@@ -403,6 +406,7 @@ static void chord_name(int deg, int seventh, char *out)
   }
   out[n] = 0;
 }
+static void chord_name(int deg, int seventh, char *out) { ch_name_in(deg, seventh, PUB.root, PUB.scale, out); }
 
 /* The step line, on every screen just under the top: the bar's 16 steps across the full width (the step now lit, the
  * steps played this bar dim teal, the beats marked), and under it a hairline with how far we are in the pattern – the
@@ -642,7 +646,7 @@ void vibe_on_draw(uint16_t *fb)
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
-    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else
+    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {

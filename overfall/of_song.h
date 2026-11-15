@@ -11,8 +11,8 @@
 #define OF_SONG_H
 #include "of_comp.h"
 
-enum of_form { FORM_LOOP, FORM_AUTO, FORM_POP, FORM_CLUB, FORM_HIPHOP, FORM_AMBIENT, FORM_JAM, FORM_COUNT };
-static const char *const FORM_NAME[FORM_COUNT] = { "LOOP", "AUTO", "POP", "CLUB", "HIP HOP", "AMBIENT", "JAM" };
+enum of_form { FORM_LOOP, FORM_AUTO, FORM_POP, FORM_CLUB, FORM_HIPHOP, FORM_AMBIENT, FORM_JAM, FORM_CUSTOM, FORM_COUNT };
+static const char *const FORM_NAME[FORM_COUNT] = { "LOOP", "AUTO", "POP", "CLUB", "HIP HOP", "AMBIENT", "JAM", "YOURS" };   /* YOURS: NEW SONG's sections */
 
 enum of_sect { SC_INTRO, SC_VERSE, SC_PRE, SC_CHORUS, SC_BREAK, SC_BUILD, SC_DROP, SC_BRIDGE, SC_OUTRO, SC_COUNT };
 static const char *const SECT_NAME[SC_COUNT] = { "INTRO", "VERSE", "PRE", "CHORUS", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO" };
@@ -48,6 +48,7 @@ static const of_sec FORMS[FORM_COUNT][FORM_MAX] = {
     { SC_CHORUS, 8 }, { SC_OUTRO, 8 } },
   { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_BREAK, 16 }, { SC_CHORUS, 16 }, { SC_BRIDGE, 16 }, { SC_OUTRO, 16 } },
   { { SC_VERSE, 8 }, { SC_CHORUS, 8 }, { SC_BREAK, 8 }, { SC_BUILD, 4 }, { SC_DROP, 8 }, { SC_BRIDGE, 8 } },
+  { { 0, 0 } },                                                                                         /* YOURS: NEW SONG's */
 };
 
 

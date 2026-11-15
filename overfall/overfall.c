@@ -14,6 +14,7 @@
 #include "of_synth.h"
 #include "of_comp.h"
 #include "of_song.h"
+#include "of_style.h"
 #include "of_catch.h"
 #include "of_audio.h"
 #include "of_grain.h"
@@ -555,6 +556,18 @@ static void apply_cmd(const of_cmdmsg *m)
     song_new(seed);
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
+    a_pos = 0.0; a_next = 0; a_started = 0;
+    publish_session(); publish_bar(0);
+    break; }
+  case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
+    VIBE_ACQUIRE();
+    pt_reset(0);
+    rc_stop(); rc_undo_ok = 0;
+    all_off(); pend_n = 0; midi_all_off();
+    uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
+    comp_tmpl(seed);
+    au_gc();
+    LV.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
     break; }

@@ -121,6 +121,18 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   a pattern and how many times it plays (P01 x2, P03, ...), insert, delete, LOOP or stop at the end; a held pattern or
   the song is never rewritten by the composer (FREE gives the band back to it); saved with the session
 - [x] SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over
+- [x] NEW SONG (MENU > STARTING GROOVE): a song set up step by step – STYLE (15 styles: house, tech house, deep house,
+  French disco, eurodance, trance, ambient techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum &
+  bass; SURPRISE; your templates) -> TEMPO & KEY -> FORM (ready forms, sections inserted, deleted, retyped, any length)
+  -> LAYERS (parts and sounds) -> CHORDS (4 / 8 / 16 bars) -> DONE (build it, or keep it as TEMPLATE01 ...); each
+  style has its own beat and bass line (four to the floor, disco, breakbeat, 80s with tom fills, son clave and tumbao,
+  sparse, drum & bass; offbeat, octave, rolling, anticipated, sustained and walking bass)
+- [x] The Overfall Pack (pack/, on the card or a stick): Steinway, upright piano, trumpet, trombone, horn, violins,
+  cellos, flute, clarinet, tenor sax, harp, upright bass (looped where they sustain), four drum kits; CC0 and CC BY,
+  found by itself, loaded when a sound asks for it
+- [x] The sound library: 222 made sounds (6 moods x 6 parts x their kinds: "DARK MELODY SAW") on top of the built-in
+  ones; SOUNDS (LAYER F6) finds any sound by mood, kind, style and part and plays each one as DATA walks the list
+- [x] Bigger text on every screen (Overfall's own sizes, 16 / 18 / 25 px)
 - [ ] Pad modes: drop/fill
 - [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
   parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it

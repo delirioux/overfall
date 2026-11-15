@@ -107,9 +107,11 @@ static int pk_request(int which, int slot, int fresh)
 }
 
 /* the frame's work: find the pack; list the folder asked for, then hand it to the kit job */
+static void pk_queue_work(void);
 static void pk_work(void)
 {
   if (pk_state == 0) pk_find();
+  pk_queue_work();
   if (!PKQ.on || kb_active) return;
   if (PKQ.started) { PKQ.on = 0; PKQ.started = 0; return; }   /* the kit job ended without a kit */
   static char buf[8193];
@@ -135,6 +137,26 @@ static void pk_work(void)
   kb_target = PKQ.slot;
   kb_active = 1; kb_i = 0; PKQ.started = 1;
   kb_next();
+}
+
+/* NEW SONG: pack sounds waiting for their layers (loaded one after the other, once the layer is there) */
+#define PKW_N 12
+static struct { uint8_t which, slot; } PKW[PKW_N];
+static int pkw_n;
+static uint64_t pkw_from;
+static void pk_queue(int which, int slot)
+{
+  if (pkw_n < PKW_N) { PKW[pkw_n].which = (uint8_t)which; PKW[pkw_n].slot = (uint8_t)slot; pkw_n++; }
+  pkw_from = vibe_frames() + (uint64_t)(SR * 0.15f);       /* (the new layers are published by then) */
+}
+static void pk_queue_work(void)
+{
+  if (!pkw_n || vibe_frames() < pkw_from || PKQ.on || kb_active || LD.state != LD_IDLE) return;
+  if (pk_state == 0) return;                               /* still looking */
+  int w = PKW[0].which, sl = PKW[0].slot;
+  for (int i = 1; i < pkw_n; i++) PKW[i - 1] = PKW[i];
+  pkw_n--;
+  if (pk_state == 1 && PUB.role[sl] && PUB.role[sl] < R_TAKE) pk_request(w, sl, 0);
 }
 
 static void pk_sources_changed(void) { if (pk_state != 1) { pk_state = 0; pk_src = 0; } }

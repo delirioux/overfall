@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – NEW SONG's styles and templates. A template is a whole song set up: tempo, key, scale and swing, the song
+ * form, the layers and their sounds, the chords, how the drums and the bass play. The built-in ones are the styles
+ * (from house to chamber music, a nod to the FM-1 firmwares before Overfall); your own are saved as TEMPLATE01 ...
+ * The control flow fills TPL and sends C_TMPL; the audio flow builds the session from it (comp_tmpl).
+ */
+#ifndef OF_STYLE_H
+#define OF_STYLE_H
+
+#define TP_LAYERS 12
+typedef struct {
+  uint8_t used, style;                   /* style: ST_* (ST_COUNT = SURPRISE) */
+  char name[14];
+  float bpm, swing;
+  int8_t key;                            /* 0..11, -1 = any */
+  uint8_t scale, sevenths, plen;         /* plen: 4 / 8 / 16 */
+  uint8_t pmode;                         /* 0: each section its own chords (the composer's), 1: one progression for all */
+  uint8_t keychg, form, nsec;            /* form: FORM_* the sections came from (FORM_LOOP: none) */
+  uint8_t prog[16], sec_type[16], sec_len[16];
+  uint8_t nl, role[TP_LAYERS];
+  uint16_t snd[TP_LAYERS];               /* a sound (snd_*), or TP_PACK | the pack's instrument */
+  uint8_t dstyle, bstyle;
+  float energy, density, complexity, bright;
+} of_tmpl;
+#define TP_PACK 0x8000
+#define TP_NONE 0xFFFF
+
+static volatile of_tmpl TPL;             /* the one to build: the control flow writes it, then sends C_TMPL */
+
+/* ---- the styles ------------------------------------------------------------------------------------------------ */
+typedef struct { uint8_t role; const char *snd, *alt; } of_slay;   /* alt: when the pack is not there ("@" = the pack) */
+typedef struct {
+  float bpm, swing; uint8_t scales[3]; uint8_t form, keychg, dstyle, bstyle, sevenths;
+  float energy, density, complexity, bright;
+  of_slay lay[7];
+} of_sty;
+#define S3(a, b, c) { a, b, c }
+static const of_sty STY[ST_COUNT] = {
+  /* HOUSE */
+  { 124, 0.08f, S3(S_DORIAN, S_AEOLIAN, S_MIXOLYDIAN), FORM_CLUB, 0, DS_FOUR, BS_OFFBEAT, 1, 0.65f, 0.55f, 0.45f, 0.55f,
+    { { R_DRUMS, "@CRISP KIT", "CLUB KIT" }, { R_BASS, "WARM BASS SAW", 0 }, { R_CHORDS, "@STEINWAY", "BRIGHT KEYS FM" },
+      { R_PAD, "WARM PAD SAW", 0 }, { R_PERC, "TIGHT KIT", 0 } } },
+  /* TECH HOUSE */
+  { 126, 0.05f, S3(S_PHRYGIAN, S_AEOLIAN, S_DORIAN), FORM_CLUB, 0, DS_FOUR, BS_ROLL, 0, 0.70f, 0.60f, 0.40f, 0.45f,
+    { { R_DRUMS, "@BOX KIT", "CLUB KIT" }, { R_BASS, "DARK BASS FM", 0 }, { R_CHORDS, "HARD KEYS DIGI", 0 },
+      { R_TEXTURE, "COLD DRONE GLASS", 0 }, { R_PERC, "TIGHT KIT", 0 } } },
+  /* DEEP HOUSE */
+  { 120, 0.18f, S3(S_DORIAN, S_AEOLIAN, S_DORIAN), FORM_CLUB, 0, DS_FOUR, BS_OFFBEAT, 1, 0.50f, 0.45f, 0.60f, 0.40f,
+    { { R_DRUMS, "@CRISP KIT", "SOFT KIT" }, { R_BASS, "WARM BASS SOFT", 0 }, { R_CHORDS, "WARM KEYS FM", 0 },
+      { R_PAD, "DREAMY PAD SOFT", 0 }, { R_PLUCK, "WARM PLUCK FM", 0 } } },
+  /* FRENCH DISCO */
+  { 118, 0.06f, S3(S_MIXOLYDIAN, S_DORIAN, S_IONIAN), FORM_POP, 0, DS_DISCO, BS_OCTAVE, 1, 0.70f, 0.65f, 0.50f, 0.60f,
+    { { R_DRUMS, "@CRISP KIT", "CLUB KIT" }, { R_BASS, "WARM BASS SQUARE", 0 }, { R_CHORDS, "BRIGHT KEYS SAW", 0 },
+      { R_LEAD, "WARM MELODY VOWEL", 0 }, { R_PAD, "@VIOLINS", "WARM PAD TAPE" } } },
+  /* EURODANCE */
+  { 136, 0.0f, S3(S_AEOLIAN, S_HARMMINOR, S_AEOLIAN), FORM_POP, 1, DS_FOUR, BS_OCTAVE, 0, 0.80f, 0.60f, 0.35f, 0.70f,
+    { { R_DRUMS, "CLUB KIT", 0 }, { R_BASS, "HARD BASS SAW", 0 }, { R_CHORDS, "@STEINWAY", "BRIGHT KEYS SQUARE" },
+      { R_LEAD, "BRIGHT MELODY SAW", 0 }, { R_PAD, "BRIGHT PAD SAW", 0 } } },
+  /* TRANCE */
+  { 138, 0.0f, S3(S_AEOLIAN, S_HARMMINOR, S_PHRYGIAN), FORM_CLUB, 0, DS_FOUR, BS_ROLL, 0, 0.80f, 0.60f, 0.40f, 0.70f,
+    { { R_DRUMS, "CLUB KIT", 0 }, { R_BASS, "COLD BASS SAW", 0 }, { R_PLUCK, "BRIGHT PLUCK DIGI", 0 },
+      { R_PAD, "DREAMY PAD GLASS", 0 }, { R_LEAD, "BRIGHT MELODY SYNC", 0 } } },
+  /* AMBIENT TECHNO */
+  { 118, 0.0f, S3(S_DORIAN, S_AEOLIAN, S_LYDIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.40f, 0.35f, 0.50f, 0.40f,
+    { { R_DRUMS, "SOFT KIT", 0 }, { R_BASS, "DARK BASS SOFT", 0 }, { R_PAD, "DREAMY PAD GLASS", 0 },
+      { R_TEXTURE, "COLD DRONE VOWEL", 0 }, { R_PLUCK, "COLD PLUCK DIGI", 0 }, { R_PAD, "@CELLOS", "DREAMY PAD TAPE" } } },
+  /* OLDSKOOL */
+  { 125, 0.0f, S3(S_HARMMINOR, S_PHRYGIAN, S_AEOLIAN), FORM_CLUB, 0, DS_BREAK, BS_OCTAVE, 0, 0.70f, 0.70f, 0.70f, 0.60f,
+    { { R_DRUMS, "TIGHT KIT", 0 }, { R_BASS, "HARD BASS SQUARE", 0 }, { R_LEAD, "COLD MELODY SYNC", 0 },
+      { R_CHORDS, "COLD KEYS DIGI", 0 }, { R_PAD, "BRIGHT PAD VOWEL", 0 }, { R_PLUCK, "HARD PLUCK SQUARE", 0 } } },
+  /* 80S POP */
+  { 108, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_AEOLIAN), FORM_POP, 1, DS_80S, BS_OCTAVE, 0, 0.60f, 0.55f, 0.45f, 0.60f,
+    { { R_DRUMS, "@GATED KIT", "BOOM KIT" }, { R_BASS, "BRIGHT BASS FM", 0 }, { R_CHORDS, "BRIGHT KEYS FM", 0 },
+      { R_PAD, "WARM PAD SAW", 0 }, { R_LEAD, "WARM MELODY SQUARE", 0 }, { R_PLUCK, "BRIGHT PLUCK MALLET", 0 } } },
+  /* SYNTHWAVE */
+  { 100, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_POP, 0, DS_80S, BS_ROLL, 0, 0.55f, 0.50f, 0.40f, 0.45f,
+    { { R_DRUMS, "@GATED KIT", "BOOM KIT" }, { R_BASS, "DARK BASS SAW", 0 }, { R_PAD, "DREAMY PAD SAW", 0 },
+      { R_LEAD, "WARM MELODY SAW", 0 }, { R_CHORDS, "DARK KEYS SQUARE", 0 } } },
+  /* LO-FI */
+  { 84, 0.35f, S3(S_DORIAN, S_IONIAN, S_AEOLIAN), FORM_HIPHOP, 0, DS_BREAK, BS_AUTO, 1, 0.35f, 0.45f, 0.60f, 0.30f,
+    { { R_DRUMS, "@BOX KIT", "BOOM KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS SOFT" }, { R_CHORDS, "@UPRIGHT", "WARM KEYS FM" },
+      { R_TEXTURE, "DREAMY DRONE TAPE", 0 }, { R_PLUCK, "WARM PLUCK PLUCKED", 0 } } },
+  /* LATIN */
+  { 100, 0.0f, S3(S_IONIAN, S_AEOLIAN, S_HARMMINOR), FORM_POP, 0, DS_LATIN, BS_TUMBAO, 0, 0.65f, 0.60f, 0.55f, 0.55f,
+    { { R_DRUMS, "@LATIN PERC", "SOFT KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@UPRIGHT", "WARM KEYS FM" },
+      { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_PLUCK, "NYLON", 0 } } },
+  /* JAZZ */
+  { 120, 0.45f, S3(S_DORIAN, S_IONIAN, S_MIXOLYDIAN), FORM_POP, 0, DS_BREAK, BS_WALK, 1, 0.45f, 0.40f, 0.75f, 0.45f,
+    { { R_DRUMS, "SOFT KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@STEINWAY", "E PIANO" },
+      { R_LEAD, "@TENOR SAX", "WARM MELODY FM" } } },
+  /* CHAMBER */
+  { 76, 0.0f, S3(S_HARMMINOR, S_AEOLIAN, S_IONIAN), FORM_AMBIENT, 0, DS_AUTO, BS_SUSTAIN, 0, 0.35f, 0.35f, 0.60f, 0.40f,
+    { { R_CHORDS, "@STEINWAY", "WARM KEYS TAPE" }, { R_PAD, "@VIOLINS", "REEL STRINGS" }, { R_BASS, "@CELLOS", "DARK BASS SOFT" },
+      { R_LEAD, "@FLUTE", "FLUTE" }, { R_PLUCK, "@HARP", "HARP" } } },
+  /* DRUM & BASS */
+  { 172, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_AEOLIAN), FORM_CLUB, 0, DS_DNB, BS_SUSTAIN, 0, 0.80f, 0.70f, 0.50f, 0.45f,
+    { { R_DRUMS, "@CRISP KIT", "TIGHT KIT" }, { R_BASS, "HARD BASS GROWL", 0 }, { R_PAD, "DARK PAD GLASS", 0 },
+      { R_TEXTURE, "COLD DRONE VOWEL", 0 }, { R_CHORDS, "COLD KEYS DIGI", 0 } } },
+};
+
+/* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
+static void comp_tmpl(uint32_t seed)
+{
+  of_tmpl t; memcpy(&t, (const void *)&TPL, sizeof t);
+  memset(&S, 0, sizeof S);
+  S.seed = seed;
+  uint32_t r = seed * 747796405u + 2891336453u;
+  float base[F_COUNT];
+  base[F_ENERGY] = vd_clamp(t.energy, 0.0f, 1.0f); base[F_DENSITY] = vd_clamp(t.density, 0.0f, 1.0f);
+  base[F_SWING] = vd_clamp(t.swing, 0.0f, 1.0f); base[F_GROOVE] = 0.5f; base[F_BRIGHT] = vd_clamp(t.bright, 0.0f, 1.0f);
+  base[F_MOOD] = t.scale == S_IONIAN || t.scale == S_LYDIAN || t.scale == S_MIXOLYDIAN ? 0.7f : 0.3f;
+  base[F_COMPLEX] = vd_clamp(t.complexity, 0.0f, 1.0f);
+  S.h.root = (uint8_t)(t.key >= 0 && t.key < 12 ? t.key : of_ri(&r, 12));
+  S.h.scale = t.scale % S_COUNT;
+  int L = t.plen == 8 || t.plen == 16 ? t.plen : 4;
+  for (int i = 0; i < OF_MAXBARS; i++) S.h.prog[i] = t.prog[i % L] % 7;
+  S.h.plen = (uint8_t)L; S.h.user = t.pmode ? 1 : 0; S.h.sevenths = t.sevenths ? 1 : 0;
+  S.h.bpm = vd_clamp(t.bpm, 40.0f, 240.0f);
+  S.dstyle = t.dstyle; S.bstyle = t.bstyle; S.style = t.style;
+  int n = t.nl > TP_LAYERS ? TP_LAYERS : t.nl;
+  for (int i = 0; i < n && i < OF_LAYERS; i++) {
+    int role = t.role[i];
+    if (!role || role >= R_TAKE) continue;
+    layer_setup(i, role, &r, base);
+    int c = t.snd[i];
+    if (c != TP_NONE && !(c & TP_PACK) && snd_ok(c) && ((snd_patch(c)->engine == E_DRUM) == (role == R_DRUMS || role == R_PERC))) {
+      S.L[i].preset = (uint16_t)c; S.L[i].patch = *snd_patch(c); S.L[i].engine = S.L[i].patch.engine;
+    }                                                      /* (a pack sound: the control flow loads it onto the layer next) */
+    if (role != R_DRUMS && role != R_PERC) S.L[i].feel[F_SWING] *= 0.6f;
+  }
+  /* the form: your sections, or a loop */
+  S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
+  memcpy(S.progs[0], S.h.prog, OF_BARS);
+  int b = of_ri(&r, N_PROGS), c2 = (b + 1 + of_ri(&r, N_PROGS - 1)) % N_PROGS;
+  memcpy(S.progs[1], PROGS[b], OF_BARS); memcpy(S.progs[2], PROGS[c2], OF_BARS);
+  if (t.nsec) {
+    S.form = FORM_CUSTOM; S.nsec = t.nsec > 16 ? 16 : t.nsec;
+    for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = t.sec_type[i] % SC_COUNT; S.sec_len[i] = t.sec_len[i] ? t.sec_len[i] : 8; }
+  } else S.form = FORM_LOOP;
+  for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) gen_layer(i);
+  if (S.form != FORM_LOOP) song_harmony();
+}
+
+#endif

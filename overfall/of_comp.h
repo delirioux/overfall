@@ -93,8 +93,87 @@ static void clear_bar(of_layer *ly, int bar)
   for (int s = 0; s < OF_STEPS; s++) { of_step *st = &ly->part[bar * OF_STEPS + s]; if (!st->hand) st->n = 0; }
 }
 
+/* ---- the styles' beats and bass lines (NEW SONG, of_style.h); 0 = Overfall's own as before ---------------------- */
+enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB };
+enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK };
+
+static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int ve = (int)(70 + 50 * e), last = bar == OF_BARS - 1;
+  switch (ds) {
+  case DS_FOUR: case DS_DISCO: case DS_SPARSE:
+    for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ds == DS_SPARSE ? ve - 15 : ve + 8, 4);
+    if (ds != DS_SPARSE) { step_add(&b[4], ds == DS_DISCO ? 38 : 39, ve, 4); step_add(&b[12], ds == DS_DISCO ? 38 : 39, ve, 4); }
+    else for (int s = 6; s < 16; s += 8) if (of_rf(r) < 0.5f + cx * 0.4f) step_add(&b[s], 37, ve - 25, 2);
+    for (int s = 2; s < 16; s += 4) step_add(&b[s], 46, ds == DS_SPARSE ? ve - 35 : ve - 18, 6);
+    if (ds == DS_DISCO || dn > 0.45f) for (int s = 0; s < 16; s++) if (s % 4 != 2) step_add(&b[s], 42, (s % 2 == 0) ? ve - 28 : ve - 42 + of_ri(r, 8), 2);
+    if (ds == DS_SPARSE && dn > 0.3f) for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2);
+    if (last && cx > 0.5f && ds != DS_SPARSE) for (int s = 12; s < 16; s++) if (of_rf(r) < 0.35f + cx * 0.4f) step_add(&b[s], 38, ve - 20 + s * 2, 2);
+    break;
+  case DS_BREAK: case DS_DNB: {
+    static const uint8_t K[3][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 3, 10, 255 } };
+    const uint8_t *k = K[ds == DS_DNB ? 0 : (ly->seed >> 3) % 3];
+    for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 6, 4);
+    if (ds == DS_DNB && (bar & 1) && of_rf(r) < 0.5f) step_add(&b[6], 36, ve - 10, 3);
+    step_add(&b[4], 38, ve + 4, 4); step_add(&b[12], 38, ve + 4, 4);
+    for (int s = 0; s < 16; s += (ds == DS_DNB || dn > 0.6f) ? 1 : 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 15 : ve - 35 + of_ri(r, 10), 2);
+    for (int s = 7; s < 16; s += 8) if (of_rf(r) < cx * 0.7f) step_add(&b[s], 38, 30 + of_ri(r, 12), 2);   /* ghosts */
+    if (last && cx > 0.45f) for (int s = 13; s < 16; s++) if (of_rf(r) < 0.5f) step_add(&b[s], 38, ve - 15, 2);
+    break; }
+  case DS_80S:
+    step_add(&b[0], 36, ve + 8, 4); step_add(&b[8], 36, ve + 4, 4);
+    if (e > 0.5f && (ly->seed & 2)) step_add(&b[6], 36, ve - 6, 4);
+    step_add(&b[4], 38, ve + 12, 6); step_add(&b[12], 38, ve + 12, 6);
+    for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 0) ? ve - 22 : ve - 32, 2);
+    if (last) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) { b[s].n = 0; step_add(&b[s], T[s - 12], ve, 4); } }
+    break;
+  case DS_LATIN: {
+    static const uint8_t CLAVE[5] = { 0, 3, 6, 10, 12 };   /* son clave, 3-2, in a bar */
+    for (int i = 0; i < 5; i++) step_add(&b[CLAVE[i]], 37, ve - 5, 2);
+    step_add(&b[0], 36, ve - 20, 4); step_add(&b[10], 36, ve - 25, 4);            /* a soft bombo */
+    for (int s = 0; s < 16; s += 4) step_add(&b[s], 46, ve - 18, 4);              /* the bell */
+    for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 20 : ve - 35, 2);   /* the shaker */
+    step_add(&b[7], 47, ve - 8, 3); step_add(&b[14], 47, ve - 4, 3); step_add(&b[15], 45, ve - 6, 3);   /* the tumbao */
+    for (int s = 2; s < 16; s += 4) if (of_rf(r) < 0.5f + dn * 0.4f) step_add(&b[s], 39, ve - 22, 2);   /* bongo */
+    break; }
+  default: break;
+  }
+}
+
+static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
+{
+  float e = ly->feel[F_ENERGY], cx = ly->feel[F_COMPLEX];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int deg = S.h.prog[bar % OF_MAXBARS];
+  int root = sc_note(deg, 1); if (root < 33) root += 12;
+  int fifth = sc_note(deg + 4, 1); while (fifth < root) fifth += 12;
+  int vel = (int)(80 + 35 * e);
+  switch (bs) {
+  case BS_OFFBEAT: for (int s = 2; s < 16; s += 4) step_set(&b[s], (s == 14 && of_rf(r) < cx * 0.6f) ? root + 12 : root, vel, 6); break;
+  case BS_OCTAVE: for (int s = 0; s < 16; s += 2) step_set(&b[s], (s % 4 == 2) ? root + 12 : root, (s % 4 == 0) ? vel : vel - 12, 6); break;
+  case BS_ROLL: for (int s = 0; s < 16; s++) if (s % 4) step_set(&b[s], root, (s % 4 == 2) ? vel : vel - 15, 3); break;
+  case BS_TUMBAO:                                          /* the anticipated bass: the fifth on the and of two, the root on four */
+    step_set(&b[6], fifth, vel, 22); step_set(&b[12], root, vel - 5, 16);
+    if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, 6);
+    break;
+  case BS_SUSTAIN: step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14); break;
+  case BS_WALK: {                                          /* quarter notes: the root, a step, the fifth, a step to the next chord */
+    int next = S.h.prog[(bar + 1) % prog_len(&S.h)];
+    int to = sc_note(next, 1); if (to < 33) to += 12;
+    step_set(&b[0], root, vel, 14);
+    step_set(&b[4], sc_note(deg + 1 + of_ri(r, 2), 1) + (sc_note(deg + 1, 1) < root ? 12 : 0), vel - 10, 14);
+    step_set(&b[8], fifth, vel - 6, 14);
+    step_set(&b[12], to + (of_ri(r, 2) ? 1 : -1), vel - 10, 14);
+    break; }
+  default: break;
+  }
+}
+
 static void gen_drums(of_layer *ly, int bar, uint32_t *r)
 {
+  if (S.dstyle) { gen_drums_style(ly, bar, r, S.dstyle); return; }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   int ve = (int)(70 + 50 * e);
@@ -134,6 +213,7 @@ static void gen_perc(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_bass(of_layer *ly, int bar, uint32_t *r)
 {
+  if (S.bstyle) { gen_bass_style(ly, bar, r, S.bstyle); return; }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   int deg = S.h.prog[bar];
