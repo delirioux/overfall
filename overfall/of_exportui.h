@@ -23,6 +23,12 @@ enum { XF_STUDIO, XF_24, XF_16, XF_N };
 static const char *const XF_NAME[XF_N] = { "STUDIO", "24-BIT", "16-BIT" };
 static const char *const XF_WHAT[XF_N] = { "32-BIT FLOAT, AS OVERFALL RUNS: FOR MIXING AND MASTERING", "24-BIT: STREAMING, VIDEO, DISTRIBUTION", "16-BIT, DITHERED: CD, SMALL FILES" };
 static const int XF_BYTES[XF_N] = { 4, 3, 2 };
+/* the file's rate: as Overfall runs, or an industry standard – 44.1 kHz (music, CD, streaming), 48 kHz (video,
+ * broadcast), 88.2 / 96 kHz (high resolution); another rate than the running one is converted with a windowed sinc */
+static const uint32_t XR_HZ[] = { 0, 44100, 48000, 88200, 96000 };
+#define XR_N 5
+static int xu_rate;
+static uint32_t xu_out_rate(void) { return XR_HZ[xu_rate] ? XR_HZ[xu_rate] : (uint32_t)(SR + 0.5f); }
 
 enum { XS_IDLE, XS_SAVE, XS_BUNDLE, XS_OPEN, XS_RUN, XS_FINISH };
 static struct {
@@ -34,6 +40,7 @@ static struct {
   /* the audio */
   int srcs[OF_LAYERS + 2], nsrc, pass, npass, done_files;
   int fh[XP_SLOTS]; uint32_t fpos[XP_SLOTS]; int fhead[XP_SLOTS], nopen, opened;
+  int conv; double ratio; uint32_t out_total;      /* converting: input frames per output frame, the file's frames */
   uint32_t total, bars;
   char msg[48];
 } XU;
@@ -152,7 +159,7 @@ static void xu_wav_head(uint8_t *hd, uint32_t frames)
   for (int i = 0; i < 4; i++) { hd[i] = (uint8_t)a[i]; hd[36 + i] = (uint8_t)c[i]; }
   for (int i = 0; i < 8; i++) hd[8 + i] = (uint8_t)b[i];
   int bps = XF_BYTES[xu_fmt];
-  uint32_t bytes = frames * 2u * (uint32_t)bps, rate = (uint32_t)(SR + 0.5f);
+  uint32_t bytes = frames * 2u * (uint32_t)bps, rate = xu_out_rate();
   wr_put32(hd + 4, 36 + bytes); wr_put32(hd + 16, 16);
   hd[20] = (uint8_t)(xu_fmt == XF_STUDIO ? 3 : 1); hd[21] = 0; hd[22] = 2; hd[23] = 0;   /* IEEE float or PCM, stereo */
   wr_put32(hd + 24, rate); wr_put32(hd + 28, rate * 2u * (uint32_t)bps);
@@ -208,6 +215,51 @@ static void xu_open_work(void)
   XU.state = XS_RUN;
 }
 
+/* ---- the rate converter: a Kaiser-windowed sinc, 32 taps, 512 phases (interpolated) --------------------------- */
+#define XK_H 16
+#define XK_PH 512
+static float xk[XK_PH + 1][2 * XK_H];
+static float xu_tmp[4096 * 2];
+static double xk_sin(double x)                          /* sin(x), for the table only */
+{
+  const double PI = 3.14159265358979323846;
+  x = x - 2.0 * PI * (double)(int64_t)(x / (2.0 * PI)); if (x > PI) x -= 2.0 * PI; if (x < -PI) x += 2.0 * PI;
+  double x2 = x * x, t = x, s = x;
+  for (int k = 1; k < 12; k++) { t *= -x2 / ((2 * k) * (2 * k + 1)); s += t; }
+  return s;
+}
+static double xk_i0(double x) { double s = 1.0, t = 1.0; for (int k = 1; k < 30; k++) { t *= (x / (2.0 * k)) * (x / (2.0 * k)); s += t; } return s; }
+static void xk_build(double ratio)                        /* ratio: input frames per output frame */
+{
+  const double PI = 3.14159265358979323846, beta = 8.6;
+  double c = (ratio > 1.0 ? 1.0 / ratio : 1.0) * 0.96;  /* the cut: below both rates' Nyquist */
+  for (int p = 0; p <= XK_PH; p++) {
+    double fr = (double)p / XK_PH, sum = 0.0;
+    for (int j = 0; j < 2 * XK_H; j++) {
+      double d = (double)(j - XK_H + 1) - fr, x = d / XK_H;
+      double w = (x <= -1.0 || x >= 1.0) ? 0.0 : xk_i0(beta * __builtin_sqrt(1.0 - x * x)) / xk_i0(beta);
+      double sn = d == 0.0 ? 1.0 : xk_sin(PI * c * d) / (PI * c * d);
+      xk[p][j] = (float)(c * sn * w); sum += c * sn * w;
+    }
+    for (int j = 0; j < 2 * XK_H; j++) xk[p][j] = (float)(xk[p][j] / sum);   /* (unity at DC) */
+  }
+}
+static inline float xk_in(int k, int64_t i, int ch) { return (i < 0 || i >= (int64_t)XU.total) ? 0.0f : xp_ring[k][(i & (XP_RING - 1)) * 2 + ch]; }
+/* the next `cnt` output frames of file k, from output frame o, into xu_tmp */
+static void xk_run(int k, uint32_t o, int cnt)
+{
+  for (int n = 0; n < cnt; n++) {
+    double t = (double)(o + (uint32_t)n) * XU.ratio;
+    int64_t i0 = (int64_t)t; double fr = t - (double)i0;
+    double ph = fr * XK_PH; int p = (int)ph; float pf = (float)(ph - p);
+    const float *a = xk[p], *b = xk[p + 1];
+    float l = 0.0f, r = 0.0f;
+    int64_t base = i0 - XK_H + 1;
+    for (int j = 0; j < 2 * XK_H; j++) { float c = a[j] + (b[j] - a[j]) * pf; l += c * xk_in(k, base + j, 0); r += c * xk_in(k, base + j, 1); }
+    xu_tmp[n * 2] = l; xu_tmp[n * 2 + 1] = r;
+  }
+}
+
 static void xu_run_work(void)
 {
   uint32_t w = XP.w;
@@ -216,11 +268,30 @@ static void xu_run_work(void)
   for (int k = 0; k < n; k++) {
     if (XU.fh[k] <= 0) continue;
     if (XU.fhead[k]) {
-      uint8_t hd[44]; xu_wav_head(hd, XU.total);
+      uint8_t hd[44]; xu_wav_head(hd, XU.conv ? XU.out_total : XU.total);
       int r = xu_append(XU.fh[k], hd, 44);
       if (r < 0) { xu_fail("WRITING FAILED: THE MEDIA IS FULL?"); return; }
       if (r == 0) { all = 0; continue; }
       XU.fhead[k] = 0;
+    }
+    if (XU.conv) {                                       /* another rate: what the input so far can give */
+      int64_t avail = (XP.state == XP_DONE || w >= XU.total) ? (int64_t)XU.total + XK_H + 1 : (int64_t)w;
+      for (int guard = 0; guard < 4 && XU.fpos[k] < XU.out_total; guard++) {
+        int64_t omax = (int64_t)(((double)(avail - XK_H - 1)) / XU.ratio);   /* (the taps it needs are in) */
+        if (omax > (int64_t)XU.out_total) omax = XU.out_total;
+        if (omax <= (int64_t)XU.fpos[k]) break;
+        int64_t oldest = (int64_t)(XU.fpos[k] * XU.ratio) - XK_H;
+        if ((int64_t)w - oldest > XP_RING - 2048) { xu_fail("THE MEDIA IS TOO SLOW FOR THIS MANY FILES"); return; }
+        int cnt = (int)(omax - XU.fpos[k]); if (cnt > 4096) cnt = 4096;
+        xk_run(k, XU.fpos[k], cnt);
+        int bytes = xu_pack(xu_tmp, (uint32_t)cnt);
+        int r = xu_append(XU.fh[k], xu_buf, bytes);
+        if (r < 0) { xu_fail("WRITING FAILED: THE MEDIA IS FULL?"); return; }
+        if (r == 0) break;
+        XU.fpos[k] += (uint32_t)cnt;
+      }
+      if (XU.fpos[k] < XU.out_total) all = 0;
+      continue;
     }
     for (int guard = 0; guard < 6 && XU.fpos[k] < w; guard++) {
       if (w - XU.fpos[k] > XP_RING - 2048) { xu_fail("THE MEDIA IS TOO SLOW FOR THIS MANY FILES"); return; }
@@ -284,6 +355,9 @@ static void xu_start(void)
   XU.bars = (uint32_t)xu_bars();
   float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   XU.total = (uint32_t)((double)XU.bars * 4.0 * 60.0 / bpm * SR + 3.0 * SR);
+  { uint32_t to = xu_out_rate(), from = (uint32_t)(SR + 0.5f);
+    XU.conv = to != from;
+    if (XU.conv) { XU.ratio = (double)from / (double)to; XU.out_total = (uint32_t)((double)XU.total / XU.ratio); xk_build(XU.ratio); } }
   if (song) { if (ss_state != SS_IDLE) { toast("A SESSION IS BEING SAVED: TRY AGAIN"); return; } ss_x_done = 0; ss_save(SS_XSLOT); XU.state = XS_SAVE; }
   else XU.state = XS_OPEN;
   toast(XU.npass > 1 ? "EXPORT: THE SONG PLAYS ONCE FOR EVERY 7 FILES" : "EXPORT: THE SONG PLAYS FROM THE TOP");
@@ -368,6 +442,7 @@ static int export_event(const vibe_event *e)
     if (e->id == VE_1 || e->id == VE_DATA) { xu_what = (xu_what + d + XW_N) % XW_N; return 1; }
     if (e->id == VE_2) { xu_len += d; if (xu_len < 0) xu_len = 0; if (xu_len >= XL_N) xu_len = XL_N - 1; return 1; }
     if (e->id == VE_3) { xu_fmt += d; if (xu_fmt < 0) xu_fmt = 0; if (xu_fmt >= XF_N) xu_fmt = XF_N - 1; return 1; }
+    if (e->id == VE_4) { xu_rate += d; if (xu_rate < 0) xu_rate = 0; if (xu_rate >= XR_N) xu_rate = XR_N - 1; return 1; }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -432,7 +507,10 @@ static void draw_export(void)
   }
   const char *len = xu_len == 0 ? (xu_song_bars() ? "THE SONG" : "16 BARS") : 0;
   char lb[16]; if (!len) { vg_itoa(XL_BARS[xu_len], lb); int k = (int)strlen(lb); const char *q = " BARS"; while (*q) lb[k++] = *q++; lb[k] = 0; len = lb; }
-  char rate[16]; vg_itoa((int)(SR / 1000.0f + 0.5f), rate); { int k = (int)strlen(rate); const char *q = " kHz"; while (*q) rate[k++] = *q++; rate[k] = 0; }
+  char rate[24];
+  { uint32_t hz = xu_out_rate(); int k = 0; vg_itoa((int)(hz / 1000), rate); k = (int)strlen(rate);
+    if (hz % 1000) { rate[k++] = '.'; rate[k++] = (char)('0' + (hz % 1000) / 100); }
+    const char *q = xu_rate ? " kHz" : " kHz AS IS"; while (*q) rate[k++] = *q++; rate[k] = 0; }
   const char *K[4] = { "WHAT", "LENGTH", "FORMAT", "RATE" };
   const char *V[4] = { XW_NAME[xu_what], len, XF_NAME[xu_fmt], rate };
   knobs4(K, V, 0);

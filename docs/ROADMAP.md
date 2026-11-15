@@ -169,7 +169,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] FOCUS (SDK 10): every knob value and every soft key on a page is a stop – ENTER or DATA held 0.6 s (or SHIFT +
   DATA turned) shows the frame, DATA walks, ENTER presses the key or takes the knob (DATA turns it), RETURN ends; in the
   plugin and the browser a click on a key or a knob does the same – for small controllers such as an MPK mini
-- [ ] Only if cheap: EXPORT at another rate (44.1 kHz from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
+- [x] EXPORT's RATE (knob 4): as it runs, or an industry standard – 44.1 kHz (music, CD, streaming), 48 kHz (video,
+  broadcast), 88.2 / 96 kHz (high resolution) – converted with a Kaiser-windowed sinc (32 taps, images below -95 dB)
+- [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
 
 ## 0.6 Sound (until 29 November)
