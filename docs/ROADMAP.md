@@ -90,6 +90,11 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   1/32, depth, smooth) on any layer, the audio and the input too
 - [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
 - [ ] LFO (K3: shapes, rates in time, destinations)
+- [x] ADD (F1) for any layer: ready-made ones that play along at once (string bed, mellotron flutes / choir, brass
+  stabs, organ, keys, pizzicato, arpeggio, gated pad, marimba, bell and flute melodies, sub / busy bass, shakers, drone,
+  choir cloud), the eight roles, your own synth (INIT, no notes), a sample, a take, the live input
+- [x] MELLOTRON engine: tapes of strings, flute, choir, brass; TONE, WOBBLE (wow and flutter), AGE (hiss, duller,
+  drifting), ATTACK, LENGTH (the tape runs out, 8 s as the real one), RELEASE; four sounds and INIT MELLO
 - [x] Sound design: INIT ANALOG / FM / WAVE / PHYS / GRAIN / DRUMS as plain starts (in INSTR, or SHIFT + F5 on SOUND;
   never picked by the composer); SAVE (F5 on SOUND) keeps the layer's sound as one of 32 of your own, with a name –
   in INSTR on every layer it suits, saved on the device; SHIFT + ENTER twice deletes one

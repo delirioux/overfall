@@ -725,7 +725,19 @@ static void apply_cmd(const of_cmdmsg *m)
     if (m->b == 1) {                                     /* to design: a plain sound, nothing written */
       for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB_INIT) && (PRESET[i].roles & RB(role))) { ly->preset = (uint8_t)i; ly->patch = PRESET[i].patch; ly->engine = ly->patch.engine; break; }
       for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
-    } else gen_layer(li);                                /* the composer writes its part, to the chords there are */
+    } else {
+      /* a ready-made kind (ADD's PLAYS ALONG): f = its sound + 1, b = how it plays (AS_*) */
+      int pr = (int)m->f - 1;
+      if (pr >= 0 && pr < N_PRESET && ((PRESET[pr].patch.engine == E_DRUM) == (role == R_DRUMS || role == R_PERC))) { ly->preset = (uint8_t)pr; ly->patch = PRESET[pr].patch; ly->engine = ly->patch.engine; }
+      switch (m->b) {
+      case AS_ARP: ly->arp_on = 1; ly->arp_mode = AM_UPDOWN; ly->arp_rate = AR_16; ly->arp_oct = 2; ly->arp_len = 0.6f; break;
+      case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
+      case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
+      case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
+      default: break;
+      }
+      gen_layer(li);                                     /* the composer writes its part, to the chords there are */
+    }
     publish_session();
     break; }
   case C_PREVIEW: if (m->a == 255) PV.on = 0; else pv_start(m->a, m->f, m->b / 255.0f); break;
@@ -927,6 +939,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       else if (ly->patch.engine == E_PHYS) { pm_render(v, i, &ly->patch.p.pm, ly->feel, lbuf[v->layer], m); nv++; }
       else if (ly->patch.engine == E_WAVE) { wt_render(v, &ly->patch.p.wt, ly->feel, lbuf[v->layer], m); nfm++; }
       else if (ly->patch.engine == E_GRAIN) { gr_render(v, &ly->patch.p.gr, lbuf[v->layer], m); nfm += 2; }
+      else if (ly->patch.engine == E_MELLO) { me_render(v, &ly->patch.p.me, ly->feel, lbuf[v->layer], m); nfm++; }
       else v->active = 0;
     }
     for (int i = 0; i < OF_DVOICES; i++) {

@@ -238,6 +238,71 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
   if (!v->amp.stage) v->active = 0;
 }
 
+/* ---- MELLOTRON ---------------------------------------------------------------------------------------------------
+   A tape per key: violins (three bowed saws), a flute (a soft wave and breath), a choir (the vowel table) and brass,
+   read from the band-limited wavetables. The tape wobbles (wow and flutter), wears (hiss, duller, the level drifting)
+   and runs out after LENGTH seconds as a real one does after eight. */
+static const char *const ME_NAME[ME_N] = { "STRINGS", "FLUTE", "CHOIR", "BRASS" };
+
+static void me_on(of_voice *v, const me_patch *p)
+{
+  v->ph1 = 0.0f; v->ph2 = 0.31f; v->oph[0] = 0.67f; v->flt.ic1 = v->flt.ic2 = 0.0f;
+  vd_env_set(&v->amp, p->attack > 0.004f ? p->attack : 0.004f, 0.2f, 1.0f, p->release > 0.01f ? p->release : 0.01f, SR);
+  vd_env_gate(&v->amp, 1);
+  v->pm_t = 0.0f;
+  v->pm_lp = (float)(v->note * 37 % 100) / 100.0f;      /* each key's tape wobbles at its own phase */
+  v->pm_lp2 = 0.0f;
+}
+
+static void me_render(of_voice *v, const me_patch *p, const float *feel, float *out, int n)
+{
+  int t = p->tape % ME_N;
+  static const uint8_t TAB[ME_N] = { 0, 0, 2, 0 };
+  static const float FRAME[ME_N] = { 0.66f, 0.18f, 0.12f, 0.82f };   /* saw, near-sine, the "ah", saw-to-square */
+  static const float DET[ME_N] = { 7.0f, 0.0f, 5.0f, 3.0f };         /* cents between the three heads */
+  float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.0f);
+  float age = vd_clamp(p->age, 0.0f, 1.0f);
+  for (int s0 = 0; s0 < n; s0 += OF_SUB) {
+    int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    v->pm_t += m / SR;
+    if (p->length > 0.05f && v->pm_t > p->length && v->amp.stage && v->amp.stage != 3) {   /* the tape ran out */
+      vd_env_set(&v->amp, 0.01f, 0.2f, 1.0f, 0.06f, SR); vd_env_gate(&v->amp, 0);
+    }
+    v->pm_lp += m / SR * 0.55f; if (v->pm_lp > 1000.0f) v->pm_lp -= 1000.0f;
+    float wob = vd_clamp(p->wobble, 0.0f, 1.0f) * (0.0065f * vd_sin(v->pm_lp) + 0.0018f * vd_sin(v->pm_t * 7.3f));
+    float pf = v->freq * lay_pmul[v->layer] * (1.0f + wob);
+    int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
+    float fx = FRAME[t] * (WT_F - 1);
+    if (t == ME_CHOIR) fx += 0.4f * vd_sin(v->pm_t * 0.21f);            /* the voices drift between a and o */
+    int f0 = (int)fx; if (f0 > WT_F - 2) f0 = WT_F - 2; if (f0 < 0) f0 = 0; float ff = fx - f0;
+    const float *wa = wt_tab[TAB[t]][f0][lvl], *wb = wt_tab[TAB[t]][f0 + 1][lvl];
+    float d = vd_exp2(DET[t] / 1200.0f);
+    float dt0 = pf / SR, dt1 = dt0 * d, dt2 = dt0 / d;
+    float cut = (700.0f + vd_clamp(p->tone, 0.0f, 1.0f) * 5200.0f) * (1.0f - 0.45f * age) * bright;
+    if (t == ME_BRASS) cut *= 0.45f + 0.75f * v->amp.level;           /* brass opens as it swells */
+    vd_svf_set(&v->fc, vd_clamp(cut, 60.0f, SR * 0.45f), 0.6f, SR);
+    v->pm_lp2 += (vd_noise_next(&v->nz) * age - v->pm_lp2) * 0.002f * m;   /* a worn tape's level drifts */
+    float drift = 1.0f + 0.25f * v->pm_lp2;
+    for (int i = 0; i < m; i++) {
+      float x = of_lerp(wt_read(wa, v->ph1), wt_read(wb, v->ph1), ff);
+      if (DET[t] > 0.0f) {
+        x += of_lerp(wt_read(wa, v->ph2), wt_read(wb, v->ph2), ff) + of_lerp(wt_read(wa, v->oph[0]), wt_read(wb, v->oph[0]), ff);
+        x *= 0.42f;
+      }
+      v->ph1 += dt0; if (v->ph1 >= 1.0f) v->ph1 -= 1.0f;
+      v->ph2 += dt1; if (v->ph2 >= 1.0f) v->ph2 -= 1.0f;
+      v->oph[0] += dt2; if (v->oph[0] >= 1.0f) v->oph[0] -= 1.0f;
+      float nz = vd_noise_next(&v->nz);
+      if (t == ME_FLUTE) x += nz * 0.10f;                  /* breath */
+      x += nz * age * 0.03f;                               /* hiss on the tape */
+      vd_svf_out o = vd_svf_tick(&v->flt, &v->fc, x);
+      float a = vd_env_next(&v->amp);
+      out[s0 + i] += o.lp * a * v->vel * 0.40f * drift;
+    }
+  }
+  if (!v->amp.stage) v->active = 0;
+}
+
 /* ---- GRAIN -------------------------------------------------------------------------------------------------------
    Three sources of its own, made at start from the wavetables and noise (no samples needed): VOICES (the vowel table
    swept), GLASS (the glass table with a slow shimmer), BREATH (noise through moving formants). Or a loaded sample. */

@@ -1,28 +1,49 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – ADD (F1): a new layer of any kind in the first free slot. DATA picks the kind, DATA push (or ENTER) takes
+ * Overfall – ADD (F1): a new layer of any kind in the first free slot. First the ready-made ones (a sound and a way of
+ * playing: a string bed, mellotron flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push (or ENTER) takes
  * it. A played role gets a sound that suits it and a part the composer writes to the chords there are; YOUR OWN SYNTH
  * an INIT sound and an empty part (to design on SOUND, to play and record on SEQ); the rest open their own pages.
  */
 #ifndef OF_ADDUI_H
 #define OF_ADDUI_H
 
-enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT };
-typedef struct { const char *name, *what; uint8_t kind, role; } of_addrow;
+enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY };
+typedef struct { const char *name, *what; uint8_t kind, role; const char *sound; uint8_t style; } of_addrow;
 static const of_addrow ADDROW[] = {
-  { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS },
-  { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS },
-  { "CHORDS",          "THE HARMONY, IN RHYTHM",                              AK_ROLE, R_CHORDS },
-  { "PAD",             "LONG CHORDS UNDERNEATH",                              AK_ROLE, R_PAD },
-  { "LEAD",            "A MELODY ON TOP",                                     AK_ROLE, R_LEAD },
-  { "PLUCK",           "SHORT NOTES, AN ARPEGGIO FEEL",                       AK_ROLE, R_PLUCK },
-  { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC },
-  { "TEXTURE",         "AIR AND MOVEMENT IN THE BACK",                        AK_ROLE, R_TEXTURE },
-  { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD },
-  { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0 },
-  { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0 },
-  { "THE LIVE INPUT",  "WHAT COMES IN, AS A LAYER WITH ITS PEDALS",           AK_INPUT, 0 },
+  /* ready-made: a sound and a way of playing, the part written to the chords there are */
+  { "STRING BED",      "MELLOTRON VIOLINS, LONG CHORDS",                      AK_READY, R_PAD, "MELLO STRINGS", AS_SPARSE },
+  { "MELLOTRON FLUTES","THE TAPE FLUTES, SOFT CHORDS",                        AK_READY, R_PAD, "MELLO FLUTE", AS_AUTO },
+  { "MELLOTRON CHOIR", "AAH ON THE CHORDS",                                   AK_READY, R_PAD, "MELLO CHOIR", AS_SPARSE },
+  { "BRASS STABS",     "SHORT HITS ON THE CHORDS",                            AK_READY, R_CHORDS, "MELLO BRASS", AS_SPARSE },
+  { "ORGAN",           "CHORDS IN RHYTHM",                                    AK_READY, R_CHORDS, "ORGAN", AS_AUTO },
+  { "KEYS",            "ELECTRIC KEYS, COMPING",                              AK_READY, R_CHORDS, "PPG KEYS", AS_AUTO },
+  { "PIZZICATO",       "PLUCKED STRINGS, LIGHT",                              AK_READY, R_PLUCK, "NYLON", AS_SPARSE },
+  { "ARPEGGIO",        "THE CHORDS UP AND DOWN IN 16THS",                     AK_READY, R_PLUCK, "DIGI PLUCK", AS_ARP },
+  { "GATED PAD",       "A PAD CHOPPED BY THE TRANCE GATE",                    AK_READY, R_PAD, "SWEEP PAD", AS_GATE },
+  { "MARIMBA",         "WOODEN BARS, A RUNNING FIGURE",                       AK_READY, R_PLUCK, "MARIMBA", AS_AUTO },
+  { "BELL MELODY",     "A TUNE ON BELLS, ON TOP",                             AK_READY, R_LEAD, "BELLS", AS_AUTO },
+  { "FLUTE MELODY",    "A TUNE ON A FLUTE",                                   AK_READY, R_LEAD, "FLUTE", AS_AUTO },
+  { "SUB BASS",        "LOW AND FEW NOTES",                                   AK_READY, R_BASS, "SUB BASS", AS_SPARSE },
+  { "BUSY BASS",       "A MOVING BASS LINE",                                  AK_READY, R_BASS, "ROUND BASS", AS_BUSY },
+  { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
+  { "DRONE",           "A SLOW BED THAT HARDLY MOVES",                        AK_READY, R_TEXTURE, "DRIFT", AS_SPARSE },
+  { "CHOIR CLOUD",     "GRAINS OF VOICES, FLOATING",                          AK_READY, R_TEXTURE, "CLOUD PAD", AS_SPARSE },
+  /* a role: the composer picks the sound */
+  { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
+  { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },
+  { "CHORDS",          "THE HARMONY, IN RHYTHM",                              AK_ROLE, R_CHORDS, 0, 0 },
+  { "PAD",             "LONG CHORDS UNDERNEATH",                              AK_ROLE, R_PAD, 0, 0 },
+  { "LEAD",            "A MELODY ON TOP",                                     AK_ROLE, R_LEAD, 0, 0 },
+  { "PLUCK",           "SHORT NOTES, AN ARPEGGIO FEEL",                       AK_ROLE, R_PLUCK, 0, 0 },
+  { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC, 0, 0 },
+  { "TEXTURE",         "AIR AND MOVEMENT IN THE BACK",                        AK_ROLE, R_TEXTURE, 0, 0 },
+  /* your own, and what comes from outside */
+  { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
+  { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },
+  { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
+  { "THE LIVE INPUT",  "WHAT COMES IN, AS A LAYER WITH ITS PEDALS",           AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
 static int ad_sel;
@@ -37,10 +58,12 @@ static void ad_ok(void)
   if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
-  cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? 1 : 0, 0.0f);
+  int pr = -1;
+  if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
+  cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
   u_sel = slot;
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast("A NEW LAYER"); }
+  else { u_page = PG_MAIN; toast(a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
 }
 
 static int add_event(const vibe_event *e)
@@ -68,11 +91,11 @@ static void draw_add(void)
     int i = top + r, y = y0 + r * rh, sel = i == ad_sel;
     const of_addrow *a = &ADDROW[i];
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    uint32_t c = a->kind == AK_ROLE ? ROLE_COLOUR[a->role % R_COUNT] : a->kind == AK_DESIGN ? WARN : TEAL;
+    uint32_t c = a->kind == AK_ROLE || a->kind == AK_READY ? ROLE_COLOUR[a->role % R_COUNT] : a->kind == AK_DESIGN ? WARN : TEAL;
     vg_rect(16, y + 6, 8, 8, c);
     vg_text(a->name, 32, y + 3, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
     vg_text(a->what, 470, y + 5, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT);
-    if (i == 8 || i == 9) vg_rect(10, y - 1, 460, 1, LINE);              /* (the groups) */
+    if (i && ADDROW[i].kind != ADDROW[i - 1].kind && (ADDROW[i].kind <= AK_DESIGN || ADDROW[i - 1].kind == AK_READY)) vg_rect(10, y - 1, 460, 1, LINE);   /* (the groups) */
   }
   if (N_ADDROW > rows) { int h = rows * rh * rows / N_ADDROW, y = y0 + rows * rh * top / N_ADDROW; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
   vg_rect(0, 254, 480, 26, PANEL);
