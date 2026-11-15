@@ -32,6 +32,7 @@ static int u_rec_from_seq;                /* REC's page opened from SEQ: RETURN 
 static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: RETURN goes back there */
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
+static int u_push_home;                  /* the layer's pages were opened with DATA push from home: the last one's push goes home */
 static int u_fx_back = 0;                 /* where FX (a layer's board on the LIVE page) goes back to */
 static int u_shift;
 static int u_padmode = PM_PLAY;          /* PLAY until the band runs: the pads sound from the start (house rule 1) */
@@ -198,7 +199,7 @@ static void go_home(void)
   if (u_page == PG_CATCH) c_kill_preview();
   if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
   u_bt = -1; ml_state = ML_OFF;
-  u_page = PG_MAIN;
+  u_page = PG_MAIN; u_push_home = 0;
 }
 
 void vibe_on_event(const vibe_event *e)
@@ -332,7 +333,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
       if (u_shift) { cue_toggle(); break; }              /* SHIFT + DATA push: CUE */
-      if (PUB.role[u_sel]) u_page = PG_LAYER;
+      if (PUB.role[u_sel]) { u_page = PG_LAYER; u_push_home = e->id == VB_DATA_PUSH; }
       break;
     case VB_OCT_DOWN: case VB_OCT_UP: {                  /* the host moved the keys; say where they are */
       static char ob[24]; int o = vibe_keys_octave_get(), n = 0;

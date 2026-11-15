@@ -461,9 +461,14 @@ static int sound_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH:
+  case VB_DATA_PUSH:                                     /* the next page; after the last: home (or LAYER) */
     if (u_shift) { cue_toggle(); return 1; }
-    if (snd_ok(PUB.preset[l])) {                         /* the page as the sound had it */
+    if (pg_row < n - 1) { pg_row++; return 1; }
+    if (u_push_home) go_home(); else u_page = PG_LAYER;
+    return 1;
+  case VB_F6:
+    if (!u_shift) { u_page = PG_LAYER; return 1; }
+    if (snd_ok(PUB.preset[l])) {                         /* SHIFT + F6: the page as the sound had it */
       of_layer t; memset(&t, 0, sizeof t); t.patch = *snd_patch(PUB.preset[l]);
       for (int k = 0; k < 4; k++) {
         const of_par *p = &R[pg_row].p[k];
@@ -480,7 +485,6 @@ static int sound_event(const vibe_event *e)
   case VB_F5: if (u_shift) sv_init_next(l); else sv_begin(l); return 1;   /* SAVE; SHIFT: a plain start (INIT) */
   case VB_F3: if (pg_row > 0) pg_row--; return 1;                 /* the pages */
   case VB_F4: if (pg_row < n - 1) pg_row++; return 1;
-  case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }
 }
