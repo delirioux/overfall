@@ -64,7 +64,7 @@ static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOU
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
 static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && PUB.engine[l] != E_SAMPLE; }
-static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); toast(PRESET[c].name); }
+static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); ml_drop_sound(l, PRESET[c].patch.engine); toast(PRESET[c].name); }
 static void instr_step(int l, int d)
 {
   if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
@@ -278,6 +278,28 @@ static int arp_drum_ui(int l)
   return r == R_AUDIO || r == R_INPUT;
 }
 
+/* PHYS: another model – the settings only the old one used go back to the new model's own (its first sound's) */
+static void pm_model_defaults(int l)
+{
+  int m = UL.patch.p.pm.type;
+  const pm_patch *d = 0;
+  for (int i = 0; i < N_PRESET; i++) if (PRESET[i].patch.engine == E_PHYS && PRESET[i].patch.p.pm.type == m) { d = &PRESET[i].patch.p.pm; break; }
+  if (!d) return;
+  int n; const of_prow *R = ptab(E_PHYS, &n, 0);
+  for (int r = 0; r < n; r++) for (int k = 0; k < 4; k++) {
+    const of_par *p = &R[r].p[k];
+    if (!p->name) continue;
+    if (p->off == LO(patch.p.pm.body)) par_set(p, l, d->body);
+    else if (p->off == LO(patch.p.pm.detune)) par_set(p, l, d->detune);
+    else if (p->off == LO(patch.p.pm.vib)) par_set(p, l, d->vib);
+    else if (p->off == LO(patch.p.pm.decay)) par_set(p, l, d->decay);
+  }
+  for (int i = 0; i < ML_N; ) {                         /* and the CCs learned onto what this model doesn't use */
+    const of_par *q = ML[i].param == MLP_PAR && ML[i].layer == l ? par_of(ML[i].pid) : 0;
+    if (q && (ML[i].pid >> 8) == E_PHYS && !par_shown(q, l)) ml_clear(i); else i++;
+  }
+}
+
 /* ---- SOUND ----------------------------------------------------------------------------------------------------- */
 static int sound_event(const vibe_event *e)
 {
@@ -291,7 +313,9 @@ static int sound_event(const vibe_event *e)
       const of_par *p = &R[pg_row].p[e->id];
       if (!par_shown(p, l)) return 1;
       if (ml_state == ML_PICK) { ml_pick_par(l, (PUB.engine[l] << 8) | (pg_row << 2) | e->id); return 1; }
+      int was = ul_for == l ? UL.patch.p.pm.type : -1;
       par_turn(p, l, e->value, u_shift);
+      if (PUB.engine[l] == E_PHYS && p->off == LO(patch.p.pm.type) && ul_for == l && UL.patch.p.pm.type != was) pm_model_defaults(l);
       return 1;
     }
     return 0;

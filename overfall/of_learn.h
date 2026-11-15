@@ -102,6 +102,18 @@ static void ml_clear(int i)
 }
 static void ml_clear_all(void) { memset(ML, 0, sizeof ML); ml_save(); }
 
+/* another instrument in layer l (engine: its engine; -1 = the layer deleted): the CCs learned onto the old sound's
+ * settings go (the lane's own – level, pan, mute ... – and ARP / GATE stay with the lane) */
+static void ml_drop_sound(int l, int engine)
+{
+  int gone = 0;
+  for (int i = 0; i < ML_N; ) {
+    int t = ML[i].pid >> 8;
+    if (ML[i].param == MLP_PAR && ML[i].layer == l && t != PTAB_ARP && t != engine) { ml_clear(i); gone = 1; } else i++;
+  }
+  (void)gone;
+}
+
 /* a CC from the controller; 1 = it is the user's (learned, or taken by MIDI LEARN waiting for one) */
 static int ml_cc(int cc, int v)
 {
@@ -131,6 +143,7 @@ static int ml_cc(int cc, int v)
       const of_par *p = par_of(m->pid);
       int t = m->pid >> 8;
       if (!p || (t != PTAB_ARP && t != PUB.engine[l])) break;   /* another engine now: not this knob any more */
+      if (!par_shown(p, l)) break;                               /* a PHYS setting this model doesn't use */
       if (par_is_int(p)) { float nv = par_from(p, v / 127.0f), ov = par_from(p, was / 127.0f); if (nv == ov && was != v) break; }
       par_set(p, l, par_from(p, v / 127.0f));
       break; }

@@ -335,7 +335,7 @@ void vibe_on_event(const vibe_event *e)
         if (!PUB.role[l]) break;
         if (armed_for == l && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) {
           if (PUB.role[l] == R_INPUT) u_live_mode = -1;
-          cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f);
+          cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f); ml_drop_sound(l, -1);
           u_mute[l] = 0; u_solo[l] = 0; u_lboard_n[l] = 0;
           armed_for = -1;
           toast("LAYER DELETED");

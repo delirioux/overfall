@@ -94,7 +94,7 @@ static void mi_program(int ch, int prog)
     if (!on || !role || role >= R_TAKE || PUB.engine[i] == E_SAMPLE) continue;
     int fit[N_PRESET], n = 0;
     for (int p = 0; p < N_PRESET; p++) if (PRESET[p].roles & RB(role)) fit[n++] = p;
-    if (n) cmd_send(C_PRESET, (uint8_t)i, (uint8_t)fit[prog % n], 0, 0.0f);
+    if (n) { cmd_send(C_PRESET, (uint8_t)i, (uint8_t)fit[prog % n], 0, 0.0f); ml_drop_sound(i, PRESET[fit[prog % n]].patch.engine); }
   }
 }
 
