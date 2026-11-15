@@ -88,6 +88,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [ ] LFO (K3: shapes, rates in time, destinations), SEQ (K6: the steps and a piano roll, editing the part)
 - [x] Cue on SHIFT + DATA push, with its own switch (MENU > CUE); main knob 2 is INSTR, the place is SPACE's
 - [x] HOME again: every layer's scope; again: the mixer (level, pump, energy, width; pads mute)
+- [x] The step line on every screen: the bar's 16 steps under the top bar (the step now lit), and a hairline with
+  the place in the pattern (the 4-bar loop, or the section's bars in a song form)
 - [x] MIDI learn for INSTR, TRANSPOSE, VARIATION and every SOUND and ARP / GATE knob (TONE included)
 - [x] The wheel: faster on long lists; TAPE: the loop points (DATA moves, SHIFT + DATA sets the length); TRACKER:
   walks the steps (DATA push plays one); DATA push on SPACE (back to the middle), FEEL (the last control to the

@@ -334,6 +334,26 @@ static void chord_name(int deg, int seventh, char *out)
   out[n] = 0;
 }
 
+/* The step line, on every screen just under the top: the bar's 16 steps across the full width (the step now lit, the
+ * steps played this bar dim teal, the beats marked), and under it a hairline with how far we are in the pattern – the
+ * 4-bar loop, or the song section's bars when a form runs. Stopped: the steps unlit. y: the steps' top line. */
+static void draw_stepline(int y)
+{
+  int step = PUB.step;
+  int cur = step < 0 ? -1 : step % OF_STEPS;
+  for (int s = 0; s < OF_STEPS; s++) {
+    uint32_t c = s == cur ? FOAM : (cur >= 0 && s < cur) ? TEAL_D : (s % 4 == 0 ? FAINT : LINE);
+    vg_rect(s * 30 + 1, y, 28, s == cur ? 3 : 2, c);
+  }
+  if (step < 0) return;
+  int bars = PUB.form ? (PUB.sec_len > 0 ? PUB.sec_len : 1) : OF_BARS;
+  int bar = PUB.form ? PUB.sec_bar % bars : (step / OF_STEPS) % OF_BARS;
+  int pos = bar * OF_STEPS + cur + 1, len = bars * OF_STEPS;
+  vg_rect(0, y + 4, 480, 1, LINE);
+  vg_rect(0, y + 4, 480 * pos / len, 1, TEAL);
+  for (int b = 1; b < bars; b++) vg_rect(480 * b / bars, y + 3, 1, 2, DIM);   /* the bar lines in the pattern */
+}
+
 static void draw_topbar(void)
 {
   char buf[24];
@@ -372,6 +392,7 @@ static void draw_topbar(void)
   hbar(412, 10, 16, 6, ld, ld > 0.85f ? WARN : TEAL, LINE);
   vg_text("MEM", 459, 5, VG_SMALL, DIM, VG_RIGHT);
   hbar(462, 10, 14, 6, (float)sm_top / (float)SM_POOL, TEAL, LINE);   /* the samples' memory */
+  draw_stepline(21);
 }
 
 static void draw_row(int y, int li, int sel, int step)
@@ -616,8 +637,8 @@ void vibe_on_draw(uint16_t *fb)
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   vg_clear(BG);
   ul_sync();
-  if (u_help == 2) { draw_scopes_all(); return; }
-  if (u_help == 3) { draw_mixer(); return; }
+  if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
+  if (u_help == 3) { draw_mixer(); draw_stepline(21); return; }
   if (u_help) {
     if (u_page == PG_CATCH) vg_controls("CATCH", HELP_CATCH, (int)(sizeof HELP_CATCH / sizeof HELP_CATCH[0] / 2));
     else if (u_page == PG_MENU) vg_controls("MENU", HELP_MENU, (int)(sizeof HELP_MENU / sizeof HELP_MENU[0] / 2));
@@ -633,6 +654,7 @@ void vibe_on_draw(uint16_t *fb)
     else if (u_page == PG_SOUND) vg_controls("SOUND", HELP_SOUND, (int)(sizeof HELP_SOUND / sizeof HELP_SOUND[0] / 2));
     else if (u_page == PG_ARP) vg_controls("ARP / GATE", HELP_ARP, (int)(sizeof HELP_ARP / sizeof HELP_ARP[0] / 2));
     else vg_controls("OVERFALL", HELP, (int)(sizeof HELP / sizeof HELP[0] / 2));
+    draw_stepline(25);   /* between the CONTROLS title and its line */
     return;
   }
   if (u_page != PG_MAIN) {
