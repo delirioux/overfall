@@ -13,7 +13,7 @@ enum { M_H_START, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
   MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
-  MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_ACTION,
+  MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "STARTING GROOVE", "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "FORM", "SCALES", "AT START", "A NEW GROOVE NOW", "NOW PLAYING", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "HAND PLAY", "REC (NOTES INTO A PART)",
@@ -43,6 +43,27 @@ static void settings_save(void)
 }
 
 static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD; }
+
+/* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
+static int m_sec = -1, m_hsel = 0;      /* the section open; the one picked in the list (its heading's row) */
+static int sec_end(int h) { int i = h + 1; while (i < M_COUNT && MENU_KIND[i] != MI_HEAD) i++; return i; }
+static const char *sec_what(int h)
+{
+  switch (h) {
+  case M_H_START: return "HOW A NEW GROOVE BEGINS: TEMPO, KEY, MOOD, FORM";
+  case M_H_NOW: return "TEMPO, SWING, FORM, SECTION, HAND PLAY, REC";
+  case M_H_SES: return "SAVE, LOAD, WHAT HAPPENS AT POWER-ON";
+  case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
+  case M_H_SYS: return "THE DEVICE, AUDIO, LOAD, MEMORY, VERSION";
+  case M_CREDITS: return "WHO MADE WHAT";
+  default: return "";
+  }
+}
+static void sec_open(int h)
+{
+  if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
+  m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
+}
 
 static void menu_change(int i, float t)
 {
@@ -81,13 +102,23 @@ static void new_groove(void)
 
 static int menu_event(const vibe_event *e)
 {
+  if (m_sec < 0) {                                       /* the list of sections */
+    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) {
+      int d = e->value > 0 ? 1 : -1, i = m_hsel;
+      do { i += d; } while (i >= 0 && i < M_COUNT && MENU_KIND[i] != MI_HEAD);
+      if (i >= 0 && i < M_COUNT) m_hsel = i;
+      return 1;
+    }
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) { sec_open(m_hsel); return 1; }
+    return e->type == VIBE_EV_ENCODER;
+  }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA) {
-      int a = u_accel(e->value), d = a > 0 ? 1 : -1;
+      int a = u_accel(e->value), d = a > 0 ? 1 : -1, end = sec_end(m_sec);
       for (int r = a > 0 ? a : -a; r > 0; r--) {
         int i = m_sel;
-        do { i += d; } while (i >= 0 && i < M_COUNT && !menu_selectable(i));
-        if (i >= 0 && i < M_COUNT) m_sel = i; else break;
+        do { i += d; } while (i > m_sec && i < end && !menu_selectable(i));
+        if (i > m_sec && i < end) m_sel = i; else break;
       }
       m_confirm = -1;
       return 1;
@@ -208,33 +239,57 @@ static void draw_credits(void)
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }
 
-static void draw_menu(void)
+/* the menu's first page: its sections, each with what is in it */
+static void draw_menu_sections(void)
 {
   vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("DATA: choose  PUSH: open  RETURN: back", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  vg_rect(4, 46, 472, 234, PANEL);
+  int y = 50;
+  for (int h = 0; h < M_COUNT; h++) {
+    if (MENU_KIND[h] != MI_HEAD) continue;
+    int sel = h == m_hsel;
+    if (sel) { vg_rect(6, y, 468, 36, PANEL2); vg_rect(6, y, 3, 36, TEAL); }
+    vg_text(MENU_LABEL[h], 20, y + 1, VG_BIG, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(sec_what(h), 20, y + 22, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT);
+    vg_text(">", 462, y + 8, VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
+    y += 38;
+  }
+  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+}
+
+static void draw_menu(void)
+{
+  if (m_sec < 0) { draw_menu_sections(); return; }
+  int end = sec_end(m_sec);
+  { char t[40]; int n = 0; const char *q = "MENU  >  "; while (*q) t[n++] = *q++; for (q = MENU_LABEL[m_sec]; *q && n < 38; q++) t[n++] = *q; t[n] = 0;
+    vg_text(t, 12, 31, VG_BOLD, FOAM, VG_LEFT); }
   vg_text("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
   const int ROWS = 7, rh = 26, y0 = 50;
-  /* keep the frame in view */
-  if (m_sel < m_top + 1) m_top = m_sel - 1 < 0 ? 0 : m_sel - 1;
+  int first = m_sec + 1, cnt = end - first;
+  /* keep the frame in view, within the section */
+  if (m_top < first) m_top = first;
+  if (m_sel < m_top) m_top = m_sel;
   if (m_sel >= m_top + ROWS) m_top = m_sel - ROWS + 1;
-  if (m_top > M_COUNT - ROWS) m_top = M_COUNT - ROWS;
-  if (m_top < 0) m_top = 0;
+  if (m_top > end - ROWS) m_top = end - ROWS;
+  if (m_top < first) m_top = first;
   vg_rect(4, y0 - 2, 472, ROWS * rh + 4, PANEL);
   char v[48];
-  for (int r = 0; r < ROWS && m_top + r < M_COUNT; r++) {
+  for (int r = 0; r < ROWS && m_top + r < end; r++) {
     int i = m_top + r, y = y0 + r * rh;
     int k = MENU_KIND[i];
-    if (k == MI_HEAD) { vg_text(MENU_LABEL[i], 12, y + 6, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 3, 456, 1, LINE); continue; }
     int sel = i == m_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     menu_value(i, v);
     /* big where label and value fit side by side, else the value a size down */
-    int lw = vg_text(MENU_LABEL[i], 20, y + 2, VG_BIG, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
-    int big = 20 + lw + 16 + vg_text_width(v, VG_BIG) <= 468;
-    vg_text(v, 466, big ? y + 2 : y + 6, big ? VG_BIG : VG_MED, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+    int lb = vg_text_width(MENU_LABEL[i], VG_BIG), vb = vg_text_width(v, VG_BIG), vm = vg_text_width(v, VG_MED);
+    int lf = VG_BIG, vf = VG_BIG;
+    if (20 + lb + 16 + vb > 468) { vf = VG_MED; if (20 + lb + 16 + vm > 468) lf = VG_MED; }   /* (long ones a size down) */
+    vg_text(MENU_LABEL[i], 20, lf == VG_BIG ? y + 2 : y + 6, lf, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
+    vg_text(v, 466, vf == VG_BIG ? y + 2 : y + 6, vf, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
   }
-  /* scroll bar */
-  vg_rect(476, y0, 2, ROWS * rh, LINE);
-  vg_rect(476, y0 + ROWS * rh * m_top / M_COUNT, 2, ROWS * rh * ROWS / M_COUNT, FAINT);
+  /* scroll bar, when the section is longer than the page */
+  if (cnt > ROWS) { vg_rect(476, y0, 2, ROWS * rh, LINE); vg_rect(476, y0 + ROWS * rh * (m_top - first) / cnt, 2, ROWS * rh * ROWS / cnt, FAINT); }
 
   char a[64], b[16];
   menu_value(m_sel, a);

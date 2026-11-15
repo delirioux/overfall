@@ -223,9 +223,9 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
-    if (u_help) { u_help = 0; u_page = PG_MENU; return; }
+    if (u_help) { u_help = 0; u_page = PG_MENU; m_sec = -1; return; }
     if (u_page == PG_MENU) u_page = PG_MAIN;
-    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MENU; }
+    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MENU; m_sec = -1; }
     return;
   }
   if (e->type == VIBE_EV_MEDIA) { sb_media(e); return; }
@@ -243,6 +243,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
+    else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
     else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_ADD || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
