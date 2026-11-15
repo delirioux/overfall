@@ -90,6 +90,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   1/32, depth, smooth) on any layer, the audio and the input too
 - [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
 - [ ] LFO (K3: shapes, rates in time, destinations)
+- [x] Sound design: INIT ANALOG / FM / WAVE / PHYS / GRAIN / DRUMS as plain starts (in INSTR, or SHIFT + F5 on SOUND;
+  never picked by the composer); SAVE (F5 on SOUND) keeps the layer's sound as one of 32 of your own, with a name –
+  in INSTR on every layer it suits, saved on the device; SHIFT + ENTER twice deletes one
 - [x] SEQ (K6): the part as a piano roll (yours bright, the composer's dim), the pads as one bar's 16 steps (empty: the
   pen note goes in, with notes: cleared), knobs bar / note / length / velocity; REC records the keys into the part
 - [x] REC page (MENU, F5 on SEQ): OVERDUB (default) / REPLACE / CLEAN, quantise 1/16 / 1/8 / 1/4, length (the part's

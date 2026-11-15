@@ -215,3 +215,6 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
   default, REPLACE and CLEAN on the REC page; the part's grid is a 16th, so quantise is 1/16, 1/8 or 1/4 (no free
   timing, no triplets). Elsewhere REC opens CATCH as before. Recorded and pad-set steps carry the hand flag: the composer
   keeps them when it evolves the part. While recording, HAND PLAY leaves the part playing.
+- **Your own sounds** (15 Nov, earlier planned for after the contest): the SOUND page is the synth to design on – INIT
+  sounds to start from, the keys to try it, F5 SAVE with a name into 32 slots of your own ("sounds" on the device). They
+  follow the built-in ones in INSTR; a layer keeps its own copy, so a session sounds the same whatever happens to them.

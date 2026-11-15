@@ -545,7 +545,7 @@ static void draw_encoders(void)
   float db = of_db(g);
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(db, 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  { const char *nm = instr_ok(li) && PUB.preset[li] < N_PRESET ? PRESET[PUB.preset[li]].name : "-"; int n = 0; while (*nm && n < 13) b[n++] = *nm++; b[n] = 0; }
+  { const char *nm = instr_ok(li) && snd_ok(PUB.preset[li]) ? snd_name(PUB.preset[li]) : "-"; int n = 0; while (*nm && n < 13) b[n++] = *nm++; b[n] = 0; }
   vg_itoa((int)(u_pump[li] * 100.0f + 0.5f), c); { int n = (int)strlen(c); c[n] = ' '; c[n + 1] = '%'; c[n + 2] = 0; }
   vg_itoa((int)(u_energy[li] * 100.0f + 0.5f), d);
   const char *K[4] = { "LEVEL", "INSTR", "PUMP", "ENERGY" };
@@ -608,7 +608,7 @@ void vibe_on_draw(uint16_t *fb)
   pt_ui_work();
   sq_work();
   if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
-  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
+  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); us_load_file(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   vg_clear(BG);
   ul_sync();
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
@@ -637,7 +637,7 @@ void vibe_on_draw(uint16_t *fb)
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : PRESET[PUB.preset[u_sel] % N_PRESET].name, 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
   if (pd_seen) { char pc[48]; pedal_caption(pc); vg_text(pc, 300, 31, VG_SMALL, WARN, VG_RIGHT); }

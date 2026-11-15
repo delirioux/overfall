@@ -451,10 +451,11 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session(); publish_song();
     break; }
   case C_PRESET:                                         /* another sound for a played layer (not a sample, a take, the input) */
-    if (!ly->role || ly->role >= R_TAKE || ly->engine == E_SAMPLE || m->a >= N_PRESET) break;
+    if (!ly->role || ly->role >= R_TAKE || ly->engine == E_SAMPLE || !snd_ok(m->a)) break;
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
-    if ((PRESET[m->a].patch.engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
-    ly->preset = m->a; ly->patch = PRESET[m->a].patch; ly->engine = ly->patch.engine;
+    if ((snd_patch(m->a)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
+    VIBE_ACQUIRE();
+    ly->preset = m->a; ly->patch = *snd_patch(m->a); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
     publish_session();
     break;
   case C_SPACE:                                          /* Siren Space: a = which, f = the value */

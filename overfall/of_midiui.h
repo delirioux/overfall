@@ -92,9 +92,9 @@ static void mi_program(int ch, int prog)
     int on = MS.in_mode == MI_OMNI ? i == u_sel : (PUB.role[i] && (MS.lay_ch[i] & 15) == ch);
     int role = PUB.role[i];
     if (!on || !role || role >= R_TAKE || PUB.engine[i] == E_SAMPLE) continue;
-    int fit[N_PRESET], n = 0;
-    for (int p = 0; p < N_PRESET; p++) if (PRESET[p].roles & RB(role)) fit[n++] = p;
-    if (n) { cmd_send(C_PRESET, (uint8_t)i, (uint8_t)fit[prog % n], 0, 0.0f); ml_drop_sound(i, PRESET[fit[prog % n]].patch.engine); }
+    int fit[N_SOUND], n = 0;
+    for (int p = 0; p < N_SOUND; p++) if (snd_ok(p) && (snd_roles(p) & RB(role))) fit[n++] = p;
+    if (n) { cmd_send(C_PRESET, (uint8_t)i, (uint8_t)fit[prog % n], 0, 0.0f); ml_drop_sound(i, snd_patch(fit[prog % n])->engine); }
   }
 }
 

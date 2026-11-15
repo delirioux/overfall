@@ -33,7 +33,7 @@ static void lp_title(const char *page, int l)
   for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q; q++) b[n++] = *q;
   b[n++] = ' '; b[n++] = ' ';
   const char *snd = PUB.role[l] == R_AUDIO ? "AUDIO" : PUB.engine[l] == E_SAMPLE ? (PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE")
-                  : PUB.preset[l] < N_PRESET ? PRESET[PUB.preset[l]].name : ENGINE_NAME[PUB.engine[l] % E_COUNT];
+                  : snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
   for (const char *q = snd; *q && n < 44; q++) b[n++] = *q;
   b[n] = 0;
   vg_text(b, x, 31, VG_BOLD, ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT);
@@ -64,14 +64,17 @@ static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOU
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
 static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && PUB.engine[l] != E_SAMPLE; }
-static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); ml_drop_sound(l, PRESET[c].patch.engine); toast(PRESET[c].name); }
+static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, (uint8_t)c, 0, 0.0f); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
+/* the sounds that suit a role: the built-in ones, the INIT starts, then your own */
+static int instr_fits(int c, int role) { return snd_ok(c) && (snd_roles(c) & RB(role)); }
 static void instr_step(int l, int d)
 {
   if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
   int role = PUB.role[l], cur = PUB.preset[l];
-  for (int k = 1; k <= N_PRESET; k++) {
-    int c = ((cur + d * k) % N_PRESET + N_PRESET) % N_PRESET;
-    if (PRESET[c].roles & RB(role)) { instr_set(l, c); return; }
+  VIBE_ACQUIRE();
+  for (int k = 1; k <= N_SOUND; k++) {
+    int c = ((cur + d * k) % N_SOUND + N_SOUND) % N_SOUND;
+    if (instr_fits(c, role)) { instr_set(l, c); return; }
   }
 }
 /* MIDI learn: a CC's 0..127 over the sounds that suit the role */
@@ -79,10 +82,10 @@ static void instr_abs(int l, float n)
 {
   if (!instr_ok(l)) return;
   int role = PUB.role[l], cnt = 0;
-  for (int c = 0; c < N_PRESET; c++) if (PRESET[c].roles & RB(role)) cnt++;
+  for (int c = 0; c < N_SOUND; c++) if (instr_fits(c, role)) cnt++;
   if (!cnt) return;
   int want = (int)(n * cnt); if (want >= cnt) want = cnt - 1;
-  for (int c = 0, i = 0; c < N_PRESET; c++) if (PRESET[c].roles & RB(role)) { if (i++ == want) { if (c != PUB.preset[l]) instr_set(l, c); return; } }
+  for (int c = 0, i = 0; c < N_SOUND; c++) if (instr_fits(c, role)) { if (i++ == want) { if (c != PUB.preset[l]) instr_set(l, c); return; } }
 }
 static void var_set(int l, int v)
 {
@@ -259,7 +262,7 @@ static void draw_layer(void)
   float g = u_level[l] * u_level[l] * 1.4f;
   if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(of_db(g), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  { const char *s = instr_ok(l) && PUB.preset[l] < N_PRESET ? PRESET[PUB.preset[l]].name : "-"; int n = 0; while (*s && n < 13) b[n++] = *s++; b[n] = 0; }
+  { const char *s = instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 13) b[n++] = *s++; b[n] = 0; }
   if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
   { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
   static const char *const K[4] = { "VOL", "INSTR", "TRANSPOSE", "VARIATION" };
@@ -301,8 +304,134 @@ static void pm_model_defaults(int l)
 }
 
 /* ---- SOUND ----------------------------------------------------------------------------------------------------- */
+/* ---- SAVE: the layer's sound as one of your own (F5 on SOUND) ------------------------------------------------------ */
+static int sv_open, sv_slot, sv_cur;
+static char sv_name[14];
+static const char SV_CH[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+#&";
+
+static void us_save_file(void) { vibe_store_write("sounds", US, sizeof US); }
+static void us_load_file(void)
+{
+  if (vibe_store_read("sounds", US, sizeof US) != (int)sizeof US) { memset(US, 0, sizeof US); return; }
+  for (int k = 0; k < N_USOUND; k++) { US[k].name[13] = 0; if (US[k].patch.engine >= E_COUNT) US[k].used = 0; }
+  VIBE_RELEASE();
+}
+
+static void sv_begin(int l)
+{
+  int p = PUB.preset[l];
+  sv_slot = -1;
+  if (p >= N_PRESET && snd_ok(p)) { sv_slot = p - N_PRESET; memcpy(sv_name, US[sv_slot].name, sizeof sv_name); }
+  else {
+    for (int k = 0; k < N_USOUND; k++) if (!US[k].used) { sv_slot = k; break; }
+    if (sv_slot < 0) sv_slot = 0;
+    const char *b = p < N_PRESET ? PRESET[p].name : "SOUND";
+    if (b[0] == 'I' && b[1] == 'N' && b[2] == 'I' && b[3] == 'T' && b[4] == ' ') b += 5;   /* (INIT ANALOG: MY ANALOG) */
+    int n = 0; const char *my = "MY "; while (*my) sv_name[n++] = *my++;
+    while (*b && n < 13) sv_name[n++] = *b++;
+    sv_name[n] = 0;
+  }
+  for (int n = (int)strlen(sv_name); n < 13; n++) sv_name[n] = ' ';
+  sv_name[13] = 0;
+  sv_cur = 0; sv_open = 1;
+}
+
+static void sv_commit(int l)
+{
+  if (ul_for != l) { toast("A MOMENT: THE SOUND IS STILL ON ITS WAY"); return; }
+  of_usound *u = &US[sv_slot % N_USOUND];
+  char nm[14]; memcpy(nm, sv_name, sizeof nm);
+  for (int n = 12; n >= 0 && nm[n] == ' '; n--) nm[n] = 0;   /* (no trailing spaces) */
+  if (!nm[0]) { toast("A NAME FIRST"); return; }
+  u->used = 0; VIBE_RELEASE();                           /* (written whole before it counts) */
+  memcpy(u->name, nm, sizeof u->name);
+  u->patch = UL.patch;
+  u->roles = (uint16_t)(UL.patch.engine == E_DRUM ? (RB(R_DRUMS) | RB(R_PERC)) : RB_MELODY);
+  VIBE_RELEASE();
+  u->used = 1;
+  us_save_file();
+  cmd_send(C_PRESET, (uint8_t)l, (uint8_t)(N_PRESET + sv_slot), 0, 0.0f);   /* the layer is that sound now */
+  sv_open = 0;
+  toast("SAVED: IN INSTR ON EVERY LAYER IT SUITS");
+}
+
+static int sv_event(const vibe_event *e)
+{
+  int l = u_sel;
+  if (e->type == VIBE_EV_ENCODER) {
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    if (!d) return 1;
+    if (e->id == VE_1 || e->id == VE_DATA) { sv_cur += d; if (sv_cur < 0) sv_cur = 0; if (sv_cur > 12) sv_cur = 12; }
+    else if (e->id == VE_2) {
+      const char *q = SV_CH; int n = (int)sizeof SV_CH - 1, i = 0;
+      while (i < n && q[i] != sv_name[sv_cur]) i++;
+      sv_name[sv_cur] = q[((i + d) % n + n) % n];
+    } else if (e->id == VE_3) { sv_slot = ((sv_slot + d) % N_USOUND + N_USOUND) % N_USOUND; }
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return e->type == VIBE_EV_PAD;
+  switch (e->id) {
+  case VB_ENTER: case VB_DATA_PUSH:
+    if (u_shift) {                                       /* SHIFT + ENTER, twice: the slot emptied */
+      static uint64_t armed;
+      if (!US[sv_slot].used) return 1;
+      if (vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { US[sv_slot].used = 0; us_save_file(); armed = 0; toast("THE SOUND IS DELETED"); }
+      else { armed = vibe_frames(); toast("SHIFT + ENTER AGAIN: DELETE THIS SOUND"); }
+      return 1;
+    }
+    sv_commit(l); return 1;
+  case VB_F5: case VB_RETURN: sv_open = 0; return 1;
+  default: return 1;
+  }
+}
+
+static void draw_save(void)
+{
+  vg_round(20, 50, 440, 186, 8, PANEL2);
+  vg_text("SAVE THE SOUND", 36, 58, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("ENTER: SAVE   RETURN: BACK", 444, 60, VG_SMALL, DIM, VG_RIGHT);
+  /* the name, a box per letter, the cursor's lit */
+  for (int i = 0; i < 13; i++) {
+    int x = 36 + i * 31, y = 86;
+    vg_round(x, y, 28, 38, 3, i == sv_cur ? TEAL : 0x0C151B);
+    char c[2] = { sv_name[i] == ' ' ? '_' : sv_name[i], 0 };
+    vg_text(c, x + 14, y + 8, VG_BIG, i == sv_cur ? BG : (sv_name[i] == ' ' ? LINE : FOAM), VG_CENTER);
+  }
+  /* the slot */
+  char b[32]; b[0] = 'S'; b[1] = 'L'; b[2] = 'O'; b[3] = 'T'; b[4] = ' '; vg_itoa(sv_slot + 1, b + 5);
+  vg_text(b, 36, 142, VG_MED, TEXT2, VG_LEFT);
+  vg_text(US[sv_slot].used ? US[sv_slot].name : "EMPTY", 120, 142, VG_MED, US[sv_slot].used ? WARN : DIM, VG_LEFT);
+  if (US[sv_slot].used) vg_text("SAVING REPLACES IT", 444, 142, VG_SMALL, WARN, VG_RIGHT);
+  vg_text("KNOB 1 / DATA: WHICH LETTER  2: THE CHARACTER  3: THE SLOT", 240, 176, VG_SMALL, DIM, VG_CENTER);
+  vg_text("IN INSTR ON EVERY LAYER IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER);
+  const char *K[4] = { "LETTER", "CHARACTER", "SLOT", 0 };
+  static char v1[4], v2[4], v3[4];
+  vg_itoa(sv_cur + 1, v1); v2[0] = sv_name[sv_cur] == ' ' ? '_' : sv_name[sv_cur]; v2[1] = 0; vg_itoa(sv_slot + 1, v3);
+  const char *Vv[4] = { v1, v2, v3, 0 };
+  knobs4(K, Vv, 0x7);
+  static const char *const F[6] = { 0, 0, 0, 0, "BACK", 0 };
+  fkeys(F, 0);
+}
+
+/* SHIFT + F5 on SOUND: a plain start of another kind (INIT ANALOG, FM, WAVE, PHYS, GRAIN) */
+static void sv_init_next(int l)
+{
+  if (!instr_ok(l)) return;
+  int drums = PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC;
+  int first = -1, next = -1, cur = PUB.preset[l];
+  for (int i = 0; i < N_PRESET; i++) {
+    if (!(PRESET[i].roles & RB_INIT) || !(PRESET[i].roles & RB(PUB.role[l]))) continue;
+    if (first < 0) first = i;
+    if (i > cur && next < 0) next = i;
+  }
+  if (drums && first >= 0) next = first;
+  int c = next >= 0 ? next : first;
+  if (c >= 0) instr_set(l, c);
+}
+
 static int sound_event(const vibe_event *e)
 {
+  if (sv_open) return sv_event(e);
   int l = u_sel, n, env;
   const of_prow *R = ptab(PUB.engine[l], &n, &env);
   if (!R) { u_page = PG_LAYER; return 0; }
@@ -324,8 +453,8 @@ static int sound_event(const vibe_event *e)
   switch (e->id) {
   case VB_DATA_PUSH:
     if (u_shift) { cue_toggle(); return 1; }
-    if (PUB.preset[l] < N_PRESET) {                      /* the row as the sound had it */
-      of_layer t; memset(&t, 0, sizeof t); t.patch = PRESET[PUB.preset[l]].patch;
+    if (snd_ok(PUB.preset[l])) {                         /* the page as the sound had it */
+      of_layer t; memset(&t, 0, sizeof t); t.patch = *snd_patch(PUB.preset[l]);
       for (int k = 0; k < 4; k++) {
         const of_par *p = &R[pg_row].p[k];
         if (!p->name || p->ty == PT_FEEL) continue;
@@ -338,6 +467,7 @@ static int sound_event(const vibe_event *e)
     return 1;
   case VB_F1: lpage_key(VB_K4); return 1;
   case VB_F2: open_fx(); return 1;
+  case VB_F5: if (u_shift) sv_init_next(l); else sv_begin(l); return 1;   /* SAVE; SHIFT: a plain start (INIT) */
   case VB_F3: if (pg_row > 0) pg_row--; return 1;                 /* the pages */
   case VB_F4: if (pg_row < n - 1) pg_row++; return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
@@ -391,8 +521,9 @@ static void draw_sound(void)
     char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
     vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
   }
-  static const char *const F[6] = { "ARP/GATE", "FX", "< PAGE", "PAGE >", 0, "LAYER" };
+  static const char *const F[6] = { "ARP/GATE", "FX", "< PAGE", "PAGE >", "SAVE", "LAYER" };
   fkeys(F, 0);
+  if (sv_open) draw_save();
 }
 
 /* ---- ARP / GATE ------------------------------------------------------------------------------------------------ */

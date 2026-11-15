@@ -13,6 +13,8 @@
  * ================================================================================================================ */
 typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
 #define RB(r) (1u << (r))
+#define RB_INIT (1u << 15)                /* a plain start for SOUND design: the composer never picks it */
+#define RB_MELODY (RB(R_BASS) | RB(R_CHORDS) | RB(R_PAD) | RB(R_LEAD) | RB(R_PLUCK) | RB(R_TEXTURE))
 
 #define AN(w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl) \
   { .engine = E_ANALOG, .p.an = { w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl } }
@@ -99,8 +101,29 @@ static const of_preset PRESET[] = {
   { "GLASS DUST", RB(R_TEXTURE), GR(1, 0.035f, 18.0f, 0.80f, 0.3f, 0.10f, 25.0f, 0.5f, 2.5f) },
   { "BREATH",     RB(R_TEXTURE) | RB(R_PAD), GR(2, 0.150f, 20.0f, 0.60f, 0.4f, 0.03f, 5.0f, 1.5f, 2.5f) },
   { "BASIC BASS", RB(R_BASS), WT(0, 0.8f, -0.4f, 0.3f, 0.0f, 0.0f, 0.0f, 700.0f, 0.30f, 1.5f, 0.002f, 0.25f, 0.70f, 0.1f) },
+  /* INIT: a plain start for designing a sound of your own (never picked by the composer) – always at the end */
+  { "INIT ANALOG", RB_INIT | RB_MELODY, AN(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 8000.0f, 0.0f, 0.0f, 0.001f, 0.3f, 1.0f, 0.2f,
+                                0.002f, 0.3f, 0.80f, 0.20f, 0.0f, 0.0f) },
+  { "INIT FM",     RB_INIT | RB_MELODY, FM(0, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.30f, 0.0f, 0.0f, 1.0f, 0.5f, 1.0f, 1.0f,
+                                1.0f, 0.8f, 1.0f, 1.0f, 0.0f, 0.002f, 0.20f, 0.0f) },
+  { "INIT WAVE",   RB_INIT | RB_MELODY, WT(0, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 8000.0f, 0.0f, 0.0f, 0.002f, 0.3f, 0.80f, 0.2f) },
+  { "INIT PHYS",   RB_INIT | RB_MELODY, PM(PM_STRING, 2.0f, 0.50f, 0.3f, 0.5f, 0.0f, 0.30f, 0.0f) },
+  { "INIT GRAIN",  RB_INIT | RB_MELODY, GR(0, 0.080f, 20.0f, 0.20f, 0.3f, 0.02f, 5.0f, 0.3f, 1.0f) },
+  { "INIT DRUMS",  RB_INIT | RB(R_DRUMS) | RB(R_PERC), DR(0.0f, 0.40f, 0.60f, 0.40f, 0.50f, 0.050f, 0.50f, 0.0f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
+
+/* ---- your own sounds (the SOUND page's SAVE): after the built-in ones, saved on the device ("sounds") --------------- */
+/* The control flow writes them (only on SAVE); the audio flow reads one on C_PRESET. A layer keeps its own copy of its
+ * sound, so a session plays the same whatever happens to the bank. */
+#define N_USOUND 32
+typedef struct { uint8_t used, _r; uint16_t roles; char name[14]; uint8_t _p[2]; of_patch patch; } of_usound;
+static of_usound US[N_USOUND];
+#define N_SOUND (N_PRESET + N_USOUND)
+static int snd_ok(int i) { return i >= 0 && (i < N_PRESET || (i < N_SOUND && US[i - N_PRESET].used)); }
+static const char *snd_name(int i) { return i >= 0 && i < N_PRESET ? PRESET[i].name : snd_ok(i) ? US[i - N_PRESET].name : "-"; }
+static uint16_t snd_roles(int i) { return i >= 0 && i < N_PRESET ? PRESET[i].roles : snd_ok(i) ? US[i - N_PRESET].roles : 0; }
+static const of_patch *snd_patch(int i) { return i >= 0 && i < N_PRESET ? &PRESET[i].patch : &US[(i - N_PRESET) % N_USOUND].patch; }
 
 /* ================================================================================================================
  * voices

@@ -301,7 +301,7 @@ static void gen_layer(int li)
 static int pick_preset(int role, uint32_t *r)
 {
   int cand[N_PRESET], n = 0;
-  for (int i = 0; i < N_PRESET; i++) if (PRESET[i].roles & RB(role)) cand[n++] = i;
+  for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & RB_INIT)) cand[n++] = i;
   return n ? cand[of_ri(r, n)] : 0;
 }
 
