@@ -45,6 +45,7 @@ static float a_bend_now[OF_LAYERS];     /* the bend as heard: about 6 ms behind 
 static float a_mute_g[OF_LAYERS];       /* muting a layer that is not notes (audio, the input): a short fade */
 static uint32_t a_barno;                /* bar lines passed since the start */
 static uint32_t a_hand_end[OF_LAYERS];  /* a layer played by hand rests its part until this bar line */
+static int a_hand_layer = -1;           /* the layer last taken over by hand (HAND PLAY: MAKE ROOM) */
 static uint8_t a_cue_ok;                /* the host plays a headphone signal of its own */
 static uint8_t a_host_prev;             /* the host played in the last block */
 static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next bar */
@@ -125,6 +126,30 @@ static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
   p->layer = (uint8_t)layer; p->note = (uint8_t)note; p->vel = (uint8_t)vel; p->delay = delay; p->gate = gate;
 }
 
+/* HAND PLAY: does a note played into layer li (from MIDI / the DAW: midi) take the layer's part over? */
+static int hand_takes(int li, int midi)
+{
+  const of_layer *ly = &S.L[li];
+  if (!HS.rest) return 0;                                    /* it plays along */
+  if (midi && HS.midi) return 0;
+  if (HS.drums && (ly->role == R_DRUMS || ly->role == R_PERC || ly->engine == E_DRUM)) return 0;
+  return 1;
+}
+
+/* a bar line: a part about to come back waits for the next 4-bar line or section when HAND PLAY says so; PUB.hand */
+static void hand_bar_line(int bar)
+{
+  for (int i = 0; i < OF_LAYERS; i++) {
+    if (a_hand_end[i] && a_hand_end[i] == a_barno && HS.back != HB_BAR) {
+      int at;
+      if (HS.back == HB_SECTION) at = pt_mode != PT_FREE ? pt_bar == 0 : (S.form != FORM_LOOP && S.nsec) ? S.sec_bar == 0 : bar % OF_BARS == 0;
+      else at = bar % 4 == 0;
+      if (!at) a_hand_end[i]++;
+    }
+    PUB.hand[i] = (uint8_t)(a_barno < a_hand_end[i] ? (a_hand_end[i] - a_barno > 99 ? 99 : a_hand_end[i] - a_barno) : 0);
+  }
+}
+
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
 static void step_fire(int gstep, float sps, int any_solo)
 {
@@ -147,6 +172,12 @@ static void step_fire(int gstep, float sps, int any_solo)
     float sg = song_step(i, ly, step, st->note[0]);
     if (sg <= 0.0f) continue;
     vel *= sg;
+    if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * (step % OF_STEPS) / 16.0f;   /* back softly */
+    if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer]
+        && (ly->role == R_LEAD || ly->role == R_PLUCK || ly->role == S.L[a_hand_layer].role)) {   /* room for the hand */
+      if (HS.room == HR_REST) continue;
+      vel *= 0.5f;
+    }
     if (vel > 127.0f) vel = 127.0f;
     int32_t gate = (int32_t)(st->len * 0.25f * sps);
     if (arp_active(ly)) { arp_part(i, st, (int)vel, st->len * 0.25f + d / sps); continue; }   /* ARP plays the chord */
@@ -216,9 +247,11 @@ static void apply_cmd(const of_cmdmsg *m)
       int nt = tr_note(li, m->a);
       if (arp_active(ly)) arp_hand(li, nt, m->b, 1);         /* ARP: the held keys are its chord */
       else { voice_on(li, nt, m->b / 127.0f, -1, 1); midi_note_on(li, nt, m->b / 127.0f, -1, 0); }
-      a_hand_end[li] = a_barno + 1;                         /* the hand takes over until the next bar line */
-      for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }   /* and what was due goes */
-      for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && !V[i].held && V[i].note != m->a) { vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].gate = 0; }
+      if (hand_takes(li, m->f > 0.5f)) {                     /* HAND PLAY: the hand takes over (the rest of this bar + HS.rest) */
+        a_hand_end[li] = a_barno + 1 + HS.rest; a_hand_layer = li; PUB.hand[li] = (uint8_t)(1 + HS.rest);
+        for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }   /* and what was due goes */
+        for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && !V[i].held && V[i].note != m->a) { vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].gate = 0; }
+      }
     }
     break;
   case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); break; }
@@ -648,7 +681,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           int bar = step / OF_STEPS;
           a_barno++;
           /* a key still held: the hand keeps the layer for this bar too */
-          for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && a_hand_end[V[v].layer] >= a_barno) a_hand_end[V[v].layer] = a_barno + 1;
+          for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
           if (a_started && pt_mode == PT_FREE && song_bar(bar)) publish_session();
@@ -665,6 +698,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
             }
           }
           for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; if (pt_mode == PT_FREE) gen_layer(i); }   /* a pattern's notes stay */
+          hand_bar_line(bar);
           publish_bar(bar);
         }
         step_fire(step, sps, any_solo);

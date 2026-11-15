@@ -61,7 +61,7 @@ static int midi_in_note(const vibe_event *e)
   }
   for (int i = 0; i < OF_LAYERS; i++) {
     if (!PUB.role[i] || (MS.lay_ch[i] & 15) != ch) continue;
-    cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, (uint8_t)vd_clamp(e->value * 127.0f, 1.0f, 127.0f), 0.0f);
+    cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, (uint8_t)vd_clamp(e->value * 127.0f, 1.0f, 127.0f), 1.0f);   /* (from MIDI) */
     mi_held[note] = (uint8_t)(i + 1);
     break;
   }

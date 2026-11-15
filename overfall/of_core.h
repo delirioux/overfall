@@ -307,6 +307,7 @@ typedef struct {
   volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
+  volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
@@ -339,6 +340,18 @@ typedef struct {
   int32_t all_scales;                    /* 1 = the rarer scales too */
   int32_t autostart;                     /* 1 = the band starts by itself; 0 = it waits for PLAY (keys and pads play) */
 } of_settings;
+/* ---- HAND PLAY (MENU > HAND PLAY, of_handui.h): what the band does when you play a layer yourself ---------------- */
+enum { HB_BAR, HB_PHRASE, HB_SECTION };          /* the part comes back at: a bar line, a 4-bar line, a section / pattern */
+enum { HR_OFF, HR_SOFTER, HR_REST };             /* the other melody layers while you play */
+typedef struct {
+  uint8_t rest;                          /* bars the layer's own part stays out after your last note (0: it plays along) */
+  uint8_t back;                          /* HB_* */
+  uint8_t fade;                          /* 1: the part comes back softly over its first bar */
+  uint8_t drums;                         /* 1: pads on a drum layer play along with its pattern */
+  uint8_t room;                          /* HR_* */
+  uint8_t midi;                          /* 1: notes from MIDI / the DAW play along (only the keys and pads take over) */
+} of_handset;
+static volatile of_handset HS = { 2, HB_BAR, 1, 0, HR_OFF, 0 };
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0, 0 };
 

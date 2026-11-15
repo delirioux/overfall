@@ -208,3 +208,6 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
 - **Easy to read** (15 Nov): settings are shown as pages of four big knobs, each over the encoder that turns it, with
   the pages as tabs on top (SOUND, ARP / GATE); the knob row under every page shows its values big where they fit; the
   layer list marks each layer with its role's colour.
+- **HAND PLAY** (15 Nov): playing a layer yourself takes its part over for the rest of the bar plus two bars by default
+  (it was only the rest of the bar); a page of its own in MENU sets how long, where the part comes back, a fade-in,
+  drums, room from the other melodies and MIDI.

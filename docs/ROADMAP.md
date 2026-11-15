@@ -48,6 +48,10 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   input fades it out (it played on before)
 - [x] Played by hand (keys, pads, MIDI in), a layer's own part rests for the rest of the bar, and for every bar a
   key is still held at its line
+- [x] HAND PLAY page (MENU): a layer you play rests its own part for the rest of the bar and then 0 (plays along), 1,
+  2 (default), 4, 8 or 16 bars after your last note; it comes back at the next bar line, 4-bar line or section /
+  pattern, at once or fading in; pads on drums take the beat over or play along; the other melodies play on, softer or
+  rest; notes from MIDI / the DAW take over or play along; the layer list shows HAND and the bars left
 - [x] At start the band waits for PLAY (MENU > AT START), so settings come first; the keys and pads play at once
   (house rule 1): the pads start in PLAY mode and the keys on the first keyed layer
 - [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
