@@ -124,6 +124,7 @@ typedef struct {
   int8_t am_dir; int32_t am_rt; uint8_t am_rtn;   /* ping-pong direction, retrigger clock and count */
   /* physical (the delay line is pm_buf[voice]) */
   int32_t pm_w; float pm_lp, pm_lp2, pm_t, pm_len;
+  uint8_t pm_type;                 /* the model it was started as: another model can't take its state over */
   float md[4][2], mc[4][2], mg[4];     /* the four resonators: state, coefficients, gains */
   /* grain */
   float gp[8], gs[8]; int32_t ga[8], gl[8];   /* each grain: its place in the source, its step, its age, its length */

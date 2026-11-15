@@ -24,6 +24,8 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
   key and chords from you.
 - **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, tracker tricks.
 - **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
+- **Patterns and the song:** the whole band – sounds, mix, effects, feel, space – caught on a pad, then chained into a
+  song (pattern 1 twice, then pattern 3 ...) that plays as saved.
 - **Sessions:** saved on the device with their samples and takes (8 slots), back at power-on, kept with your DAW project.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
 

@@ -23,6 +23,7 @@
 #include "of_sampling.h"
 #include "of_sessfile.h"
 #include "of_arp.h"
+#include "of_pattern.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -182,6 +183,7 @@ static void ss_audio_op(int op)
     a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
     a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
   }
+  pt_reset(op == SS_OP_CLEAR);                           /* (a load fills the patterns between CLEAR and APPLY) */
   if (op == SS_OP_CLEAR) {
     memset(S.L, 0, sizeof S.L);
     memset(AU, 0, sizeof AU);
@@ -284,6 +286,7 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     break;
   case C_FORM: {
+    if (pt_mode != PT_FREE) pt_free();                   /* a song form is the composer's: the patterns let go */
     uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xF0F0u;
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
@@ -369,9 +372,10 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_PLAY:
     a_playing = m->a;
     if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); }
-    else { a_pos = 0.0; a_next = 0; a_started = 0; }
+    else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
     break;
   case C_NEW: {
+    pt_reset(0);                                         /* the patterns stay; the composer writes again */
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
@@ -381,6 +385,9 @@ static void apply_cmd(const of_cmdmsg *m)
     a_pos = 0.0; a_next = 0; a_started = 0;
     publish_session(); publish_bar(0);
     break; }
+  case C_PAT:                                            /* patterns and the song (of_pattern.h) */
+    if (pt_cmd(m->a, m->b, m->f, a_playing)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); publish_bar(0); }
+    break;
   case C_ALL_OFF: all_off(); midi_all_off(); break;
   case C_SESSION:                                        /* a = the step (SS_OP_*), b = its number: answered in PUB */
     ss_audio_op(m->a);
@@ -616,6 +623,15 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       double end = a_pos + m / (double)sps;
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
+        if (step % OF_STEPS == 0) {                          /* patterns: the song moves on at the bar line */
+          if (pt_bar_line(step)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); }
+          if (pt_stop_now) {                                  /* the song's end: the band stops here */
+            pt_stop_now = 0; a_playing = 0; all_off(); pend_n = 0; midi_all_off();
+            VIBE_RELEASE(); PUB.pt_ended = (uint8_t)(PUB.pt_ended + 1);
+            break;
+          }
+          step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;   /* from here on: the pattern's own step */
+        } else step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;
         if (step % 4 == 0) ct_beat(step % OF_STEPS == 0);
         if (step % OF_STEPS == 0) {
           int bar = step / OF_STEPS;
@@ -624,8 +640,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && a_hand_end[V[v].layer] >= a_barno) a_hand_end[V[v].layer] = a_barno + 1;
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
-          if (a_started && song_bar(bar)) publish_session();
-          if (bar % OF_BARS == 0 && a_started) {
+          if (a_started && pt_mode == PT_FREE && song_bar(bar)) publish_session();
+          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE) {   /* a pattern holds: nothing is written again */
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
           }
@@ -637,7 +653,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
               l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); a_dirty[i] = 1;
             }
           }
-          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; gen_layer(i); }
+          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; if (pt_mode == PT_FREE) gen_layer(i); }   /* a pattern's notes stay */
           publish_bar(bar);
         }
         step_fire(step, sps, any_solo);
@@ -647,7 +663,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       }
       a_pos = end;
       if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; }
-      PUB.step = (int32_t)a_pos;
+      { double rp = a_pos - pt_off; if (rp < 0) rp += OF_CYCLE; PUB.step = (int32_t)rp; }   /* the pattern's own step */
     } else PUB.step = -1;
 
     /* pending notes whose time has come */
@@ -696,7 +712,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     if (lv_on) live_tick(in, in2, s0, m, lbuf[lv_slot]);
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
-      if (sub_run) au_render(al, lbuf[i], m, sub_pos, sps);
+      if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, lbuf[i], m, rp, sps); }
       float src_bpm = al->smp_src ? al->loop_bpm : AU[al->au % AU_SLOTS].bpm;
       tape_fx(al, lbuf[i], m, bpm, src_bpm);
     }

@@ -229,10 +229,30 @@ typedef struct {
 
 static of_session S;
 
+/* ---- patterns and the song (of_pattern.h): whole snapshots of the band, chained into a song ---------------------- */
+/* A pattern is everything the layers are – parts, sounds, mix, feel, Siren Space, pedalboards, ARP / GATE, TAPE – with
+ * the chords and the song section it was caught in; the tempo stays the session's. The audio flow is the only writer
+ * (C_PAT); the control flow reads them to draw and to save. */
+#define PT_N 16                          /* patterns: one per pad */
+#define SG_N 64                          /* slots in the song */
+typedef struct {
+  uint8_t used, bars;                    /* bars: 1, 2, 4, 8 or 16 */
+  uint8_t sect;                          /* the song section it was caught in (SC_*), 255 = none (a loop) */
+  uint8_t _r;
+  of_harmony h;
+  of_layer L[OF_LAYERS];
+} of_pat;
+typedef struct { uint8_t pat, reps; } of_slot;
+typedef struct { uint8_t n, loop, _r[2]; of_slot s[SG_N]; } of_songc;
+static of_pat PT[PT_N];
+static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
+enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
+enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP };
+
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -279,6 +299,13 @@ typedef struct {
   volatile float width[OF_LAYERS];        /* the ensemble's width per layer */                  /* the roles playing in this section (all when LOOP) */
   volatile uint8_t cue[OF_LAYERS];        /* the layers in the headphones */
   volatile uint32_t sess_ack;              /* the last C_SESSION step the audio flow has done (its b + a * 256) */
+  /* patterns and the song */
+  volatile uint8_t pt_mode;               /* PT_FREE, PT_HOLD, PT_SONG */
+  volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
+  volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */
+  volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */
+  volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
+  volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;

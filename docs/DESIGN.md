@@ -192,3 +192,12 @@ the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the h
 - **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
   STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.
+- **Patterns and the song** (15 Nov): instead of scenes stored as sections, a **pattern** is a whole snapshot of the band
+  – every layer's part, sound, mix, feel, place in Siren Space, pedalboard, ARP / GATE and TAPE, with the chords and the
+  section it was caught in (its fills and push replay too). 16 patterns, one per pad. The **song** is a list of slots,
+  each a pattern and how many times it plays; F6 opens SONG to build it, the SCENE pads launch patterns live. While a
+  pattern holds or the song runs, the composer writes nothing (FREE hands the band back). The tempo stays the session's,
+  the live input stays plugged in (its mix and pedals follow the pattern). Patterns and the song are saved with the
+  session. Edits to a playing pattern are heard at once and kept by saving it again (SHIFT + its pad).
+- **The step line** (15 Nov): every screen shows the bar's 16 steps under the top bar and, as a hairline, the place in
+  the pattern (the 4-bar loop, the section, or the pattern's own bars).

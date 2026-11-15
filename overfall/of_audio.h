@@ -30,13 +30,15 @@ static void au_publish(void)
   PUB.au_free = (uint8_t)f;
 }
 
-/* free the slots no audio layer points at any more */
+/* free the slots no audio layer points at any more (in the band or in a pattern) */
 static void au_gc(void)
 {
   for (int s = 0; s < AU_SLOTS; s++) {
     if (!AU[s].used) continue;
     int held = 0;
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO && !S.L[i].smp_src && S.L[i].au == s) held = 1;
+    for (int k = 0; k < PT_N && !held; k++) if (PT[k].used) for (int i = 0; i < OF_LAYERS; i++)   /* a pattern keeps its takes */
+      if (PT[k].L[i].role == R_AUDIO && !PT[k].L[i].smp_src && PT[k].L[i].au == s) held = 1;
     if (!held) AU[s].used = 0;
   }
   au_publish();

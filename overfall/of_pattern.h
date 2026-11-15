@@ -1,0 +1,298 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – patterns and the song, the audio flow's part (the page: of_songui.h; the file: of_session.h).
+ *
+ * A pattern is a whole snapshot of the band: every layer as it is (parts, sound, mix, feel, Siren Space, its
+ * pedalboard, ARP / GATE, TAPE, TRACKER), the chords and the song section it was caught in. Up to 16, one per pad.
+ * The song is a list of slots, each a pattern and how many times it plays: "pattern 1 twice, then pattern 3".
+ *
+ *   FREE  the composer writes, as ever
+ *   HOLD  one pattern loops; nothing rewrites it (hand edits and knob moves are heard, saved again by hand)
+ *   SONG  the slots one after the other, each pattern from its first bar; at the end the band stops, or LOOP
+ *
+ * A pattern comes in on a bar line and starts at its own bar 1: the sequencer counts from pt_off. The tempo and the
+ * live input stay as they are (the input's mix and pedals do follow the pattern). Only this flow writes PT and SG.
+ */
+#ifndef OF_PATTERN_H
+#define OF_PATTERN_H
+#include "of_core.h"
+#include "of_song.h"
+#include "of_audio.h"
+#include "of_tape.h"
+#include "of_arp.h"
+
+static uint8_t pt_mode = PT_FREE;
+static int8_t pt_cur = -1, pt_cue = -1;
+static uint8_t pt_bar;                   /* bars played of this pass of the pattern */
+static uint8_t sg_slot, sg_rep, sg_start;
+static int32_t pt_off;                   /* the cycle's step the pattern's bar 1 began on */
+static uint8_t pt_stop_now;              /* the song is over: the sequencer stops the band */
+
+/* the song form as it was before a pattern took over, back when the composer writes again */
+static struct {
+  uint8_t form, nsec, sec, sec_bar, root0, keychg, jump;
+  uint8_t sec_type[16], sec_len[16], progs[3][OF_BARS];
+} pt_form;
+static uint8_t pt_form_kept;
+
+static int pt_bars_of(int k)
+{
+  int b = PT[k % PT_N].bars;
+  return b == 1 || b == 2 || b == 4 || b == 8 || b == 16 ? b : OF_BARS;
+}
+
+static void pt_form_keep(void)
+{
+  if (pt_form_kept) return;
+  pt_form.form = S.form; pt_form.nsec = S.nsec; pt_form.sec = S.sec; pt_form.sec_bar = S.sec_bar;
+  pt_form.root0 = S.root0; pt_form.keychg = S.keychg; pt_form.jump = S.jump;
+  memcpy(pt_form.sec_type, S.sec_type, sizeof S.sec_type); memcpy(pt_form.sec_len, S.sec_len, sizeof S.sec_len);
+  memcpy(pt_form.progs, S.progs, sizeof S.progs);
+  pt_form_kept = 1;
+}
+
+static void pt_form_back(void)
+{
+  if (!pt_form_kept) return;
+  S.form = pt_form.form; S.nsec = pt_form.nsec; S.sec = pt_form.sec; S.sec_bar = pt_form.sec_bar;
+  S.root0 = pt_form.root0; S.keychg = pt_form.keychg; S.jump = pt_form.jump;
+  memcpy(S.sec_type, pt_form.sec_type, sizeof S.sec_type); memcpy(S.sec_len, pt_form.sec_len, sizeof S.sec_len);
+  memcpy(S.progs, pt_form.progs, sizeof S.progs);
+  pt_form_kept = 0;
+  sec_bright = 0.0f;
+}
+
+/* the section a pattern was caught in: a song of that one section, as long as the pattern (its fills, its push, the
+ * layers that sit it out, a build's roll and sweep) – never moving on, so nothing is written again */
+static void pt_sect(int k)
+{
+  pt_form_keep();
+  S.keychg = 0; S.jump = 0;
+  if (PT[k].sect >= SC_COUNT) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; sec_bright = 0.0f; return; }
+  S.form = FORM_JAM; S.nsec = 1; S.sec = 0; S.sec_bar = 0;
+  S.sec_type[0] = PT[k].sect; S.sec_len[0] = (uint8_t)pt_bars_of(k);
+  song_bright(PT[k].sect, 0, pt_bars_of(k));
+}
+
+static void pt_publish(void)
+{
+  PUB.pt_mode = pt_mode; PUB.pt_cur = pt_cur; PUB.pt_cue = pt_cue;
+  PUB.pt_bar = pt_bar >= 16 ? 0 : pt_bar; PUB.pt_len = (uint8_t)(pt_cur >= 0 ? pt_bars_of(pt_cur) : OF_BARS);
+  PUB.sg_slot = sg_slot; PUB.sg_rep = sg_rep;
+}
+
+/* the band as it is now into pattern k (bars 0: as long as its longest part) */
+static void pt_capture(int k, int bars)
+{
+  of_pat *p = &PT[k];
+  memcpy(p->L, S.L, sizeof S.L);
+  int longest = OF_BARS;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &p->L[i];
+    for (int f = 0; f < F_COUNT; f++) if (ly->feel_pend & (1u << f)) ly->feel[f] = ly->feel_t[f];   /* where it was going */
+    ly->feel_pend = 0;
+    ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0; ly->pb = 0;
+    if (ly->role && ly->role != R_INPUT && ly->bars > longest) longest = ly->bars;
+  }
+  p->h = S.h;
+  int t = sec_type();
+  p->sect = (uint8_t)(t < 0 ? 255 : t);
+  if (!bars) bars = pt_cur == k && pt_mode != PT_FREE ? pt_bars_of(k) : longest;
+  p->bars = (uint8_t)(bars == 1 || bars == 2 || bars == 4 || bars == 8 || bars == 16 ? bars : OF_BARS);
+  p->used = 1;
+}
+
+static int pt_same_bytes(const void *a, const void *b, int n)
+{
+  const uint8_t *x = (const uint8_t *)a, *y = (const uint8_t *)b;
+  for (int i = 0; i < n; i++) if (x[i] != y[i]) return 0;
+  return 1;
+}
+
+/* pattern k in place of the band, on a bar line (or now, while stopped) */
+static void pt_apply(int k)
+{
+  const of_pat *p = &PT[k];
+  uint8_t pbk[OF_LAYERS], same[OF_LAYERS];
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &S.L[i];
+    const of_layer *nw = &p->L[i];
+    pbk[i] = 255; same[i] = 1;
+    if (ly->role == R_INPUT || nw->role == R_INPUT) {
+      if (ly->role == R_INPUT && nw->role == R_INPUT) {      /* the live input: its mix and pedals follow, not the plug */
+        ly->level = nw->level; ly->pan = nw->pan; ly->pump = nw->pump; ly->rev = nw->rev; ly->dly = nw->dly; ly->width = nw->width;
+        ly->mute = nw->mute; ly->solo = nw->solo;
+        memcpy(ly->feel, nw->feel, sizeof ly->feel);
+        ly->sp_az = nw->sp_az; ly->sp_dist = nw->sp_dist; ly->sp_h = nw->sp_h; ly->sp_move = nw->sp_move; ly->sp_bars = nw->sp_bars; ly->sp_depth = nw->sp_depth;
+        ly->gt_on = nw->gt_on; ly->gt_rate = nw->gt_rate; ly->gt_len = nw->gt_len; ly->gt_pat = nw->gt_pat; ly->gt_depth = nw->gt_depth; ly->gt_smooth = nw->gt_smooth;
+      }
+      continue;
+    }
+    same[i] = ly->role == nw->role && ly->engine == nw->engine && (ly->role != R_AUDIO || (ly->au == nw->au && ly->smp_src == nw->smp_src && ly->smp == nw->smp))
+           && ((ly->engine != E_SAMPLE && ly->engine != E_GRAIN) || pt_same_bytes(&ly->patch, &nw->patch, (int)sizeof ly->patch));   /* another sample */
+    if (!same[i]) {                                          /* another kind of sound: the old voices can't go on */
+      for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].layer == i) V[v].active = 0;
+      for (int v = 0; v < OF_DVOICES; v++) if (DV[v].active && DV[v].layer == i) DV[v].active = 0;
+    }
+    float ex = ly->expr_cut; uint8_t sus = ly->sustain, cue = ly->cue;
+    pbk[i] = ly->role ? ly->pb : 0;
+    *ly = *nw;
+    ly->expr_cut = ex; ly->sustain = sus; ly->cue = cue; ly->pb = 0;
+  }
+  /* the pedalboards' and tapes' running state: kept where a layer still needs one, a fresh one where it now does */
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &S.L[i];
+    if (pbk[i] == 255 || !(ly->role == R_AUDIO || (ly->role && ly->board_n))) continue;
+    if (pbk[i] && pbk[i] < PB_N) { ly->pb = pbk[i]; if (!same[i]) pb_reset(&pbs[ly->pb]); }
+  }
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &S.L[i];
+    if (pbk[i] == 255 || ly->pb || !(ly->role == R_AUDIO || (ly->role && ly->board_n))) continue;
+    ly->pb = (uint8_t)pb_alloc();
+  }
+  float bpm = S.h.bpm;
+  S.h = p->h; S.h.bpm = bpm;                                 /* the tempo is the session's */
+  memset(ARP, 0, sizeof ARP);
+  pt_sect(k);
+  pt_cur = (int8_t)k; pt_bar = 0;
+  au_gc();
+  VIBE_RELEASE();
+  PUB.pt_seq = PUB.pt_seq + 1;
+}
+
+/* the next slot of the song with a pattern in it, from slot s on; -1 none */
+static int sg_next_used(int s)
+{
+  for (int t = 0; t < SG.n; t++) { int q = (s + t) % SG.n; if (PT[SG.s[q].pat % PT_N].used) return q; }
+  return -1;
+}
+
+/* a bar line of the cycle (step: the cycle's step): the song moves on; 1 = another pattern came in */
+static int pt_bar_line(int step)
+{
+  int in = -1;
+  if (pt_cue >= 0 && !PT[pt_cue].used) pt_cue = -1;
+  if (pt_cue >= 0) { in = pt_cue; pt_cue = -1; }
+  else if (pt_mode != PT_FREE && pt_cur >= 0) {
+    pt_bar++;
+    if (pt_bar >= pt_bars_of(pt_cur)) {
+      pt_bar = 0; pt_off = step;
+      if (pt_mode == PT_SONG && SG.n) {
+        int reps = SG.s[sg_slot % SG.n].reps ? SG.s[sg_slot % SG.n].reps : 1;
+        if (++sg_rep >= reps) {
+          sg_rep = 0;
+          int nx = sg_slot + 1;
+          if (nx >= SG.n && !SG.loop) {                      /* the end: the band stops, ready to play the song again */
+            sg_slot = sg_start; pt_stop_now = 1;
+            int q = sg_next_used(sg_slot); if (q >= 0) { sg_slot = (uint8_t)q; pt_cue = (int8_t)SG.s[q].pat; }
+            pt_publish();
+            return 0;
+          }
+          int q = sg_next_used(nx % SG.n);
+          if (q >= 0) { sg_slot = (uint8_t)q; in = SG.s[q].pat; }
+        }
+      }
+    }
+  }
+  else if (pt_mode == PT_SONG && SG.n) {                    /* its pattern was cleared: on to the next slot */
+    int q = sg_next_used((sg_slot + 1) % SG.n);
+    if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; in = SG.s[q].pat; }
+  }
+  if (in >= 0) { pt_apply(in); pt_off = step; }
+  if (pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].sect < SC_COUNT) { S.sec_bar = pt_bar; song_bright(PT[pt_cur].sect, pt_bar, pt_bars_of(pt_cur)); }
+  pt_publish();
+  return in >= 0;
+}
+
+/* back to the composer: the layers stay as the pattern left them */
+static void pt_free(void)
+{
+  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1;
+  pt_form_back();
+}
+
+/* the PLAY button: a song starts again from its first slot, a held pattern from its bar 1 */
+static void pt_on_play(void)
+{
+  pt_off = 0;
+  if (pt_mode == PT_SONG && SG.n) {
+    int q = sg_next_used(sg_start % SG.n);
+    if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; pt_cue = (int8_t)SG.s[q].pat; }
+  } else if (pt_mode == PT_HOLD && pt_cur >= 0) pt_bar = 255;   /* the first bar line counts as bar 1 */
+  pt_publish();
+}
+
+/* C_PAT: a = PO_*, b = the pattern or slot, f = the value. playing: the band runs. 1 = the band changed */
+static int pt_cmd(int op, int b, float f, int playing)
+{
+  int changed = 0;
+  int k = b % PT_N;
+  switch (op) {
+  case PO_SAVE: pt_capture(k, (int)f); break;
+  case PO_CLEAR:
+    PT[k].used = 0;
+    if (pt_cue == k) pt_cue = -1;
+    if (pt_cur == k) { if (pt_mode == PT_SONG) pt_cur = -1; else pt_free(); }
+    au_gc();
+    break;
+  case PO_CUE:
+    if (!PT[k].used) break;
+    if (pt_mode == PT_FREE) pt_form_keep();
+    pt_mode = PT_HOLD;
+    if (playing) pt_cue = (int8_t)k; else { pt_apply(k); pt_off = 0; pt_bar = 255; changed = 1; }
+    break;
+  case PO_LEN: {
+    int v = (int)f;
+    if (v == 1 || v == 2 || v == 4 || v == 8 || v == 16) {
+      PT[k].bars = (uint8_t)v;
+      if (pt_cur == k) { if (pt_bar >= v && pt_bar != 255) pt_bar = (uint8_t)(v - 1); if (PT[k].sect < SC_COUNT) S.sec_len[0] = (uint8_t)v; }
+    }
+    break; }
+  case PO_SLOT_PAT: if (b < SG.n) SG.s[b].pat = (uint8_t)((int)f % PT_N); break;
+  case PO_SLOT_REPS: if (b < SG.n) { int r = (int)f; SG.s[b].reps = (uint8_t)(r < 1 ? 1 : r > 64 ? 64 : r); } break;
+  case PO_INSERT:
+    if (SG.n >= SG_N) break;
+    if (b > SG.n) b = SG.n;
+    for (int i = SG.n; i > b; i--) SG.s[i] = SG.s[i - 1];
+    SG.s[b].pat = (uint8_t)((int)f % PT_N); SG.s[b].reps = 1;
+    SG.n++;
+    if (pt_mode == PT_SONG && sg_slot >= b && SG.n > 1) sg_slot++;
+    break;
+  case PO_DELETE:
+    if (b >= SG.n) break;
+    for (int i = b; i < SG.n - 1; i++) SG.s[i] = SG.s[i + 1];
+    SG.n--;
+    if (sg_slot > b) sg_slot--;
+    if (sg_start > b) sg_start--;
+    if (sg_slot >= SG.n) sg_slot = 0;
+    if (sg_start >= SG.n) sg_start = 0;
+    if (!SG.n && pt_mode == PT_SONG) pt_mode = PT_HOLD;
+    break;
+  case PO_SONG: {
+    if (!SG.n) break;
+    int q = sg_next_used(b % SG.n);
+    if (q < 0) break;
+    if (pt_mode == PT_FREE) pt_form_keep();
+    pt_mode = PT_SONG; sg_start = (uint8_t)q; sg_slot = (uint8_t)q; sg_rep = 0;
+    if (playing) pt_cue = (int8_t)SG.s[q].pat; else { pt_apply(SG.s[q].pat); pt_off = 0; pt_cue = (int8_t)SG.s[q].pat; changed = 1; }
+    break; }
+  case PO_STOP: if (pt_mode == PT_SONG) pt_mode = pt_cur >= 0 ? PT_HOLD : PT_FREE; if (pt_mode == PT_FREE) pt_free(); break;
+  case PO_FREE: pt_free(); break;
+  case PO_LOOP: SG.loop = (uint8_t)(f > 0.5f); break;
+  default: break;
+  }
+  pt_publish();
+  return changed;
+}
+
+/* a session cleared or loaded, a new groove: no pattern holds the band */
+static void pt_reset(int clear)
+{
+  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1; pt_off = 0; pt_bar = 0; pt_form_kept = 0; pt_stop_now = 0;
+  sg_slot = sg_rep = sg_start = 0;
+  if (clear) { for (int k = 0; k < PT_N; k++) PT[k].used = 0; SG.n = 0; SG.loop = 1; }
+  pt_publish();
+}
+
+#endif

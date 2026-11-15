@@ -26,7 +26,7 @@ static const float MODE_DECAY[4][4] = { { 1.0f, 0.35f, 0.15f, 0.08f }, { 1.0f, 0
 static void pm_on(of_voice *v, int vi, const pm_patch *p)
 {
   float f = v->freq;
-  v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f;
+  v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f; v->pm_type = p->type;
   vd_env_set(&v->amp, p->type == PM_BLOWN ? 0.04f + p->hard * 0.1f : 0.0005f, 0.1f, 1.0f, p->release, SR);
   vd_env_gate(&v->amp, 1);
   if (p->type == PM_STRING) {
@@ -49,7 +49,9 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
       float fk = f * MODE_RATIO[t][k] * (k ? 1.0f + p->detune * 0.01f * k : 1.0f);
       v->md[k][0] = v->md[k][1] = 0.0f;
       if (fk > SR * 0.45f) { v->mc[k][0] = v->mc[k][1] = 0.0f; v->mg[k] = 0.0f; continue; }
-      float r = vd_exp2(-1.0f / (p->decay * MODE_DECAY[t][k] * (1.4f - 0.4f * f / 2000.0f) * SR * 0.6931f));
+      float hi = 1.4f - 0.4f * f / 2000.0f; if (hi < 0.2f) hi = 0.2f;   /* high notes ring shorter – never longer than forever */
+      float dk = p->decay * MODE_DECAY[t][k] * hi; if (dk < 0.001f) dk = 0.001f;
+      float r = vd_exp2(-1.0f / (dk * SR * 0.6931f));
       float w = 6.2831853f * fk / SR;
       v->mc[k][0] = 2.0f * r * vd_sin(0.25f + fk / SR); v->mc[k][1] = -r * r;   /* 2r cos w, -r^2 */
       v->mg[k] = MODE_GAIN[t][k] * (k ? (0.4f + 0.6f * p->bright * v->vel) : 1.0f) * w * 0.5f;
@@ -59,6 +61,7 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
 
 static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel, float *out, int n)
 {
+  if (v->pm_type != p->type) { v->active = 0; return; }   /* the sound became another model (INSTR, a pattern): this voice ends */
   float *buf = pm_buf[vi];
   float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
   float pf = v->freq * lay_pmul[v->layer];

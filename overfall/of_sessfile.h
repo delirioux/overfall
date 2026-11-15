@@ -6,7 +6,7 @@
  * A session is a folder in the firmware's storage, "sessions/<n>/" (n 0 = the one the host keeps by itself, 1-8 the
  * player's): "song" holds this file – the whole session (layers, parts, sounds, feel, Siren Space, pedalboards, the
  * form), the samples it uses (their names and roots; their sound in "s<k>", 16-bit mono), its kits, and its audio takes
- * (their sound in "t<k>"). Samples the session does not use stay out; the ones it does are kept whole, so a session
+ * (their sound in "t<k>"), its patterns ("p<k>", 0-15) and the song's slots ("sg"). Samples the session does not use stay out; the ones it does are kept whole, so a session
  * plays again without the stick or folder they came from.
  *
  * The hand-over (C_SESSION): SAVE – the audio flow copies the session into SSF and answers (PUB.sess_ack); the control

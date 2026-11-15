@@ -70,7 +70,7 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   pre, chorus, break, build, drop, bridge, outro), each with its players, push, chords and a drum fill into the next;
   the build's roll and sweep; a key change on the last chorus; 13 scales (curated or all); MENU: FORM, SECTION (ENTER:
   next), KEY CHANGE; the top bar shows the section; resting layers dim
-- [ ] Song form by hand: sections on the pads (SCENE, 0.4)
+- [x] Song form by hand: patterns on the pads and the song's slots (SONG, SCENE pads – 0.4)
 - [x] Siren Space (SPACE, F4): angle, distance, height and width per layer, moving still / orbit / sway / fly-by in
   time with the bars; placed by role when a groove starts, by hand on the knobs or the pads as a floor plan; ROOM size,
   tone and AMOUNT; speaker-safe (the ear delay on the low band only: the mono sum within 0.05 dB of plain panning)
@@ -95,7 +95,12 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   walks the steps (DATA push plays one); DATA push on SPACE (back to the middle), FEEL (the last control to the
   middle), LIVE (the pedal on / off)
 
-- [ ] Pad modes: play, mute, drop/fill, scene
+- [x] Patterns and the song (F6 SONG): a pattern is the whole band as it is – parts, sounds, mix, feel, Siren Space,
+  pedalboards, ARP / GATE, TAPE – with its chords and the section it was caught in; 16, one per pad. The song: slots of
+  a pattern and how many times it plays (P01 x2, P03, ...), insert, delete, LOOP or stop at the end; a held pattern or
+  the song is never rewritten by the composer (FREE gives the band back to it); saved with the session
+- [x] SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over
+- [ ] Pad modes: drop/fill
 - [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
   parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it
   plays again without the stick they came from; AT POWER-ON: the last session or a new groove

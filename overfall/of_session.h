@@ -55,26 +55,71 @@ static void ss_info_load(void)
 static void ss_resume_save(void) { vibe_store_write("resume", &ss_resume_set, sizeof ss_resume_set); }
 
 /* ---- saving --------------------------------------------------------------------------------------------------- */
-/* SSF.s and SSF.au hold the session: keep only the samples and kits it uses, numbered afresh, and write it all */
+/* the samples and kits a layer uses (marked in ss_smap / ss_kmap), and the layer pointed at their new numbers */
+static int ss_smap[SM_MAX], ss_kmap[KIT_MAX], ss_nsm, ss_nkt, ss_nk;
+static void ss_use(const of_layer *ly)
+{
+  if (!ly->role) return;
+  if (ly->engine == E_SAMPLE) {
+    int x = ly->patch.p.sm.smp;
+    if (ly->patch.p.sm.mode >= SM_KIT) { if (x < ss_nkt && ss_kmap[x] < 0) ss_kmap[x] = ss_nk++; }
+    else if (x < ss_nsm && ss_smap[x] < 0) ss_smap[x] = 0;
+  }
+  if (ly->role == R_AUDIO && ly->smp_src && ly->smp < ss_nsm) ss_smap[ly->smp] = 0;
+  if (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3 && ly->patch.p.gr.smp < ss_nsm) ss_smap[ly->patch.p.gr.smp] = 0;
+}
+static void ss_remap(of_layer *ly)
+{
+  if (!ly->role) return;
+  int nsm = ss_nsm, nkt = ss_nkt;
+  if (ly->engine == E_SAMPLE) {
+    int x = ly->patch.p.sm.smp;
+    ly->patch.p.sm.smp = (uint8_t)(ly->patch.p.sm.mode >= SM_KIT ? (x < nkt && ss_kmap[x] >= 0 ? ss_kmap[x] : 0) : (x < nsm && ss_smap[x] >= 0 ? ss_smap[x] : 0));
+  }
+  if (ly->role == R_AUDIO && ly->smp_src) ly->smp = (uint8_t)(ly->smp < nsm && ss_smap[ly->smp] >= 0 ? ss_smap[ly->smp] : 0);
+  if (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ly->patch.p.gr.smp = (uint8_t)(ly->patch.p.gr.smp < nsm && ss_smap[ly->patch.p.gr.smp] >= 0 ? ss_smap[ly->patch.p.gr.smp] : 0);
+}
+
+/* the patterns and the song: "sg" (which patterns there are, the slots) and "p<k>" per pattern, samples renumbered */
+typedef struct { uint32_t magic; uint16_t ver, _r; uint32_t pat_size; uint16_t used; uint8_t _p[2]; of_songc sg; } of_sshdr_pt;
+#define SS_PT_MAGIC 0x5450464Fu         /* "OFPT" */
+static of_pat ss_pt;                    /* one pattern on its way to the card */
+
+static int ss_write_patterns(int slot)
+{
+  char nm[48];
+  of_sshdr_pt hd;
+  memset(&hd, 0, sizeof hd);
+  hd.magic = SS_PT_MAGIC; hd.ver = 1; hd.pat_size = sizeof(of_pat);
+  VIBE_ACQUIRE();
+  for (int k = 0; k < PT_N; k++) {
+    ss_name(nm, slot, "p", k);
+    if (!PT[k].used) { vibe_store_delete(nm); continue; }
+    ss_pt = PT[k];
+    for (int i = 0; i < OF_LAYERS; i++) ss_remap(&ss_pt.L[i]);
+    if (vibe_store_write(nm, &ss_pt, sizeof ss_pt) != 0) return -1;
+    hd.used |= (uint16_t)(1u << k);
+  }
+  hd.sg = SG;
+  ss_name(nm, slot, "sg", -1);
+  return vibe_store_write(nm, &hd, sizeof hd);
+}
+
+/* SSF.s and SSF.au hold the session: keep only the samples and kits it uses (its patterns' too), numbered afresh */
 static int ss_write(int slot)
 {
-  int smap[SM_MAX], kmap[KIT_MAX], ns = 0, nk = 0;
-  for (int i = 0; i < SM_MAX; i++) smap[i] = -1;
-  for (int i = 0; i < KIT_MAX; i++) kmap[i] = -1;
+  int ns = 0;
+  for (int i = 0; i < SM_MAX; i++) ss_smap[i] = -1;
+  for (int i = 0; i < KIT_MAX; i++) ss_kmap[i] = -1;
   of_session *s = &SSF.s;
-  int nsm = (int)sm_n, nkt = (int)kit_n;
-  /* what the layers use */
-  for (int i = 0; i < OF_LAYERS; i++) {
-    of_layer *ly = &s->L[i];
-    if (!ly->role) continue;
-    if (ly->engine == E_SAMPLE) {
-      int x = ly->patch.p.sm.smp;
-      if (ly->patch.p.sm.mode >= SM_KIT) { if (x < nkt && kmap[x] < 0) kmap[x] = nk++; }
-      else if (x < nsm && smap[x] < 0) smap[x] = 0;
-    }
-    if (ly->role == R_AUDIO && ly->smp_src && ly->smp < nsm) smap[ly->smp] = 0;
-    if (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3 && ly->patch.p.gr.smp < nsm) smap[ly->patch.p.gr.smp] = 0;
-  }
+  ss_nsm = (int)sm_n; ss_nkt = (int)kit_n; ss_nk = 0;
+  int nsm = ss_nsm, nkt = ss_nkt, nk;
+  int *smap = ss_smap, *kmap = ss_kmap;
+  /* what the layers use, in the band and in the patterns */
+  for (int i = 0; i < OF_LAYERS; i++) ss_use(&s->L[i]);
+  VIBE_ACQUIRE();
+  for (int k = 0; k < PT_N; k++) if (PT[k].used) for (int i = 0; i < OF_LAYERS; i++) ss_use(&PT[k].L[i]);
+  nk = ss_nk;
   for (int k = 0; k < nkt; k++) if (kmap[k] >= 0) for (int e = 0; e < KIT[k].n; e++) if (KIT[k].e[e].smp < nsm) smap[KIT[k].e[e].smp] = 0;
   for (int i = 0; i < nsm; i++) if (smap[i] >= 0) smap[i] = ns++;   /* (0 meant "used": numbered in order now) */
   /* the samples, the kits */
@@ -96,12 +141,7 @@ static int ss_write(int slot)
     of_layer *ly = &s->L[i];
     if (!ly->role) continue;
     nl++;
-    if (ly->engine == E_SAMPLE) {
-      int x = ly->patch.p.sm.smp;
-      ly->patch.p.sm.smp = (uint8_t)(ly->patch.p.sm.mode >= SM_KIT ? (x < nkt && kmap[x] >= 0 ? kmap[x] : 0) : (x < nsm && smap[x] >= 0 ? smap[x] : 0));
-    }
-    if (ly->role == R_AUDIO && ly->smp_src) ly->smp = (uint8_t)(ly->smp < nsm && smap[ly->smp] >= 0 ? smap[ly->smp] : 0);
-    if (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ly->patch.p.gr.smp = (uint8_t)(ly->patch.p.gr.smp < nsm && smap[ly->patch.p.gr.smp] >= 0 ? smap[ly->patch.p.gr.smp] : 0);
+    ss_remap(ly);
   }
   /* the head */
   char nm[48];
@@ -127,6 +167,7 @@ static int ss_write(int slot)
     if (!a->used) { vibe_store_delete(nm); continue; }
     if (vibe_store_write(nm, au_pool[k], (int)(a->len * 2u)) != 0) return -1;
   }
+  if (ss_write_patterns(slot) != 0) return -1;
   ss_name(nm, slot, "song", -1);
   if (vibe_store_write(nm, &SSF, sizeof SSF) != 0) return -1;
   ss_resume_set.slot = (uint8_t)slot; ss_resume_save();
@@ -168,6 +209,7 @@ static void ss_host_save(void)
 }
 
 /* ---- loading -------------------------------------------------------------------------------------------------- */
+static void ss_read_patterns(int slot);
 /* SSF holds a sound "song": the samples, kits and takes into their pools (nothing plays them now) */
 static void ss_fill_pools(int slot)
 {
@@ -201,13 +243,32 @@ static void ss_fill_pools(int slot)
     if (got < 0) got = 0;
     if ((uint32_t)got < a->len * 2u) memset((uint8_t *)au_pool[k] + got, 0, a->len * 2u - (uint32_t)got);
   }
+  ss_read_patterns(slot);
+}
+
+/* the patterns and the song of slot `slot` into PT and SG (the audio flow has cleared them: none plays now) */
+static void ss_read_patterns(int slot)
+{
+  char nm[48];
+  of_sshdr_pt hd;
+  ss_name(nm, slot, "sg", -1);
+  if (vibe_store_read(nm, &hd, sizeof hd) != (int)sizeof hd || hd.magic != SS_PT_MAGIC || hd.ver != 1 || hd.pat_size != sizeof(of_pat)) return;
+  for (int k = 0; k < PT_N; k++) {
+    PT[k].used = 0;
+    if (!((hd.used >> k) & 1)) continue;
+    ss_name(nm, slot, "p", k);
+    if (vibe_store_read(nm, &PT[k], sizeof PT[k]) != (int)sizeof PT[k]) memset(&PT[k], 0, sizeof PT[k]);
+  }
+  SG = hd.sg;
+  if (SG.n > SG_N) SG.n = 0;
+  VIBE_RELEASE();
 }
 
 /* the control flow's own copies of what the pages show */
-static void ss_ui_from(const of_session *s)
+static void ss_ui_layers(const of_layer *L)
 {
   for (int l = 0; l < OF_LAYERS; l++) {
-    const of_layer *ly = &s->L[l];
+    const of_layer *ly = &L[l];
     tape_ui_new(l);
     if (!ly->role || ly->role == R_INPUT) continue;
     of_tapeui *t = &u_tp[l];
@@ -218,6 +279,11 @@ static void ss_ui_from(const of_session *s)
     u_lboard_n[l] = ly->board_n > OF_PEDALS ? OF_PEDALS : ly->board_n;
     memcpy(u_lboard[l], ly->board, sizeof u_lboard[l]);
   }
+}
+
+static void ss_ui_from(const of_session *s)
+{
+  ss_ui_layers(s->L);
   u_playing = 0;
   if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;
   u_sel = 0;

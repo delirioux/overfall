@@ -101,6 +101,15 @@ static void song_new(uint32_t seed)
 }
 
 /* at every bar line: on to the next section when this one is done (or a jump was asked for, at a 4-bar line) */
+/* the build sweeps up; a drop lands bright (also for a pattern caught in such a section) */
+static void song_bright(int t, int bar, int len)
+{
+  if (t == SC_BUILD) sec_bright = -0.25f + 0.5f * bar / (float)(len ? len : 1);
+  else if (t == SC_DROP) sec_bright = 0.1f;
+  else if (t == SC_BREAK || t == SC_INTRO || t == SC_OUTRO) sec_bright = -0.15f;
+  else sec_bright = 0.0f;
+}
+
 static int song_bar(int cycle_bar)
 {
   if (S.form == FORM_LOOP || !S.nsec) { sec_bright = 0.0f; return 0; }
@@ -114,11 +123,7 @@ static int song_bar(int cycle_bar)
     song_harmony();
     t = sec_type();
   }
-  /* the build sweeps up; a drop lands bright */
-  if (t == SC_BUILD) sec_bright = -0.25f + 0.5f * S.sec_bar / (float)(S.sec_len[S.sec % S.nsec] ? S.sec_len[S.sec % S.nsec] : 1);
-  else if (t == SC_DROP) sec_bright = 0.1f;
-  else if (t == SC_BREAK || t == SC_INTRO || t == SC_OUTRO) sec_bright = -0.15f;
-  else sec_bright = 0.0f;
+  song_bright(t, S.sec_bar, S.sec_len[S.sec % S.nsec]);
   return next;
 }
 
