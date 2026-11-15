@@ -479,30 +479,40 @@ static void open_fx(void)
 }
 
 /* ---- HOME: every layer's scope, the mixer ----------------------------------------------------------------------- */
+/* HOME's second page: the scope of every layer that is there – the empty ones left out, the rest as big as fits */
 static void draw_scopes_all(void)
 {
   vg_rect(0, 0, 480, 320, BG);
   vg_text("SCOPES", 8, 5, VG_BOLD, TEAL, VG_LEFT);
   vg_text("HOME: THE MIXER", 472, 5, VG_SMALL, DIM, VG_RIGHT);
+  int list[OF_LAYERS], n = active_list(list);
+  if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); return; }
+  /* the grid: one column up to 3 layers, then two, three, four */
+  static const uint8_t COLS[OF_LAYERS + 1] = { 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4 };
+  int cols = COLS[n], rows = (n + cols - 1) / cols;
+  int cw = 480 / cols, ch = 294 / rows;
   uint32_t w = lsc_w;
   VIBE_ACQUIRE();
-  for (int i = 0; i < OF_LAYERS; i++) {
-    int cx = (i % 4) * 120, cy = 26 + (i / 4) * 73;
+  for (int j = 0; j < n; j++) {
+    int i = list[j];
+    int cx = (j % cols) * cw, cy = 26 + (j / cols) * ch;
     int sel = i == u_sel;
-    vg_round(cx + 2, cy + 2, 116, 69, 4, sel ? 0x12303A : PANEL2);
+    vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 4, sel ? 0x12303A : PANEL2);
     char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
-    { int n = 3; for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && n < 12; q++) b[n++] = *q; b[n] = 0; }
-    uint32_t col = PUB.role[i] ? ROLE_COLOUR[PUB.role[i] % R_COUNT] : FAINT;
-    if (PUB.mute[i]) col = FAINT;
-    vg_text(b, cx + 7, cy + 5, VG_SMALL, PUB.role[i] ? col : FAINT, VG_LEFT);
-    if (!PUB.role[i]) continue;
-    if (PUB.mute[i]) vg_text("M", cx + 112, cy + 5, VG_SMALL, WARN, VG_RIGHT);
-    int mid = cy + 44, px = 0, py = mid;
-    vg_rect(cx + 6, mid, 108, 1, LINE);
-    for (int k = 0; k < 108; k++) {
-      int v = lsc[i][(w - 108 + k) % LSC_N];
-      int yy = mid - v * 24 / 127;
-      if (k) vg_line(cx + 6 + px, py, cx + 6 + k, yy, 1, col);
+    { int k = 3; for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
+    uint32_t col = PUB.mute[i] ? FAINT : ROLE_COLOUR[PUB.role[i] % R_COUNT];
+    vg_text(b, cx + 8, cy + 6, ch >= 90 ? VG_BOLD : VG_SMALL, col, VG_LEFT);
+    if (PUB.mute[i]) vg_text("M", cx + cw - 10, cy + 6, VG_BOLD, WARN, VG_RIGHT);
+    /* the wave across the whole cell */
+    int top = cy + 22, bot = cy + ch - 8, mid = (top + bot) / 2, amp = (bot - top) / 2;
+    int x0 = cx + 8, ww = cw - 16;
+    vg_rect(x0, mid, ww, 1, LINE);
+    int px = 0, py = mid;
+    for (int k = 0; k <= ww; k++) {
+      int idx = k * (LSC_N - 1) / (ww ? ww : 1);
+      int v = lsc[i][(w - LSC_N + idx) % LSC_N];
+      int yy = mid - v * amp / 127;
+      if (k) vg_line(x0 + px, py, x0 + k, yy, ch >= 90 ? 2 : 1, col);
       px = k; py = yy;
     }
   }
