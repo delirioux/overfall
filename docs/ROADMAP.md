@@ -135,7 +135,6 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] The sound library: 222 made sounds (6 moods x 6 parts x their kinds: "DARK MELODY SAW") on top of the built-in
   ones; SOUNDS (LAYER F6) finds any sound by mood, kind, style and part and plays each one as DATA walks the list
 - [x] Bigger text on every screen (Overfall's own sizes, 16 / 18 / 25 px)
-- [ ] Pad modes: drop/fill
 - [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
   parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it
   plays again without the stick they came from; AT POWER-ON: the last session or a new groove
@@ -145,7 +144,6 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   in the mix, plus FX: the room and the delay; together they make the mix before the master), all the same length;
   STUDIO (32-bit float), 24-bit or 16-bit (dithered); played once in real time from the top, more passes when there
   are more than 7 files (each pass the same song); into "VIBE FM/overfall/" on the media, a piece per frame
-- [ ] EXPORT at another rate than the running one (44.1 kHz from a 48 kHz VIBE), converted carefully
 - [x] IMPORT: a ".overfall" song back, picked in the sample browser or dropped onto the window (MENU > LOAD: IMPORT)
 - [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, MIDI clock out
   with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
@@ -154,46 +152,63 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   (Roland CR-78), 24 (DIN Sync24), 48 (Sync48: Korg DIN, Linn), 96 PPQ; tempo half / as is / double; started by the
   pulses or by PLAY on the next pulse; stopped after AUTO (4 pulses missed) or 0.5-4 s; a new run at bar 1 or keeping
   the place; tempo tight / normal / smooth; the pulses shown as they come (light, tempo, count, who leads)
-- [ ] DAW parameters, song position
-- [ ] The mixer convention: level, pan, mute, solo and select per layer as parameters, so any mixer controller
-  (Mackie Control) works the layers on real faders
 - [x] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE), back when the project
   opens (and on the VIBE, when it saves before switching off)
-- [ ] More inputs and outputs on an audio interface (up to IN 16 / OUT 16): more LIVE inputs at once, layers on their
-  own outputs
-- [ ] A controller's BANK - / + (vibe_areas) steps the pages
-- [ ] FOCUS: every control reachable with DATA + ENTER (small controllers such as an MPK mini)
 
-## 0.45 The web face
+## 0.5 Feature freeze (by 22 November)
+
+Overfall has its features; from here it is testing and fine-tuning. Only what is cheap still goes in.
+
+- [ ] The session format frozen for 1.0: from then on older sessions are upgraded, not refused
+- [ ] Band-wide MOOD under NOW PLAYING; STARTING GROOVE named for what it is (the next groove)
+- [ ] Only if cheap: pad modes DROP / FILL, a controller's BANK - / + (vibe_areas) steps the pages, FOCUS (every
+  control reachable with DATA + ENTER, for small controllers such as an MPK mini), EXPORT at another rate (44.1 kHz
+  from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
+  layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
+
+## 0.6 Sound (until 29 November)
+
+- [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
+  beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
+
+## 0.7 Hands-on (until 3 December)
+
+- [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
+  the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
+  with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
+
+## 0.8 Polish (until 6 December)
+
+- [ ] What 0.6 and 0.7 found, fixed
+- [ ] Every page checked at the bigger text sizes (TAPE, TRACKER and the sample browser too)
+- [ ] Measured within budget in the browser and with vibe-check
+
+## 0.9 Release candidate (by 10 December)
+
+- [ ] Manual and cheat sheet complete
+- [x] Logo and `icon.png` (16:9)
+- [ ] The repository public
+- [ ] A GitHub release with the `.wasm` and a screenshot
+
+## 1.0 The entry (by 15 December 2026, 23:59 CET)
+
+- [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
+
+## After the contest
 
 - [ ] The stage (SDK 23): a big screen of its own in the plugin and the browser, up to 1280 x 720, drawn by Overfall –
   the full-screen live view first, before the Editor page
-
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
 - [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
   not touch files: the firmware writes them), and a song dropped onto the browser window is loaded
 - [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
   sync both ways – whatever is done in the browser shows on the device, whatever is done on the device shows in the
   browser; the browser just shows more at once
-
-## 0.5 The entry
-
-- [ ] Spotify Connect (the VIBE, Premium): a song from the Spotify app plays through Overfall and FOLLOW can listen to
-  it, so the band picks up its key – listened to only, never recorded or sampled
-
-- [ ] The session format frozen for 1.0 (from then on older sessions are upgraded, not refused), then tested by hand:
-  saving and loading sessions – with an audio take (a CATCH take and a sample loop) in them, which the test player
-  cannot record
-- [x] Logo and `icon.png` (16:9)
-- [ ] Measured within budget in the browser and with vibe-check
-- [ ] A GitHub release with the `.wasm` and a screenshot
-- [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
-- [ ] Manual and cheat sheet
-
-## After the contest
-
+- [ ] Spotify Connect (the VIBE, Premium; to be checked: the SDK has no way to it yet, as far as known): a song from the
+  Spotify app plays through Overfall and FOLLOW can listen to it, so the band picks up its key – listened to only, never
+  recorded or sampled
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
 - [ ] Saving single layers for other sessions (sounds: done, SAVE on SOUND)
-- [ ] Siren Space on more than two speakers (the outputs come in 0.4)
+- [ ] Siren Space on more than two speakers (with more outputs on an audio interface)
 - [ ] A real CPU meter, if the SDK adds a way to measure it
