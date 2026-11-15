@@ -89,7 +89,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
   1/32, depth, smooth) on any layer, the audio and the input too
 - [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
-- [ ] LFO (K3: shapes, rates in time, destinations)
+- [x] LFO (K3): two per layer – sine, triangle, ramps, square, random, drift; in time (1/16 to 8 bars, locked to the bar) or free (Hz); to the level, the place, the pitch or any SOUND setting; kept in sessions and patterns
+- [x] Mixer: LED meters (green / amber / red, peak hold, clip LED)
 - [x] CHORDS page (SHIFT + F5, MENU > NOW PLAYING): the progression by hand, a chord per bar within the key (I-VII),
   4 / 8 / 16 bars; pads 1-7 put a chord in and step on; yours once changed (LOCK: nothing rewrites it, every section
   plays it), SEVENTHS, COPY 1-4, NEW (an idea), 16 slots to SAVE / LOAD; the chords' layers as long as the progression

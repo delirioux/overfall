@@ -24,6 +24,7 @@
 #include "of_sessfile.h"
 #include "of_arp.h"
 #include "of_pattern.h"
+#include "of_lfo.h"
 
 VIBE_PARALLEL_AUDIO
 
@@ -457,6 +458,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if ((snd_patch(m->a)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     VIBE_ACQUIRE();
     ly->preset = m->a; ly->patch = *snd_patch(m->a); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
+    for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;   /* its setting is gone */
     publish_session();
     break;
   case C_SPACE:                                          /* Siren Space: a = which, f = the value */
@@ -716,6 +718,22 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break; }
+  case C_LFO: {                                         /* LFO k (a) of the layer: field b = f */
+    of_lfo *o = &ly->lfo[m->a & 1];
+    switch (m->b) {
+    case LF_ON: o->on = (uint8_t)(m->f > 0.5f); break;
+    case LF_SHAPE: o->shape = (uint8_t)((int)m->f % LFS_COUNT); break;
+    case LF_SYNC: o->sync = (uint8_t)(m->f > 0.5f); o->rate = o->sync ? 4.0f : 2.0f; break;   /* (a bar; 2 Hz) */
+    case LF_RATE: o->rate = o->sync ? vd_clamp((float)(int)m->f, 0.0f, LF_NSYNC - 1.0f) : vd_clamp(m->f, 0.02f, 30.0f); break;
+    case LF_DEPTH: o->depth = vd_clamp(m->f, -1.0f, 1.0f); break;
+    case LF_DEST: o->dest = (uint8_t)((int)m->f % LFD_COUNT); break;
+    case LF_OFF: o->off = (uint16_t)m->f; break;
+    case LF_LO: o->lo = m->f; break;
+    case LF_HI: o->hi = m->f; break;
+    case LF_PID: { int v = (int)m->f; o->pid = (uint16_t)(v & 0xFFFF); o->log = (uint8_t)((v >> 16) & 1); break; }
+    default: break;
+    }
+    break; }
   case C_PROG: {                                        /* CHORDS: the progression by hand (yours from then on) */
     int L = prog_len(&S.h), harm = 1;
     switch (m->a) {
@@ -919,6 +937,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         lay_at[i] = a_at[i];
       }
     }
+    { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; lfo_apply(rp, m); }   /* the LFOs (K3), put back after the mix */
     /* the gliding feel: across a bar at most */
     {
       float stp = m / (16.0f * sps);
@@ -1045,7 +1064,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex : 0.0f;
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] : 0.0f;   /* (an LFO on LEVEL) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
@@ -1066,6 +1085,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (ly->role) sp_prepare(i, ly, sub_pos);
       rs[i] = g * (ly->rev + SPC[i].rs); pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
     }
+    lfo_restore();
+    for (int i = 0; i < OF_LAYERS; i++) { PUB.lfo_v[i][0] = lf_out[i][0]; PUB.lfo_v[i][1] = lf_out[i][1]; }
     float dl_len = vd_clamp(SR * 60.0f / bpm * 0.75f, 64.0f, (float)(DL_N - 4));
     for (int k = 0; k < m; k++) {
       float L = 0.0f, R = 0.0f, send = 0.0f, dsend = 0.0f;

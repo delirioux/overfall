@@ -126,6 +126,7 @@ static void pt_apply(int k)
         memcpy(ly->feel, nw->feel, sizeof ly->feel);
         ly->sp_az = nw->sp_az; ly->sp_dist = nw->sp_dist; ly->sp_h = nw->sp_h; ly->sp_move = nw->sp_move; ly->sp_bars = nw->sp_bars; ly->sp_depth = nw->sp_depth;
         ly->gt_on = nw->gt_on; ly->gt_rate = nw->gt_rate; ly->gt_len = nw->gt_len; ly->gt_pat = nw->gt_pat; ly->gt_depth = nw->gt_depth; ly->gt_smooth = nw->gt_smooth;
+        memcpy(ly->lfo, nw->lfo, sizeof ly->lfo);
       }
       continue;
     }

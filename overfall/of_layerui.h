@@ -6,7 +6,7 @@
  * DATA push on the main page opens the selected layer's page 1: its sound alone as a scope and a spectrum, and four
  * knobs – VOL, INSTR (another sound for its role), TRANSPOSE (octaves), VARIATION (other notes from the same sound,
  * from the next bar). From there, and with K1-K6 anywhere: SOUND (K1; TAPE on an audio layer, TRACKER on a sample
- * layer), ENV (K2: SOUND at its envelope), LFO (K3, to come), ARP / GATE (K4), FX (K5: the layer's own pedalboard),
+ * layer), ENV (K2: SOUND at its envelope), LFO (K3, of_lfoui.h), ARP / GATE (K4), FX (K5: the layer's own pedalboard),
  * SEQ (K6, to come). SPACE and FEEL keep their F keys.
  *
  * SOUND: the engine's panel in rows of four – DATA picks the row, knobs 1-4 turn it, DATA push puts the knob 1
@@ -60,7 +60,7 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
   }
 }
 
-static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP; }
+static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO; }
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
 static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && PUB.engine[l] != E_SAMPLE; }
@@ -122,7 +122,7 @@ static int lpage_key(int id)
     ptab(PUB.engine[l], &n, &env);
     pg_row = id == VB_K2 ? env : 0;
     u_page = PG_SOUND; return 1;
-  case VB_K3: toast("LFO: COMING SOON"); return 1;
+  case VB_K3: u_page = PG_LFO; return 1;
   case VB_K4: if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) arp_row = 1; u_page = PG_ARP; return 1;
   case VB_K5: open_fx(); return 1;
   case VB_K6:
@@ -689,6 +689,39 @@ static void draw_scopes_all(void)
  * snaps onto it (drawn wider, DATA is its level), push again: all lanes. Knobs 2-4: pump, energy, width. */
 static int mx_focus;                     /* 1: snapped onto the selected lane */
 
+/* the meter: a column of LEDs – green to -12 dB, amber to -3 dB, red above – with a peak that holds a moment and a
+ * clip LED on top that stays lit for two seconds */
+static float vu_hold[OF_LAYERS];
+static uint64_t vu_hold_t[OF_LAYERS], vu_clip_t[OF_LAYERS];
+static void vu_leds(int i, int x, int y, int w, int h, int focus)
+{
+  static const uint32_t ON[3] = { 0x35D46A, 0xF2B233, 0xFF3B3B }, OFF[3] = { 0x0F2A18, 0x2E2410, 0x351212 };
+  const float DB0 = -48.0f;
+  int muted = PUB.mute[i];
+  float mv = vd_clamp(PUB.meter[i], 0.0f, 1.0f);
+  float db = mv > 0.0f ? of_db(mv) : -100.0f;
+  uint64_t now = vibe_frames();
+  if (db >= vu_hold[i] || now > vu_hold_t[i]) {
+    if (db >= vu_hold[i]) { vu_hold[i] = db; vu_hold_t[i] = now + (uint64_t)(SR * 1.2f); }
+    else vu_hold[i] = vd_maxf(db, vu_hold[i] - 1.5f);         /* then it falls */
+  }
+  if (mv >= 0.98f) vu_clip_t[i] = now + (uint64_t)(SR * 2.0f);
+  int clip = now < vu_clip_t[i];
+  int ch = focus ? 8 : 6;                                    /* the clip LED */
+  vg_round(x, y, w, ch, 2, clip && !muted ? ON[2] : OFF[2]);
+  y += ch + 3; h -= ch + 3;
+  int n = focus ? 24 : 20, seg = h / n, gap = seg > 5 ? 2 : 1;
+  int top = y + h - n * seg;
+  for (int k = 0; k < n; k++) {
+    float lo = DB0 + (0.0f - DB0) * k / n;                    /* the dB this LED lights at */
+    int c = lo >= -3.0f ? 2 : lo >= -12.0f ? 1 : 0;
+    int lit = db >= lo, hold = !lit && vu_hold[i] >= lo && vu_hold[i] < lo + (0.0f - DB0) / n;
+    uint32_t col = lit || hold ? (muted ? FAINT : ON[c]) : OFF[c];
+    int yy = top + (n - 1 - k) * seg;
+    vg_rect(x, yy, w, seg - gap, col);
+  }
+}
+
 static void mx_lane(int i, int x, int w, int focus)
 {
   int sel = i == u_sel;
@@ -715,11 +748,8 @@ static void mx_lane(int i, int x, int w, int focus)
       char t[6]; vg_itoa(DB[k], t); vg_text(t, fx + 22, y - 7, VG_SMALL, DIM, VG_LEFT);
     }
   }
-  float mv = vd_clamp(PUB.meter[i], 0.0f, 1.0f);
-  int mh = (int)(vd_clamp((of_db(mv) + 60.0f) / 60.0f, 0.0f, 1.0f) * th);
-  int mx = focus ? cx + 34 : cx + (w >= 40 ? 8 : 4), mwid = focus ? 8 : w >= 40 ? 5 : 3;
-  vg_rect(mx, ty, mwid, th, 0x0C151B);
-  vg_rect(mx, ty + th - mh, mwid, mh, PUB.mute[i] ? FAINT : (mv > 0.9f ? HOT : TEAL));
+  int mx = focus ? cx + 30 : cx + (w >= 40 ? 6 : 3), mwid = focus ? 16 : w >= 40 ? 10 : 5;
+  vu_leds(i, mx, ty, mwid, th, focus);
   int fy = ty + th - (int)(vd_clamp(u_level[i], 0.0f, 1.0f) * th);
   int capw = focus ? 34 : w >= 40 ? 20 : 12;
   vg_round(fx - capw / 2, fy - 5, capw, 10, 2, sel ? FOAM : TEXT2);

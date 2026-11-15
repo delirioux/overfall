@@ -125,6 +125,17 @@ typedef struct {
 
 /* a pedal on a board: its type, on, four values (of_live.h names them) */
 typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
+/* LFO (K3, of_lfo.h): a wave that moves one thing – the level, the place, the pitch or a SOUND setting */
+enum { LFD_NONE, LFD_LEVEL, LFD_PAN, LFD_PITCH, LFD_SOUND, LFD_COUNT };
+enum { LFS_SINE, LFS_TRI, LFS_UP, LFS_DOWN, LFS_SQUARE, LFS_SH, LFS_DRIFT, LFS_COUNT };
+#define LF_NSYNC 8                       /* in time: 1/16, 1/8, 1/4, 1/2, 1, 2, 4, 8 bars */
+typedef struct {
+  uint8_t on, shape, sync, dest;         /* sync: 1 = rate is a LF_NSYNC index, in time; 0 = Hz */
+  float rate, depth;                     /* index or Hz; -1..1 */
+  uint16_t pid, off;                     /* LFD_SOUND: the setting (SOUND's id: engine << 8 | row << 2 | knob), its place */
+  uint8_t log, _r[3];                    /* LFD_SOUND: 1 = it moves in octaves (a frequency) */
+  float lo, hi;                          /* LFD_SOUND: its range */
+} of_lfo;
 #define OF_PEDALS 10                    /* kinds of pedal (of_live.h PD_COUNT) */
 
 /* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
@@ -199,6 +210,7 @@ typedef struct {
   float gt_depth, gt_smooth;     /* how far a closed step goes down 0..1; 0 hard .. 1 soft */
   /* TAPE: the loop points (the wheel): where it starts and how long it is, in steps; 0 long = the whole loop */
   uint16_t tp_lstart, tp_llen;             /* bits: feel controls on their way */
+  of_lfo lfo[2];                 /* LFO (K3): two per layer */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -269,7 +281,8 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO };
+enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
 enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY };   /* C_PROG: a = which; b = the bar; f = the value */
 enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY };   /* C_LAYER_ADD: how the new layer plays */
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
@@ -326,6 +339,7 @@ typedef struct {
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */
+  volatile float lfo_v[OF_LAYERS][2];      /* LFO: where each wave is now (-1..1), for the page */
   volatile int8_t rec_layer;              /* REC: the layer being recorded (-1 none) */
   volatile uint8_t rec_state, rec_count, rec_pass, rec_bars, rec_undo;
   volatile uint8_t rec_startband;          /* bumps when REC started the band (the control flow's PLAY follows) */   /* 0 off, 1 count-in, 2 recording; bars left; the pass; its length; undo ready */
