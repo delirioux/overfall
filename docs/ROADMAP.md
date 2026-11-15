@@ -162,7 +162,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The session format frozen for 1.0 (format 100, docs/DESIGN.md): fixed sizes with room to grow, fixed sound
   numbers; from here older sessions are upgraded, not refused
 - [x] MOOD (EVERY LAYER) under NOW PLAYING; STARTING GROOVE is NEW GROOVES, its settings marked NEW:
-- [ ] Only if cheap: pad modes DROP / FILL, a controller's BANK - / + (vibe_areas) steps the pages, FOCUS (every
+- [x] A controller's BANK - / +: the host steps K1-K6, F1, F5, F6 and MENU by itself (no vibe_areas needed)
+- [ ] Only if cheap: pad modes DROP / FILL, FOCUS (every
   control reachable with DATA + ENTER, for small controllers such as an MPK mini), EXPORT at another rate (44.1 kHz
   from a 48 kHz VIBE), DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
@@ -205,9 +206,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
   sync both ways – whatever is done in the browser shows on the device, whatever is done on the device shows in the
   browser; the browser just shows more at once
-- [ ] Spotify Connect (the VIBE, Premium; to be checked: the SDK has no way to it yet, as far as known): a song from the
-  Spotify app plays through Overfall and FOLLOW can listen to it, so the band picks up its key – listened to only, never
-  recorded or sampled
+- [ ] Spotify Connect (the VIBE only, Premium; the SDK has it since SDK 12: vibe_request(VIBE_REQ_SPOTIFY), vibe_stream
+  at 44.1 kHz): a song from the Spotify app plays through Overfall and FOLLOW can listen to it, so the band picks up its
+  key – listened to only, never recorded or sampled; the emulator and the plugin cannot play it, so it is tested on a VIBE
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
 - [ ] Saving single layers for other sessions (sounds: done, SAVE on SOUND)
