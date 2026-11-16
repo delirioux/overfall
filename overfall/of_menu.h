@@ -171,7 +171,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_IMPORT) { sb_open_songs(); u_page = PG_SAMPLES; }
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_HAND) u_page = PG_HAND;
-    else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_page = PG_CHORDS; }
+    else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_song = 1; u_page = PG_CHORDS; }
     else if (m_sel == M_CREDITS) u_page = PG_CREDITS;
     else if (m_sel == M_REC) { u_page = PG_REC; u_rec_from_seq = 0; }
     else if (m_sel == M_CLKIN) { u_page = PG_CLKIN; u_ret_from_midi = 0; }

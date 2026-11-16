@@ -103,7 +103,7 @@ static int song_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (e->id == VE_DATA) { u_slot += d; if (u_slot >= n) u_slot = n - 1; if (u_slot < 0) u_slot = 0; return 1; }
+    if (e->id == VE_DATA || e->id == VE_4) { u_slot += d; if (u_slot >= n) u_slot = n - 1; if (u_slot < 0) u_slot = 0; return 1; }   /* (DATA: the SONG lane's tabs) */
     if (u_slot >= n) return 1;
     if (e->id == VE_1) { int p = (slot_pat(u_slot) + d + PT_N) % PT_N; cmd_send(C_PAT, 0, PO_SLOT_PAT, (uint8_t)u_slot, (float)p); }
     else if (e->id == VE_2) { int r = slot_reps(u_slot) + d; cmd_send(C_PAT, 0, PO_SLOT_REPS, (uint8_t)u_slot, (float)(r < 1 ? 1 : r > 64 ? 64 : r)); }
@@ -250,7 +250,8 @@ static void draw_song(void)
     }
   }
   /* the knobs, the keys */
-  const char *K[4] = { "PATTERN", "TIMES", "BARS", 0 }, *Vv[4] = { "-", "-", "-", 0 };
+  const char *K[4] = { "PATTERN", "TIMES", "BARS", "SLOT" }, *Vv[4] = { "-", "-", "-", "-" };
+  static char ks[8]; if (n) { ks[0] = 0; vg_itoa(u_slot + 1, ks); Vv[3] = ks; }
   static char kv[3][8];
   if (u_slot < n) {
     int pk = SG.s[u_slot].pat % PT_N;
@@ -258,7 +259,7 @@ static void draw_song(void)
     kv[1][0] = 'x'; vg_itoa(SG.s[u_slot].reps ? SG.s[u_slot].reps : 1, kv[1] + 1); Vv[1] = kv[1];
     if (PT[pk].used) { vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, kv[2]); Vv[2] = kv[2]; }
   }
-  knobs4(K, Vv, 0x7);
+  knobs4(K, Vv, 0xF);
   static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SONG", "FREE", "LAYERS" };
   static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SONG", "FREE", "LAYERS" };
   fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));

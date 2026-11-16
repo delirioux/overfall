@@ -13,12 +13,20 @@
 typedef struct { uint8_t page, sub; } lt_tab;
 #define LT_MAX 40
 
-static int lt_ok(int l) { int r = PUB.role[l]; return r && r < R_TAKE && PUB.engine[l] != E_SAMPLE; }
-static int lt_page(int pg) { return pg == PG_LAYER || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || (pg == PG_LIVE && u_bt >= 0); }
+static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r < R_TAKE && PUB.engine[l] != E_SAMPLE); }
+static int lt_page(int pg)
+{
+  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG;   /* the SONG lane's tabs */
+  return pg == PG_LAYER || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || (pg == PG_LIVE && u_bt >= 0); }
 
 static int lt_build(int l, lt_tab *t)
 {
   int n = 0, rows, env;
+  if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, NEW */
+    t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
+    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_NEW };
+    return n;
+  }
   t[n++] = (lt_tab){ PG_LAYER, 0 };
   const of_prow *R = ptab(PUB.engine[l], &rows, &env);
   if (R) for (int r = 0; r < rows && n < LT_MAX - 16; r++) t[n++] = (lt_tab){ PG_SOUND, (uint8_t)r };
@@ -40,6 +48,7 @@ static int lt_cur(int l, const lt_tab *t, int n)
     case PG_LFO: if (t[i].sub == lf_tab) return i; break;
     case PG_ARP: if (t[i].sub == arp_row) return i; break;
     case PG_LIVE: if (t[i].sub == 255 || t[i].sub == u_pedal_sel) return i; break;
+    case PG_SONGSET: if (t[i].sub == ss_tab) return i; break;
     default: return i;
     }
   }
@@ -54,6 +63,8 @@ static void lt_go(int l, lt_tab t)
   case PG_LFO: lf_tab = t.sub; break;
   case PG_ARP: arp_row = t.sub; break;
   case PG_LIVE: u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
+  case PG_SONGSET: ss_tab = t.sub; break;
+  case PG_CHORDS: ch_from_menu = 0; break;
   default: break;
   }
   u_page = t.page;
@@ -67,6 +78,9 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
   case PG_SEQ: s = "SEQ"; break;
+  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "FORM" : "NEW"; break;
+  case PG_CHORDS: s = "CHORDS"; break;
+  case PG_SONG: s = "PATTERNS"; break;
   default: break;
   }
   while (*s && n < 22) o[n++] = *s++;
@@ -105,7 +119,8 @@ static void draw_ltabs(void)
   char b[24];
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
-  int x0 = 8 + vg_text(b, 8, 29, VG_BOLD, ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 18;
+  if (u_song) { b[0] = 'S'; b[1] = 'O'; b[2] = 'N'; b[3] = 'G'; b[4] = 0; }
+  int x0 = 8 + vg_text(b, 8, 29, VG_BOLD, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 18;
   int w[LT_MAX];
   for (int i = 0; i < n; i++) { char s[24]; lt_name(l, t[i], s); w[i] = of_text_width(s, i == c ? VG_BOLD : VG_SMALL) + 14; }
   /* the window: the current tab in it, as many neighbours as fit */

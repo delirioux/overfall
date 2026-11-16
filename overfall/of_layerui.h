@@ -113,6 +113,7 @@ static void br_open(void);
 static int lpage_key(int id)
 {
   int l = u_sel;
+  if (id >= VB_K1 && id <= VB_K6) u_song = 0;           /* the layer's pages: the layer, not the SONG lane */
   if (!PUB.role[l]) return 0;
   int n, env;
   switch (id) {

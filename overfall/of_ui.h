@@ -53,7 +53,8 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
 /* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns); the same on the screen */
 static const uint32_t PM_COL[4] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET };
+static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
@@ -200,6 +201,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_wizui.h"
 #include "of_exportui.h"
 #include "of_startui.h"
+#include "of_songlane.h"
 #include "of_tabs.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
@@ -381,9 +383,9 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG
       && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && u_page != PG_EXPORT && lpage_key(e->id)) return;
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
+  if (lt_event(e)) return;                               /* a layer's (or the SONG lane's) tabs: DATA turns them */
   if (u_page == PG_CHORDS && e->type != VIBE_EV_NOTE && chords_event(e)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;
-  if (lt_event(e)) return;                               /* a layer's tabs: DATA turns them */
   if (u_page == PG_LAYER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && layer_event(e)) return;
   if (u_page == PG_SOUND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sound_event(e)) return;
   if (u_page == PG_ARP && e->type != VIBE_EV_NOTE && arp_event(e)) return;
@@ -391,6 +393,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_BROWSE && e->type != VIBE_EV_NOTE && browse_event(e)) return;
   if (u_page == PG_WIZ && e->type != VIBE_EV_NOTE && wiz_event(e)) return;
   if (u_page == PG_START && e->type != VIBE_EV_NOTE && start_event(e)) return;
+  if (u_page == PG_SONGSET && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && songset_event(e)) return;
   if (u_page == PG_EXPORT && e->type != VIBE_EV_NOTE && export_event(e)) return;
   if (u_page == PG_MENU && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && menu_event(e)) return;
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
@@ -419,13 +422,20 @@ void vibe_on_event(const vibe_event *e)
     break;
   case VIBE_EV_ENCODER: {
     float t = e->value;
-    if (e->id == VE_DATA) {
+    if (e->id == VE_DATA) {                              /* the lanes: SONG on top, then the layers */
       int list[OF_LAYERS], n = active_list(list), at = 0;
       for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
-      at += t > 0 ? 1 : (t < 0 ? -1 : 0);
-      if (at < 0) at = 0;
-      if (at >= n) at = n - 1;
-      if (n) u_sel = list[at];
+      int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
+      if (u_song) { if (d > 0 && n) { u_song = 0; u_sel = list[0]; } }
+      else if (d < 0 && at == 0) u_song = 1;
+      else {
+        at += d;
+        if (at < 0) at = 0;
+        if (at >= n) at = n - 1;
+        if (n) u_sel = list[at];
+      }
+    } else if (u_song && e->id >= VE_1 && e->id <= VE_4) {   /* the SONG lane: TEMPO, SWING, MOOD, FORM */
+      if (t != 0.0f) menu_change(SL_KNOB[e->id - VE_1], t > 0 ? 1.0f : -1.0f);
     } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
       static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
       ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
@@ -443,12 +453,13 @@ void vibe_on_event(const vibe_event *e)
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
     case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
-    case VB_F5: if (u_shift) { ch_from_menu = 0; u_page = PG_CHORDS; } else u_page = PG_FEEL; break;   /* SHIFT: CHORDS */
+    case VB_F5: if (u_shift) { ch_from_menu = 0; u_song = 1; u_page = PG_CHORDS; } else u_page = PG_FEEL; break;   /* SHIFT: CHORDS (a SONG tab) */
     case VB_F4: u_page = PG_SPACE; sp_room = 0; break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
       if (u_shift) { cue_toggle(); break; }              /* SHIFT + DATA push: CUE */
-      if (PUB.role[u_sel]) { u_page = PG_LAYER; u_push_home = e->id == VB_DATA_PUSH; }
+      if (u_song) { ss_tab = SS_TEMPO; u_page = PG_SONGSET; }   /* the SONG lane's tabs */
+      else if (PUB.role[u_sel]) { u_page = PG_LAYER; u_push_home = e->id == VB_DATA_PUSH; }
       break;
     case VB_OCT_DOWN: case VB_OCT_UP: {                  /* the host moved the keys; say where they are */
       static char ob[24]; int o = vibe_keys_octave_get(), n = 0;
@@ -479,7 +490,7 @@ void vibe_on_event(const vibe_event *e)
         }
         break;
       }
-      u_page = PG_SONG;                                  /* F6: patterns and the song */
+      u_song = 1; u_page = PG_SONG;                      /* F6: patterns and the song (a SONG tab) */
       break;
     default: break;
     }
@@ -591,7 +602,7 @@ static void draw_topbar(void)
 
 /* a layer's row on the home screen: 30 px, the role big, six rows in view (DATA scrolls) */
 #define ROW_H 30
-#define ROWS_SHOWN 5                      /* the picked layer's lane is two rows tall */
+#define ROWS_SHOWN 4                      /* layers in view under the SONG lane: the picked one two rows tall */
 #define LANE_H (2 * ROW_H)
 /* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
  * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
@@ -861,7 +872,7 @@ static void draw_frame(void)
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
-    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else
+    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_SONGSET) draw_songset(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
@@ -908,18 +919,19 @@ static void draw_frame(void)
     }
   } else
   { int y = 46;
+    draw_song_lane(y, u_song, step); y += u_song ? LANE_H : ROW_H;   /* the SONG lane, always on top */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
       int l = list[u_top + r];
-      if (l == u_sel) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
+      if (l == u_sel && !u_song) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
     } }
-  if (n > ROWS_SHOWN) {                                  /* the scroll bar */
-    int H = (ROWS_SHOWN + 1) * ROW_H - 2;
-    vg_rect(348, 46, 2, H, LINE);
-    vg_rect(348, 46 + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
+  if (n > ROWS_SHOWN) {                                  /* the scroll bar, beside the layers */
+    int Y = 46 + (u_song ? LANE_H : ROW_H), H = 226 - Y - 2;
+    vg_rect(348, Y, 2, H, LINE);
+    vg_rect(348, Y + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
   }
   if (u_shift) draw_padmode();
   draw_meters();
-  draw_encoders();
+  if (u_song) draw_song_knobs(); else draw_encoders();
   draw_softkeys();
 
   if (ml_state != ML_OFF) draw_learn();
