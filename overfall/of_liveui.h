@@ -85,7 +85,8 @@ static int live_event(const vibe_event *e)
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (u_bt >= 0 && (e->id == VB_F1 || e->id == VB_F2 || e->id == VB_F3)) return 1;   /* LIVE's own keys */
+  if (u_bt >= 0 && e->id == VB_F3) goto remove;        /* a layer's board: F3 REMOVE */
+  if (u_bt >= 0 && (e->id == VB_F1 || e->id == VB_F2)) return 1;   /* LIVE's own keys */
   switch (e->id) {
   case VB_F1: {                                         /* INPUT: off, IN 1, IN 2, IN 1 + 2 stereo; SHIFT: its type */
     if (u_shift) {
@@ -114,10 +115,13 @@ static int live_event(const vibe_event *e)
   case VB_F3: cmd_send(C_MONITOR, 0, (uint8_t)!LV.dry, 0, 0.0f); toast(LV.dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED"); return 1;
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
-      if (!UBN) return 1;
+    remove:                                              /* the selected pedal off the board */
+      if (!UBN) { toast("NO PEDAL TO REMOVE"); return 1; }
+      { static char m[32]; int n = 0; for (const char *q = PEDAL_NAME[UB[u_pedal_sel].type % PD_COUNT]; *q && n < 20; q++) m[n++] = *q;
+        for (const char *q = " REMOVED"; *q; q++) m[n++] = *q; m[n] = 0; toast(m); }
       for (int i = u_pedal_sel; i < UBN - 1; i++) UB[i] = UB[i + 1];
       UBN--; if (u_pedal_sel >= UBN && u_pedal_sel) u_pedal_sel--;
-      board_send(); toast("PEDAL REMOVED");
+      board_send();
       return 1;
     }
     for (int t = 0; t < PD_COUNT; t++) {
@@ -223,7 +227,7 @@ static void draw_live(void)
     int x = vg_text("LAYER", 8, 222, VG_SMALL, DIM, VG_LEFT) + 12;
     vg_text(buf, x, 222, VG_SMALL, TEAL, VG_LEFT);
   }
-  vg_itoa(UBN, buf); { int n = (int)strlen(buf); const char *s = " PEDALS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  vg_itoa(UBN, buf); { int n = (int)strlen(buf); const char *s = UBN == 1 ? " PEDAL" : " PEDALS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 222, VG_SMALL, FAINT, VG_RIGHT);
 
   /* the selected pedal on the knobs */
@@ -247,12 +251,12 @@ static void draw_live(void)
     kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "INPUT", "FOLLOW", "DRY", "ADD", "MOVE", "BYPASS" };
-  static const char *const FL[6] = { "", "", "", "ADD", "MOVE", "BYPASS" };
+  static const char *const FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };
   for (int i = 0; i < 6; i++) {
     int x = i * 80, lit = !lb && ((i == 2 && LV.dry) || (i == 0 && u_live_mode >= 0) || (i == 1 && LV.follow));
     if (lb) { vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); continue; }
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
-    vg_text(F[i], x + 40, 293, VG_BOLD, lit ? FOAM : DIM, VG_CENTER);
+    vg_text(i == 3 && u_shift ? "REMOVE" : F[i], x + 40, 293, VG_BOLD, lit ? FOAM : i == 3 && u_shift ? WARN : DIM, VG_CENTER);   /* SHIFT + F4: REMOVE */
   }
 }
 
