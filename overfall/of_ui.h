@@ -659,7 +659,7 @@ static void draw_lane(int y, int li, int step)
   for (int s = 0; s < 16; s += 4) vg_rect(X0 + s * SW - 1, Y0, 1, H, LINE);   /* the beats */
   if (cur >= 0) vg_rect(X0 + cur * SW, Y0, SW - 1, H, PANEL);                  /* the playhead */
   uint32_t on = mute ? FAINT : rc, now = FOAM;
-  int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0;
+  int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0, any = 0;
   if (sits_out) {                                       /* resting in this section: nothing plays, so nothing is drawn */
     for (int x = X0; x < X0 + 16 * SW - 4; x += 8) vg_rect(x, Y0 + H / 2, 4, 1, FAINT);   /* a dotted line: silence */
   } else if (ul_for == li && role < R_TAKE) {
@@ -670,6 +670,7 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) {
       const of_step *st = &bp[s];
       if (!st->n || !lane_plays(li, role, bar * OF_STEPS + s)) continue;
+      any = 1;
       uint32_t c = s == cur ? now : on;
       if (s <= cur) { last_n = st->n; last_note = st->note[0]; for (int k = 1; k < st->n && k < OF_POLY; k++) if (st->note[k] < last_note) last_note = st->note[k]; }
       for (int k = 0; k < st->n && k < OF_POLY; k++) {
@@ -689,12 +690,13 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
   }
   /* its state, the note or chord now, its level and pan */
-  const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : sits_out ? "RESTS" : "PLAYS";
+  if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
+  const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
   vg_text(state, 342, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
   if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) chord_name(PUB.chord_deg, PUB.seventh, t);
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
-  if (t[0] && !mute && !sits_out) of_text_fit(t, 342, y + 20, VG_BOLD, FOAM, VG_RIGHT, 40);
+  if (t[0] && !mute && !sits_out && any) of_text_fit(t, 342, y + 20, VG_BOLD, FOAM, VG_RIGHT, 40);
   hbar(306, y + 44, 36, 4, u_level[li], mute ? FAINT : FOAM, LINE);
   float m = PUB.meter[li];
   if (!mute && m > 0.01f) vg_rect(306, y + 50, (int)(36 * vd_clamp(m, 0.0f, 1.0f)), 2, TEAL);
@@ -721,7 +723,8 @@ static void draw_row(int y, int li, int sel, int step)
   if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / OF_STEPS) % bars;   /* (thinned by the section: not shown) */
     for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
   int cur = step < 0 ? -1 : step % OF_STEPS;
-  for (int s = 0; s < 16; s++) {
+  if (sits_out) { for (int x = 204; x < 284; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
+  else for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
     vg_rect(204 + s * 5, y + 5, 4, 19, c);   /* as tall as the role's name */
