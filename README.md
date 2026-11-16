@@ -26,9 +26,16 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
 - **Patterns and the song:** the whole band – sounds, mix, effects, feel, space – caught on a pad, then chained into a
   song (pattern 1 twice, then pattern 3 ...) that plays as saved.
-- **NEW SONG, step by step:** pick a style (house, tech house, French disco, eurodance, trance, ambient techno, oldskool,
-  80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass ...), then tempo and key, the song form, the parts and
-  their sounds, the chords – built in one go, or kept as a template of your own.
+- **NEW SONG, step by step:** pick a style (house, tech house, deep house, French disco, eurodance, trance, ambient
+  techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass, big band, fanfare, lounge), then tempo
+  and key, the song form, the parts and their sounds, the beat and the bass line, the chords – built in one go, or kept
+  as a template of your own.
+- **Drums, all synthesised:** thirteen kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES, BIG BAND and MARCHING; a
+  TYPE per kick, snare and hats; a ride and a crash; beats from four-on-the-floor to SWING, MARCH and BOSSA.
+- **Looks:** nine themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS); the
+  picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
+  and the browser.
+- **A demo:** [songs/](songs/) – fifteen styles as a song of patterns; drop it on the device and press PLAY.
 - **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
   and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
   brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.

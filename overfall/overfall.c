@@ -296,7 +296,7 @@ static void step_fire(int gstep, float sps, int any_solo)
     if (!nplay) continue;
     float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR;
     if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
-    else if (S.dstyle == DS_SWING && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
+    else if (ly->swing8 && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
     float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
     float sg = song_step(i, ly, step, st->note[0]);
     if (sg <= 0.0f) continue;

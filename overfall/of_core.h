@@ -216,7 +216,8 @@ typedef struct {
   /* TAPE: the loop points (the wheel): where it starts and how long it is, in steps; 0 long = the whole loop */
   uint16_t tp_lstart, tp_llen;             /* bits: feel controls on their way */
   of_lfo lfo[2];                 /* LFO (K3): two per layer */
-  uint8_t spare[64];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t swing8;                /* SWING's eighths: the and of each beat swung toward the triplet (it travels with the layer, into patterns) */
+  uint8_t spare[63];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
