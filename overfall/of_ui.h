@@ -154,7 +154,16 @@ static void kv_text(const char *v, int x, uint32_t c)
   if (of_vf_on && x >= 10 && (x - 10) % 120 == 0 && x < 480) vf_encoder(VE_1 + (x - 10) / 120, x - 10, 238, 120, 42);   /* FOCUS: the knob's value */
   if (vg_text_width(v, VG_BIG) <= 106) vg_text(v, x, 254, VG_BIG, c, VG_LEFT);
   else if (vg_text_width(v, VG_MED) <= 106) vg_text(v, x, 258, VG_MED, c, VG_LEFT);
-  else of_text_fit(v, x, 259, VG_SMALL, c, VG_LEFT, 108);
+  else if (vg_text_width(v, VG_SMALL) <= 108) vg_text(v, x, 259, VG_SMALL, c, VG_LEFT);
+  else {                                                 /* a long name ("DREAMY MELODY VOWEL"): two lines, split at a space */
+    char a[40]; int n = 0, cut = -1;
+    for (; v[n] && n < 39; n++) { a[n] = v[n]; if (v[n] == ' ') { a[n] = 0; if (vg_text_width(a, VG_SMALL) <= 108) cut = n; a[n] = ' '; } }
+    a[n] = 0;
+    if (cut < 0) { of_text_fit(v, x, 259, VG_SMALL, c, VG_LEFT, 108); return; }
+    a[cut] = 0;
+    vg_text(a, x, 255, VG_SMALL, c, VG_LEFT);
+    of_text_fit(a + cut + 1, x, 268, VG_SMALL, c, VG_LEFT, 108);
+  }
 }
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 static void cue_toggle(void);
@@ -775,13 +784,13 @@ static void draw_meters(void)
 
 static void draw_encoders(void)
 {
-  char a[16], b[16], c[16], d[16];
+  char a[16], b[24], c[16], d[16];
   int li = u_sel;
   float g = u_level[li] * u_level[li] * 1.4f;
   float db = of_db(g);
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(db, 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  { const char *nm = PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : instr_ok(li) && snd_ok(PUB.preset[li]) ? snd_name(PUB.preset[li]) : "-"; int n = 0; while (*nm && n < 15) b[n++] = *nm++; b[n] = 0; }
+  { const char *nm = PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : instr_ok(li) && snd_ok(PUB.preset[li]) ? snd_name(PUB.preset[li]) : "-"; int n = 0; while (*nm && n < 23) b[n++] = *nm++; b[n] = 0; }
   vg_itoa((int)(u_pump[li] * 100.0f + 0.5f), c); { int n = (int)strlen(c); c[n] = ' '; c[n + 1] = '%'; c[n + 2] = 0; }
   vg_itoa((int)(u_energy[li] * 100.0f + 0.5f), d);
   const char *K[4] = { "INSTR", "LEVEL", "PUMP", "ENERGY" };

@@ -100,6 +100,11 @@ static int of_text_fit(const char *t, int x, int y, int font, uint32_t c, int al
     }
   }
   if (of_own(font) && vg_text_width(t, font & ~OF_UP) <= maxw) return vg_text(t, x, y + 1, font & ~OF_UP, c, align);
+  { char b[64]; int n = 0, f = of_own(font) ? (VG_SMALL | (font & VG_X2)) : font;   /* never nothing: cut, with ".." */
+    while (t[n] && n < 60) { b[n] = t[n]; n++; }
+    b[n] = 0;
+    while (n > 1) { b[n - 1] = '.'; b[n] = '.'; b[n + 1] = 0; if (of_text_width(b, f) <= maxw) return of_text(b, x, y, f, c, align); n--; }
+  }
   return 0;
 }
 
