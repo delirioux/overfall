@@ -97,9 +97,9 @@ static void draw_rec(void)
   for (int r = 0; r < RP_N; r++) {
     int y = y0 + r * rh, sel = r == rp_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    vg_text(RP_LABEL[r], 24, y + 5, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(RP_LABEL[r], 24, y + 5, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
     rp_value(r, v);
-    vg_text(v, 466, y + 5, VG_BOLD, sel ? TEAL : FOAM, VG_RIGHT);
+    vg_text(v, 466, y + 5, OF_SEL(VG_BOLD, sel), sel ? TEAL : FOAM, VG_RIGHT);
   }
   vg_text(rp_hint(rp_sel), 240, y0 + RP_N * rh + 12, VG_SMALL, DIM, VG_CENTER);
   vg_rect(0, 238, 480, 42, PANEL);

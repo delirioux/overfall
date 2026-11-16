@@ -289,7 +289,7 @@ static void draw_menu_sections(void)
     if (MENU_KIND[h] != MI_HEAD) continue;
     int sel = h == m_hsel, rh = sel ? 48 : 36;            /* the one picked opens to say what is in it */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    vg_text(MENU_LABEL[h], 20, y + 3, VG_BIG, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(MENU_LABEL[h], 20, y + 3, OF_SEL(VG_BIG, sel), sel ? FOAM : TEXT2, VG_LEFT);
     if (sel) of_text_fit(sec_what(h), 20, y + 28, VG_SMALL, TEXT2, VG_LEFT, 430);
     vg_text(">", 462, y + (sel ? 10 : 3), VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
     y += rh;
@@ -322,11 +322,12 @@ static void draw_menu(void)
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     menu_value(i, v);
     /* big where label and value fit side by side, else the value a size down */
-    int lb = vg_text_width(MENU_LABEL[i], VG_BIG), vb = vg_text_width(v, VG_BIG), vm = vg_text_width(v, VG_MED);
-    int lf = VG_BIG, vf = VG_BIG;
-    if (20 + lb + 16 + vb > 468) { vf = VG_MED; if (20 + lb + 16 + vm > 468) lf = VG_MED; }   /* (long ones a size down) */
-    vg_text(MENU_LABEL[i], 20, lf == VG_BIG ? y + 2 : y + 6, lf, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
-    vg_text(v, 466, vf == VG_BIG ? y + 2 : y + 6, vf, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+    int B = OF_SEL(VG_BIG, sel), M = OF_SEL(VG_MED, sel);  /* the picked row a step up */
+    int lb = vg_text_width(MENU_LABEL[i], B), vb = vg_text_width(v, B), vm = vg_text_width(v, M);
+    int lf = B, vf = B;
+    if (20 + lb + 16 + vb > 468) { vf = M; if (20 + lb + 16 + vm > 468) lf = M; }   /* (long ones a size down) */
+    vg_text(MENU_LABEL[i], 20, (lf & 0xFF) == VG_BIG ? y + 2 : y + 6, lf, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
+    vg_text(v, 466, (vf & 0xFF) == VG_BIG ? y + 2 : y + 6, vf, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
   }
   /* scroll bar, when the section is longer than the page */
   if (cnt > ROWS) { vg_rect(476, y0, 2, ROWS * rh, LINE); vg_rect(476, y0 + ROWS * rh * (m_top - first) / cnt, 2, ROWS * rh * ROWS / cnt, FAINT); }

@@ -811,7 +811,7 @@ static void draw_samples(void)
     for (const char *p = en->name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
     nm[n] = 0;
     while (n > 3 && vg_text_width(nm, VG_MED) > 200) { nm[--n] = 0; nm[n - 1] = '.'; }
-    vg_text(nm, 28, y + 2, VG_MED, sel ? FOAM : (en->kind ? TEXT2 : TEXT2), VG_LEFT);
+    vg_text(nm, 28, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : (en->kind ? TEXT2 : TEXT2), VG_LEFT);
   }
   if (sb_n > 8) { vg_rect(233, 50, 2, 182, LINE); vg_rect(233, 50 + 182 * sb_top / sb_n, 2, 182 * 8 / sb_n, FAINT); }
 

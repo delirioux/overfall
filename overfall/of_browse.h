@@ -185,7 +185,7 @@ static void draw_browse(void)
     unsigned moods; int fam; uint16_t roles;
     br_tags(e, &moods, &fam, &roles);
     int pack = e >= N_SOUND, user = e >= SND_USER && e < SND_GEN;
-    vg_text(br_name(e), 16, y + 2, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(br_name(e), 16, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
     char t[40]; int n = 0;
     const char *src = pack ? (pk_state == 1 ? "PACK  " : "PACK (NOT FOUND)  ") : user ? "YOURS  " : "";
     for (const char *q = src; *q; q++) t[n++] = *q;

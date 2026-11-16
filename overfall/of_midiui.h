@@ -295,9 +295,9 @@ static void draw_midi(void)
     int sel = i == md_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     int off = (i >= MD_L0 && i < MD_H_LEARN && !PUB.role[i - MD_L0]) || ((i >= MD_ML0 && i <= MD_MLCLR) && !md_selectable(i));
-    vg_text(md_label(i, lb), 24, y + 3, VG_MED, sel ? FOAM : off ? FAINT : TEXT2, VG_LEFT);
+    vg_text(md_label(i, lb), 24, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : off ? FAINT : TEXT2, VG_LEFT);
     md_value(i, v);
-    vg_text(v, 466, y + 3, VG_BOLD, sel ? TEAL : off ? FAINT : FOAM, VG_RIGHT);
+    vg_text(v, 466, y + 3, OF_SEL(VG_BOLD, sel), sel ? TEAL : off ? FAINT : FOAM, VG_RIGHT);
   }
   vg_rect(476, y0, 2, ROWS * rh, LINE);
   vg_rect(476, y0 + ROWS * rh * md_top / MD_COUNT, 2, ROWS * rh * ROWS / MD_COUNT, FAINT);

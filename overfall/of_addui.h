@@ -93,7 +93,7 @@ static void draw_add(void)
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     uint32_t c = a->kind == AK_ROLE || a->kind == AK_READY ? ROLE_COLOUR[a->role % R_COUNT] : a->kind == AK_DESIGN ? WARN : TEAL;
     vg_rect(16, y + 6, 8, 8, c);
-    int nx = 32 + vg_text(a->name, 32, y + 3, VG_MED, sel ? FOAM : TEXT2, VG_LEFT) + 10;
+    int nx = 32 + vg_text(a->name, 32, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT) + 10;
     of_text_fit(a->what, 470, y + 5, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT, 470 - nx);
     if (i && ADDROW[i].kind != ADDROW[i - 1].kind && (ADDROW[i].kind <= AK_DESIGN || ADDROW[i - 1].kind == AK_READY)) vg_rect(10, y - 1, 460, 1, LINE);   /* (the groups) */
   }

@@ -106,9 +106,9 @@ static void draw_hand(void)
   for (int r = 0; r < HP_COUNT; r++) {
     int y = y0 + r * rh, sel = r == hp_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    vg_text(HP_LABEL[r], 24, y + 4, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(HP_LABEL[r], 24, y + 4, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
     hp_value(r, v);
-    vg_text(v, 466, y + 4, VG_BOLD, sel ? TEAL : FOAM, VG_RIGHT);
+    vg_text(v, 466, y + 4, OF_SEL(VG_BOLD, sel), sel ? TEAL : FOAM, VG_RIGHT);
   }
   vg_text(hp_hint(hp_sel), 240, y0 + HP_COUNT * rh + 10, VG_SMALL, DIM, VG_CENTER);
   /* the layers now: which are played by hand, how many bars before their part returns */

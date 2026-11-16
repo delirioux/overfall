@@ -131,9 +131,9 @@ static void draw_clkin(void)
   for (int r = 0; r < CK_R_COUNT; r++) {
     int y = y0 + r * rh, sel = r == ck_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-    vg_text(CK_LABEL[r], 24, y + 4, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(CK_LABEL[r], 24, y + 4, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
     ck_value(r, v);
-    vg_text(v, 466, y + 4, VG_BOLD, sel ? TEAL : FOAM, VG_RIGHT);
+    vg_text(v, 466, y + 4, OF_SEL(VG_BOLD, sel), sel ? TEAL : FOAM, VG_RIGHT);
   }
   vg_text(ck_hint(ck_sel), 240, y0 + CK_R_COUNT * rh + 8, VG_SMALL, DIM, VG_CENTER);
   /* what comes in: a light on every pulse, their tempo, the count, who leads */

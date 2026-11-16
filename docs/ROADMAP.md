@@ -198,6 +198,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] The picked row of every list a step larger (Overfall's own sizes baked a step up: 18, 18, 21, 29 px)
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
   DISCOBALL, ROMANTIC, CHRISTMAS – every page and
   the stage; AMBER and CONTRAST with square corners

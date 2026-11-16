@@ -28,8 +28,10 @@ static const of_glyph *of_glyph_of(const of_font *f, uint32_t cp)
   for (int i = 95; i < f->count; i++) if (f->g[i].cp == cp) return &f->g[i];
   return 0;
 }
-static int of_own(int font) { int b = font & 0xFF; return b >= VG_SMALL && b <= VG_BIG && !(font & ~(0xFF | VG_X2)); }
-static const of_font *of_face(int font) { return &OF_FONTS[(font & 0xFF) + ((font & VG_X2) ? 4 : 0)]; }   /* | VG_X2: the stage's sizes */
+#define OF_UP 0x200                     /* or it into a font: a step larger – the picked row of a list (Overfall's own sizes only) */
+#define OF_SEL(font, sel) ((sel) ? (font) | OF_UP : (font))
+static int of_own(int font) { int b = font & 0xFF; return b >= VG_SMALL && b <= VG_BIG && !(font & ~(0xFF | VG_X2 | OF_UP)); }
+static const of_font *of_face(int font) { return &OF_FONTS[(font & 0xFF) + ((font & VG_X2) ? 4 : (font & OF_UP) ? 8 : 0)]; }   /* | VG_X2: the stage's sizes; | OF_UP: a step up */
 
 static int of_text_width(const char *t, int font)
 {
@@ -39,7 +41,7 @@ static int of_text_width(const char *t, int font)
     const char *s0 = t; uint32_t cp = of_utf8(&t);
     const of_glyph *g = of_glyph_of(f, cp);
     if (g) w += g->adv;
-    else { char one[5]; int n = (int)(t - s0); for (int i = 0; i < n; i++) one[i] = s0[i]; one[n] = 0; w += vg_text_width(one, font); }
+    else { char one[5]; int n = (int)(t - s0); for (int i = 0; i < n; i++) one[i] = s0[i]; one[n] = 0; w += vg_text_width(one, font & ~OF_UP); }
   }
   return w;
 }
@@ -61,6 +63,7 @@ static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
 {
   if (!of_own(font) || !of_fb) return vg_text(t, x, y, font, c, align);
   const of_font *f = of_face(font);
+  if (font & OF_UP && !(font & VG_X2)) y -= f->ascent - of_face(font & ~OF_UP)->ascent;   /* a step up: on the same baseline */
   if (of_vf_on && y == 293 && font == VG_BOLD && align == VG_CENTER && x % 80 == 40 && x < 480 && *t)
     vf_key(VB_F1 + x / 80, x - 37, 287, 74, 28);          /* FOCUS: a soft key with a caption is a stop on the walk */
   int w = of_text_width(t, font);
@@ -70,7 +73,7 @@ static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
     const of_glyph *g = of_glyph_of(f, cp);
     if (!g) {                                              /* a sign Overfall's tables lack: the SDK draws it */
       char one[5]; int n = (int)(t - s0); for (int i = 0; i < n; i++) one[i] = s0[i]; one[n] = 0;
-      x += vg_text(one, x, y + (f->ascent - 13) / 2, font, c, VG_LEFT);
+      x += vg_text(one, x, y + (f->ascent - 13) / 2, font & ~OF_UP, c, VG_LEFT);
       continue;
     }
     const uint8_t *bits = OF_BITS + g->off;
@@ -96,7 +99,7 @@ static int of_text_fit(const char *t, int x, int y, int font, uint32_t c, int al
       if (of_text_width(t, f2) <= maxw) return of_text(t, x, y + (h0 - of_font_height(f2)) / 2, f2, c, align);
     }
   }
-  if (of_own(font) && vg_text_width(t, font) <= maxw) return vg_text(t, x, y + 1, font, c, align);
+  if (of_own(font) && vg_text_width(t, font & ~OF_UP) <= maxw) return vg_text(t, x, y + 1, font & ~OF_UP, c, align);
   return 0;
 }
 

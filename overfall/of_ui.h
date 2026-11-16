@@ -112,6 +112,7 @@ static int scale_note_ctl(int deg, int oct)
 
 static const uint8_t PAD_DRUM[16] = { 36, 38, 39, 42, 46, 45, 48, 37, 70, 36, 38, 42, 41, 47, 39, 70 };
 
+static const char U_PLAY_HINT[] = "PLAY STARTS THE BAND";
 static void ui_init(void)
 {
   u_playing = (uint8_t)(SET.autostart != 0);
@@ -119,7 +120,7 @@ static void ui_init(void)
   { static const uint8_t PREF[] = { R_CHORDS, R_PLUCK, R_LEAD, R_PAD, R_BASS };
     for (int k = 0, done = 0; k < 5 && !done; k++) for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] == PREF[k]) { u_sel = i; done = 1; break; } }
   if (u_playing) u_padmode = PM_MUTE;
-  else { u_toast = "PLAY STARTS THE BAND"; u_toast_until = (uint64_t)(SR * 4.0f); }
+  else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * 4.0f); }
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
@@ -572,9 +573,9 @@ static void draw_row(int y, int li, int sel, int step)
   if (sel) vg_rect(4, y, 342, ROW_H - 2, PANEL2);
   vg_rect(4, y + (sel ? 0 : 6), 3, sel ? ROW_H - 2 : 16, role ? (sel ? ROLE_COLOUR[role % R_COUNT] : (ROLE_COLOUR[role % R_COUNT] & 0xFEFEFE) >> 1) : LINE);   /* the role's colour */
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
-  vg_text(num, 12, y + 6, VG_MED, sel ? TEAL : FAINT, VG_LEFT);
+  vg_text(num, 12, y + 6, OF_SEL(VG_MED, sel), sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
-  vg_text(ROLE_NAME[role], 36, y + 3, VG_BIG, (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(ROLE_NAME[role], 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   if (PUB.hand[li]) {                                    /* HAND PLAY: yours for so many bars */
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
     vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);
@@ -733,6 +734,7 @@ static void draw_frame(void)
   sq_work();
   if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); us_load_file(); pbk_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
+  if (u_playing && u_toast == U_PLAY_HINT) u_toast = 0;   /* the band plays: the hint has done its work */
   vg_clear(BG);
   ul_sync();
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }

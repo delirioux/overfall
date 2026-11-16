@@ -310,7 +310,7 @@ static void draw_wiz(void)
     for (int r = 0; r < ROWS && wz_top + r < n; r++) {
       int i = wz_top + r, y = y0 + r * rh, sel = i == wz_style_sel;
       if (sel) { vg_rect(6, y, 466, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
-      vg_text(wz_style_label(i), 16, y + 2, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+      vg_text(wz_style_label(i), 16, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
       const char *what = "";
       char w[40];
       if (i < ST_COUNT) {
@@ -386,7 +386,7 @@ static void draw_wiz(void)
       vg_text(ROLE_NAME[WZ.role[i] % R_COUNT], 44, y + 2, VG_MED, ROLE_COLOUR[WZ.role[i] % R_COUNT], VG_LEFT);
       uint16_t c = WZ.snd[i];
       int pack = c != TP_NONE && (c & TP_PACK);
-      vg_text(wz_snd_name(c), 160, y + 2, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
+      vg_text(wz_snd_name(c), 160, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
       if (pack) vg_text(pk_state == 1 ? "PACK" : "NO PACK: A SYNTH", 464, y + 5, VG_SMALL, pk_state == 1 ? WARN : FAINT, VG_RIGHT);
     }
     const char *K[4] = { "PART", "SOUND", 0, 0 };
