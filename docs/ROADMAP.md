@@ -196,6 +196,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.9 Release candidate (by 10 December)
 
+- [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
+  that has song files; the menu's sections in the big size
 - [x] A demo song: songs/OVERFALL_DEMO_Am_124.overfall (deep house, A dorian, 124 BPM, 8 layers, the CLUB form)
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)

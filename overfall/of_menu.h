@@ -10,15 +10,15 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_H_NOW, M_TEMPO, M_SWING, M_BMOOD, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
+enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_H_NOW, M_TEMPO, M_SWING, M_BMOOD, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
        M_H_SYS, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
   "NEW GROOVES", "NEW SONG, STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "A NEW GROOVE NOW", "A NEW EMPTY GROOVE", "NOW PLAYING", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
-  "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "AT POWER-ON",
+  "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
   "CREDITS",
@@ -53,7 +53,7 @@ static const char *sec_what(int h)
   switch (h) {
   case M_H_START: return "NEW SONG, AN EMPTY ONE, OR ROLLED WITH THE NEW: SETTINGS";
   case M_H_NOW: return "TEMPO, SWING, MOOD, FORM, CHORDS, HAND PLAY, REC";
-  case M_H_SES: return "SAVE, LOAD, EXPORT, WHAT HAPPENS AT POWER-ON";
+  case M_H_SES: return "SAVE, LOAD, EXPORT, SONG FILES, POWER-ON";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THE DEVICE, AUDIO, LOAD, MEMORY, VERSION";
   case M_CREDITS: return "WHO MADE WHAT";
@@ -166,6 +166,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_NEWSONG) wz_open();
     else if (m_sel == M_EXPORT) u_page = PG_EXPORT;
+    else if (m_sel == M_IMPORT) { sb_open_songs(); u_page = PG_SAMPLES; }
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
     else if (m_sel == M_HAND) u_page = PG_HAND;
     else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_page = PG_CHORDS; }
@@ -195,7 +196,7 @@ static void menu_value(int i, char *out)
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_EMPTY: { const char *s = "ENTER"; if (i == M_EMPTY) s = "ENTER TWICE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_EMPTY: { const char *s = "ENTER"; if (i == M_EMPTY) s = "ENTER TWICE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_AUTOSTART: { const char *s = SET.autostart ? "THE BAND PLAYS" : "WAIT FOR PLAY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -284,12 +285,12 @@ static void draw_menu_sections(void)
   int y = 50;
   for (int h = 0; h < M_COUNT; h++) {
     if (MENU_KIND[h] != MI_HEAD) continue;
-    int sel = h == m_hsel;
-    if (sel) { vg_rect(6, y, 468, 38, PANEL2); vg_rect(6, y, 3, 38, TEAL); }
-    vg_text(MENU_LABEL[h], 20, y, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
-    of_text_fit(sec_what(h), 20, y + 19, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT, 430);
-    vg_text(">", 462, y + 4, VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
-    y += 39;
+    int sel = h == m_hsel, rh = sel ? 48 : 36;            /* the one picked opens to say what is in it */
+    if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
+    vg_text(MENU_LABEL[h], 20, y + 3, VG_BIG, sel ? FOAM : TEXT2, VG_LEFT);
+    if (sel) of_text_fit(sec_what(h), 20, y + 28, VG_SMALL, TEXT2, VG_LEFT, 430);
+    vg_text(">", 462, y + (sel ? 10 : 3), VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
+    y += rh;
   }
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }
@@ -348,7 +349,7 @@ static void draw_menu(void)
     kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };
-  int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_EMPTY || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
+  int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_IMPORT || m_sel == M_EMPTY || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, PANEL2);

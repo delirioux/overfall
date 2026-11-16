@@ -259,6 +259,17 @@ static void fv_load(void) { if (fv_loaded) return; fv_loaded = 1; if (vibe_store
 static int fv_find(const char *path) { fv_load(); for (int i = 0; i < FV.n; i++) if (!strcmp(FV.p[i], path)) return i; return -1; }
 static int sb_fav_mode(void) { return sb_path[0] == '*'; }
 static int sb_sort;                      /* 0 NAME (as the host lists), 1 SIZE */
+static int sb_seek, sb_seek_i, sb_src_n; /* MENU > SESSIONS > LOAD A SONG FILE: each source's "VIBE FM/overfall" tried in turn */
+static void sb_go(const char *path);
+static void sb_seek_next(void)
+{
+  while (sb_seek_i < sb_src_n && sb_key[sb_seek_i][0] == '*') sb_seek_i++;
+  if (sb_seek_i >= sb_src_n) { sb_seek = 0; sb_go(""); toast("NO SONG FILES IN VIBE FM/OVERFALL"); return; }
+  char p[VIBE_MEDIA_PATH]; int n = 0;
+  for (const char *q = sb_key[sb_seek_i++]; *q && n < 15; q++) p[n++] = *q;
+  for (const char *q = "/VIBE FM/overfall"; *q; q++) p[n++] = *q;
+  p[n] = 0; sb_go(p);
+}
 
 static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "TEXTURE", "GRAIN" };
 
@@ -313,6 +324,8 @@ static void sb_list(void)
       sb_n++;
       l = *e ? e + 1 : e;
     }
+    sb_src_n = sb_n;
+    if (sb_seek) { sb_seek_i = 0; sb_seek_next(); }
     return;
   }
   if (sb_fav_mode()) {
@@ -329,7 +342,12 @@ static void sb_list(void)
   for (int pages = 0; pages < 8 && sb_want; pages++) {
     int r = vibe_media_list(sb_path, sb_skip, buf, (int)sizeof buf - 1);
     if (r == VIBE_MEDIA_PENDING) return;
-    if (r <= 0) { sb_want = 0; if (sb_sort) sb_sort_size(); break; }
+    if (r <= 0) {
+      sb_want = 0; if (sb_sort) sb_sort_size();
+      if (sb_seek) { int songs = 0; for (int i = 0; i < sb_n; i++) if (xi_is_song(sb_e[i].name)) songs++;
+                     if (songs) sb_seek = 0; else sb_seek_next(); }
+      break;
+    }
     buf[r < (int)sizeof buf ? r : (int)sizeof buf - 1] = 0;
     for (char *l = buf; *l; ) {
       char *e = l; while (*e && *e != '\n') e++;
@@ -672,6 +690,7 @@ static void sb_after_load(int idx)
 }
 
 static void sb_open(void) { if (!sb_asked) sb_want = 1; }
+static void sb_open_songs(void) { sb_go(""); sb_seek = 1; }   /* the song files: straight to the first VIBE FM/overfall that has some */
 
 /* the work of a frame (and of READY) */
 static void sb_work(void)
