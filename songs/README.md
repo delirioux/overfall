@@ -1,8 +1,11 @@
 # Songs
 
-`OVERFALL_DEMO_Am_124.overfall` – the demo: deep house in A dorian at 124 BPM, the CLUB form (intro, verse, build,
-drop, break, build, drop, outro – 104 bars, 3:21), eight layers: CLUB KIT, WARM BASS SAW, E PIANO, CLOUD PAD, TIGHT KIT,
-VOWEL LEAD, PLUCK and GLASS DUST; the chords Am7 D7 Cmaj7 Gmaj7 Am7 D7 Em7 Gmaj7. No pack needed.
+`OVERFALL_DEMO_A_120.overfall` – the demo: a tour of twelve styles as a song of patterns, all in A at 120 BPM, each
+pattern 4 bars played twice (96 bars, 3:12, then round again): HOUSE, TECH HOUSE, DEEP HOUSE, FRENCH DISCO, EURODANCE,
+TRANCE, AMBIENT TECHNO, OLDSKOOL, 80S POP, SYNTHWAVE, LATIN and JAZZ – each its own drums, bass, chords and sounds.
+Every pattern was made with NEW SONG, STEP BY STEP (the style, 120 BPM, key A, form LOOP) and caught on a pad of the
+SONG page. No pack needed (where a style wants the pack, its synth stands in).
 
-To load it: copy it to the media into `VIBE FM/overfall/`, then MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL), pick
-it, ENTER. In the plugin and the browser: drop it on the window. Made with NEW SONG, STEP BY STEP (style HOUSE).
+To load it: copy it to the media into `VIBE FM/overfall/` (in the Playground: the folder picked with **Media**, in the
+plugin: its media folder), then MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL), pick it, ENTER, PLAY. Or drop it on
+the window. The song of patterns is ready to play from slot 1; SONG (F6) shows the slots.

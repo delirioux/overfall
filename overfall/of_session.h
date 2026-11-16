@@ -345,8 +345,10 @@ static void ss_work(void)
     ss_ui_from(&SSF.s);
     ss_state = SS_IDLE;
     ss_cmd(SS_OP_APPLY);                                   /* (the answer needs no wait: the ring keeps the order) */
+    cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);                  /* a song of patterns in it: ready to play from slot 1 (none: nothing) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
-    if (ss_slot == SS_XSLOT) toast("THE SONG IS IN: PRESS PLAY"); else ss_say("LOADED SLOT ", ss_slot);
+    if (ss_slot == SS_XSLOT) { toast("THE SONG IS IN: PRESS PLAY"); if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
+    else ss_say("LOADED SLOT ", ss_slot);
   }
 }
 
