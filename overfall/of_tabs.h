@@ -11,6 +11,7 @@
 #define OF_TABS_H
 
 typedef struct { uint8_t page, sub; } lt_tab;
+static int lt_edit = -1;                  /* a push went into the tab: DATA turns knob lt_edit + 1 (push: the next, RETURN: out) */
 #define LT_MAX 40
 
 static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r < R_TAKE && PUB.engine[l] != E_SAMPLE); }
@@ -88,20 +89,30 @@ static void lt_name(int l, lt_tab t, char *o)
 }
 
 /* DATA's turn on a layer's tab: the next or the one before (taken before the page sees it) */
+/* inside a tab (lt_edit >= 0): DATA is the knob in the frame – the event is handed on as that knob's turn */
+static vibe_event lt_ev;
+static const vibe_event *lt_rewrite(const vibe_event *e)
+{
+  if (lt_edit < 0) return e;
+  if (!lt_page(u_page) || !lt_ok(u_sel)) { lt_edit = -1; return e; }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) { lt_ev = *e; lt_ev.id = (uint8_t)(VE_1 + lt_edit); return &lt_ev; }
+  return e;
+}
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) return 0;
+  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
+  if (lt_edit >= 0 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) {
+    lt_edit = lt_edit < 3 ? lt_edit + 1 : -1;             /* the next knob; after the fourth, back to the tabs */
+    return 1;
+  }
+  if (lt_edit >= 0) return 0;
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH && !u_shift) { lt_edit = 0; return 1; }   /* into the tab */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
     if (c < 0) c = 0;
     if (c >= n) c = n - 1;
     lt_go(l, t[c]);
-    return 1;
-  }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH && !u_shift && (u_page == PG_LAYER || u_page == PG_SOUND)) {
-    lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + 1;   /* a push on LAYER or SOUND: the next tab */
-    if (c < n) lt_go(l, t[c]);
     return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { go_home(); u_bt = -1; return 1; }   /* RETURN: back to the layers */
@@ -140,6 +151,14 @@ static void draw_ltabs(void)
     x += w[i];
   }
   if (z < n - 1) vg_text(">", right - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
+  if (lt_edit >= 0) {                                    /* in the tab: the knob DATA turns, framed */
+    int kx = lt_edit * 120;
+    vg_frame(kx + 1, 238, 118, 42, 2, WARN);
+    vg_rect(0, 26, right, 21, BG);
+    char h[48]; int k = 0; for (const char *q = "KNOB "; *q; q++) h[k++] = *q; h[k++] = (char)('1' + lt_edit);
+    for (const char *q = ": DATA TURNS IT   PUSH: NEXT   RETURN: THE TABS"; *q; q++) h[k++] = *q; h[k] = 0;
+    of_text_fit(h, 10, 29, VG_BOLD, WARN, VG_LEFT, right - 14);
+  }
 }
 
 #endif

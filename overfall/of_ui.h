@@ -318,6 +318,7 @@ static void stage_event(const vibe_event *e);   /* (of_stage.h) */
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
+  e = lt_rewrite(e);                                     /* inside a layer's tab: DATA is the framed knob */
   if (e->type == VIBE_EV_STAGE) { if (e->id <= VIBE_STAGE_WHEEL) stage_event(e); return; }   /* the stage (of_stage.h) */
   if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
@@ -361,6 +362,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_BROWSE) br_back(0);
     else if (u_page == PG_WIZ) u_page = PG_MENU;
     else if (u_page == PG_EXPORT) u_page = PG_MENU;
+    else if (lt_page(u_page) && lt_ok(u_sel) && lt_edit >= 0) lt_edit = -1;   /* out of the tab, back to turning the tabs */
     else if (lt_page(u_page) && lt_ok(u_sel) && u_pick < 0 && !sv_open) { go_home(); u_bt = -1; }   /* a layer's tabs: back to the layers */
     else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) u_page = PG_LAYER;
     else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
