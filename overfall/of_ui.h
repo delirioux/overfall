@@ -787,10 +787,11 @@ static void draw_encoders(void)
 static void draw_softkeys(void)
 {
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SONG" };
+  static const char *const FS[6] = { "NEW", 0, 0, 0, "CHORDS", "DELETE" };   /* SHIFT: what the keys do then */
   for (int i = 0; i < 6; i++) {
-    int x = i * 80;
-    vg_round(x + 3, 287, 74, 28, 4, PANEL2);
-    vg_text(F[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER);
+    int x = i * 80, sh = u_shift && FS[i];
+    vg_round(x + 3, 287, 74, 28, 4, sh ? TEAL_D : PANEL2);
+    vg_text(sh ? FS[i] : F[i], x + 40, 293, VG_BOLD, sh ? (i == 5 ? WARN : FOAM) : DIM, VG_CENTER);   /* (DELETE: twice, the layer goes) */
   }
 }
 
