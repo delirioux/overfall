@@ -7,19 +7,42 @@
 #ifndef OF_UI_H
 #define OF_UI_H
 
-/* ---- colours: the studio look, teal and foam on deep blue-black ---------------------------------------------- */
-#define BG      0x070D12
-#define PANEL   0x0D1820
-#define PANEL2  0x122230
-#define LINE    0x1E3442
-#define TEAL    0x1FB8C9
-#define TEAL_D  0x0E5560
-#define FOAM    0xE8F4F2
-#define DIM     0x6F8A96
-#define FAINT   0x3A5260
-#define WARN    0xE8A33C
-#define HOT     0xE5484D
-#define TEXT2   0xB8C8CE
+/* ---- colours: a theme (MENU > SYSTEM > THEME), the studio look first: teal and foam on deep blue-black ------------- */
+typedef struct {
+  const char *name;
+  uint32_t bg, panel, panel2, line, teal, teal_d, foam, dim, faint, warn, hot, text2;
+  uint32_t well, selbg;                  /* a scope's or a list's sunken ground; a picked row on it */
+  uint8_t square;                        /* corners square, not round */
+} of_theme;
+static const of_theme THEMES[] = {
+  { "OVERFALL", 0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x1FB8C9, 0x0E5560, 0xE8F4F2, 0x6F8A96, 0x3A5260, 0xE8A33C, 0xE5484D, 0xB8C8CE, 0x0A1218, 0x12303A, 0 },
+  { "DAYLIGHT", 0xDDE5E8, 0xF4F7F8, 0xC6D7DE, 0xA3B8C1, 0x00707D, 0x9ED3DA, 0x0B1A22, 0x4E646E, 0x8A9FA8, 0xA55E00, 0xC62828, 0x22353E, 0xE9EFF1, 0xB9DDE2, 0 },
+  { "AMBER",    0x000000, 0x0B0700, 0x1C1200, 0x3D2800, 0xFFB000, 0x5A3A00, 0xFFD685, 0xA87418, 0x5C4008, 0xFF6A00, 0xFF3B1F, 0xE6A635, 0x050300, 0x2A1C00, 1 },
+  { "CONTRAST", 0x000000, 0x000000, 0x262626, 0x8C8C8C, 0xFFE600, 0x5C5300, 0xFFFFFF, 0xCCCCCC, 0x8C8C8C, 0xFF9900, 0xFF3B3B, 0xFFFFFF, 0x000000, 0x333300, 1 },
+  { "NEON",     0x0B0614, 0x150C24, 0x221338, 0x3A2458, 0xFF3EA5, 0x5E1742, 0xF4E9FF, 0x9C86B8, 0x4E3A6A, 0x36E0FF, 0xFF5A3C, 0xD2C2E8, 0x0E0819, 0x3A1430, 0 },
+};
+#define N_THEME (int)(sizeof THEMES / sizeof THEMES[0])
+static int u_theme;                       /* kept on the device ("theme") */
+#define TH (&THEMES[u_theme])
+#define BG      (TH->bg)
+#define PANEL   (TH->panel)
+#define PANEL2  (TH->panel2)
+#define LINE    (TH->line)
+#define TEAL    (TH->teal)
+#define TEAL_D  (TH->teal_d)
+#define FOAM    (TH->foam)
+#define DIM     (TH->dim)
+#define FAINT   (TH->faint)
+#define WARN    (TH->warn)
+#define HOT     (TH->hot)
+#define TEXT2   (TH->text2)
+#define WELL    (TH->well)
+#define SELBG   (TH->selbg)
+static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) u_theme = t; }
+static void theme_save(void) { uint8_t t = (uint8_t)u_theme; vibe_store_write("theme", &t, 1); }
+/* a theme with square corners draws every rounded box square */
+static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, c); }
+#define vg_round of_round
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };

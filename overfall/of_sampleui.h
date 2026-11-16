@@ -845,7 +845,7 @@ static void draw_samples(void)
     /* the outline once loaded */
     char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel);
     int idx = sm_find(p);
-    vg_rect(250, 90, 220, 72, 0x0A141B);
+    vg_rect(250, 90, 220, 72, WELL);
     if (idx >= 0) {
       for (int b = 0; b < 96; b++) {
         int h = sm_wave[idx][b] * 34 / 255; if (h < 1) h = 1;

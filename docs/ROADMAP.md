@@ -198,6 +198,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON – every page and
+  the stage; AMBER and CONTRAST with square corners
 - [x] Drum kits with a character each: KICK TYPE (ROUND, 909, 808, ACOUSTIC, HARD, LO-FI), SNARE TYPE (CLASSIC,
   909, 808, BRUSH, CRACK), HATS TYPE (NOISE, METAL, DARK); four new kits (TECHNO, LO-FI, DISCO, TRAP); every style its
   own kit (older sessions keep their sound: the new fields were zero)

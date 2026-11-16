@@ -34,7 +34,7 @@ static void tk_play(int l)
 }
 static void draw_tk_steps(int l)
 {
-  vg_rect(286, 50, 190, 184, 0x0C161D);
+  vg_rect(286, 50, 190, 184, WELL);
   if (ul_for != l) return;
   int L = (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
   if (tk_cur >= L) tk_cur = L - 1;
@@ -42,7 +42,7 @@ static void draw_tk_steps(int l)
   for (int r = 0; r < 9; r++) {
     int i = tk_cur - 4 + r, y = 54 + r * 20;
     if (i < 0 || i >= L) continue;
-    if (i == tk_cur) vg_rect(286, y - 2, 190, 19, 0x12303A);
+    if (i == tk_cur) vg_rect(286, y - 2, 190, 19, SELBG);
     if (i == now) vg_rect(286, y - 2, 3, 19, FOAM);
     char b[40]; int n = 0;
     b[n++] = (char)('0' + (i / 16 + 1) / 10); b[n++] = (char)('0' + (i / 16 + 1) % 10); b[n++] = '.'; b[n++] = (char)('0' + (i % 16 + 1) / 10); b[n++] = (char)('0' + (i % 16 + 1) % 10); b[n] = 0;
@@ -93,7 +93,7 @@ static void draw_tracker(void)
     for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }
   vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT);
   /* a stair-stepped wave: what the bits and the rate do to it */
-  vg_rect(0, 50, 480, 184, 0x0A1218);
+  vg_rect(0, 50, 480, 184, WELL);
   int steps = 2 + (int)((1.0f - a->bits) * 30.0f), hold = 1 + (int)(a->rate * 15.0f);
   int px = 20, py = 140;
   float held = 0.0f;

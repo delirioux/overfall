@@ -189,7 +189,7 @@ static void spec_update(void)
 
 static void draw_scope_box(int x, int y, int w, int h, uint32_t col)
 {
-  vg_rect(x, y, w, h, 0x0A1218);
+  vg_rect(x, y, w, h, WELL);
   vg_rect(x, y + h / 2, w, 1, LINE);
   uint32_t wp = wsc_w;
   VIBE_ACQUIRE();
@@ -209,8 +209,8 @@ static void draw_scope_box(int x, int y, int w, int h, uint32_t col)
 static void draw_spec_box(int x, int y, int w, int h, uint32_t col)
 {
   spec_update();
-  vg_rect(x, y, w, h, 0x0A1218);
-  for (int db = -12; db >= -72; db -= 12) { int yy = y + (int)((-db) / 84.0f * h); vg_rect(x, yy, w, 1, 0x101C24); }
+  vg_rect(x, y, w, h, WELL);
+  for (int db = -12; db >= -72; db -= 12) { int yy = y + (int)((-db) / 84.0f * h); vg_rect(x, yy, w, 1, WELL); }
   float bw = (float)w / SPEC_B;
   for (int b = 0; b < SPEC_B; b++) {
     float n = vd_clamp((spec_db[b] + 84.0f) / 84.0f, 0.0f, 1.0f), pk = vd_clamp((spec_pk[b] + 84.0f) / 84.0f, 0.0f, 1.0f);
@@ -220,7 +220,7 @@ static void draw_spec_box(int x, int y, int w, int h, uint32_t col)
     vg_rect(bx, y + h - (int)(pk * (h - 4)) - 1, bww, 2, FOAM);
   }
   static const int FQ[] = { 100, 1000, 10000 }; static const char *const FQN[] = { "100", "1k", "10k" };
-  for (int i = 0; i < 3; i++) { int xx = x + (int)(vd_log2(FQ[i] / 30.0f) / 9.3f * w); vg_rect(xx, y + 18, 1, h - 18, 0x1A2A34); vg_text(FQN[i], xx + 3, y + h - 14, VG_SMALL, FAINT, VG_LEFT); }
+  for (int i = 0; i < 3; i++) { int xx = x + (int)(vd_log2(FQ[i] / 30.0f) / 9.3f * w); vg_rect(xx, y + 18, 1, h - 18, LINE); vg_text(FQN[i], xx + 3, y + h - 14, VG_SMALL, FAINT, VG_LEFT); }
   vg_text("SPECTRUM", x + 6, y + 4, VG_SMALL, FAINT, VG_LEFT);
 }
 
@@ -404,7 +404,7 @@ static void draw_save(void)
   /* the name, a box per letter, the cursor's lit */
   for (int i = 0; i < 13; i++) {
     int x = 36 + i * 31, y = 86;
-    vg_round(x, y, 28, 38, 3, i == sv_cur ? TEAL : 0x0C151B);
+    vg_round(x, y, 28, 38, 3, i == sv_cur ? TEAL : WELL);
     char c[2] = { sv_name[i] == ' ' ? '_' : sv_name[i], 0 };
     vg_text(c, x + 14, y + 8, VG_BIG, i == sv_cur ? BG : (sv_name[i] == ' ' ? LINE : FOAM), VG_CENTER);
   }
@@ -631,7 +631,7 @@ static void draw_arp(void)
     for (int k = 0; k < 16; k++) {
       int x = 12 + k * 29, y = 196;
       int open = (UL.gt_pat >> k) & 1, in = k < len;
-      vg_round(x, y, 25, 54, 4, !in ? 0x0C151B : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
+      vg_round(x, y, 25, 54, 4, !in ? WELL : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
       if (k == now && UL.gt_on) vg_rect(x, y + 58, 25, 4, FOAM);
       if (k % 4 == 0) { char t[4]; vg_itoa(k + 1, t); vg_text(t, x + 2, y - 15, VG_SMALL, FAINT, VG_LEFT); }
     }
@@ -670,7 +670,7 @@ static void draw_scopes_all(void)
     int i = list[j];
     int cx = (j % cols) * cw, cy = 26 + (j / cols) * ch;
     int sel = i == u_sel;
-    vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 4, sel ? 0x12303A : PANEL2);
+    vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 4, sel ? SELBG : PANEL2);
     char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
     { int k = 3; for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
     uint32_t col = PUB.mute[i] ? FAINT : ROLE_COLOUR[PUB.role[i] % R_COUNT];
@@ -732,7 +732,7 @@ static void mx_lane(int i, int x, int w, int focus)
 {
   int sel = i == u_sel;
   uint32_t col = ROLE_COLOUR[PUB.role[i] % R_COUNT];
-  vg_round(x + 1, 26, w - 2, 254, 4, focus ? 0x12303A : sel ? 0x10283A : PANEL2);
+  vg_round(x + 1, 26, w - 2, 254, 4, focus ? SELBG : sel ? SELBG : PANEL2);
   if (sel) vg_rect(x + 1, 26, w - 2, 3, focus ? FOAM : TEAL);
   int cx = x + w / 2;
   char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = 0;

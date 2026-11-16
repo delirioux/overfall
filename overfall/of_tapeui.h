@@ -100,20 +100,20 @@ static void draw_tape(void)
   { int n = 3; const char *nm = PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "AUDIO TAKE"; for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }
   vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT);
   /* the reels turn with the band; backwards when reversed, at the speed it reads */
-  vg_rect(0, 50, 480, 184, 0x0A1218);
+  vg_rect(0, 50, 480, 184, WELL);
   float spd = t->speed < 0 ? 0.5f : t->speed > 0 ? 2.0f : 1.0f;
   float ang = (PUB.step >= 0 ? PUB.step : 0) / 16.0f * spd * (t->rev ? -1.0f : 1.0f);
   ang -= (float)(int)ang; if (ang < 0) ang += 1.0f;
   tape_reel(150, 128, 56, ang, PUB.playing);
   tape_reel(330, 128, 56, ang * 0.8f, PUB.playing);
   vg_line(150, 184, 330, 184, 2, 0x5A4630);
-  vg_round(214, 174, 52, 18, 3, 0x2A3A44);
+  vg_round(214, 174, 52, 18, 3, LINE);
   /* the loop points: the whole loop, the part that plays */
   {
     int L = tape_len(l);
     if (L) {
       int len = UL.tp_llen && UL.tp_llen < L ? UL.tp_llen : L, st = UL.tp_lstart; if (st > L - len) st = L - len;
-      vg_rect(20, 204, 440, 12, 0x101C24);
+      vg_rect(20, 204, 440, 12, WELL);
       for (int k = 0; k <= L; k += 16) vg_rect(20 + k * 440 / L, 202, 1, 16, LINE);
       vg_rect(20 + st * 440 / L, 204, len * 440 / L > 2 ? len * 440 / L : 2, 12, len < L ? TEAL : TEAL_D);
       char lb[40]; int n = 0;

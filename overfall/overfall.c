@@ -1225,12 +1225,13 @@ static void ms_load(void);
 static void ml_load(void);
 static void pd_load(void);
 static void ss_resume(void);
-static void st_init(void);                             /* (of_stage.h) */
+static void st_init(void);                                /* (of_stage.h) */
+static void theme_load(void);                             /* (of_ui.h) */
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
-  vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  theme_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
   vf_shift_walk(1);                                      /* SHIFT + DATA walks it too (an MPK mini's knob) */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */
   st_init();                                             /* the stage (SDK 23): a bigger picture in the plugin and the browser */

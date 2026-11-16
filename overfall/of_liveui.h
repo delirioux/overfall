@@ -163,7 +163,7 @@ static void draw_pedal(int x, int y, const of_pedal *p, int sel, int dim)
   int w = 84, h = 150, on = p->on && !dim;
   if (sel) vg_round(x - 3, y - 3, w + 6, h + 6, 8, TEAL);
   vg_round(x, y, w, h, 6, PEDAL_COLOUR[p->type]);
-  vg_round(x + 4, y + 4, w - 8, 18, 3, 0x0A141B);
+  vg_round(x + 4, y + 4, w - 8, 18, 3, WELL);
   vg_text(PEDAL_NAME[p->type], x + w / 2, y + 6, VG_BOLD, on ? FOAM : FAINT, VG_CENTER);
   lknob(x + 22, y + 48, 13, p->p[0], on ? FOAM : FAINT);
   lknob(x + 62, y + 48, 13, p->p[1], on ? FOAM : FAINT);
@@ -171,8 +171,8 @@ static void draw_pedal(int x, int y, const of_pedal *p, int sel, int dim)
   vg_text(PEDAL_KNOB[p->type][1], x + 62, y + 66, VG_SMALL, DIM, VG_CENTER);
   vg_circle(x + w / 2, y + 96, 5, p->on ? 0xFF4A3D : 0x3A1A1A);
   if (p->on) vg_circle(x + w / 2, y + 96, 2, 0xFFC0B0);
-  vg_round(x + 18, y + 112, w - 36, 28, 6, 0x2A3A44);
-  vg_round(x + 22, y + 116, w - 44, 20, 5, 0x41545F);
+  vg_round(x + 18, y + 112, w - 36, 28, 6, LINE);
+  vg_round(x + 22, y + 116, w - 44, 20, 5, FAINT);
 }
 
 static void draw_live(void)
@@ -208,7 +208,7 @@ static void draw_live(void)
   hbar(440, 39, 32, 4, orr, LV.out_r > 0.9f ? HOT : TEAL, LINE);
   }
 
-  vg_rect(0, 50, 480, 184, 0x0A1218);
+  vg_rect(0, 50, 480, 184, WELL);
   vg_line(4, 140, 476, 140, 2, LINE);
   int first = u_pedal_sel > 4 ? u_pedal_sel - 4 : 0;
   for (int i = 0; i < 5 && first + i < UBN; i++)

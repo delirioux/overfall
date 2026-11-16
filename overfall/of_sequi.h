@@ -122,12 +122,12 @@ static void draw_seq(void)
   lo -= 1; hi += 1; if (lo < 0) lo = 0; if (hi > 127) hi = 127;
   int span = hi - lo + 1;
   float rh = (float)H / span;
-  vg_rect(X0, Y0, W, H, 0x0A1218);
+  vg_rect(X0, Y0, W, H, WELL);
   /* the keys at the left, the C's named */
   for (int n = lo; n <= hi; n++) {
     int y = Y0 + H - (int)((n - lo + 1) * rh);
     int black = (0x54A >> (n % 12)) & 1;
-    if (black) vg_rect(X0, y, W, (int)rh > 0 ? (int)rh : 1, 0x0D161D);
+    if (black) vg_rect(X0, y, W, (int)rh > 0 ? (int)rh : 1, WELL);
     if (n % 12 == 0 && rh >= 5) { char t[6]; t[0] = 'C'; vg_itoa(n / 12 - 1, t + 1); vg_text(t, X0 - 3, y + (int)rh / 2 - 7, VG_SMALL, FAINT, VG_RIGHT); }
   }
   /* the pads' bar, the bars, the beats */

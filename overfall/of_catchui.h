@@ -524,7 +524,7 @@ static void draw_catch_result(void)
     int ry = y0 + h - (int)((nn - lo + 1) * rh);
     int pc = ((nn - A.root) % 12 + 12) % 12, inkey = 0;
     for (int k = 0; k < 7; k++) if (sc[k] == pc) inkey = 1;
-    if (inkey) vg_rect(x0, ry, w, (int)rh, 0x0F1D27);
+    if (inkey) vg_rect(x0, ry, w, (int)rh, WELL);
     if (pc == 0) { note_name(nn, buf); vg_text(buf, 32, ry - 4, VG_SMALL, TEAL, VG_RIGHT); }
   }
   for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
