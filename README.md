@@ -32,6 +32,8 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
   as a template of your own.
 - **Drums, all synthesised:** thirteen kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES, BIG BAND and MARCHING; a
   TYPE per kick, snare and hats; a ride and a crash; beats from four-on-the-floor to SWING, MARCH and BOSSA.
+- **Easy to drive:** the GROOVE lane on top for the song (tempo, chords, form, patterns), one row of tabs per layer
+  (DATA turns them, RETURN goes home), the picked layer's lane showing what it plays.
 - **Looks:** nine themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.

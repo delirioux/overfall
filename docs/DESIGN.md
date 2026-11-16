@@ -20,7 +20,8 @@ it.
   - physical modelling (plucked and struck strings, mallets, keys)
   - drum synthesis
   - the **audio layer**: your own recorded input as a playable, changeable sound (see 3)
-- **Fresh at every start:** a new groove at power-on. Sessions you saved are there to load.
+- **A choice at every start:** the start page asks – continue the last session, start clean, a random groove, NEW SONG
+  step by step, or the demo (MENU › SESSIONS › AT POWER-ON can make one of them the start).
 
 ## 2. The composer
 
@@ -193,8 +194,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
 - **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer, and the engine's panel on every other.
-- **The layer's page** (15 Nov): DATA push opens it – the layer alone as a scope and a spectrum, VOL · INSTR · TRANSPOSE
-  · VARIATION. Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
+- **The layer's page** (15 Nov): DATA push opens it – the layer alone as a scope and a spectrum, INSTR · VOL · TRANSPOSE
+  · VARIATION (17 Nov: the instrument first, then how loud – on the main page too: INSTR · LEVEL · PUMP · ENERGY). Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
   of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
 - **ARP and GATE share K4**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
   closes any layer (the audio and the input too). TAPE's CHOP is something else: it rearranges the take.
@@ -204,8 +205,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Global buttons** (15 Nov): PLAY, STOP, REC and MENU work the same on every page and over the scopes and the mixer
   (REC opens CATCH, and on CATCH records); RETURN held 0.6 s goes back to the layers from anywhere (not while a CATCH
   take is running).
-- **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – in formats named by their use:
-  STUDIO (32-bit float, as it runs; the default), MUSIC (24-bit 44.1 kHz), VIDEO (24-bit 48 kHz), CD (16-bit 44.1 kHz).
+- **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – STUDIO (32-bit float, as it runs; the
+  default), 24-BIT or 16-BIT (dithered), at the rate it runs or an industry standard (44.1, 48, 88.2, 96 kHz, converted
+  with a windowed sinc). LOAD A SONG FILE (MENU › SESSIONS) brings a `.overfall` back.
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.
 - **Patterns and the song** (15 Nov): instead of scenes stored as sections, a **pattern** is a whole snapshot of the band
   – every layer's part, sound, mix, feel, place in Siren Space, pedalboard, ARP / GATE and TAPE, with the chords and the
@@ -229,3 +231,23 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Your own sounds** (15 Nov, earlier planned for after the contest): the SOUND page is the synth to design on – INIT
   sounds to start from, the keys to try it, F5 SAVE with a name into 32 slots of your own ("sounds" on the device). They
   follow the built-in ones in INSTR; a layer keeps its own copy, so a session sounds the same whatever happens to them.
+- **Synthesised, all of it** (16 Nov): no more work goes into samples (what is there stays). The drums got a TYPE per
+  kick, snare and hats (909, 808, acoustic, hard, lo-fi, concert; brush, crack, marching; metal, dark, acoustic), a
+  ride and a crash, thirteen kits and the beats SWING, MARCH and BOSSA; NEW SONG's LAYERS step picks any BEAT and BASS
+  LINE. Kits a style owns (JAZZ BRUSHES, BIG BAND, MARCHING, LOUNGE) are never rolled into a random groove.
+- **The lanes** (16–17 Nov): the picked layer's lane is two rows tall – what it is (the role, the instrument under it),
+  what it plays this bar, the note or chord now, PLAYS / RESTS / MUTED / SOLO / HAND. A lane shows only the notes that
+  sound: nothing while the layer rests in this section, nothing the section thins. TEXTURE is called SFX.
+- **One row of tabs per layer** (17 Nov): everything about a synth or kit layer – LAYER, the sound's pages, LFO 1 / 2,
+  ARP, GATE, a tab per FX pedal, SEQ – is a tab of four knobs; DATA turns the tabs, nothing is entered or left, RETURN
+  goes home, K1-K6 still jump. A take, a sample layer and the input keep TAPE, TRACKER and LIVE.
+- **The GROOVE lane** (17 Nov): the song's own lane on top of the layers (not a layer: no slot, nothing saved) – tempo,
+  key, the form and the chord at a glance; knobs TEMPO · SWING · MOOD · FORM; tabs TEMPO · CHORDS · FORM · PATTERNS ·
+  NEW. SHIFT + F5 (CHORDS) and F6 (SONG) open its tabs.
+- **SHIFT shows what it does** (17 Nov): the pads light only where SHIFT gives them a job (PLAY green, MUTE amber,
+  DROP / FILL red, SCENE blue), the main page's F keys read NEW, CHORDS, DELETE, LIVE's F4 reads REMOVE.
+- **Looks** (16 Nov): nine themes (MENU › SYSTEM › THEME); the picked row of a list a step larger; the menu's sections
+  big. ADD on a pedalboard is a chooser of all ten pedals.
+- **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
+  silenced on its own.
+- **The demo is built in** (16 Nov): fifteen styles as a song of patterns, packed into the firmware (tools/mkdemo.py).
