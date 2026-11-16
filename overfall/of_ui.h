@@ -197,6 +197,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_wizui.h"
 #include "of_exportui.h"
 #include "of_startui.h"
+#include "of_tabs.h"
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static int u_note_midi;                  /* the note being sent came from MIDI or the DAW (HAND PLAY can let those play along) */
@@ -346,6 +347,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_BROWSE) br_back(0);
     else if (u_page == PG_WIZ) u_page = PG_MENU;
     else if (u_page == PG_EXPORT) u_page = PG_MENU;
+    else if (lt_page(u_page) && lt_ok(u_sel) && u_pick < 0 && !sv_open) { go_home(); u_bt = -1; }   /* a layer's tabs: back to the layers */
     else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) u_page = PG_LAYER;
     else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
@@ -378,6 +380,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
   if (u_page == PG_CHORDS && e->type != VIBE_EV_NOTE && chords_event(e)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;
+  if (lt_event(e)) return;                               /* a layer's tabs: DATA turns them */
   if (u_page == PG_LAYER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && layer_event(e)) return;
   if (u_page == PG_SOUND && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sound_event(e)) return;
   if (u_page == PG_ARP && e->type != VIBE_EV_NOTE && arp_event(e)) return;
@@ -855,6 +858,7 @@ static void draw_frame(void)
     draw_topbar();
     if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
+    draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {
       int w = vg_text_width(u_toast, VG_BOLD) + 28;

@@ -173,13 +173,14 @@ static void draw_lfo(void)
   /* the wave, two cycles of it, and where it is now */
   int wx = 16, wy = 196, ww = 448, wh = 64, mid = wy + wh / 2;
   vg_rect(wx, mid, ww, 1, LINE);
-  float dep = o->depth < 0 ? -1.0f : 1.0f;
-  float px = 0, py = 0;
+  float dep = vd_clamp(o->depth, -1.0f, 1.0f);          /* the wave as large as the DEPTH: flat at 0, upside down below */
+  float px = 0, py = 0, gx = 0, gy = 0;
   for (int i = 0; i <= 96; i++) {
     float t = (float)i / 96.0f * 2.0f, ph = t - (float)(int)t;
-    float x = wx + ww * i / 96.0f, y = mid - lf_pic(o->shape, ph) * dep * (wh / 2 - 3);
-    if (i) vg_line(px, py, x, y, 2.0f, col);
-    px = x; py = y;
+    float x = wx + ww * i / 96.0f, w = lf_pic(o->shape, ph);
+    float y = mid - w * dep * (wh / 2 - 3), g = mid - w * (dep < 0 ? -1.0f : 1.0f) * (wh / 2 - 3);
+    if (i) { vg_line(gx, gy, x, g, 1.0f, LINE); vg_line(px, py, x, y, 2.0f, col); }   /* (faint: the full swing) */
+    px = x; py = y; gx = x; gy = g;
   }
   if (o->on && o->dest) {
     float now = PUB.lfo_v[l][lf_tab] * dep;
