@@ -18,7 +18,7 @@ static uint64_t ss_since;               /* when the wait began (a host that stop
 typedef struct { uint8_t ok, nlay, root, scale; float bpm; } of_ssinfo;
 static of_ssinfo ss_info[SS_SLOTS];
 static uint8_t ss_info_ok;
-static struct { uint8_t on, slot; } ss_resume_set = { 1, 0 };   /* AT POWER-ON, and which slot was used last */
+static struct { uint8_t on, slot; } ss_resume_set = { 1, 0 };   /* which slot was used last (on: the old AT POWER-ON) */
 static char ss_msg[48];
 static int ss_x_done;                   /* EXPORT: the session is in slot 9 (1), it failed (-1) */
 
@@ -315,15 +315,18 @@ static void ss_load(int slot)
 /* power-on (vibe_on_init, before the audio runs): the last session straight in */
 static void ss_resume(void)
 {
-  if (vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) != (int)sizeof ss_resume_set) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
+  int had = vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) == (int)sizeof ss_resume_set;
+  if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
   if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
-  if (!ss_resume_set.on || !ss_read_head(ss_resume_set.slot)) return;
+  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
+  if ((pw_mode != PW_ASK && pw_mode != PW_LAST) || !ss_read_head(ss_resume_set.slot)) return;
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);
   ss_audio_op(SS_OP_APPLY);
   a_playing = play;                                        /* AT START decides, as for a new groove */
   ss_ui_from(&SSF.s);
+  ss_resumed = 1;
 }
 
 /* every frame: the audio flow's answers */
@@ -347,7 +350,12 @@ static void ss_work(void)
     ss_cmd(SS_OP_APPLY);                                   /* (the answer needs no wait: the ring keeps the order) */
     cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);                  /* a song of patterns in it: ready to play from slot 1 (none: nothing) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
-    if (ss_slot == SS_XSLOT) { toast("THE SONG IS IN: PRESS PLAY"); if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
+    if (u_page == PG_START) u_page = PG_MAIN;
+    if (ss_slot == SS_XSLOT) {
+      if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
+      if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }
+      else toast("THE SONG IS IN: PRESS PLAY");
+    }
     else ss_say("LOADED SLOT ", ss_slot);
   }
 }

@@ -10,14 +10,14 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_H_NOW, M_TEMPO, M_SWING, M_BMOOD, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
+enum { M_H_START, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_TEMPO, M_SWING, M_BMOOD, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
        M_H_SYS, M_THEME, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
+  MI_HEAD, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
   MI_HEAD, MI_VALUE, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "NEW SONG, STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "A NEW GROOVE NOW", "A NEW EMPTY GROOVE", "NOW PLAYING", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
+  "NEW GROOVES", "NEW SONG, STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "A NEW GROOVE NOW", "A NEW EMPTY GROOVE", "PLAY THE DEMO", "NOW PLAYING", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
   "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "THEME", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
@@ -51,7 +51,7 @@ static int sec_end(int h) { int i = h + 1; while (i < M_COUNT && MENU_KIND[i] !=
 static const char *sec_what(int h)
 {
   switch (h) {
-  case M_H_START: return "NEW SONG, AN EMPTY ONE, OR ROLLED WITH THE NEW: SETTINGS";
+  case M_H_START: return "NEW SONG, AN EMPTY ONE, ROLLED WITH THE NEW: SETTINGS, THE DEMO";
   case M_H_NOW: return "TEMPO, SWING, MOOD, FORM, CHORDS, HAND PLAY, REC";
   case M_H_SES: return "SAVE, LOAD, EXPORT, SONG FILES, POWER-ON";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
@@ -87,7 +87,7 @@ static void menu_change(int i, float t)
     break;
   case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
   case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
-  case M_RESUME: ss_resume_set.on = d > 0; ss_resume_save(); break;
+  case M_RESUME: pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); pw_save(); break;
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
@@ -163,7 +163,8 @@ static int menu_event(const vibe_event *e)
       m_confirm = -1; empty_groove(); return 1;
     }
     m_confirm = -1;
-    if (m_sel == M_RESUME) menu_change(M_RESUME, ss_resume_set.on ? -1.0f : 1.0f);
+    if (m_sel == M_RESUME) menu_change(M_RESUME, 1.0f);
+    else if (m_sel == M_DEMO) demo_start();
     else if (m_sel == M_NEW) new_groove();
     else if (m_sel == M_NEWSONG) wz_open();
     else if (m_sel == M_EXPORT) u_page = PG_EXPORT;
@@ -197,7 +198,7 @@ static void menu_value(int i, char *out)
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_EMPTY: { const char *s = "ENTER"; if (i == M_EMPTY) s = "ENTER TWICE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_DEMO: case M_EMPTY: { const char *s = "ENTER"; if (i == M_EMPTY) s = "ENTER TWICE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_AUTOSTART: { const char *s = SET.autostart ? "THE BAND PLAYS" : "WAIT FOR PLAY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -229,7 +230,7 @@ static void menu_value(int i, char *out)
     } else for (const char *p = f->ok == 2 ? "OLDER VERSION" : "EMPTY"; *p; p++) out[n++] = *p;
     out[n] = 0; break; }
   case M_THEME: { const char *s = THEMES[u_theme].name; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_RESUME: { const char *s = ss_resume_set.on ? "THE LAST SESSION" : "A NEW GROOVE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_RESUME: { const char *s = PW_NAME[pw_mode % PW_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (WITH PRIVATE CUE)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -352,7 +353,7 @@ static void draw_menu(void)
     kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };
-  int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_IMPORT || m_sel == M_EMPTY || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
+  int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_IMPORT || m_sel == M_DEMO || m_sel == M_EMPTY || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, PANEL2);

@@ -335,7 +335,7 @@ static void xu_work(void)
   }
 }
 
-static struct { int on, i, n; uint64_t off; uint32_t size, got; char path[VIBE_MEDIA_PATH], name[32]; int stage; } XI;
+static struct { int on, i, n; uint64_t off; uint32_t size, got; char path[VIBE_MEDIA_PATH], name[32]; int stage, mem; } XI;
 
 static void xu_start(void)
 {
@@ -385,9 +385,36 @@ static void xi_start(const char *path)
   XI.on = 1; XI.stage = 0; xi_data = xi_mem; xi_cap = sizeof xi_mem;
   toast("IMPORTING THE SONG ...");
 }
+/* the demo, built in (of_demo.h): unpacked at the end of the import buffer, read from there as a file would be */
+#include "of_demo.h"
+#define DEMO_AT (sizeof xi_mem - DEMO_RAW)
+_Static_assert(DEMO_RAW + 2u * sizeof(of_ssfile) <= sizeof xp_mem.imp, "the demo must fit the import buffer");
+static int xi_take(void *d, uint64_t off, int n)       /* as vibe_media_read: from the media, or the demo */
+{
+  if (!XI.mem) return vibe_media_read(XI.path, off, d, n);
+  if (off >= DEMO_RAW) return 0;
+  if ((uint64_t)n > DEMO_RAW - off) n = (int)(DEMO_RAW - off);
+  memcpy(d, xi_mem + DEMO_AT + off, (size_t)n);
+  return n;
+}
+static void demo_start(void)
+{
+  if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
+  uint8_t *o = xi_mem + DEMO_AT; uint32_t n = 0, p = 0;
+  while (p < DEMO_PACKED && n < DEMO_RAW) {             /* the packing: tools/mkdemo.py */
+    uint32_t t = DEMO_Z[p++];
+    if (t < 0x80) { for (uint32_t k = 0; k <= t && n < DEMO_RAW; k++) o[n++] = DEMO_Z[p++]; }
+    else { uint32_t l = (t & 0x7F) + 3, off = DEMO_Z[p] | (uint32_t)DEMO_Z[p + 1] << 8; p += 2; if (!off || off > n) break; for (uint32_t k = 0; k < l && n < DEMO_RAW; k++, n++) o[n] = o[n - off]; }
+  }
+  if (n != DEMO_RAW) { toast("THE DEMO IS DAMAGED"); return; }
+  memset(&XI, 0, sizeof XI);
+  XI.on = 1; XI.mem = 1; XI.stage = 0; xi_data = xi_mem; xi_cap = (uint32_t)DEMO_AT;
+  ss_play_after = 1;
+  toast("THE DEMO IS ON ITS WAY ...");
+}
 static int xi_read(void *d, uint32_t n)               /* 1 read, 0 later, -1 failed */
 {
-  int r = vibe_media_read(XI.path, XI.off, d, (int)n);
+  int r = xi_take(d, XI.off, (int)n);
   if (r == VIBE_MEDIA_PENDING) return 0;
   if (r != (int)n) return r < 0 ? -1 : (r == 0 ? -1 : 0);   /* (a short read: ask again for the whole) */
   XI.off += n;
@@ -420,7 +447,7 @@ static void xi_work(void)
     } else {                                               /* its bytes, then into the slot */
       while (XI.got < XI.size) {
         uint32_t want = XI.size - XI.got; if (want > 65536) want = 65536;
-        int r = vibe_media_read(XI.path, XI.off, xi_data + XI.got, (int)want);
+        int r = xi_take(xi_data + XI.got, XI.off, (int)want);
         if (r == VIBE_MEDIA_PENDING) return;
         if (r <= 0) { XI.on = 0; toast("THE SONG FILE ENDS TOO SOON"); return; }
         XI.got += (uint32_t)r; XI.off += (uint64_t)r;

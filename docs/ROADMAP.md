@@ -198,6 +198,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] The START page at power-on: CONTINUE (the last session), START CLEAN, A RANDOM GROOVE, NEW SONG STEP BY STEP,
+  PLAY THE DEMO; MENU > SESSIONS > AT POWER-ON picks the start (ASK, THE LAST SESSION, START CLEAN, A RANDOM GROOVE,
+  NEW SONG); the demo built in, packed (715 KB in 30 KB: tools/mkdemo.py), MENU > NEW GROOVES > PLAY THE DEMO
 - [x] The main page: the picked layer's lane two rows tall – the role and the instrument under each other, the bar it
   plays (drums: hats, snare, kick on rows of their own; the rest: the notes at their pitch), the note or chord now, its
   state (PLAYS, RESTS, MUTED, SOLO, HAND), its level

@@ -35,7 +35,8 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Looks:** nine themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.
-- **A demo:** [songs/](songs/) – fifteen styles as a song of patterns; drop it on the device and press PLAY.
+- **A start page** at power-on: continue, start clean, a random groove, NEW SONG, or **the demo** – fifteen styles as a
+  song of patterns, built in ([songs/](songs/)).
 - **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
   and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
   brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
