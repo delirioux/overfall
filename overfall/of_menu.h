@@ -102,7 +102,7 @@ static void menu_change(int i, float t)
 static void empty_groove(void)
 {
   of_tmpl t; memset(&t, 0, sizeof t);
-  t.style = ST_COUNT; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
+  t.style = ST_SURPRISE; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   t.plen = 4; for (int i = 0; i < 4; i++) t.prog[i] = PUB.prog[i] % 7;
   t.energy = t.density = t.complexity = t.bright = 0.5f;
   memcpy((void *)&TPL, &t, sizeof t);

@@ -94,8 +94,8 @@ static void clear_bar(of_layer *ly, int bar)
 }
 
 /* ---- the styles' beats and bass lines (NEW SONG, of_style.h); 0 = Overfall's own as before ---------------------- */
-enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB };
-enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK };
+enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA };
+enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA };
 
 static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 {
@@ -138,6 +138,31 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     step_add(&b[7], 47, ve - 8, 3); step_add(&b[14], 47, ve - 4, 3); step_add(&b[15], 45, ve - 6, 3);   /* the tumbao */
     for (int s = 2; s < 16; s += 4) if (of_rf(r) < 0.5f + dn * 0.4f) step_add(&b[s], 39, ve - 22, 2);   /* bongo */
     break; }
+  case DS_SWING: {                                         /* the ride: ding, ding-a ding, ding-a (the "a" swung late: the sequencer) */
+    for (int s = 0; s < 16; s += 4) step_add(&b[s], 51, (s % 8 == 4) ? ve - 8 : ve - 16, 4);
+    step_add(&b[6], 51, ve - 28, 2); step_add(&b[14], 51, ve - 28, 2);
+    step_add(&b[4], 44, ve - 30, 2); step_add(&b[12], 44, ve - 30, 2);                    /* the hat's foot on 2 and 4 */
+    for (int s = 0; s < 16; s += 4) if (of_rf(r) < 0.3f + e * 0.5f) step_add(&b[s], 36, ve - 48, 4);   /* feathered */
+    for (int s = 2; s < 16; s += 4) if (of_rf(r) < cx * 0.45f) step_add(&b[s], 38, 34 + of_ri(r, 30), 2);  /* comping */
+    if (e > 0.6f && of_rf(r) < 0.3f) step_add(&b[14], 36, ve - 20, 2);                     /* a bomb */
+    if (last && cx > 0.4f) { step_add(&b[10], 38, ve - 10, 2); step_add(&b[14], 38, ve - 4, 2); step_add(&b[15], 43, ve - 6, 2); }
+    if (bar == 0 && e > 0.55f) step_add(&b[0], 49, ve - 10, 8);
+    break; }
+  case DS_MARCH: {                                         /* a street march: bass drum on 1 and 3, cymbals on 2 and 4, the snare's cadence */
+    step_add(&b[0], 36, ve + 6, 4); step_add(&b[8], 36, ve, 4);
+    step_add(&b[4], 49, ve - 12, 4); step_add(&b[12], 49, ve - 12, 4);
+    static const uint8_t CAD[2][9] = { { 0, 3, 4, 6, 8, 10, 11, 12, 14 }, { 0, 2, 4, 6, 7, 8, 12, 13, 14 } };
+    const uint8_t *c = CAD[(ly->seed >> 4) & 1];
+    for (int i = 0; i < 9; i++) step_add(&b[c[i]], 38, (c[i] % 8 == 4) ? ve + 8 : ve - 18 + of_ri(r, 8), 2);
+    if (last || (dn > 0.6f && (bar & 1))) for (int s = 12; s < 16; s++) step_add(&b[s], 38, ve - 20 + (s - 12) * 8, 1);   /* a roll in */
+    break; }
+  case DS_BOSSA: {                                         /* bossa nova: the cross-stick's clave over two bars, a soft bass drum, the hats in eighths */
+    static const uint8_t RIM[2][3] = { { 0, 6, 12 }, { 4, 10, 255 } };
+    for (int i = 0; i < 3; i++) if (RIM[bar & 1][i] < 16) step_add(&b[RIM[bar & 1][i]], 37, ve - 12, 2);
+    step_add(&b[0], 36, ve - 22, 4); step_add(&b[6], 36, ve - 30, 3); step_add(&b[8], 36, ve - 22, 4); step_add(&b[14], 36, ve - 30, 3);
+    for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 0) ? ve - 30 : ve - 40, 2);
+    if (dn > 0.5f) for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn * 0.6f) step_add(&b[s], 70, 30 + of_ri(r, 12), 2);   /* a shaker */
+    break; }
   default: break;
   }
 }
@@ -159,6 +184,13 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, 6);
     break;
   case BS_SUSTAIN: step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14); break;
+  case BS_OOMPAH:                                          /* the tuba: the root on one, the fifth on three, a pickup on four */
+    step_set(&b[0], root, vel, 6); step_set(&b[8], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, 6);
+    if (of_rf(r) < cx * 0.6f) step_set(&b[12], root + 12 > 52 ? root : root + 12, vel - 18, 3);
+    break;
+  case BS_BOSSA:                                           /* root, the fifth on the and of two, root, the fifth again */
+    step_set(&b[0], root, vel - 5, 10); step_set(&b[6], fifth, vel - 15, 2); step_set(&b[8], fifth, vel - 8, 10); step_set(&b[14], root, vel - 15, 2);
+    break;
   case BS_WALK: {                                          /* quarter notes: the root, a step, the fifth, a step to the next chord */
     int next = S.h.prog[(bar + 1) % prog_len(&S.h)];
     int to = sc_note(next, 1); if (to < 33) to += 12;
@@ -394,7 +426,7 @@ static void gen_layer(int li)
 static int pick_preset(int role, uint32_t *r)
 {
   int cand[N_PRESET], n = 0;
-  for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & RB_INIT)) cand[n++] = i;
+  for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE))) cand[n++] = i;
   return n ? cand[of_ri(r, n)] : 0;
 }
 

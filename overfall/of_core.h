@@ -74,8 +74,8 @@ typedef struct {
   float drive;
   uint8_t kick_kind, snare_kind, hat_kind;   /* KK_*, SK_*, HK_* (0: as before 1.0 – old sessions keep their zeros) */
 } dr_patch;
-enum { KK_ROUND, KK_909, KK_808, KK_ACOUSTIC, KK_HARD, KK_LOFI, KK_N };
-enum { SK_CLASSIC, SK_909, SK_808, SK_BRUSH, SK_CRACK, SK_ACOUSTIC, SK_N };
+enum { KK_ROUND, KK_909, KK_808, KK_ACOUSTIC, KK_HARD, KK_LOFI, KK_CONCERT, KK_N };
+enum { SK_CLASSIC, SK_909, SK_808, SK_BRUSH, SK_CRACK, SK_ACOUSTIC, SK_MARCH, SK_N };
 enum { HK_NOISE, HK_METAL, HK_DARK, HK_ACOUSTIC, HK_N };
 
 /* PHYSICAL: a modelled instrument */

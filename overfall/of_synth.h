@@ -14,6 +14,7 @@
 typedef struct { const char *name; uint16_t roles; of_patch patch; } of_preset;
 #define RB(r) (1u << (r))
 #define RB_INIT (1u << 15)                /* a plain start for SOUND design: the composer never picks it */
+#define RB_STYLE (1u << 14)               /* a style's own (a marching kit): a rolled groove never picks it, NEW SONG and you do */
 #define RB_MELODY (RB(R_BASS) | RB(R_CHORDS) | RB(R_PAD) | RB(R_LEAD) | RB(R_PLUCK) | RB(R_TEXTURE))
 
 #define AN(w1, w2, t2, dt, m2, nz, cut, res, ea, fa, fd, fs, fr, aa, ad, as, ar, drv, gl) \
@@ -124,6 +125,11 @@ static const of_preset PRESET[] = {
   { "DISCO KIT",  RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.30f, 0.45f, 0.65f, 0.55f, 0.070f, 0.60f, 0.10f, KK_ACOUSTIC, SK_CLASSIC, HK_NOISE) },
   { "TRAP KIT",   RB(R_DRUMS) | RB(R_PERC), DRK(-3.0f, 1.20f, 0.40f, 0.40f, 0.85f, 0.025f, 0.75f, 0.20f, KK_808, SK_CRACK, HK_METAL) },
   { "SESSION DRUMS", RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.34f, 0.45f, 0.60f, 0.60f, 0.050f, 0.55f, 0.10f, KK_ACOUSTIC, SK_ACOUSTIC, HK_ACOUSTIC) },
+  /* the styles' own (RB_STYLE: a rolled groove leaves them be; they come with JAZZ, BIG BAND, FANFARE, LOUNGE) */
+  { "JAZZ BRUSHES", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.30f, 0.25f, 0.55f, 0.45f, 0.040f, 0.45f, 0.0f, KK_ACOUSTIC, SK_BRUSH, HK_ACOUSTIC) },
+  { "BIG BAND KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.36f, 0.50f, 0.65f, 0.70f, 0.045f, 0.60f, 0.15f, KK_ACOUSTIC, SK_ACOUSTIC, HK_ACOUSTIC) },
+  { "MARCHING KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.60f, 0.40f, 0.55f, 0.80f, 0.050f, 0.65f, 0.10f, KK_CONCERT, SK_MARCH, HK_ACOUSTIC) },
+  { "LOUNGE KIT",   RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.26f, 0.30f, 0.40f, 0.35f, 0.050f, 0.30f, 0.0f, KK_ACOUSTIC, SK_BRUSH, HK_DARK) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -207,7 +213,7 @@ typedef struct {
   vd_svf flt; vd_svf_c fc;
 } of_dvoice;
 
-enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER, D_COUNT };
+enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER, D_RIDE, D_CRASH, D_COUNT };
 
 static of_voice V[OF_VOICES];
 static of_dvoice DV[OF_DVOICES];
@@ -232,6 +238,8 @@ static int drum_type(int note)
   case 41: case 43: case 45: return D_TOMLO;
   case 47: case 48: case 50: return D_TOMHI;
   case 37: return D_RIM;
+  case 51: case 53: case 59: return D_RIDE;
+  case 49: case 52: case 55: case 57: return D_CRASH;
   case 69: case 70: case 82: return D_SHAKER;
   default: return D_RIM;
   }
@@ -334,11 +342,12 @@ static void drum_on(int layer, int note, float vel)
   switch (type) {
   case D_KICK: {
     int k = d->kind = (uint8_t)(p->kick_kind % KK_N); float pu = 1.0f - p->kick_punch;
-    static const float F0[KK_N] = { 48.0f, 54.0f, 44.0f, 62.0f, 50.0f, 52.0f }, DM[KK_N] = { 1.0f, 1.0f, 1.8f, 0.9f, 1.2f, 1.0f },
-                       CL[KK_N] = { 0.004f, 0.0025f, 0.004f, 0.025f, 0.003f, 0.004f };
-    static const float PA[KK_N] = { 0.035f, 0.018f, 0.05f, 0.02f, 0.012f, 0.03f }, PB[KK_N] = { 0.04f, 0.02f, 0.05f, 0.0f, 0.015f, 0.02f };
+    static const float F0[KK_N] = { 48.0f, 54.0f, 44.0f, 62.0f, 50.0f, 52.0f, 40.0f }, DM[KK_N] = { 1.0f, 1.0f, 1.8f, 0.9f, 1.2f, 1.0f, 2.2f },
+                       CL[KK_N] = { 0.004f, 0.0025f, 0.004f, 0.025f, 0.003f, 0.004f, 0.04f };
+    static const float PA[KK_N] = { 0.035f, 0.018f, 0.05f, 0.02f, 0.012f, 0.03f, 0.05f }, PB[KK_N] = { 0.04f, 0.02f, 0.05f, 0.0f, 0.015f, 0.02f, 0.0f };
     d->f0 = F0[k] * tune; d->c1 = vd_coef(p->kick_decay * DM[k], SR); d->c2 = vd_coef(CL[k], SR); d->cp = vd_coef(PA[k] + PB[k] * pu, SR);
     if (k == KK_ACOUSTIC) vd_svf_set(&d->fc, 2800.0f, 0.7f, SR);   /* the beater */
+    if (k == KK_CONCERT) vd_svf_set(&d->fc, 900.0f, 0.6f, SR);     /* a felt beater */
     d->gain = k == KK_HARD ? 1.0f : 1.15f; pump_env = 1.0f;
     break; }
   case D_SNARE: {
@@ -347,6 +356,7 @@ static void drum_on(int layer, int note, float vel)
     case SK_909:   d->f0 = 180.0f * tune; d->c1 = vd_coef(0.12f + 0.08f * to, SR); d->c2 = vd_coef(0.18f + 0.15f * sn, SR); vd_svf_set(&d->fc, 4500.0f + 2000.0f * sn, 0.7f, SR); d->gain = 0.72f; break;
     case SK_808:   d->f0 = 238.0f * tune; d->c1 = vd_coef(0.11f + 0.05f * to, SR); d->c2 = vd_coef(0.09f + 0.06f * sn, SR); vd_svf_set(&d->fc, 6500.0f, 0.8f, SR); d->gain = 0.8f; break;
     case SK_BRUSH: d->f0 = 200.0f * tune; d->c1 = vd_coef(0.28f + 0.20f * sn, SR); d->c2 = d->c1; vd_svf_set(&d->fc, 2600.0f + 1200.0f * to, 0.9f, SR); d->gain = 0.6f; break;
+    case SK_MARCH: d->f0 = 330.0f * tune; d->c1 = vd_coef(0.05f + 0.03f * to, SR); d->c2 = vd_coef(0.11f + 0.08f * sn, SR); vd_svf_set(&d->fc, 6000.0f, 1.0f, SR); d->gain = 0.7f; break;
     case SK_ACOUSTIC: d->f0 = 190.0f * tune; d->c1 = vd_coef(0.10f + 0.06f * to, SR); d->c2 = vd_coef(0.20f + 0.15f * sn, SR); vd_svf_set(&d->fc, 5000.0f, 0.8f, SR); d->gain = 0.8f; break;
     case SK_CRACK: d->f0 = 300.0f * tune; d->c1 = vd_coef(0.06f + 0.04f * to, SR); d->c2 = vd_coef(0.07f + 0.05f * sn, SR); vd_svf_set(&d->fc, 5000.0f, 1.2f, SR); d->gain = 0.7f; break;
     default:       d->f0 = 185.0f * tune; d->c1 = vd_coef(0.09f + 0.10f * to, SR); d->c2 = vd_coef(0.12f + 0.12f * sn, SR); vd_svf_set(&d->fc, 3200.0f + 2500.0f * sn, 0.6f, SR); d->gain = 0.75f; break;
@@ -372,6 +382,12 @@ static void drum_on(int layer, int note, float vel)
   case D_RIM:
     d->f0 = 1650.0f * tune; d->c1 = vd_coef(0.025f, SR); d->c2 = vd_coef(0.004f, SR); vd_svf_set(&d->fc, 2500.0f, 2.0f, SR); d->gain = 0.45f;
     break;
+  case D_RIDE:                                           /* a ride: the ping, then the wash (the hats' TONE brightens it) */
+    d->f0 = tune; d->c1 = vd_coef(1.6f, SR); d->c2 = vd_coef(0.18f, SR); vd_svf_set(&d->fc, 5200.0f + 3000.0f * p->hat_tone, 1.2f, SR); d->gain = 0.26f;
+    break;
+  case D_CRASH:
+    d->f0 = tune; d->c1 = vd_coef(2.2f, SR); d->c2 = vd_coef(0.03f, SR); vd_svf_set(&d->fc, 3800.0f + 2500.0f * p->hat_tone, 0.6f, SR); d->gain = 0.30f;
+    break;
   case D_SHAKER:
     d->c1 = vd_coef(0.055f, SR); d->c2 = vd_coef(0.004f, SR); vd_svf_set(&d->fc, 5200.0f, 0.9f, SR); d->gain = 0.16f;
     break;
@@ -392,6 +408,7 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     case KK_ACOUSTIC: sw = 0.5f; break;
     case KK_HARD: sw = 3.0f + 10.0f * pk; break;
     case KK_LOFI: sw = 4.0f * pk; break;
+    case KK_CONCERT: sw = 0.3f; break;
     default: sw = 6.0f * pk; break;
     }
     float f = d->f0 * (1.0f + sw * d->pe);
@@ -406,6 +423,10 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
       out = vd_tanh((body * 0.9f + vd_sin(dr_fr(d->t * d->f0 * 1.62f)) * d->e2 * 0.35f + o.lp * d->e2 * 0.6f) * (1.1f + 1.5f * dr));
       break; }
     case KK_HARD: out = vd_tanh((body + n * d->e2 * 0.5f) * (3.0f + 5.0f * dr)) * 0.8f; break;          /* driven, for techno */
+    case KK_CONCERT: {                                                                                   /* a big bass drum: deep, long, felt */
+      vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+      out = vd_tanh((body + vd_sin(dr_fr(d->t * d->f0 * 1.5f)) * d->e1 * 0.2f + o.lp * d->e2 * 0.4f) * (1.1f + dr));
+      break; }
     case KK_LOFI: out = vd_tanh((body + n * d->e2 * 0.3f) * (1.5f + 2.0f * dr)); out = (float)(int)(out * 12.0f) / 12.0f; break;
     default: out = vd_tanh((body + n * d->e2 * 0.25f * pk) * (1.0f + 2.5f * dr)); break;
     }
@@ -421,6 +442,7 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     case SK_909: out = (vd_sin(d->ph) * 0.55f + vd_sin(dr_fr(d->t * d->f0 * 1.83f)) * 0.35f) * d->e1 * to + (o.hp * 0.85f + o.bp * 0.3f) * d->e2 * (0.6f + 0.5f * sn); break;
     case SK_808: out = (vd_sin(d->ph) * 0.5f + vd_sin(dr_fr(d->t * d->f0 * 2.0f)) * 0.35f) * d->e1 * to + o.hp * d->e2 * (0.4f + 0.6f * sn); break;
     case SK_BRUSH: { float att = d->t < 0.008f ? d->t / 0.008f : 1.0f; out = o.bp * d->e1 * att * 0.9f; break; }
+    case SK_MARCH: out = vd_tanh((vd_sin(d->ph) * d->e1 * 0.35f * to + (o.hp * 0.9f + o.bp * 0.4f) * d->e2 * (0.7f + 0.4f * sn)) * 2.0f); break;   /* tight, high */
     case SK_ACOUSTIC: {                                  /* the shell, the wires under it, the stick's tick */
       float stick = d->t < 0.002f ? n * (1.0f - d->t * 500.0f) * 0.6f : 0.0f;
       out = vd_tanh(((vd_sin(d->ph) * 0.6f + vd_sin(dr_fr(d->t * d->f0 * 1.59f)) * 0.25f) * d->e1 * to + (o.bp * 0.6f + o.hp * 0.5f) * d->e2 * (0.5f + 0.6f * sn) + stick) * 1.3f);
@@ -471,6 +493,21 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     n = vd_noise_next(&d->nz);
     vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
     out = vd_sin(d->ph) * d->e1 * 0.6f + o.bp * d->e2 * 0.8f;
+    d->e1 *= d->c1; d->e2 *= d->c2;
+    break; }
+  case D_RIDE: case D_CRASH: {                           /* bronze: inharmonic square partials and noise */
+    static const float RF[6] = { 587.0f, 845.0f, 1023.0f, 1447.0f, 1683.0f, 2291.0f }, CF[6] = { 1123.0f, 1597.0f, 2011.0f, 2689.0f, 3301.0f, 4127.0f };
+    const float *F = d->type == D_RIDE ? RF : CF;
+    float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * F[i] * d->f0) < 0.5f ? 1.0f : -1.0f;
+    n = vd_noise_next(&d->nz);
+    if (d->type == D_RIDE) {
+      vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, x * (1.0f / 6.0f) + n * 0.25f);
+      float ping = (vd_sin(dr_fr(d->t * 3150.0f * d->f0)) + 0.6f * vd_sin(dr_fr(d->t * 4730.0f * d->f0))) * d->e2;
+      out = (o.bp * 0.8f + o.hp * 0.35f) * d->e1 + ping * 0.18f;
+    } else {
+      vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, x * (0.5f / 6.0f) + n * (0.8f + d->e2));
+      out = o.hp * d->e1;
+    }
     d->e1 *= d->c1; d->e2 *= d->c2;
     break; }
   case D_SHAKER: {

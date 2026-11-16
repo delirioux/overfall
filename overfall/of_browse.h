@@ -130,7 +130,7 @@ static int browse_event(const vibe_event *e)
       return 1; }
     case VE_1: br_mood += d; if (br_mood < -1) br_mood = MD_COUNT - 1; if (br_mood >= MD_COUNT) br_mood = -1; br_dirty = 1; return 1;
     case VE_2: br_fam += d; if (br_fam < -1) br_fam = FA_COUNT - 1; if (br_fam >= FA_COUNT) br_fam = -1; br_dirty = 1; return 1;
-    case VE_3: br_style += d; if (br_style < -1) br_style = ST_COUNT - 1; if (br_style >= ST_COUNT) br_style = -1; br_dirty = 1; return 1;
+    case VE_3: br_style += d; if (br_style == ST_SURPRISE) br_style += d; if (br_style < -1) br_style = ST_COUNT - 1; if (br_style >= ST_COUNT) br_style = -1; br_dirty = 1; return 1;
     case VE_4: br_any_part = !br_any_part; br_dirty = 1; return 1;
     default: return 0;
     }

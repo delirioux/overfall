@@ -11,7 +11,7 @@
 
 #define TP_LAYERS 12
 typedef struct {
-  uint8_t used, style;                   /* style: ST_* (ST_COUNT = SURPRISE) */
+  uint8_t used, style;                   /* style: ST_* (ST_SURPRISE: rolled) */
   char name[14];
   float bpm, swing;
   int8_t key;                            /* 0..11, -1 = any */
@@ -88,8 +88,8 @@ static const of_sty STY[ST_COUNT] = {
     { { R_DRUMS, "@LATIN PERC", "DISCO KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@UPRIGHT", "WARM KEYS FM" },
       { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_PLUCK, "NYLON", 0 } } },
   /* JAZZ */
-  { 120, 0.45f, S3(S_DORIAN, S_IONIAN, S_MIXOLYDIAN), FORM_POP, 0, DS_BREAK, BS_WALK, 1, 0.45f, 0.40f, 0.75f, 0.45f,
-    { { R_DRUMS, "SOFT KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@STEINWAY", "E PIANO" },
+  { 120, 0.45f, S3(S_DORIAN, S_IONIAN, S_MIXOLYDIAN), FORM_POP, 0, DS_SWING, BS_WALK, 1, 0.45f, 0.40f, 0.75f, 0.45f,
+    { { R_DRUMS, "JAZZ BRUSHES", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@STEINWAY", "E PIANO" },
       { R_LEAD, "@TENOR SAX", "WARM MELODY FM" } } },
   /* CHAMBER */
   { 76, 0.0f, S3(S_HARMMINOR, S_AEOLIAN, S_IONIAN), FORM_AMBIENT, 0, DS_AUTO, BS_SUSTAIN, 0, 0.35f, 0.35f, 0.60f, 0.40f,
@@ -99,6 +99,20 @@ static const of_sty STY[ST_COUNT] = {
   { 172, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_AEOLIAN), FORM_CLUB, 0, DS_DNB, BS_SUSTAIN, 0, 0.80f, 0.70f, 0.50f, 0.45f,
     { { R_DRUMS, "@CRISP KIT", "TECHNO KIT" }, { R_BASS, "HARD BASS GROWL", 0 }, { R_PAD, "DARK PAD GLASS", 0 },
       { R_TEXTURE, "COLD DRONE VOWEL", 0 }, { R_CHORDS, "COLD KEYS DIGI", 0 } } },
+  /* (SURPRISE: rolled, not a style) */
+  { 0 },
+  /* BIG BAND: heavy jazz, swung hard, a walking bass, the horns */
+  { 150, 0.50f, S3(S_MIXOLYDIAN, S_DORIAN, S_IONIAN), FORM_POP, 1, DS_SWING, BS_WALK, 1, 0.75f, 0.60f, 0.75f, 0.60f,
+    { { R_DRUMS, "BIG BAND KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "@STEINWAY", "E PIANO" },
+      { R_CHORDS, "FM BRASS", 0 }, { R_LEAD, "@TENOR SAX", "REEL BRASS" }, { R_PAD, "REEL BRASS", 0 } } },
+  /* FANFARE: a street band, a march */
+  { 112, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_IONIAN), FORM_POP, 1, DS_MARCH, BS_OOMPAH, 0, 0.75f, 0.60f, 0.45f, 0.65f,
+    { { R_DRUMS, "MARCHING KIT", 0 }, { R_BASS, "FM BASS", 0 }, { R_CHORDS, "REEL BRASS", 0 },
+      { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_TEXTURE, "BELLS", 0 } } },
+  /* LOUNGE: bossa nova, brushes, nylon and vibes */
+  { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
+    { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
+      { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */

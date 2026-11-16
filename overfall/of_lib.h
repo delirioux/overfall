@@ -28,10 +28,13 @@ static const uint16_t LR_ROLES[LR_COUNT] = { RB(R_BASS), RB(R_PAD) | RB(R_CHORDS
 
 /* ---- styles: what moods and kinds a style likes (the SOUNDS page's filter, the NEW SONG walkthrough) ----------- */
 enum { ST_HOUSE, ST_TECHHOUSE, ST_DEEP, ST_DISCO, ST_EURO, ST_TRANCE, ST_AMBIENT, ST_OLDSKOOL, ST_80S, ST_SYNTHWAVE,
-       ST_LOFI, ST_LATIN, ST_JAZZ, ST_CHAMBER, ST_DNB, ST_COUNT };
+       ST_LOFI, ST_LATIN, ST_JAZZ, ST_CHAMBER, ST_DNB,
+       ST_SURPRISE,                      /* 15: NEW SONG's SURPRISE ME (kept in sessions and templates: it stays 15) */
+       ST_BIGBAND, ST_FANFARE, ST_LOUNGE, ST_COUNT };
+static int st_real(int i) { return i >= 0 && i < ST_COUNT && i != ST_SURPRISE; }
 static const char *const STYLE_NAME[ST_COUNT] = { "HOUSE", "TECH HOUSE", "DEEP HOUSE", "FRENCH DISCO", "EURODANCE", "TRANCE",
                                                   "AMBIENT TECHNO", "OLDSKOOL", "80S POP", "SYNTHWAVE", "LO-FI", "LATIN",
-                                                  "JAZZ", "CHAMBER", "DRUM & BASS" };
+                                                  "JAZZ", "CHAMBER", "DRUM & BASS", "SURPRISE ME", "BIG BAND", "FANFARE", "LOUNGE" };
 typedef struct { uint8_t moods; uint32_t fams; } of_stag;
 static const of_stag STAG[ST_COUNT] = {
   { MB(MD_WARM) | MB(MD_BRIGHT), FB(FA_SAW) | FB(FA_SQUARE) | FB(FA_FM) | FB(FA_ORGAN) | FB(FA_PIANO) | FB(FA_DRUMS) },
@@ -49,6 +52,10 @@ static const of_stag STAG[ST_COUNT] = {
   { MB(MD_WARM) | MB(MD_DARK), FB(FA_FM) | FB(FA_ORGAN) | FB(FA_PIANO) | FB(FA_BRASS) | FB(FA_WIND) | FB(FA_STRINGS) | FB(FA_DRUMS) },
   { MB(MD_WARM) | MB(MD_DARK) | MB(MD_DREAMY), FB(FA_TAPE) | FB(FA_PLUCKED) | FB(FA_SOFT) | FB(FA_PIANO) | FB(FA_STRINGS) | FB(FA_WIND) | FB(FA_BRASS) },
   { MB(MD_DARK) | MB(MD_HARD) | MB(MD_COLD), FB(FA_SAW) | FB(FA_GROWL) | FB(FA_SQUARE) | FB(FA_GLASS) | FB(FA_VOWEL) | FB(FA_DRUMS) },
+  { 0xFF, 0xFFFFFFFFu },                                                                                      /* (SURPRISE: anything) */
+  { MB(MD_WARM) | MB(MD_BRIGHT) | MB(MD_HARD), FB(FA_BRASS) | FB(FA_FM) | FB(FA_PIANO) | FB(FA_ORGAN) | FB(FA_WIND) | FB(FA_TAPE) | FB(FA_DRUMS) },
+  { MB(MD_BRIGHT) | MB(MD_WARM), FB(FA_BRASS) | FB(FA_WIND) | FB(FA_MALLET) | FB(FA_FM) | FB(FA_TAPE) | FB(FA_DRUMS) },
+  { MB(MD_WARM) | MB(MD_DREAMY), FB(FA_PLUCKED) | FB(FA_MALLET) | FB(FA_PIANO) | FB(FA_FM) | FB(FA_WIND) | FB(FA_SOFT) | FB(FA_DRUMS) },
 };
 
 /* ---- the made sounds ------------------------------------------------------------------------------------------ */

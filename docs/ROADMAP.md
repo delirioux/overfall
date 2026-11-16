@@ -198,6 +198,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] Jazz, big band, fanfare and lounge: a RIDE and a CRASH in the drum engine (notes 51/53/59, 49/52/55/57); the
+  beats SWING (the ride, swung eighths), MARCH and BOSSA; a CONCERT bass drum and a MARCHING snare; the kits JAZZ
+  BRUSHES, BIG BAND KIT, MARCHING KIT, LOUNGE KIT (a style's own: a rolled groove leaves them be); NEW SONG's styles
+  BIG BAND, FANFARE and LOUNGE (SURPRISE ME keeps its number); JAZZ now swings, with brushes
 - [x] The picked row of every list a step larger (Overfall's own sizes baked a step up: 18, 18, 21, 29 px)
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
   DISCOBALL, ROMANTIC, CHRISTMAS – every page and

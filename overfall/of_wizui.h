@@ -55,14 +55,16 @@ static void wz_roll(void)
   for (int i = 0; i < L; i += 4) { const uint8_t *p = PROGS[wz_ri(N_PROGS)]; for (int k = 0; k < 4; k++) WZ.prog[i + k] = p[k]; }
 }
 
-/* the draft from a style (ST_COUNT: SURPRISE – everything rolled) */
+/* the list's row -> the style: the styles in order, SURPRISE ME last (it keeps its number, 15, in sessions) */
+static int wz_disp(int i) { return i < ST_SURPRISE ? i : i < ST_COUNT - 1 ? i + 1 : ST_SURPRISE; }
+/* the draft from a style (ST_SURPRISE – everything rolled) */
 static void wz_from_style(int st)
 {
   memset(&WZ, 0, sizeof WZ);
   for (int i = 0; i < TP_LAYERS; i++) { WZ.snd[i] = TP_NONE; wz_alt[i] = TP_NONE; }
   wz_rng ^= (uint32_t)vibe_frames();
   WZ.style = (uint8_t)st; WZ.key = -1; WZ.plen = 4;
-  if (st < ST_COUNT) {
+  if (st_real(st)) {
     const of_sty *s = &STY[st];
     WZ.bpm = s->bpm; WZ.swing = s->swing; WZ.scale = s->scales[wz_ri(3)]; WZ.sevenths = s->sevenths; WZ.keychg = s->keychg;
     WZ.dstyle = s->dstyle; WZ.bstyle = s->bstyle;
@@ -81,7 +83,7 @@ static void wz_from_style(int st)
     static const uint8_t RL[6] = { R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK };
     for (int i = 0; i < 6; i++) if (i < 2 || wz_ri(10) < 7) {
       int role = RL[i], c[N_SOUND], n = 0;
-      for (int k = 0; k < N_SOUND; k++) if (snd_ok(k) && (snd_roles(k) & RB(role)) && !(k < N_PRESET && (PRESET[k].roles & RB_INIT))) c[n++] = k;
+      for (int k = 0; k < N_SOUND; k++) if (snd_ok(k) && (snd_roles(k) & RB(role)) && !(k < N_PRESET && (PRESET[k].roles & (RB_INIT | RB_STYLE)))) c[n++] = k;
       WZ.role[WZ.nl] = (uint8_t)role; WZ.snd[WZ.nl] = n ? (uint16_t)c[wz_ri(n)] : TP_NONE; WZ.nl++;
     }
   }
@@ -92,17 +94,17 @@ static void wz_open(void)
 {
   ut_load();
   wz_step = WZ_STYLE; wz_armed = 0; wz_row = 0; wz_sec = 0; wz_bar = 0;
-  if (!WZ.nl) wz_from_style(wz_style_sel < ST_COUNT ? wz_style_sel : 0);
+  if (!WZ.nl) wz_from_style(wz_style_sel < ST_COUNT ? wz_disp(wz_style_sel) : 0);
   u_page = PG_WIZ;
 }
 
 /* the entries on STYLE: the styles, SURPRISE, then your templates */
-static int wz_style_n(void) { return ST_COUNT + 1 + ut_count(); }
+static int wz_style_n(void) { return ST_COUNT + ut_count(); }
 static void wz_pick_style(int i)
 {
   wz_style_sel = i;
-  if (i <= ST_COUNT) wz_from_style(i);
-  else { int k = ut_nth(i - ST_COUNT - 1); if (k >= 0) { WZ = UT[k]; for (int j = 0; j < TP_LAYERS; j++) wz_alt[j] = TP_NONE; } }
+  if (i < ST_COUNT) wz_from_style(wz_disp(i));
+  else { int k = ut_nth(i - ST_COUNT); if (k >= 0) { WZ = UT[k]; for (int j = 0; j < TP_LAYERS; j++) wz_alt[j] = TP_NONE; } }
 }
 
 /* the sounds a part can have, in the order the SOUNDS page has them: pack, then the style's, then the rest */
@@ -116,7 +118,7 @@ static int wz_snd_step(int role, uint16_t cur, int d)
       if (!snd_ok(k) || !(snd_roles(k) & RB(role)) || (k < N_PRESET && (PRESET[k].roles & RB_INIT))) continue;
       if ((snd_patch(k)->engine == E_DRUM) != drums) continue;
       int fits = 1;
-      if (WZ.style < ST_COUNT) { unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r); fits = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }
+      if (st_real(WZ.style)) { unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r); fits = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }
       if (fits == !pass) L[n++] = (uint16_t)k;
     }
   for (int i = 0; i < n; i++) if (L[i] == cur) at = i;
@@ -177,9 +179,9 @@ static int wiz_event(const vibe_event *e)
       int n = wz_style_n(), i = wz_style_sel + d; if (i < 0) i = 0; if (i >= n) i = n - 1;
       wz_pick_style(i); return 1;
     }
-    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F4 && u_shift && wz_style_sel > ST_COUNT) {   /* SHIFT + F4: delete a template */
-      int k = ut_nth(wz_style_sel - ST_COUNT - 1);
-      if (k >= 0) { UT[k].used = 0; ut_save(); wz_style_sel = ST_COUNT; toast("TEMPLATE DELETED"); }
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F4 && u_shift && wz_style_sel >= ST_COUNT) {   /* SHIFT + F4: delete a template */
+      int k = ut_nth(wz_style_sel - ST_COUNT);
+      if (k >= 0) { UT[k].used = 0; ut_save(); wz_style_sel = ST_COUNT - 1; toast("TEMPLATE DELETED"); }
       return 1;
     }
     return 0;
@@ -280,9 +282,8 @@ static void wz_knob(int k, const char *name, const char *val, float v, int hl)
 
 static const char *wz_style_label(int i)
 {
-  if (i < ST_COUNT) return STYLE_NAME[i];
-  if (i == ST_COUNT) return "SURPRISE ME";
-  int k = ut_nth(i - ST_COUNT - 1); return k >= 0 ? UT[k].name : "-";
+  if (i < ST_COUNT) return STYLE_NAME[wz_disp(i)];
+  int k = ut_nth(i - ST_COUNT); return k >= 0 ? UT[k].name : "-";
 }
 
 static int wz_total_bars(void) { int b = 0; for (int i = 0; i < WZ.nsec; i++) b += WZ.sec_len[i]; return b; }
@@ -313,14 +314,15 @@ static void draw_wiz(void)
       vg_text(wz_style_label(i), 16, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
       const char *what = "";
       char w[40];
-      if (i < ST_COUNT) {
-        int k = 0; vg_itoa((int)STY[i].bpm, w); k = (int)strlen(w);
+      if (i < ST_COUNT && st_real(wz_disp(i))) {
+        const of_sty *sy = &STY[wz_disp(i)];
+        int k = 0; vg_itoa((int)sy->bpm, w); k = (int)strlen(w);
         const char *q = " BPM  "; while (*q) w[k++] = *q++;
-        for (q = FORM_NAME[STY[i].form]; *q; q++) w[k++] = *q;
+        for (q = FORM_NAME[sy->form]; *q; q++) w[k++] = *q;
         w[k] = 0; what = w;
-      } else if (i == ST_COUNT) what = "EVERYTHING ROLLED";
+      } else if (i == ST_COUNT - 1) what = "EVERYTHING ROLLED";
       else what = "YOUR TEMPLATE";
-      vg_text(what, 464, y + 5, VG_SMALL, i > ST_COUNT ? TEAL : DIM, VG_RIGHT);
+      vg_text(what, 464, y + 5, VG_SMALL, i >= ST_COUNT ? TEAL : DIM, VG_RIGHT);
     }
     if (n > ROWS) { int H = ROWS * rh; vg_rect(476, y0, 2, H, LINE); vg_rect(476, y0 + H * wz_top / n, 2, H * ROWS / n, TEAL); }
     static const char *const F[6] = { "BACK", 0, 0, 0, 0, "NEXT" };
@@ -417,7 +419,7 @@ static void draw_wiz(void)
     break; }
   case WZ_DONE: {
     int y = 82;
-    const char *st = WZ.style < ST_COUNT ? STYLE_NAME[WZ.style] : "SURPRISE";
+    const char *st = st_real(WZ.style) ? STYLE_NAME[WZ.style] : "SURPRISE";
     vg_text(st, 16, y, VG_BIG, TEAL, VG_LEFT); y += 34;
     char t[64]; int n = 0;
     vg_itoa((int)WZ.bpm, t); n = (int)strlen(t); { const char *q = " BPM   "; while (*q) t[n++] = *q++; }
