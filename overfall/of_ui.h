@@ -71,6 +71,7 @@ static void demo_start(void);              /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
 static int u_push_home;                  /* the layer's pages were opened with DATA push from home: the last one's push goes home */
+static int u_pick = -1;                    /* ADD on a pedalboard: the chooser open (the pedal picked), -1 closed */
 static int u_fx_back = 0;                 /* where FX (a layer's board on the LIVE page) goes back to */
 static int u_shift;
 static int u_padmode = PM_PLAY;          /* PLAY until the band runs: the pads sound from the start (house rule 1) */
@@ -348,6 +349,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) u_page = PG_LAYER;
     else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
     else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
+    else if (u_page == PG_LIVE && u_pick >= 0) u_pick = -1;     /* ADD's chooser closes, nothing added */
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
@@ -825,7 +827,8 @@ static void draw_frame(void)
   sq_work();
   if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
   { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); us_load_file(); pbk_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
-  if (u_playing && u_toast == U_PLAY_HINT) u_toast = 0;   /* the band plays: the hint has done its work */
+  if (u_playing && u_toast == U_PLAY_HINT) u_toast = 0;
+  if (u_page != PG_LIVE) u_pick = -1;                   /* (ADD's chooser belongs to its board) */   /* the band plays: the hint has done its work */
   vg_clear(BG);
   ul_sync();
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }

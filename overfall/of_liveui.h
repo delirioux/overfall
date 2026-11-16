@@ -66,8 +66,51 @@ static void live_set_mode(int mode)
   if (mode >= 0) board_send();
 }
 
+/* ADD: every pedal there is, to choose from (those on the board already are marked) */
+static const char *const PEDAL_WHAT[PD_COUNT] = { "LOW, BAND OR HIGH-PASS", "WARM OVERDRIVE", "HARD, SQUARED DIRT", "WIDE AND MOVING",
+                                                  "THE JET SWEEP", "WOW, FLUTTER, WARMTH", "PULLED TO THE KEY", "VOICES ON THE CHORD",
+                                                  "THE BAND THROUGH YOU", "FEWER BITS, LOWER RATE" };
+static int pd_on_board(int t) { for (int i = 0; i < UBN; i++) if (UB[i].type == t) return 1; return 0; }
+static void pd_add(int t)
+{
+  if (pd_on_board(t)) { toast("ALREADY ON THE BOARD"); return; }
+  if (UBN >= BOARD_N) { toast("THE BOARD IS FULL"); return; }
+  int at = UBN ? u_pedal_sel + 1 : 0;                   /* after the selected one */
+  for (int i = UBN; i > at; i--) UB[i] = UB[i - 1];
+  of_pedal *p = &UB[at];
+  p->type = (uint8_t)t; p->on = 1;
+  for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[t][k];
+  UBN++; u_pedal_sel = at; u_pick = -1;
+  board_send(); toast(PEDAL_NAME[t]);
+}
+static void draw_pick(void)
+{
+  vg_rect(0, 50, 480, 184, WELL);
+  int on = 0; for (int t = 0; t < PD_COUNT; t++) on += pd_on_board(t);
+  for (int t = 0; t < PD_COUNT; t++) {
+    int x = 6 + (t / 5) * 236, y = 52 + (t % 5) * 33, sel = t == u_pick, used = pd_on_board(t);
+    vg_round(x, y, 232, 31, 4, sel ? PANEL2 : PANEL);
+    if (sel) vg_rect(x, y, 3, 31, TEAL);
+    vg_round(x + 8, y + 6, 19, 19, 3, PEDAL_COLOUR[t]);
+    vg_text(PEDAL_NAME[t], x + 36, y + 1, OF_SEL(VG_BOLD, sel), used ? FAINT : sel ? FOAM : TEXT2, VG_LEFT);
+    of_text_fit(used ? "ON THE BOARD" : PEDAL_WHAT[t], x + 36, y + 16, VG_SMALL, used ? FAINT : DIM, VG_LEFT, 190);
+  }
+  char b[40]; vg_itoa(on, b); { int n = (int)strlen(b); const char *q = " OF 10 ON THE BOARD   ENTER: ADD   RETURN: BACK"; while (*q) b[n++] = *q++; b[n] = 0; }
+  vg_text(b, 240, 218, VG_SMALL, FAINT, VG_CENTER);
+}
+
 static int live_event(const vibe_event *e)
 {
+  if (u_pick >= 0) {                                    /* ADD's chooser */
+    if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
+      int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+      u_pick += d; if (u_pick < 0) u_pick = 0; if (u_pick >= PD_COUNT) u_pick = PD_COUNT - 1;
+      return 1;
+    }
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F4)) { pd_add(u_pick); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_F1 && e->id <= VB_F6) { u_pick = -1; return 1; }
+    if (e->type == VIBE_EV_ENCODER) return 1;
+  }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA && UBN) {
       u_pedal_sel += e->value > 0 ? 1 : -1;
@@ -124,17 +167,8 @@ static int live_event(const vibe_event *e)
       board_send();
       return 1;
     }
-    for (int t = 0; t < PD_COUNT; t++) {
-      int there = 0; for (int i = 0; i < UBN; i++) if (UB[i].type == t) there = 1;
-      if (there) continue;
-      of_pedal *p = &UB[UBN++];
-      p->type = (uint8_t)t; p->on = 1;
-      for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[t][k];
-      u_pedal_sel = UBN - 1;
-      board_send(); toast(PEDAL_NAME[t]);
-      return 1;
-    }
-    toast("EVERY PEDAL IS ON THE BOARD");
+    if (UBN >= BOARD_N) { toast("EVERY PEDAL IS ON THE BOARD"); return 1; }
+    u_pick = 0; while (u_pick < PD_COUNT - 1 && pd_on_board(u_pick)) u_pick++;   /* ADD: choose which */
     return 1;
   case VB_F5: {                                         /* MOVE right; SHIFT: left */
     int to = u_pedal_sel + (u_shift ? -1 : 1);
@@ -212,6 +246,7 @@ static void draw_live(void)
   hbar(440, 39, 32, 4, orr, LV.out_r > 0.9f ? HOT : TEAL, LINE);
   }
 
+  if (u_pick >= 0) draw_pick(); else {
   vg_rect(0, 50, 480, 184, WELL);
   vg_line(4, 140, 476, 140, 2, LINE);
   int first = u_pedal_sel > 4 ? u_pedal_sel - 4 : 0;
@@ -229,6 +264,7 @@ static void draw_live(void)
   }
   vg_itoa(UBN, buf); { int n = (int)strlen(buf); const char *s = UBN == 1 ? " PEDAL" : " PEDALS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 222, VG_SMALL, FAINT, VG_RIGHT);
+  }
 
   /* the selected pedal on the knobs */
   char v[4][12];

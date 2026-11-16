@@ -198,6 +198,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] ADD on a pedalboard opens a chooser: all ten pedals with what each does, those on the board marked; it goes in
+  after the selected pedal; F3 (a layer's board) or SHIFT + F4 (LIVE) REMOVE
 - [x] No clipping: a look-ahead limiter at -1 dBFS on the master (before the soft ceiling); a layer that goes wild (NaN,
   infinite) is silenced instead of the whole mix; the click cannot push the output past full scale
 - [x] The START page at power-on: CONTINUE (the last session), START CLEAN, A RANDOM GROOVE, NEW SONG STEP BY STEP,
