@@ -35,7 +35,7 @@ int strcmp(const char *a, const char *b);
 enum of_role { R_NONE, R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK, R_PERC, R_TEXTURE, R_TAKE, R_INPUT, R_AUDIO, R_COUNT };
 enum of_engine { E_NONE, E_ANALOG, E_FM, E_DRUM, E_SAMPLE, E_PHYS, E_WAVE, E_GRAIN, E_REEL, E_COUNT };
 
-static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "TEXTURE", "TAKE", "INPUT", "AUDIO" };
+static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "PERC", "FX", "TAKE", "INPUT", "AUDIO" };
 static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE", "GRAIN", "REELTAPE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */

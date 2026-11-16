@@ -164,7 +164,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] MOOD (EVERY LAYER) under NOW PLAYING; STARTING GROOVE is NEW GROOVES, its settings marked NEW:
 - [x] A controller's BANK - / +: the host steps K1-K6, F1, F5, F6 and MENU by itself (no vibe_areas needed)
 - [x] DROP / FILL (SHIFT + pad 3): FILL 1 (a snare run on the last beat), FILL 2 (toms and snare, half a bar), RISER
-  (noise over 4 bars), SWEEP (the band's filter down over a bar); DROP 1 / 2 / 4 bars (pads and textures stay), BREAK to
+  (noise over 4 bars), SWEEP (the band's filter down over a bar); DROP 1 / 2 / 4 bars (pads and FX stay), BREAK to
   the bass; held: beat repeat 1/4, 1/8, 1/16 and TAPE stop; one-shots KICK, SNARE, CLAP and STAB (the band's chord)
 - [x] FOCUS (SDK 10): every knob value and every soft key on a page is a stop – ENTER or DATA held 0.6 s (or SHIFT +
   DATA turned) shows the frame, DATA walks, ENTER presses the key or takes the knob (DATA turns it), RETURN ends; in the

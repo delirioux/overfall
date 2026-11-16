@@ -11,7 +11,7 @@ it.
 
 ## 1. The band
 
-- Up to **16 layers** per session. **Free roles:** any layer can be drums, bass, chords, lead, pad, texture or audio.
+- Up to **16 layers** per session. **Free roles:** any layer can be drums, bass, chords, lead, pad, FX (drones, atmospheres, effects) or audio.
 - **Sound engines**, all synthesised (no samples in the firmware):
   - FM
   - analog-style (subtractive)
