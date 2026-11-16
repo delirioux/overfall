@@ -196,6 +196,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.9 Release candidate (by 10 December)
 
+- [x] A demo song: songs/OVERFALL_DEMO_Am_124.overfall (deep house, A dorian, 124 BPM, 8 layers, the CLUB form)
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)
 - [ ] The repository public

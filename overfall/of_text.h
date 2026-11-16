@@ -83,11 +83,19 @@ static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
   return w;
 }
 
-/* a hint where room is short: at Overfall's size if it fits in maxw, else at the SDK's (smaller), else not at all */
+/* a hint where room is short: at Overfall's size if it fits in maxw, else a smaller one of Overfall's, else the SDK's, else not at all */
 static int of_text_fit(const char *t, int x, int y, int font, uint32_t c, int align, int maxw)
 {
   if (maxw <= 0) return 0;
   if (of_text_width(t, font) <= maxw) return of_text(t, x, y, font, c, align);
+  if (of_own(font)) {                                      /* a step down Overfall's own sizes first, kept on the same middle */
+    int b = font & 0xFF, x2 = font & VG_X2, h0 = of_font_height(font);
+    static const int DOWN[2] = { VG_MED, VG_SMALL };
+    for (int i = b == VG_BIG ? 0 : b == VG_MED ? 1 : 2; i < 2; i++) {
+      int f2 = DOWN[i] | x2;
+      if (of_text_width(t, f2) <= maxw) return of_text(t, x, y + (h0 - of_font_height(f2)) / 2, f2, c, align);
+    }
+  }
   if (of_own(font) && vg_text_width(t, font) <= maxw) return vg_text(t, x, y + 1, font, c, align);
   return 0;
 }

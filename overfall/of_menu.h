@@ -340,7 +340,11 @@ static void draw_menu(void)
   for (int i = 0; i < 3; i++) {
     int x = i * 160;
     if (i) vg_rect(x, 242, 1, 34, LINE);
-    vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
+    if (vg_text_width(K[i], VG_SMALL) <= 146) vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
+    else {                                                 /* a long name: up to its "(" or "," (EXPORT, NEW SONG) */
+      char c[40]; int n = 0; for (const char *q = K[i]; *q && n < 39 && !(*q == ' ' && q[1] == '(') && *q != ','; q++) c[n++] = *q;
+      c[n] = 0; of_text_fit(c, x + 10, 242, VG_SMALL, DIM, VG_LEFT, 146);
+    }
     kv_text(Vv[i], x + 10, FOAM);
   }
   static const char *const F[6] = { "DO IT", "", "", "", "", "" };

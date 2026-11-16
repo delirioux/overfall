@@ -387,7 +387,7 @@ static void draw_wiz(void)
       uint16_t c = WZ.snd[i];
       int pack = c != TP_NONE && (c & TP_PACK);
       vg_text(wz_snd_name(c), 160, y + 2, VG_MED, sel ? FOAM : TEXT2, VG_LEFT);
-      if (pack) vg_text(pk_state == 1 ? "PACK" : "PACK: NOT FOUND, A SYNTH INSTEAD", 464, y + 5, VG_SMALL, pk_state == 1 ? WARN : FAINT, VG_RIGHT);
+      if (pack) vg_text(pk_state == 1 ? "PACK" : "NO PACK: A SYNTH", 464, y + 5, VG_SMALL, pk_state == 1 ? WARN : FAINT, VG_RIGHT);
     }
     const char *K[4] = { "PART", "SOUND", 0, 0 };
     const char *V[4] = { WZ.nl ? ROLE_NAME[WZ.role[wz_row] % R_COUNT] : "-", WZ.nl ? wz_snd_name(WZ.snd[wz_row]) : "-", 0, 0 };
