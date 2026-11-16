@@ -50,6 +50,9 @@ static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
+/* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
+ * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns); the same on the screen */
+static const uint32_t PM_COL[4] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF };
 enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START };
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
@@ -797,8 +800,9 @@ static void draw_padmode(void)
   vg_rect(4, 30, 342, 30, BG);
   for (int i = 0; i < 4; i++) {
     int x = 6 + i * 85, on = i == u_padmode;
-    vg_round(x, 32, 81, 22, 4, on ? TEAL : PANEL2);
-    vg_text(M[i], x + 40, 35, VG_BOLD, on ? BG : DIM, VG_CENTER);
+    vg_round(x, 32, 81, 22, 4, on ? PM_COL[i] : PANEL2);
+    vg_rect(x, 52, 81, 2, PM_COL[i]);
+    vg_text(M[i], x + 40, 35, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER);
   }
 }
 
@@ -809,7 +813,7 @@ static void update_leds(void)
   if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
-    if (u_shift && p < 4) { c = p == u_padmode ? TEAL : 0x2B6F7A; lv = p == u_padmode ? 1.0f : 0.35f; }
+    if (u_shift) { if (p < 4) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
