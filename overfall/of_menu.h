@@ -133,6 +133,12 @@ static int menu_event(const vibe_event *e)
     if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) { sec_open(m_hsel); return 1; }
     return e->type == VIBE_EV_ENCODER;
   }
+  if (m_edit && e->type == VIBE_EV_ENCODER && e->id == VE_DATA) { if (e->value) menu_change(m_sel, e->value > 0 ? 1.0f : -1.0f); return 1; }   /* in the value: DATA changes it */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
+    if (m_edit) { m_edit = 0; if (m_sel != M_SAVE && m_sel != M_LOAD) return 1; }   /* done (SAVE / LOAD: the slot picked, now do it) */
+    else if (MENU_KIND[m_sel] == MI_VALUE) { m_edit = 1; return 1; }              /* a push goes into a value */
+    else if ((m_sel == M_SAVE || m_sel == M_LOAD) && m_confirm != m_sel) { m_edit = 1; return 1; }   /* first the slot */
+  }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA) {
       int a = u_accel(e->value), d = a > 0 ? 1 : -1, end = sec_end(m_sec);
@@ -305,7 +311,8 @@ static void draw_menu(void)
   int end = sec_end(m_sec);
   { char t[40]; int n = 0; const char *q = "MENU  >  "; while (*q) t[n++] = *q++; for (q = MENU_LABEL[m_sec]; *q && n < 38; q++) t[n++] = *q; t[n] = 0;
     m_tx = 12 + vg_text(t, 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12; }
-  of_text_fit("DATA: walk  KNOB 1: change  ENTER: do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - m_tx);
+  if (m_edit) of_text_fit(m_sel == M_SAVE || m_sel == M_LOAD ? "DATA: THE SLOT   PUSH: DO IT" : "DATA: CHANGE IT   PUSH: DONE", 472, 31, VG_BOLD, WARN, VG_RIGHT, 472 - m_tx);
+  else of_text_fit("DATA: walk  PUSH: into a value / do it", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - m_tx);
   const int ROWS = 7, rh = 26, y0 = 50;
   int first = m_sec + 1, cnt = end - first;
   /* keep the frame in view, within the section */
@@ -328,7 +335,8 @@ static void draw_menu(void)
     int lf = B, vf = B;
     if (20 + lb + 16 + vb > 468) { vf = M; if (20 + lb + 16 + vm > 468) lf = M; }   /* (long ones a size down) */
     vg_text(MENU_LABEL[i], 20, (lf & 0xFF) == VG_BIG ? y + 2 : y + 6, lf, sel ? FOAM : (k == MI_INFO ? DIM : TEXT2), VG_LEFT);
-    vg_text(v, 466, (vf & 0xFF) == VG_BIG ? y + 2 : y + 6, vf, sel ? TEAL : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+    int vw = vg_text(v, 466, (vf & 0xFF) == VG_BIG ? y + 2 : y + 6, vf, sel ? (m_edit ? WARN : TEAL) : (k == MI_INFO ? TEXT2 : FOAM), VG_RIGHT);
+    if (sel && m_edit) vg_frame(466 - vw - 6, y, vw + 10, rh - 1, 2, WARN);   /* the value DATA changes, framed */
   }
   /* scroll bar, when the section is longer than the page */
   if (cnt > ROWS) { vg_rect(476, y0, 2, ROWS * rh, LINE); vg_rect(476, y0 + ROWS * rh * (m_top - first) / cnt, 2, ROWS * rh * ROWS / cnt, FAINT); }
