@@ -225,6 +225,8 @@ static int wiz_event(const vibe_event *e)
   case WZ_LAYERS:
     if (e->type == VIBE_EV_ENCODER && d) {
       if (e->id == VE_DATA) { if (WZ.nl) { wz_row += d; if (wz_row < 0) wz_row = 0; if (wz_row >= WZ.nl) wz_row = WZ.nl - 1; } return 1; }
+      if (e->id == VE_3) { WZ.dstyle = (uint8_t)((WZ.dstyle + d + DS_COUNT) % DS_COUNT); return 1; }   /* the beat */
+      if (e->id == VE_4) { WZ.bstyle = (uint8_t)((WZ.bstyle + d + BS_COUNT) % BS_COUNT); return 1; }   /* the bass line */
       if (!WZ.nl) return 1;
       if (e->id == VE_1) { int r = WZ.role[wz_row] + d; if (r < R_DRUMS) r = R_TEXTURE; if (r > R_TEXTURE) r = R_DRUMS; WZ.role[wz_row] = (uint8_t)r; WZ.snd[wz_row] = wz_snd_step(r, TP_NONE, 0); wz_alt[wz_row] = TP_NONE; return 1; }
       if (e->id == VE_2) { WZ.snd[wz_row] = wz_snd_step(WZ.role[wz_row], WZ.snd[wz_row], d); wz_alt[wz_row] = TP_NONE; return 1; }
@@ -391,8 +393,9 @@ static void draw_wiz(void)
       vg_text(wz_snd_name(c), 160, y + 2, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
       if (pack) vg_text(pk_state == 1 ? "PACK" : "NO PACK: A SYNTH", 464, y + 5, VG_SMALL, pk_state == 1 ? WARN : FAINT, VG_RIGHT);
     }
-    const char *K[4] = { "PART", "SOUND", 0, 0 };
-    const char *V[4] = { WZ.nl ? ROLE_NAME[WZ.role[wz_row] % R_COUNT] : "-", WZ.nl ? wz_snd_name(WZ.snd[wz_row]) : "-", 0, 0 };
+    const char *K[4] = { "PART", "SOUND", "BEAT", "BASS LINE" };
+    const char *V[4] = { WZ.nl ? ROLE_NAME[WZ.role[wz_row] % R_COUNT] : "-", WZ.nl ? wz_snd_name(WZ.snd[wz_row]) : "-",
+                         DS_NAME[WZ.dstyle % DS_COUNT], BS_NAME[WZ.bstyle % BS_COUNT] };
     knobs4(K, V, 0);
     static const char *const F[6] = { "BACK", 0, "ADD", "REMOVE", 0, "NEXT" };
     fkeys(F, 0);
@@ -425,7 +428,9 @@ static void draw_wiz(void)
     vg_itoa((int)WZ.bpm, t); n = (int)strlen(t); { const char *q = " BPM   "; while (*q) t[n++] = *q++; }
     { const char *q = WZ.key < 0 ? "ANY KEY" : NOTE_NAME[WZ.key]; while (*q) t[n++] = *q++; t[n++] = ' '; }
     for (const char *q = SCALE_NAME[WZ.scale % S_COUNT]; *q; q++) t[n++] = *q;
-    t[n] = 0; vg_text(t, 16, y, VG_MED, FOAM, VG_LEFT); y += 26;
+    { const char *q = "   BEAT "; while (*q) t[n++] = *q++; for (q = DS_NAME[WZ.dstyle % DS_COUNT]; *q; q++) t[n++] = *q;
+      q = " / BASS "; while (*q) t[n++] = *q++; for (q = BS_NAME[WZ.bstyle % BS_COUNT]; *q && n < 62; q++) t[n++] = *q; }
+    t[n] = 0; of_text_fit(t, 16, y, VG_MED, FOAM, VG_LEFT, 450); y += 26;
     n = 0;
     if (WZ.nsec) { vg_itoa(WZ.nsec, t); n = (int)strlen(t); const char *q = " SECTIONS, "; while (*q) t[n++] = *q++; vg_itoa(wz_total_bars(), t + n); n = (int)strlen(t); q = " BARS"; while (*q) t[n++] = *q++; }
     else { const char *q = "A LOOP"; while (*q) t[n++] = *q++; }
