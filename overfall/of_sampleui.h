@@ -271,7 +271,7 @@ static void sb_seek_next(void)
   p[n] = 0; sb_go(p);
 }
 
-static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "FX", "GRAIN" };
+static const char *const AS_NAME[AS_COUNT] = { "LOOP", "SLICED", "HIT", "BASS", "CHORDS", "PAD", "LEAD", "PLUCK", "SFX", "GRAIN" };
 
 static int sb_is_wav(const char *n)
 {
