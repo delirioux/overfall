@@ -1133,6 +1133,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float cu = 0.0f;
       for (int i = 0; i < OF_LAYERS; i++) {
         float x = lbuf[i][k];
+        if (!(x - x == 0.0f)) x = lbuf[i][k] = 0.0f;              /* a layer gone wild (NaN, infinite): silent, not the room too */
+        else if (vd_absf(x) > 8.0f) x = x > 0.0f ? 8.0f : -8.0f;     /* (and nothing past +18 dB into the sends) */
         if (any_cue && cg[i] > 0.0f) cu += x * cg[i] * 0.707f;
         if (gw[i] > 0.0f) {
           float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
@@ -1183,7 +1185,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         /* the headphones: the mix, and on top what only the player hears – cued layers, the preview, the click */
         float h = cu + pv + click;
         cue_l[s0 + k] = vd_clamp(L + h, -1.0f, 1.0f); cue_r[s0 + k] = vd_clamp(R + h, -1.0f, 1.0f);
-      } else { L += click; R += click; }
+      } else { L = vd_clamp(L + click, -1.0f, 1.0f); R = vd_clamp(R + click, -1.0f, 1.0f); }
       out_l[s0 + k] = L; out_r[s0 + k] = R;
       /* meters */
       float al = vd_absf(L), ar = vd_absf(R);

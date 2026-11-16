@@ -51,18 +51,27 @@ static inline void delay_tick(float in, float len, float fb, float *ol, float *o
 
 /* ---- the master bus ------------------------------------------------------------------------------------------- */
 static float mc_env, mc_gain = 1.0f;
-static float mc_att, mc_rel;
+static float mc_att, mc_rel, mc_lrel;
 
 static void fx_init(void)
 {
   memset(en_buf, 0, sizeof en_buf); memset(dl_l, 0, sizeof dl_l); memset(dl_r, 0, sizeof dl_r);
   en_pos = 0; dl_pos = 0; en_ph = 0.0f;
-  mc_att = vd_coef(0.008f, SR); mc_rel = vd_coef(0.18f, SR);
+  mc_att = vd_coef(0.008f, SR); mc_rel = vd_coef(0.18f, SR); mc_lrel = vd_coef(0.12f, SR);
 }
 
-/* a stereo-linked glue compressor (ratio 3:1 above -16 dBFS), make-up, then a soft ceiling just under full scale */
+/* a stereo-linked glue compressor (ratio 3:1 above -16 dBFS), make-up, a look-ahead limiter at -1 dBFS (it turns the
+ * mix down 1.3 ms before a peak arrives, so even extreme settings do not crunch), then a soft ceiling for what slips
+ * through. Anything not a number (a filter driven past its limits) is silenced here and the bus starts again. */
+#define LIM_LA 64                                    /* look-ahead, samples */
+static float lim_buf[2][LIM_LA], lim_env;
+static int lim_w;
 static inline void master_tick(float *L, float *R)
 {
+  if (!(*L - *L == 0.0f) || !(*R - *R == 0.0f)) {   /* NaN or infinite: silence, and the bus's memory cleared */
+    *L = *R = 0.0f; mc_env = 0.0f; lim_env = 0.0f;
+    for (int i = 0; i < LIM_LA; i++) lim_buf[0][i] = lim_buf[1][i] = 0.0f;
+  }
   float a = vd_maxf(vd_absf(*L), vd_absf(*R));
   float c = a > mc_env ? mc_att : mc_rel;
   mc_env = a + (mc_env - a) * c;
@@ -72,6 +81,18 @@ static inline void master_tick(float *L, float *R)
   mc_gain = g;
   float makeup = 2.1f;                               /* +6.4 dB */
   float l = *L * g * makeup, r = *R * g * makeup;
+  /* the limiter: the peak seen now sets the gain for the sample LIM_LA later; up in 0.4 ms, down over 120 ms */
+  {
+    float pk = vd_maxf(vd_absf(l), vd_absf(r));
+    if (pk > lim_env) lim_env += (pk - lim_env) * 0.06f;   /* (about 16 samples: there before the peak is out) */
+    else lim_env = pk + (lim_env - pk) * mc_lrel;
+    float dl = lim_buf[0][lim_w], dr = lim_buf[1][lim_w];
+    lim_buf[0][lim_w] = l; lim_buf[1][lim_w] = r;
+    if (++lim_w >= LIM_LA) lim_w = 0;
+    const float T = 0.89f;                           /* -1 dBFS */
+    float lg = lim_env > T ? T / lim_env : 1.0f;
+    l = dl * lg; r = dr * lg;
+  }
   /* the ceiling: linear up to 0.7, then softly to 0.98 */
   if (vd_absf(l) > 0.7f) l = (l > 0 ? 1.0f : -1.0f) * (0.7f + 0.28f * vd_tanh((vd_absf(l) - 0.7f) / 0.28f));
   if (vd_absf(r) > 0.7f) r = (r > 0 ? 1.0f : -1.0f) * (0.7f + 0.28f * vd_tanh((vd_absf(r) - 0.7f) / 0.28f));
