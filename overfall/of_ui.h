@@ -704,7 +704,7 @@ static void draw_row(int y, int li, int sel, int step)
   for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
-    vg_rect(204 + s * 5, y + 10, 4, 8, c);
+    vg_rect(204 + s * 5, y + 5, 4, 19, c);   /* as tall as the role's name */
   }
   hbar(286, y + 11, 26, 5, u_level[li], mute ? FAINT : FOAM, LINE);
   float m = PUB.meter[li];
