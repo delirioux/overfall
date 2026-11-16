@@ -123,6 +123,7 @@ static const of_preset PRESET[] = {
   { "LO-FI KIT",  RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.35f, 0.50f, 0.60f, 0.40f, 0.055f, 0.25f, 0.30f, KK_LOFI, SK_909, HK_DARK) },
   { "DISCO KIT",  RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.30f, 0.45f, 0.65f, 0.55f, 0.070f, 0.60f, 0.10f, KK_ACOUSTIC, SK_CLASSIC, HK_NOISE) },
   { "TRAP KIT",   RB(R_DRUMS) | RB(R_PERC), DRK(-3.0f, 1.20f, 0.40f, 0.40f, 0.85f, 0.025f, 0.75f, 0.20f, KK_808, SK_CRACK, HK_METAL) },
+  { "SESSION DRUMS", RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.34f, 0.45f, 0.60f, 0.60f, 0.050f, 0.55f, 0.10f, KK_ACOUSTIC, SK_ACOUSTIC, HK_ACOUSTIC) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -346,6 +347,7 @@ static void drum_on(int layer, int note, float vel)
     case SK_909:   d->f0 = 180.0f * tune; d->c1 = vd_coef(0.12f + 0.08f * to, SR); d->c2 = vd_coef(0.18f + 0.15f * sn, SR); vd_svf_set(&d->fc, 4500.0f + 2000.0f * sn, 0.7f, SR); d->gain = 0.72f; break;
     case SK_808:   d->f0 = 238.0f * tune; d->c1 = vd_coef(0.11f + 0.05f * to, SR); d->c2 = vd_coef(0.09f + 0.06f * sn, SR); vd_svf_set(&d->fc, 6500.0f, 0.8f, SR); d->gain = 0.8f; break;
     case SK_BRUSH: d->f0 = 200.0f * tune; d->c1 = vd_coef(0.28f + 0.20f * sn, SR); d->c2 = d->c1; vd_svf_set(&d->fc, 2600.0f + 1200.0f * to, 0.9f, SR); d->gain = 0.6f; break;
+    case SK_ACOUSTIC: d->f0 = 190.0f * tune; d->c1 = vd_coef(0.10f + 0.06f * to, SR); d->c2 = vd_coef(0.20f + 0.15f * sn, SR); vd_svf_set(&d->fc, 5000.0f, 0.8f, SR); d->gain = 0.8f; break;
     case SK_CRACK: d->f0 = 300.0f * tune; d->c1 = vd_coef(0.06f + 0.04f * to, SR); d->c2 = vd_coef(0.07f + 0.05f * sn, SR); vd_svf_set(&d->fc, 5000.0f, 1.2f, SR); d->gain = 0.7f; break;
     default:       d->f0 = 185.0f * tune; d->c1 = vd_coef(0.09f + 0.10f * to, SR); d->c2 = vd_coef(0.12f + 0.12f * sn, SR); vd_svf_set(&d->fc, 3200.0f + 2500.0f * sn, 0.6f, SR); d->gain = 0.75f; break;
     }
@@ -359,6 +361,7 @@ static void drum_on(int layer, int note, float vel)
     float dec = (type == D_CHH ? p->hat_decay : p->hat_decay * 7.0f) * (k == HK_DARK ? 1.3f : 1.0f);
     d->c1 = vd_coef(dec, SR); d->f0 = tune;
     if (k == HK_METAL) { vd_svf_set(&d->fc, 8500.0f + 3000.0f * p->hat_tone, 1.0f, SR); d->gain = 0.30f; }
+    else if (k == HK_ACOUSTIC) { vd_svf_set(&d->fc, 9000.0f + 3000.0f * p->hat_tone, 0.6f, SR); d->gain = 0.24f; }
     else if (k == HK_DARK) { vd_svf_set(&d->fc, 3500.0f + 2500.0f * p->hat_tone, 0.9f, SR); d->gain = 0.26f; }
     else { vd_svf_set(&d->fc, 6500.0f + 4000.0f * p->hat_tone, 0.7f, SR); d->gain = 0.22f; }
     break; }
@@ -418,6 +421,10 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     case SK_909: out = (vd_sin(d->ph) * 0.55f + vd_sin(dr_fr(d->t * d->f0 * 1.83f)) * 0.35f) * d->e1 * to + (o.hp * 0.85f + o.bp * 0.3f) * d->e2 * (0.6f + 0.5f * sn); break;
     case SK_808: out = (vd_sin(d->ph) * 0.5f + vd_sin(dr_fr(d->t * d->f0 * 2.0f)) * 0.35f) * d->e1 * to + o.hp * d->e2 * (0.4f + 0.6f * sn); break;
     case SK_BRUSH: { float att = d->t < 0.008f ? d->t / 0.008f : 1.0f; out = o.bp * d->e1 * att * 0.9f; break; }
+    case SK_ACOUSTIC: {                                  /* the shell, the wires under it, the stick's tick */
+      float stick = d->t < 0.002f ? n * (1.0f - d->t * 500.0f) * 0.6f : 0.0f;
+      out = vd_tanh(((vd_sin(d->ph) * 0.6f + vd_sin(dr_fr(d->t * d->f0 * 1.59f)) * 0.25f) * d->e1 * to + (o.bp * 0.6f + o.hp * 0.5f) * d->e2 * (0.5f + 0.6f * sn) + stick) * 1.3f);
+      break; }
     case SK_CRACK: out = vd_tanh((vd_sin(d->ph) * d->e1 * 0.4f * to + (o.hp + o.bp * 0.5f) * d->e2 * (0.8f + 0.4f * sn)) * 1.8f); break;
     default: out = (vd_sin(d->ph) * 0.6f + vd_sin(d->ph * 1.78f) * 0.3f) * d->e1 * to + (o.hp * 0.7f + o.bp * 0.5f) * d->e2 * (0.5f + 0.5f * sn); break;
     }
@@ -439,6 +446,12 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
       float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * MF[i] * d->f0) < 0.5f ? 1.0f : -1.0f;
       vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, x * (1.0f / 6.0f));
       out = (o.bp * 0.7f + o.hp * 0.6f) * d->e1;
+    } else if (d->kind == HK_ACOUSTIC) {                 /* cymbal bronze: noise and a shimmer of high partials */
+      static const float MF[6] = { 554.3f, 821.9f, 997.9f, 1411.3f, 1458.0f, 2160.0f };
+      float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * MF[i] * d->f0) < 0.5f ? 1.0f : -1.0f;
+      n = vd_noise_next(&d->nz);
+      vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n * 0.8f + x * (0.35f / 6.0f));
+      out = (o.hp * 0.8f + o.bp * 0.3f) * d->e1;
     } else {
       n = vd_noise_next(&d->nz);
       vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);

@@ -25,8 +25,8 @@ _Static_assert(sizeof(of_layer) < 4096, "C_PARAM sends a 12-bit offset");
 
 static const char *const WAVE_N[4] = { "SAW", "SQUARE", "TRIANGLE", "SINE" };
 static const char *const KICK_N[KK_N] = { "ROUND", "909", "808", "ACOUSTIC", "HARD", "LO-FI" };
-static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK" };
-static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK" };
+static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK", "ACOUSTIC" };
+static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK", "ACOUSTIC" };
 static const char *const ALGO_N[4] = { "4>3>2>1", "2>1 + 4>3", "2+3+4>1", "4>1,2,3" };
 static const char *const PMT_N[6] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA" };
 static const char *const GSRC_N[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
