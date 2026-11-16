@@ -232,9 +232,9 @@ static int layer_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : t < 0 ? -1 : 0;
     if (e->id == VE_DATA) return 0;                     /* (the layer, as on the main page) */
-    if (ml_state == ML_PICK && e->id <= VE_4) { static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_TRANS, MLP_VAR }; ml_pick(l, P[e->id]); return 1; }
-    if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
-    if (e->id == VE_2) { if (d) instr_step(l, d); return 1; }
+    if (ml_state == ML_PICK && e->id <= VE_4) { static const uint8_t P[4] = { MLP_INSTR, MLP_LEVEL, MLP_TRANS, MLP_VAR }; ml_pick(l, P[e->id]); return 1; }
+    if (e->id == VE_1) { if (d) instr_step(l, d); return 1; }   /* the instrument first, then how loud */
+    if (e->id == VE_2) { set_level(l, u_level[l] + t * 0.01f); return 1; }
     if (e->id == VE_3) { if (!d) return 1; if (arp_drum_ui(l)) { toast("DRUMS AND KITS STAY WHERE THEY ARE"); return 1; } par_set(&P_OCT, l, par_get(&P_OCT, l) + d); return 1; }
     if (e->id == VE_4) { if (d) var_set(l, (ul_for == l ? UL.var : 0) + d); return 1; }
     return 0;
@@ -267,8 +267,8 @@ static void draw_layer(void)
   { const char *s = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 15) b[n++] = *s++; b[n] = 0; }
   if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
   { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
-  static const char *const K[4] = { "VOL", "INSTR", "TRANSPOSE", "VARIATION" };
-  const char *Vv[4] = { a, b, c, d };
+  static const char *const K[4] = { "INSTR", "VOL", "TRANSPOSE", "VARIATION" };
+  const char *Vv[4] = { b, a, c, d };
   knobs4(K, Vv, 0);
   static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SOUNDS" };
   fkeys(F, 0);

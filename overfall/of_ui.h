@@ -437,10 +437,10 @@ void vibe_on_event(const vibe_event *e)
     } else if (u_song && e->id >= VE_1 && e->id <= VE_4) {   /* the SONG lane: TEMPO, SWING, MOOD, FORM */
       if (t != 0.0f) menu_change(SL_KNOB[e->id - VE_1], t > 0 ? 1.0f : -1.0f);
     } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
-      static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
+      static const uint8_t P[4] = { MLP_INSTR, MLP_LEVEL, MLP_PUMP, MLP_ENERGY };
       ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
-    } else if (e->id == VE_1) set_level(u_sel, u_level[u_sel] + t * 0.01f);
-    else if (e->id == VE_2) { if (t != 0.0f) instr_step(u_sel, t > 0 ? 1 : -1); }   /* INSTR (the place is on SPACE) */
+    } else if (e->id == VE_1) { if (t != 0.0f) instr_step(u_sel, t > 0 ? 1 : -1); }   /* INSTR first (the place is on SPACE) */
+    else if (e->id == VE_2) set_level(u_sel, u_level[u_sel] + t * 0.01f);
     else if (e->id == VE_3) set_pump(u_sel, u_pump[u_sel] + t * 0.01f);
     else if (e->id == VE_4) set_energy(u_sel, u_energy[u_sel] + t * 0.01f);
     break; }
@@ -784,8 +784,8 @@ static void draw_encoders(void)
   { const char *nm = PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : instr_ok(li) && snd_ok(PUB.preset[li]) ? snd_name(PUB.preset[li]) : "-"; int n = 0; while (*nm && n < 15) b[n++] = *nm++; b[n] = 0; }
   vg_itoa((int)(u_pump[li] * 100.0f + 0.5f), c); { int n = (int)strlen(c); c[n] = ' '; c[n + 1] = '%'; c[n + 2] = 0; }
   vg_itoa((int)(u_energy[li] * 100.0f + 0.5f), d);
-  const char *K[4] = { "LEVEL", "INSTR", "PUMP", "ENERGY" };
-  const char *Vv[4] = { a, b, c, d };
+  const char *K[4] = { "INSTR", "LEVEL", "PUMP", "ENERGY" };
+  const char *Vv[4] = { b, a, c, d };
   vg_rect(0, 238, 480, 42, PANEL);
   for (int i = 0; i < 4; i++) {
     int x = i * 120;

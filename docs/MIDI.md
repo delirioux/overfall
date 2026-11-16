@@ -33,7 +33,7 @@ Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thr
 ## MIDI learn
 
 Any controller, whatever CCs it sends: on the main page, a layer's page, SOUND or ARP / GATE press **SHIFT + ENTER**, turn
-a knob (main: level, instrument, pump, energy; the layer's page: volume, instrument, transpose, variation; SOUND and
+a knob (main: instrument, level, pump, energy; the layer's page: instrument, volume, transpose, variation; SOUND and
 ARP / GATE: the knob, TONE included) or press a pad (that layer's mute), then move a knob or press a button on your
 controller. Up to 16 CCs, each bound to one control of one layer, on any channel — as on the FM-1 firmwares. A button
 flips the mute each time it is pressed (its value crossing 64 upwards). SHIFT + ENTER again cancels, as does leaving
