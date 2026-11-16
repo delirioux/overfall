@@ -565,7 +565,80 @@ static void draw_topbar(void)
 
 /* a layer's row on the home screen: 30 px, the role big, six rows in view (DATA scrolls) */
 #define ROW_H 30
-#define ROWS_SHOWN 6
+#define ROWS_SHOWN 5                      /* the picked layer's lane is two rows tall */
+#define LANE_H (2 * ROW_H)
+/* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
+ * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
+ * playhead, the note or chord under the playhead, and its state (PLAYS, RESTS, MUTED, SOLO, HAND) */
+static const char *lane_sound(int l)
+{
+  int role = PUB.role[l];
+  if (role == R_AUDIO) return "AUDIO TAKE";
+  if (role == R_INPUT) return "AUDIO IN";
+  if (PUB.kit[l] < KIT_MAX) return kit_name[PUB.kit[l]];
+  if (PUB.smp[l] < SM_MAX) return sm_name[PUB.smp[l]];
+  return snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
+}
+static void draw_lane(int y, int li, int step)
+{
+  int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
+  int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));
+  uint32_t rc = role ? ROLE_COLOUR[role % R_COUNT] : LINE;
+  vg_rect(4, y, 342, LANE_H - 2, PANEL2);
+  vg_rect(4, y, 3, LANE_H - 2, rc);
+  char t[24];
+  t[0] = (char)('0' + (li + 1) / 10); t[1] = (char)('0' + (li + 1) % 10); t[2] = 0;
+  vg_text(t, 12, y + 6, VG_MED, TEAL, VG_LEFT);
+  /* what it is: the role, the instrument under it */
+  vg_text(ROLE_NAME[role], 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  of_text_fit(lane_sound(li), 36, y + 35, VG_BOLD, TEXT2, VG_LEFT, 118);
+  /* what it plays: this bar */
+  const int X0 = 158, SW = 9, Y0 = y + 5, H = 48;
+  vg_rect(X0 - 2, Y0 - 1, 16 * SW + 3, H + 2, WELL);
+  int cur = step < 0 ? -1 : step % OF_STEPS, bars = ul_for == li ? layer_bars(&UL) : 1;
+  int bar = step < 0 ? 0 : (step / OF_STEPS) % (bars > 0 ? bars : 1);
+  for (int s = 0; s < 16; s += 4) vg_rect(X0 + s * SW - 1, Y0, 1, H, LINE);   /* the beats */
+  if (cur >= 0) vg_rect(X0 + cur * SW, Y0, SW - 1, H, PANEL);                  /* the playhead */
+  uint32_t on = mute ? FAINT : rc, now = FOAM;
+  int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0;
+  if (ul_for == li && role < R_TAKE) {
+    const of_step *bp = &UL.part[(bar * OF_STEPS) % (OF_STEPS * OF_MAXBARS)];
+    int lo = 127, hi = 0;
+    if (!drums) for (int s = 0; s < 16; s++) for (int k = 0; k < bp[s].n && k < OF_POLY; k++) { if (bp[s].note[k] < lo) lo = bp[s].note[k]; if (bp[s].note[k] > hi) hi = bp[s].note[k]; }
+    if (hi - lo < 12) { int m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
+    for (int s = 0; s < 16; s++) {
+      const of_step *st = &bp[s];
+      if (!st->n) continue;
+      uint32_t c = s == cur ? now : on;
+      if (s <= cur) { last_n = st->n; last_note = st->note[0]; for (int k = 1; k < st->n && k < OF_POLY; k++) if (st->note[k] < last_note) last_note = st->note[k]; }
+      for (int k = 0; k < st->n && k < OF_POLY; k++) {
+        int nt = st->note[k];
+        if (drums) {                                     /* the hats up top, the snare in the middle, the kick below */
+          int row = (nt == 35 || nt == 36 || nt == 41 || nt == 43 || nt == 45) ? 2 : (nt == 38 || nt == 40 || nt == 39 || nt == 37 || nt == 47 || nt == 48 || nt == 50) ? 1 : 0;
+          vg_rect(X0 + s * SW, Y0 + 2 + row * 16, SW - 2, 12, c);
+        } else {
+          int py = Y0 + H - 4 - (nt - lo) * (H - 6) / (hi - lo > 0 ? hi - lo : 1);
+          int w = st->len ? st->len * SW / 4 : SW - 2; if (w < 3) w = 3; if (X0 + s * SW + w > X0 + 16 * SW) w = X0 + 16 * SW - (X0 + s * SW);
+          vg_rect(X0 + s * SW, py, w, 3, c);
+        }
+      }
+    }
+  } else {                                               /* (not in hand yet, or a take: the steps that play) */
+    uint16_t mask = PUB.bar_mask[li];
+    for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
+  }
+  /* its state, the note or chord now, its level and pan */
+  const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : sits_out ? "RESTS" : "PLAYS";
+  vg_text(state, 342, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
+  t[0] = 0;
+  if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) chord_name(PUB.chord_deg, PUB.seventh, t);
+  else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
+  if (t[0] && !mute && !sits_out) of_text_fit(t, 342, y + 20, VG_BOLD, FOAM, VG_RIGHT, 40);
+  hbar(306, y + 44, 36, 4, u_level[li], mute ? FAINT : FOAM, LINE);
+  float m = PUB.meter[li];
+  if (!mute && m > 0.01f) vg_rect(306, y + 50, (int)(36 * vd_clamp(m, 0.0f, 1.0f)), 2, TEAL);
+}
+
 static void draw_row(int y, int li, int sel, int step)
 {
   char num[4];
@@ -787,9 +860,13 @@ static void draw_frame(void)
       of_text_sdk(DF_SUB[p], x + 41, y + 23, VG_SMALL, h ? BG : DIM, VG_CENTER);
     }
   } else
-  for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) draw_row(46 + r * ROW_H, list[u_top + r], list[u_top + r] == u_sel, step);
+  { int y = 46;
+    for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
+      int l = list[u_top + r];
+      if (l == u_sel) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
+    } }
   if (n > ROWS_SHOWN) {                                  /* the scroll bar */
-    int H = ROWS_SHOWN * ROW_H - 2;
+    int H = (ROWS_SHOWN + 1) * ROW_H - 2;
     vg_rect(348, 46, 2, H, LINE);
     vg_rect(348, 46 + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
   }

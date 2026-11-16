@@ -198,6 +198,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] The main page: the picked layer's lane two rows tall – the role and the instrument under each other, the bar it
+  plays (drums: hats, snare, kick on rows of their own; the rest: the notes at their pitch), the note or chord now, its
+  state (PLAYS, RESTS, MUTED, SOLO, HAND), its level
 - [x] NEW SONG's LAYERS: knob 3 BEAT, knob 4 BASS LINE – any beat and bass line under any style or template
 - [x] Jazz, big band, fanfare and lounge: a RIDE and a CRASH in the drum engine (notes 51/53/59, 49/52/55/57); the
   beats SWING (the ride, swung eighths), MARCH and BOSSA; a CONCERT bass drum and a MARCHING snare; the kits JAZZ
