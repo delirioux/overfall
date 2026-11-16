@@ -119,7 +119,7 @@ static void draw_ltabs(void)
   char b[24];
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
-  if (u_song) { b[0] = 'S'; b[1] = 'O'; b[2] = 'N'; b[3] = 'G'; b[4] = 0; }
+  if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
   int x0 = 8 + vg_text(b, 8, 29, VG_BOLD, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 18;
   int w[LT_MAX];
   for (int i = 0; i < n; i++) { char s[24]; lt_name(l, t[i], s); w[i] = of_text_width(s, i == c ? VG_BOLD : VG_SMALL) + 14; }

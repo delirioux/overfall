@@ -198,7 +198,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
-- [x] The SONG lane, on top of the layers (not a layer): tempo, key, the form and the chord now at a glance; its knobs
+- [x] The GROOVE lane, on top of the layers (not a layer): tempo, key, the form and the chord now at a glance; its knobs
   TEMPO, SWING, MOOD (all), FORM; its tabs TEMPO, CHORDS, FORM, PATTERNS, NEW (SHIFT + F5 and F6 open them); CHORDS:
   knob 1 the bar, 2 the chord, 3 bars, 4 sevenths (SHIFT: the bank's slot); PATTERNS: knob 4 the slot
 - [x] A layer's tabs: everything about a synth or kit layer in one row of tabs (LAYER, the sound's pages, LFO 1 / 2, ARP,

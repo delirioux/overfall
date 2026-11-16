@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the SONG lane: a lane at the top of the layers for the song itself (not a layer: no slot, no pad, nothing
+ * Overfall – the GROOVE lane (in the code: the song lane): a lane at the top of the layers for the song itself (not a layer: no slot, no pad, nothing
  * saved as one). Picked, its lane shows the song at a glance – tempo, key, the section and the form, the chord now;
  * its knobs on the main page are TEMPO, SWING, MOOD (every layer), FORM. Pushed, it has tabs as a layer has: TEMPO,
  * CHORDS, FORM, PATTERNS (the SONG page), NEW. SHIFT + F5 (CHORDS) and F6 (SONG) open its tabs as well.
@@ -26,7 +26,7 @@ static void draw_song_lane(int y, int tall, int step)
   char t[48];
   if (tall) { vg_rect(4, y, 342, 58, PANEL2); vg_rect(4, y, 3, 58, SONG_COL); }
   else vg_rect(4, y + 6, 3, 16, (SONG_COL & 0xFEFEFE) >> 1);
-  vg_text("SONG", 12, y + (tall ? 1 : 3), tall ? (VG_BIG | OF_UP) : VG_BIG, tall ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT);
+  vg_text("GROOVE", 12, y + (tall ? 1 : 3), tall ? (VG_BIG | OF_UP) : VG_BIG, tall ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT);
   /* the key, the tempo */
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
     for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
