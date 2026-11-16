@@ -599,6 +599,19 @@ static const char *lane_sound(int l)
   if (PUB.smp[l] < SM_MAX) return sm_name[PUB.smp[l]];
   return snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
 }
+/* does the layer's step pstep (its own, 0 .. bars x 16) play in this section? – the song's thinning (of_song.h song_step),
+ * so the lanes show only the notes that sound */
+static int lane_plays(int li, int role, int pstep)
+{
+  if (PUB.form == FORM_LOOP || !S.nsec || role >= R_TAKE) return 1;
+  float keep = SECT_KEEP[PUB.sec_type % SC_COUNT];
+  if (keep < 1.0f && pstep % 4) {
+    uint32_t h = (uint32_t)(pstep * 2654435761u) ^ (uint32_t)(li * 40503u) ^ (uint32_t)(S.sec * 97u);
+    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+    if ((h & 1023) / 1023.0f > keep) return 0;
+  }
+  return 1;
+}
 static void draw_lane(int y, int li, int step)
 {
   int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
@@ -621,14 +634,16 @@ static void draw_lane(int y, int li, int step)
   if (cur >= 0) vg_rect(X0 + cur * SW, Y0, SW - 1, H, PANEL);                  /* the playhead */
   uint32_t on = mute ? FAINT : rc, now = FOAM;
   int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0;
-  if (ul_for == li && role < R_TAKE) {
+  if (sits_out) {                                       /* resting in this section: nothing plays, so nothing is drawn */
+    for (int x = X0; x < X0 + 16 * SW - 4; x += 8) vg_rect(x, Y0 + H / 2, 4, 1, FAINT);   /* a dotted line: silence */
+  } else if (ul_for == li && role < R_TAKE) {
     const of_step *bp = &UL.part[(bar * OF_STEPS) % (OF_STEPS * OF_MAXBARS)];
     int lo = 127, hi = 0;
     if (!drums) for (int s = 0; s < 16; s++) for (int k = 0; k < bp[s].n && k < OF_POLY; k++) { if (bp[s].note[k] < lo) lo = bp[s].note[k]; if (bp[s].note[k] > hi) hi = bp[s].note[k]; }
     if (hi - lo < 12) { int m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
     for (int s = 0; s < 16; s++) {
       const of_step *st = &bp[s];
-      if (!st->n) continue;
+      if (!st->n || !lane_plays(li, role, bar * OF_STEPS + s)) continue;
       uint32_t c = s == cur ? now : on;
       if (s <= cur) { last_n = st->n; last_note = st->note[0]; for (int k = 1; k < st->n && k < OF_POLY; k++) if (st->note[k] < last_note) last_note = st->note[k]; }
       for (int k = 0; k < st->n && k < OF_POLY; k++) {
@@ -676,7 +691,9 @@ static void draw_row(int y, int li, int sel, int step)
     const char *el = ENGINE_LABEL(role, PUB.engine[li]);
     vg_text(el, 140, y + (vg_text_width(el, VG_MED) <= 60 ? 7 : 8), vg_text_width(el, VG_MED) <= 60 ? VG_MED : VG_SMALL, DIM, VG_LEFT);
   }
-  uint16_t mask = PUB.bar_mask[li];
+  uint16_t mask = sits_out ? 0 : PUB.bar_mask[li];       /* (resting in this section: no notes shown) */
+  if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / OF_STEPS) % bars;   /* (thinned by the section: not shown) */
+    for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
   int cur = step < 0 ? -1 : step % OF_STEPS;
   for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
