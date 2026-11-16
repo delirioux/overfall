@@ -24,6 +24,9 @@ typedef struct { const char *title; of_par p[4]; } of_prow;
 _Static_assert(sizeof(of_layer) < 4096, "C_PARAM sends a 12-bit offset");
 
 static const char *const WAVE_N[4] = { "SAW", "SQUARE", "TRIANGLE", "SINE" };
+static const char *const KICK_N[KK_N] = { "ROUND", "909", "808", "ACOUSTIC", "HARD", "LO-FI" };
+static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK" };
+static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK" };
 static const char *const ALGO_N[4] = { "4>3>2>1", "2>1 + 4>3", "2+3+4>1", "4>1,2,3" };
 static const char *const PMT_N[6] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA" };
 static const char *const GSRC_N[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
@@ -46,9 +49,9 @@ static const of_prow PR_FM[] = {
 };
 static const of_prow PR_DR[] = {
   { "KIT",        { TONE, FV("TUNE", patch.p.dr.tune, UN_ST, -12.0f, 12.0f), FV("DRIVE", patch.p.dr.drive, UN_PCT, 0.0f, 1.0f), NOPAR } },
-  { "KICK",       { FV("DECAY", patch.p.dr.kick_decay, UN_S, 0.05f, 2.0f), FV("PUNCH", patch.p.dr.kick_punch, UN_PCT, 0.0f, 1.0f), NOPAR, NOPAR } },
-  { "SNARE",      { FV("TONE", patch.p.dr.snare_tone, UN_PCT, 0.0f, 1.0f), FV("SNAP", patch.p.dr.snare_snap, UN_PCT, 0.0f, 1.0f), NOPAR, NOPAR } },
-  { "HATS",       { FV("DECAY", patch.p.dr.hat_decay, UN_S, 0.01f, 1.0f), FV("TONE", patch.p.dr.hat_tone, UN_PCT, 0.0f, 1.0f), NOPAR, NOPAR } },
+  { "KICK",       { EN("TYPE", patch.p.dr.kick_kind, PT_U8, 0, KK_N - 1, KICK_N), FV("DECAY", patch.p.dr.kick_decay, UN_S, 0.05f, 2.0f), FV("PUNCH", patch.p.dr.kick_punch, UN_PCT, 0.0f, 1.0f), NOPAR } },
+  { "SNARE",      { EN("TYPE", patch.p.dr.snare_kind, PT_U8, 0, SK_N - 1, SNARE_N), FV("TONE", patch.p.dr.snare_tone, UN_PCT, 0.0f, 1.0f), FV("SNAP", patch.p.dr.snare_snap, UN_PCT, 0.0f, 1.0f), NOPAR } },
+  { "HATS",       { EN("TYPE", patch.p.dr.hat_kind, PT_U8, 0, HK_N - 1, HAT_N), FV("DECAY", patch.p.dr.hat_decay, UN_S, 0.01f, 1.0f), FV("TONE", patch.p.dr.hat_tone, UN_PCT, 0.0f, 1.0f), NOPAR } },
 };
 static const of_prow PR_PM[] = {
   { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, 5, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },

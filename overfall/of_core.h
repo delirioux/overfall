@@ -72,7 +72,11 @@ typedef struct {
   float snare_tone, snare_snap;  /* 0..1 */
   float hat_decay, hat_tone;     /* s, 0..1 */
   float drive;
+  uint8_t kick_kind, snare_kind, hat_kind;   /* KK_*, SK_*, HK_* (0: as before 1.0 – old sessions keep their zeros) */
 } dr_patch;
+enum { KK_ROUND, KK_909, KK_808, KK_ACOUSTIC, KK_HARD, KK_LOFI, KK_N };
+enum { SK_CLASSIC, SK_909, SK_808, SK_BRUSH, SK_CRACK, SK_N };
+enum { HK_NOISE, HK_METAL, HK_DARK, HK_N };
 
 /* PHYSICAL: a modelled instrument */
 enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA };
