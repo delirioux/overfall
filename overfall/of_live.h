@@ -208,13 +208,18 @@ static inline void vy_feed(float x)
   if (++vy_hop >= 128) { vy_hop = 0; vy_detect(); }
 }
 
+/* the bar's own scale (the chord's, when it comes from outside the key) and its chord, kept by the publish (overfall.c):
+ * the pedals that follow the band (AUTOTUNE's snap, HARMONY, the VOCODER's carrier) follow a borrowed chord too */
+static int8_t bar_sc[7] = { 0, 2, 4, 5, 7, 9, 11 };    /* pitch classes above the key, by degree */
+static uint8_t bar_chord[4] = { 48, 52, 55, 59 };
+
 /* the nearest note of the band's scale */
 static float scale_snap(float midi)
 {
   int n = (int)(midi + 0.5f), best = n; int bd = 99;
   for (int c = n - 2; c <= n + 2; c++) {
     int pc = ((c - S.h.root) % 12 + 12) % 12, in = 0;
-    for (int k = 0; k < 7; k++) if (SCALE[S.h.scale % S_COUNT][k] == pc) in = 1;
+    for (int k = 0; k < 7; k++) if (bar_sc[k] == pc) in = 1;
     int d = c > n ? c - n : n - c;
     if (in && d < bd) { bd = d; best = c; }
   }
@@ -346,8 +351,8 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
       /* a third above in the band's scale, and with two voices a fifth too (spread: one below instead) */
       float base = scale_snap(vy_midi);
       int pc = (((int)base - S.h.root) % 12 + 12) % 12, deg = 0;
-      for (int k = 0; k < 7; k++) if (SCALE[S.h.scale % S_COUNT][k] == pc) deg = k;
-      const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+      for (int k = 0; k < 7; k++) if (bar_sc[k] == pc) deg = k;
+      const int8_t *sc = bar_sc;
       int third = (sc[(deg + 2) % 7] - sc[deg] + 12) % 12, fifth = (sc[(deg + 4) % 7] - sc[deg] + 12) % 12;
       float r1 = vd_exp2((base + third - vy_midi) / 12.0f);
       float r2 = vd_exp2((base + fifth - (p[2] > 0.5f ? 12.0f : 0.0f) - vy_midi) / 12.0f);
@@ -360,9 +365,8 @@ static inline float pedal_tick(const of_pedal *pd, float x, int s)
     if (s == 1) { y = x; break; }                        /* the vocoder is mono: the right side copies the left */
     /* the carrier: the band's current chord as saws */
     float car = 0.0f;
-    int deg = PUB.chord_deg % 7;
     for (int v = 0; v < 4; v++) {
-      int note = 12 * (4 + (p[2] < 0.33f ? -1 : p[2] > 0.66f ? 1 : 0)) + S.h.root + SCALE[S.h.scale % S_COUNT][(deg + 2 * v) % 7] + ((deg + 2 * v) >= 7 ? 12 : 0);
+      int note = bar_chord[v] + 12 * (p[2] < 0.33f ? -1 : p[2] > 0.66f ? 1 : 0);   /* (the bar's chord, borrowed or not) */
       float dt = vd_mtof((float)note) / SR;
       car += vd_saw(vc_ph[v], dt);
       vc_ph[v] += dt; if (vc_ph[v] >= 1.0f) vc_ph[v] -= 1.0f;

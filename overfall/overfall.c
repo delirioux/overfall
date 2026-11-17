@@ -112,6 +112,11 @@ static void publish_bar(int gbar)
   publish_song();
   { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
     PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour;
+    { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);   /* the bar's scale and chord, for the pedals */
+      int b = gbar % L, d = S.h.prog[b] % 7; cs_begin(b);
+      for (int k = 0; k < 7; k++) bar_sc[k] = (int8_t)(((sc_note(k, 0) - S.h.root) % 12 + 12) % 12);
+      for (int v = 0; v < 4; v++) bar_chord[v] = (uint8_t)sc_note(d + 2 * v, 3);
+      cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
     for (int k = 0; k < OF_MAXBARS; k++) { PUB.prog[k] = S.h.prog[k]; PUB.hx[k] = S.hx[k]; PUB.hq[k] = S.hq[k]; }
     PUB.plen = (uint8_t)L; PUB.puser = S.h.user; }
 }

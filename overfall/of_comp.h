@@ -404,6 +404,12 @@ static int chord_mood(const of_layer *ly, int deg, int n, int centre, uint8_t *c
   return n;
 }
 
+/* a note in the scale under the bar being written (the key's, or a borrowed chord's own) */
+static int in_bar_scale(int note)
+{
+  for (int d = 0; d < 7; d++) if (((note - sc_note(d, 0)) % 12 + 12) % 12 == 0) return 1;
+  return 0;
+}
 static int is_chord_tone(int note, int deg)
 {
   for (int i = 0; i < 3; i++) if (((note - sc_note(deg + 2 * i, 0)) % 12 + 12) % 12 == 0) return 1;
@@ -770,6 +776,12 @@ static void gen_lead_block(of_layer *ly, int b0, uint32_t *r)
     of_step *src = &ly->part[b0 * OF_STEPS + s], *dst = &ly->part[(b0 + 2) * OF_STEPS + s];
     if (dst->hand) continue;
     *dst = *src; dst->hand = 0;
+    if (dst->n && s % 4 && !in_bar_scale(dst->note[0])) {   /* off the beat: at least in this bar's scale (a borrowed chord's too) */
+      int up = dst->note[0] + 1, dn = dst->note[0] - 1;
+      while (!in_bar_scale(up) && up < dst->note[0] + 3) up++;
+      while (!in_bar_scale(dn) && dn > dst->note[0] - 3) dn--;
+      dst->note[0] = (uint8_t)(up - dst->note[0] <= dst->note[0] - dn ? up : dn);
+    }
     if (dst->n && s % 4 == 0 && !is_chord_tone(dst->note[0], d2)) {
       int up = dst->note[0] + 1, dn = dst->note[0] - 1;
       while (!is_chord_tone(up, d2) && up < dst->note[0] + 5) up++;
