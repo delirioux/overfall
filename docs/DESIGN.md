@@ -275,6 +275,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   The composer still writes 4/4 sixteenths: they are moved onto the grid (each step to the nearest) and folded onto the
   meter (3/4 and 7/8 the bar's start, 5/4 three beats and two again, 6/8 and 12/8 the beat's 16ths on 0 2 4 5 of six).
   Not yet: beats, bass lines and fills written for a meter or in threes, audio loops and samples off 4/4, polymeter.
+  CATCH snaps a take onto the grid it was sung in – triplets found by themselves (SNAP, knob 3) – and its LAYER plays
+  on that grid.
 - **Every sound about as loud as the next** (18 Nov): a trim per sound (overfall/of_levels.h, measured and written by
   tools/mklevels.sh), applied to the layer before its fader. Tonal sounds sit around -15 dB RMS, within about 4 dB of
   each other (they were 22 dB apart); kits are evened out by kick and snare. A sound's own character stays (a pluck

@@ -66,7 +66,7 @@ static float yin_run(float fs, float *rms_out)
 }
 
 /* ---- the analysis --------------------------------------------------------------------------------------------- */
-typedef struct { uint16_t step, len; uint8_t note, vel; } ct_note;
+typedef struct { uint16_t step, len; uint8_t note, vel; float at; } ct_note;   /* at: where it began, in sixteenths (unsnapped) */
 #define CT_NOTES 400
 
 static struct {
@@ -79,7 +79,7 @@ static struct {
   int root, scale;                     /* found key: S_IONIAN or S_AEOLIAN */
   uint8_t chord[OF_MAXBARS];           /* scale degree per bar */
   int bars; float bpm;
-  int snap;                            /* 1 or 2 steps */
+  int grid;                            /* SNAP: RT_* – the notes land on that grid, and the layer is on it */
   int oct;                             /* octave shift */
   int sel;                             /* selected note */
   char name[24];
@@ -102,7 +102,7 @@ static void an_start(void)
   A.nh = (int)((A.len > (uint32_t)A.lat ? A.len - (uint32_t)A.lat : 0) / (uint32_t)(YHOP * A.d));
   if (A.nh > MAXHOP) A.nh = MAXHOP;
   A.h = 0; A.stage = 1; A.nn = 0; A.sel = 0; A.oct = 0;
-  if (!A.snap) A.snap = 1;
+  A.grid = RT_16;                                       /* (SNAP: found when the take is read) */
 }
 
 /* the hops' pitches into notes */
@@ -121,7 +121,8 @@ static void an_segment(void)
   for (int h = 0; h < A.nh; h++) if (A.rms[h] > top) top = A.rms[h];
   float gate = vd_maxf(0.006f, top * 0.08f);
   float sph = steps_per_hop();
-  int total = A.bars * g_bl;
+  int spb = rt_spb(A.grid), total = A.bars * spb;
+  float gs = (float)spb / (float)g_bl;               /* sixteenths of the METER onto the grid's steps */
   A.nn = 0;
   int h = 0;
   while (h < A.nh && A.nn < CT_NOTES) {
@@ -140,8 +141,8 @@ static void an_segment(void)
       h++;
     }
     if (cnt < 2) { if (h == h0) h++; continue; }
-    float st = h0 * sph, en = h * sph;
-    int s = (int)(st / A.snap + 0.5f) * A.snap;
+    float st = h0 * sph * gs, en = h * sph * gs;
+    int s = (int)(st + 0.5f);
     int e = (int)(en + 0.5f); if (e <= s) e = s + 1;
     if (s >= total) break;
     if (e > total) e = total;
@@ -149,7 +150,7 @@ static void an_segment(void)
     int note = (int)(sum / cnt + 0.5f);
     if (A.nn && A.note[A.nn - 1].step == s) continue;                 /* two notes on one step: the first stays */
     if (A.nn && A.note[A.nn - 1].step + A.note[A.nn - 1].len > s) A.note[A.nn - 1].len = (uint16_t)(s - A.note[A.nn - 1].step);
-    n->step = (uint16_t)s; n->len = (uint16_t)(e - s); n->note = (uint8_t)note;
+    n->step = (uint16_t)s; n->len = (uint16_t)(e - s); n->note = (uint8_t)note; n->at = h0 * sph;
     n->vel = (uint8_t)vd_clamp(60.0f + 60.0f * pk / vd_maxf(top, 1e-6f), 40.0f, 120.0f);
     A.nn++;
   }
@@ -163,7 +164,7 @@ static void an_chords(void)
     float first = -1.0f;
     for (int i = 0; i < A.nn; i++) {
       const ct_note *n = &A.note[i];
-      if (n->step / g_bl != b) continue;
+      if (n->step / rt_spb(A.grid) != b) continue;
       int pc = ((n->note + 12 * A.oct) % 12 + 12) % 12;
       w[pc] += n->len;
       if (first < 0.0f) first = (float)pc;
@@ -212,6 +213,25 @@ static void an_key(void)
   A.root = br; A.scale = bm ? S_AEOLIAN : S_IONIAN;
 }
 
+/* SNAP found by itself: a take sung in threes lands on 1/8T (or 1/16T, in a fast triplet run) – the grid its onsets sit
+ * closest to, where a triplet grid must fit them clearly better than the sixteenths (it would fit anything a little) */
+static int c_snap_ok(int g);
+static float an_off(int g)
+{
+  float k = (float)rt_spb(g) / (float)g_bl, sum = 0.0f;   /* sixteenths -> the grid's steps */
+  for (int i = 0; i < A.nn; i++) { float x = A.note[i].at * k; float d = x - (float)(int)(x + 0.5f); sum += (d < 0.0f ? -d : d) / k; }
+  return A.nn ? sum / A.nn : 0.0f;                         /* the mean distance, in sixteenths */
+}
+static float an_fit(int g) { return an_off(g) / (0.25f * (float)g_bl / (float)rt_spb(g)); }   /* 1: no better than chance */
+static void an_snap_auto(void)
+{
+  A.grid = RT_16; an_segment();
+  if (A.nn < 4) return;
+  float f16 = an_fit(RT_16), f8t = c_snap_ok(RT_8T) ? an_fit(RT_8T) : 9.0f, f16t = c_snap_ok(RT_16T) ? an_fit(RT_16T) : 9.0f;
+  if (f8t < f16 * 0.6f && f8t <= f16t) A.grid = RT_8T;
+  else if (f16t < f16 * 0.6f) A.grid = RT_16T;
+}
+
 /* a slice of the work; call often (draw, events) */
 static void an_work(void)
 {
@@ -226,7 +246,7 @@ static void an_work(void)
     A.h++;
   }
   if (A.h >= A.nh) {
-    an_segment(); an_key(); an_chords(); an_name();
+    an_snap_auto(); an_segment(); an_key(); an_chords(); an_name();
     A.stage = 2;
   }
 }
@@ -263,6 +283,21 @@ static void c_kill_preview(void)
   c_slot = -1; c_kept = 0;
 }
 
+/* SNAP: 1/8, 1/8T, 1/16, QUINT, 1/16T (coarse to fine) – the grids that fit the METER and the take's bars */
+static int c_snap_ok(int g)
+{
+  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  return rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX;
+}
+static int c_snap_step(int d)
+{
+  static const uint8_t ORD[5] = { RT_8, RT_8T, RT_16, RT_5, RT_16T };
+  int k = 0; while (k < 5 && ORD[k] != A.grid) k++;
+  if (k >= 5) k = 2;
+  for (int j = k + d; j >= 0 && j < 5; j += d) if (c_snap_ok(ORD[j])) { A.grid = ORD[j]; return 1; }
+  return 0;
+}
+
 static int c_make_layer(void)
 {
   if (c_slot >= 0) return 1;
@@ -270,7 +305,7 @@ static int c_make_layer(void)
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
   int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
-  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.is_bass ? "ROUND BASS" : "SOFT LEAD"), 0.0f);
+  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)A.grid);   /* (on SNAP's grid) */
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
@@ -317,7 +352,7 @@ static int catch_event(const vibe_event *e)
       if (e->id == VE_DATA && A.nn) { A.sel += t > 0 ? 1 : -1; if (A.sel < 0) A.sel = 0; if (A.sel >= A.nn) A.sel = A.nn - 1; }
       else if (e->id == VE_1) { int k = A.root + (A.scale == S_AEOLIAN ? 12 : 0) + (t > 0 ? 1 : -1); k = (k + 24) % 24; A.root = k % 12; A.scale = k >= 12 ? S_AEOLIAN : S_IONIAN; an_chords(); an_name(); }
       else if (e->id == VE_2) { A.oct += t > 0 ? 1 : -1; if (A.oct < -2) A.oct = -2; if (A.oct > 2) A.oct = 2; }
-      else if (e->id == VE_3) { A.snap = A.snap == 1 ? 2 : 1; an_segment(); an_chords(); if (A.sel >= A.nn) A.sel = A.nn ? A.nn - 1 : 0; }
+      else if (e->id == VE_3) { if (c_snap_step(t > 0 ? 1 : -1)) { an_segment(); an_chords(); if (A.sel >= A.nn) A.sel = A.nn ? A.nn - 1 : 0; toast(RT_WHAT[A.grid]); } }
       else if (e->id == VE_4 && A.nn) { int n = A.note[A.sel].note + (t > 0 ? 1 : -1); A.note[A.sel].note = (uint8_t)vd_clamp((float)n, 24.0f, 108.0f); }
       if (c_slot >= 0 && !c_kept && e->id != VE_DATA) { c_kill_preview(); }
     } else {
@@ -528,7 +563,7 @@ static void draw_catch_result(void)
     if (pc == 0) { note_name(nn, buf); vg_text(buf, 32, ry - 4, VG_SMALL, TEAL, VG_RIGHT); }
   }
   for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
-  int total = bars * g_bl;
+  int total = bars * rt_spb(A.grid);
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int nn = n->note + 12 * A.oct;
@@ -542,7 +577,7 @@ static void draw_catch_result(void)
   int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) k1[n++] = *p; k1[n++] = ' ';
   for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) k1[n++] = *p; k1[n] = 0;
   if (A.oct == 0) { k2[0] = '0'; k2[1] = 0; } else { k2[0] = A.oct > 0 ? '+' : '-'; k2[1] = (char)('0' + (A.oct > 0 ? A.oct : -A.oct)); k2[2] = 0; }
-  k3[0] = '1'; k3[1] = '/'; k3[2] = A.snap == 1 ? '1' : '8'; k3[3] = A.snap == 1 ? '6' : 0; k3[4] = 0;
+  { const char *q = RT_NAME[A.grid % RT_COUNT]; int m = 0; while (*q) k3[m++] = *q++; k3[m] = 0; }
   if (A.nn) note_name(A.note[A.sel].note + 12 * A.oct, k4); else { k4[0] = '-'; k4[1] = 0; }
   const char *K[4] = { "KEY", "OCTAVE", "SNAP", "NOTE" };
   const char *Vv[4] = { k1, k2, k3, k4 };

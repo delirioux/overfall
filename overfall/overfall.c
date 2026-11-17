@@ -804,6 +804,7 @@ static void apply_cmd(const of_cmdmsg *m)
     int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
     memset(ly, 0, sizeof *ly);
     ly->role = R_TAKE; ly->bars = (uint8_t)bars;
+    { int g = (int)m->f; ly->rate = (uint8_t)(g >= 0 && g < RT_COUNT && rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX ? g : RT_16); }   /* CATCH's SNAP grid */
     ly->preset = (uint8_t)(m->b % N_PRESET); ly->patch = PRESET[ly->preset].patch; ly->engine = ly->patch.engine;
     for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
     ly->feel[F_SWING] = 0.0f;
@@ -813,7 +814,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_TAKE_NOTE: {
     uint32_t v = (uint32_t)m->f;
     int step = (int)(v >> 8), vel = (int)(v & 0xFF);
-    if (ly->role == R_TAKE && step < ly->bars * OF_STEPS) {
+    if (ly->role == R_TAKE && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
       of_step *st = &ly->part[step];
       st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; st->hand = 1;
     }
