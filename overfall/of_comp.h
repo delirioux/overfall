@@ -169,6 +169,19 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
   }
 }
 
+/* AMBIENT (the style): a chord held as long as it lasts, the parts slow – no pulse anywhere */
+static int amb(void) { return S.style == ST_CALM; }
+static int chord_start(int bar) { return bar == 0 || S.h.prog[bar - 1] != S.h.prog[bar]; }
+static int chord_run(int bar)
+{
+  int L = prog_len(&S.h), n = 1;
+  while (bar + n < L && S.h.prog[bar + n] == S.h.prog[bar]) n++;
+  return n;
+}
+static int amb_len(int bar) { int q = chord_run(bar) * 64 - 1; return q > 255 ? 255 : q; }   /* a step's length in quarter steps */
+/* AMBIENT's chords: each one held two bars (the composer's; yours stay as you set them) */
+static void prog_slow(uint8_t *dst, const uint8_t *src) { uint8_t t[OF_BARS]; for (int i = 0; i < OF_BARS; i++) t[i] = src[i / 2]; memcpy(dst, t, OF_BARS); }
+
 static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
 {
   float e = ly->feel[F_ENERGY], cx = ly->feel[F_COMPLEX];
@@ -247,6 +260,12 @@ static void gen_perc(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_bass(of_layer *ly, int bar, uint32_t *r)
 {
+  if (amb()) {                                           /* the drone: the chord's root, low, held */
+    if (!chord_start(bar)) return;
+    int root = sc_note(S.h.prog[bar], 1); if (root < 31) root += 12;
+    step_set(&ly->part[bar * OF_STEPS], root, 62, amb_len(bar));
+    return;
+  }
   if (S.bstyle) { gen_bass_style(ly, bar, r, S.bstyle); return; }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
@@ -293,6 +312,16 @@ static void gen_chords(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_pad(of_layer *ly, int bar, uint32_t *r)
 {
+  if (amb()) {                                           /* one swell per chord, held to the next */
+    of_step *b = &ly->part[bar * OF_STEPS];
+    if (!chord_start(bar)) return;
+    uint8_t c[4];
+    int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
+    n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+    for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(50 + 25 * ly->feel[F_ENERGY]), amb_len(bar));
+    if (!b[0].hand) b[0].len = (uint8_t)amb_len(bar);
+    (void)r; return;
+  }
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
@@ -306,6 +335,7 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
 {
   of_step *b = &ly->part[bar * OF_STEPS];
   (void)r;
+  if (amb()) { if (chord_start(bar)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
   if (bar % 2) return;
   int deg = S.h.prog[bar];
   step_add(&b[0], sc_note(deg, 4), 60, 127);
@@ -314,6 +344,15 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
 {
+  if (amb()) {                                           /* a bell now and then, high, soft, never on a grid that pulses */
+    of_step *b = &ly->part[bar * OF_STEPS];
+    uint8_t c[4];
+    int n = chord_notes(S.h.prog[bar], 0, 72, c);
+    static const uint8_t AT[6] = { 0, 3, 6, 9, 10, 13 };
+    int notes = of_rf(r) < 0.45f + 0.4f * ly->feel[F_DENSITY] ? 1 + (of_rf(r) < 0.25f) : 0;
+    for (int i = 0; i < notes; i++) step_set(&b[AT[of_ri(r, 6)]], c[of_ri(r, n)] + (of_rf(r) < 0.3f ? 12 : 0), 42 + of_ri(r, 18), 63);
+    return;
+  }
   float dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX], e = ly->feel[F_ENERGY];
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
@@ -425,10 +464,16 @@ static void gen_layer(int li)
 }
 
 /* ---- a fresh session ------------------------------------------------------------------------------------------ */
+/* AMBIENT picks only the smooth ones: soft pads, drones, bells, air, soft keys, a soft kit */
+static const char *const AMB_SOUNDS[] = { "HALO PAD", "DEEP DRONE", "STAR BELLS", "CLOUD PAD", "SOFT PAD", "WARM PAD", "GLASS PAD",
+  "FM PAD", "CHOIR", "BREATH", "AIR", "DRIFT", "REEL CHOIR", "REEL STRINGS", "REEL FLUTE", "VIBES", "BELLS", "KALIMBA", "HARP",
+  "PAN FLUTE", "SOFT LEAD", "FLUTE", "SUB BASS", "WARM KEYS", "E PIANO", "SOFT KIT", 0 };
+static int amb_sound(int i) { for (int k = 0; AMB_SOUNDS[k]; k++) if (!strcmp(PRESET[i].name, AMB_SOUNDS[k])) return 1; return 0; }
 static int pick_preset(int role, uint32_t *r)
 {
   int cand[N_PRESET], n = 0;
-  for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE))) cand[n++] = i;
+  if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i)) cand[n++] = i;
+  if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE))) cand[n++] = i;
   return n ? cand[of_ri(r, n)] : 0;
 }
 

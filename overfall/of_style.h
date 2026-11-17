@@ -109,18 +109,22 @@ static const of_sty STY[ST_COUNT] = {
   { 112, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_IONIAN), FORM_POP, 1, DS_MARCH, BS_OOMPAH, 0, 0.75f, 0.60f, 0.45f, 0.65f,
     { { R_DRUMS, "MARCHING KIT", 0 }, { R_BASS, "FM BASS", 0 }, { R_CHORDS, "REEL BRASS", 0 },
       { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_TEXTURE, "BELLS", 0 } } },
-  /* LOUNGE: bossa nova, brushes, nylon and vibes */
-  { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
-    { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
-      { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
+  /* LOUNGE: Paris deep house with jazz in it – a soft swung four, a walking upright, Rhodes, a muted trumpet */
+  { 122, 0.22f, S3(S_DORIAN, S_MIXOLYDIAN, S_DORIAN), FORM_CLUB, 0, DS_FOUR, BS_WALK, 1, 0.50f, 0.50f, 0.65f, 0.40f,
+    { { R_DRUMS, "@CRISP KIT", "SOFT KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "E PIANO", 0 },
+      { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_PERC, "LOUNGE KIT", 0 }, { R_PAD, "DREAMY PAD SOFT", 0 } } },
   /* AMBIENT: no beat, slow chords, long tails – air, a drone under it, bells far away */
-  { 68, 0.0f, S3(S_LYDIAN, S_IONIAN, S_DORIAN), FORM_AMBIENT, 0, DS_AUTO, BS_SUSTAIN, 1, 0.15f, 0.20f, 0.35f, 0.35f,
+  { 68, 0.0f, S3(S_LYDIAN, S_IONIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.15f, 0.20f, 0.35f, 0.35f,
     { { R_PAD, "HALO PAD", 0 }, { R_PAD, "CLOUD PAD", 0 }, { R_BASS, "DEEP DRONE", 0 },
       { R_PLUCK, "STAR BELLS", 0 }, { R_TEXTURE, "AIR", 0 }, { R_PAD, "REEL CHOIR", 0 } } },
   /* COSMIC SYNTH: a brass lead that swells, a string machine, the sequencer running, a rhythm box */
   { 104, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_IONIAN), FORM_POP, 1, DS_FOUR, BS_ROLL, 0, 0.55f, 0.55f, 0.45f, 0.55f,
     { { R_DRUMS, "RHYTHM BOX", 0 }, { R_BASS, "SEQ SQUARE", 0 }, { R_PAD, "STRING MACHINE", 0 },
       { R_LEAD, "CS BRASS", 0 }, { R_PLUCK, "BRIGHT PLUCK SQUARE", 0 }, { R_CHORDS, "CS BRASS", 0 } } },
+  /* BOSSA NOVA: brushes, nylon and vibes */
+  { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
+    { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
+      { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -166,6 +170,7 @@ static void comp_tmpl(uint32_t seed)
   memcpy(S.progs[0], S.h.prog, OF_BARS);
   int b = of_ri(&r, N_PROGS), c2 = (b + 1 + of_ri(&r, N_PROGS - 1)) % N_PROGS;
   memcpy(S.progs[1], PROGS[b], OF_BARS); memcpy(S.progs[2], PROGS[c2], OF_BARS);
+  if (amb() && !t.pmode) prog_slow(S.h.prog, S.progs[0]);   /* AMBIENT: every chord two bars */
   if (t.nsec) {
     S.form = FORM_CUSTOM; S.nsec = t.nsec > 16 ? 16 : t.nsec;
     for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = t.sec_type[i] % SC_COUNT; S.sec_len[i] = t.sec_len[i] ? t.sec_len[i] : 8; }

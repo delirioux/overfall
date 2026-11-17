@@ -673,7 +673,22 @@ static void draw_lane(int y, int li, int step)
     const of_step *bp = &UL.part[(bar * OF_STEPS) % (OF_STEPS * OF_MAXBARS)];
     int lo = 127, hi = 0;
     if (!drums) for (int s = 0; s < 16; s++) for (int k = 0; k < bp[s].n && k < OF_POLY; k++) { if (bp[s].note[k] < lo) lo = bp[s].note[k]; if (bp[s].note[k] > hi) hi = bp[s].note[k]; }
+    /* notes from bars before still sounding (a chord held over two bars): drawn from the bar's start */
+    uint8_t hn[8]; int hend[8], nh = 0, tot = (bars > 0 ? bars : 1) * OF_STEPS;
+    if (!drums) for (int b = 1; b <= 64 && nh < 8; b++) {
+      int s0 = ((bar * OF_STEPS - b) % tot + tot) % tot;
+      const of_step *st = &UL.part[s0];
+      if (!st->n) continue;
+      int end = (st->len + 1) / 4 - b;                     /* steps into this bar it still sounds */
+      if (end <= 0 || !lane_plays(li, role, s0)) continue;
+      for (int k = 0; k < st->n && k < OF_POLY && nh < 8; k++) { hn[nh] = st->note[k]; hend[nh++] = end > 16 ? 16 : end; if (st->note[k] < lo) lo = st->note[k]; if (st->note[k] > hi) hi = st->note[k]; }
+    }
     if (hi - lo < 12) { int m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
+    for (int i = 0; i < nh; i++) {
+      int py = Y0 + H - 4 - (hn[i] - lo) * (H - 6) / (hi - lo > 0 ? hi - lo : 1);
+      vg_rect(X0, py, hend[i] * SW - 1, 3, on); any = 1;
+      if (last_note < 0 || hn[i] < last_note) { last_note = hn[i]; } last_n = nh;
+    }
     for (int s = 0; s < 16; s++) {
       const of_step *st = &bp[s];
       if (!st->n || !lane_plays(li, role, bar * OF_STEPS + s)) continue;
