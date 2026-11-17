@@ -17,15 +17,15 @@ static int lt_edit = -1;                  /* 0: a push went into the tab – the
 static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r < R_TAKE && PUB.engine[l] != E_SAMPLE); }
 static int lt_page(int pg)
 {
-  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG;   /* the SONG lane's tabs */
+  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE;   /* the SONG lane's tabs */
   return pg == PG_LAYER || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || (pg == PG_LIVE && u_bt >= 0); }
 
 static int lt_build(int l, lt_tab *t)
 {
   int n = 0, rows, env;
-  if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, NEW */
+  if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW */
     t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
-    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_NEW };
+    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_NEW };
     return n;
   }
   t[n++] = (lt_tab){ PG_LAYER, 0 };
@@ -84,6 +84,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "FORM" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
   case PG_SONG: s = "PATTERNS"; break;
+  case PG_TLINE: s = "TIMELINE"; break;
   default: break;
   }
   while (*s && n < 22) o[n++] = *s++;
@@ -99,7 +100,7 @@ static int lt_event(const vibe_event *e)
   if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
   if (lt_edit >= 0) {                                    /* in the tab: the wheel rests, a push goes back to the tabs */
     if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA)      /* the wheel: the page's own where it has one (a bar, a slot, a pedal) */
-      return !(u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_SEQ || u_page == PG_LIVE);
+      return !(u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE);
     if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = -1; return 1; }
     if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) return 1;
     return 0;
@@ -165,7 +166,7 @@ static void draw_ltabs(void)
     vg_rect(0, 26, right, 22, BG);
     char h[48]; lt_name(l, t[c], h);
     int x = 10 + vg_text(h, 10, 28, VG_MED | OF_UP, WARN, VG_LEFT) + 12;
-    const char *w = u_page == PG_CHORDS ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_SONG ? "DATA: THE SLOT   KNOBS 1-4   PUSH: THE TABS"
+    const char *w = u_page == PG_CHORDS ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_SONG ? "DATA: THE SLOT   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_TLINE ? "DATA: THE CURSOR   KNOBS 1-3   PUSH: THE TABS"
                   : u_page == PG_SEQ ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_LIVE ? "DATA: THE PEDAL   KNOBS 1-4   PUSH: THE TABS"
                   : "KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS";
     of_text_fit(w, x, 29, VG_BOLD, FOAM, VG_LEFT, right - x - 4);

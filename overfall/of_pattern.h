@@ -188,10 +188,33 @@ static int sg_next_used(int s)
   return -1;
 }
 
+/* LOCATE: the sequence from slot pt_loc_slot, pt_loc_off bars into it (its passes counted), at the next bar line or
+ * now; hold: that pattern then loops (to change it) */
+static int8_t pt_loc_slot = -1; static uint16_t pt_loc_off; static uint8_t pt_loc_hold;
+static void pt_locate_at(int step, int playing)
+{
+  int sl = pt_loc_slot; pt_loc_slot = -1;
+  if (sl < 0 || sl >= SG.n) return;
+  int k = SG.s[sl].pat % PT_N;
+  if (!PT[k].used) return;
+  int pb = pt_bars_of(k), reps = SG.s[sl].reps ? SG.s[sl].reps : 1;
+  int rep = pt_loc_off / pb, bar = pt_loc_off % pb; if (rep >= reps) rep = reps - 1;
+  if (pt_mode == PT_FREE) pt_form_keep();
+  pt_stick();
+  pt_mode = PT_SONG;
+  pt_apply(k);
+  sg_slot = (uint8_t)sl; sg_rep = (uint8_t)rep; pt_cue = -1;
+  if (playing) { pt_bar = (uint8_t)bar; pt_off = ((step - bar * OF_STEPS) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }
+  else { pt_bar = (uint8_t)(bar ? bar - 1 : 255); pt_off = ((-bar * OF_STEPS) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }   /* (the first bar line counts it) */
+  if (pt_loc_hold) pt_mode = PT_HOLD;
+  if (PT[k].sect < SC_COUNT) { S.sec_bar = (uint8_t)bar; song_bright(PT[k].sect, bar, pb); }
+}
+
 /* a bar line of the cycle (step: the cycle's step): the song moves on; 1 = another pattern came in */
 static int pt_bar_line(int step)
 {
   int in = -1;
+  if (pt_loc_slot >= 0) { pt_locate_at(step, 1); pt_publish(); return 1; }
   if (pt_cue >= 0 && !PT[pt_cue].used) pt_cue = -1;
   if (pt_cue >= 0) { in = pt_cue; pt_cue = -1; }
   else if (pt_mode != PT_FREE && pt_cur >= 0) {

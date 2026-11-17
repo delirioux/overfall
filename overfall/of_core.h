@@ -310,7 +310,7 @@ typedef struct { uint8_t n, loop, _r[2]; of_slot s[SG_N]; } of_songc;
 static of_pat PT[PT_N];
 static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
 enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
-enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP };
+enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE };
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
@@ -377,6 +377,7 @@ typedef struct {
   volatile uint32_t sess_ack;              /* the last C_SESSION step the audio flow has done (its b + a * 256) */
   /* patterns and the song */
   volatile uint8_t pt_mode;               /* PT_FREE, PT_HOLD, PT_SONG */
+  volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */
   volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */

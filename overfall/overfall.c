@@ -39,6 +39,7 @@ static of_pending pend[PEND_N];
 static int pend_n;
 
 static uint8_t a_playing = 1;          /* the audio flow's own transport state */
+static uint8_t a_paused;               /* stopped mid-way: PLAY goes on from there */
 static double a_pos;                    /* position in steps within the cycle, 0 .. OF_CYCLE */
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static uint8_t a_started;               /* a step has fired since the last (re)start */
@@ -62,6 +63,7 @@ static uint32_t scope_div;
 
 static void publish_session(void)
 {
+  PUB.paused = a_paused;
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
@@ -404,7 +406,7 @@ static void ss_audio_op(int op)
     if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
   }
   au_publish();
-  a_pos = 0.0; a_next = 0; a_started = 0;
+  a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
   publish_session(); publish_bar(0);
 }
 
@@ -624,10 +626,22 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_MUTE:  ly->mute = m->a; PUB.mute[li] = m->a; break;
   case C_SOLO:  ly->solo = m->a; PUB.solo[li] = m->a; break;
-  case C_PLAY:
-    a_playing = m->a;
-    if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); clk_arm = 0; }
-    else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* (START = PLAY: on the next pulse) */
+  case C_PLAY:                                           /* a = 0 pause, 1 play (on from a pause, else from the top), 2 back to the top */
+    if (m->a == 2) {
+      a_paused = 0;
+      if (pt_mode == PT_FREE && S.form != FORM_LOOP && S.nsec) { S.sec = 0; S.sec_bar = 0; song_harmony(); }   /* (the form from its first section) */
+      if (pt_mode == PT_SONG && SG.n) { pt_loc_slot = (int8_t)(sg_next_used(sg_start % SG.n) < 0 ? 0 : sg_next_used(sg_start % SG.n)); pt_loc_off = 0; pt_loc_hold = 0;
+        if (!a_playing) { a_pos = 0.0; a_next = 0; pt_locate_at(0, 0); a_paused = 1; publish_session(); } }
+      else if (a_playing) { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
+      pt_publish();
+    } else {
+      int was = a_playing;
+      a_playing = m->a;
+      if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); clk_arm = 0; if (was) a_paused = 1; }
+      else if (a_paused) { a_paused = 0; clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* on from where it stopped */
+      else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* (START = PLAY: on the next pulse) */
+    }
+    VIBE_RELEASE(); PUB.paused = a_paused;
     break;
   case C_NEW: {
     pt_reset(1);                                         /* a new groove: the old one's patterns go (they hold its band) */
@@ -639,7 +653,7 @@ static void apply_cmd(const of_cmdmsg *m)
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
-    a_pos = 0.0; a_next = 0; a_started = 0;
+    a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
   case C_EXPORT: xp_start(m->a); break;
@@ -654,7 +668,7 @@ static void apply_cmd(const of_cmdmsg *m)
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
     LV.on = 0;
-    a_pos = 0.0; a_next = 0; a_started = 0;
+    a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
   case C_REC:                                            /* REC on the SEQ page: a = RO_*, the layer */
@@ -672,6 +686,19 @@ static void apply_cmd(const of_cmdmsg *m)
     break; }
   case C_PAT:                                            /* patterns and the song (of_pattern.h) */
     if (m->a == PO_KEEP) { pt_keep(m->b, (int)m->f, rc_pos(), a_playing); break; }
+    if (m->a == PO_LOCATE) {                             /* b = the slot, f = bars into it (+ 4096: hold that pattern) */
+      int f = (int)m->f; pt_loc_slot = (int8_t)m->b; pt_loc_off = (uint16_t)(f & 4095); pt_loc_hold = (uint8_t)(f >= 4096);
+      if (!a_playing) {                                  /* stopped: from there when PLAY goes on */
+        all_off(); pend_n = 0;
+        a_pos = 0.0; a_next = 0; a_paused = 1;
+        pt_locate_at(0, 0);
+        for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0;
+        publish_session(); publish_bar(0);
+      }
+      pt_publish();
+      VIBE_RELEASE(); PUB.paused = a_paused;
+      break;
+    }
     if (pt_cmd(m->a, m->b, m->f, a_playing)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); publish_bar(0); }
     break;
   case C_ALL_OFF: all_off(); midi_all_off(); break;
@@ -987,7 +1014,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (step % OF_STEPS == 0) {                          /* patterns: the song moves on at the bar line */
           if (pt_bar_line(step)) { a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
-            pt_stop_now = 0; a_playing = 0; all_off(); pend_n = 0; midi_all_off();
+            pt_stop_now = 0; a_playing = 0; a_paused = 0; all_off(); pend_n = 0; midi_all_off();
             VIBE_RELEASE(); PUB.pt_ended = (uint8_t)(PUB.pt_ended + 1);
             break;
           }
