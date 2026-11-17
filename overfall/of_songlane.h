@@ -50,7 +50,7 @@ static void draw_song_lane(int y, int tall, int step)
     vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);
   } else vg_text("A LOOP: NO FORM", x0, sy, VG_SMALL, DIM, VG_LEFT);
   /* the chord now */
-  chord_name(PUB.chord_deg, PUB.seventh, t);
+  bar_name(PUB.chord_bar, t);
   vg_text(t, 342, y + 30, VG_BIG, FOAM, VG_RIGHT);
   (void)step;
 }
@@ -74,6 +74,9 @@ static int songset_event(const vibe_event *e)
     if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_FORM && e->id == VE_1) menu_change(M_FORM, (float)d);
     if (ss_tab == SS_FORM && e->id == VE_2) menu_change(M_KEYCHG, (float)d);
+    if (ss_tab == SS_FORM && e->id == VE_3) { int v = PUB.hcolour + d; if (v < 0) v = 0; if (v > 2) v = 2; cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = (uint8_t)v;
+      toast(v == 0 ? "THE SCALE'S OWN CHORDS ONLY" : v == 1 ? "NOW AND THEN A CHORD FROM OUTSIDE THE SCALE" : "BORROWED CHORDS, SEVENTHS, NINTHS, ELEVENTHS"); }
+    if (ss_tab == SS_FORM && e->id == VE_4) { cmd_send(C_PROG, 0, PO2_SEV, 0, d > 0 ? 1.0f : 0.0f); PUB.seventh = (uint8_t)(d > 0); }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -119,16 +122,20 @@ static void draw_songset(void)
     menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
     wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
+    wz_knob(2, "CHORD COLOUR", HC_NAME[PUB.hcolour % 3], PUB.hcolour * 0.5f, 0);
+    wz_knob(3, "SEVENTHS", PUB.seventh ? "ON" : "OFF", PUB.seventh ? 1.0f : 0.0f, 0);
     if (PUB.form && S.nsec) {                              /* the sections, the one playing lit */
-      int x = 250, y = 90;
-      for (int i = 0; i < S.nsec && i < 10; i++) {
+      int n = S.nsec < 16 ? S.nsec : 16, w = 464 / n; if (w > 92) w = 92;   /* a strip across the top: the one playing lit */
+      int x0 = 240 - n * w / 2;
+      for (int i = 0; i < n; i++) {
         int cur = i == S.sec % S.nsec;
-        vg_round(x + (i % 2) * 110, y + (i / 2) * 26, 106, 22, 4, cur ? SONG_COL : PANEL2);
-        char b[24]; int n = 0; for (const char *q = SECT_NAME[S.sec_type[i] % SC_COUNT]; *q; q++) b[n++] = *q; b[n++] = ' '; vg_itoa(S.sec_len[i], b + n);
-        vg_text(b, x + (i % 2) * 110 + 53, y + (i / 2) * 26 + 3, VG_BOLD, cur ? 0x070D12 : TEXT2, VG_CENTER);
+        vg_round(x0 + i * w + 1, 54, w - 2, 20, 4, cur ? SONG_COL : PANEL2);
+        char b[24]; int k = 0; for (const char *q = SECT_NAME[S.sec_type[i] % SC_COUNT]; *q; q++) b[k++] = *q;
+        if (w >= 70) { b[k++] = ' '; vg_itoa(S.sec_len[i], b + k); } else b[k] = 0;
+        of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
-    } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 360, 140, VG_BOLD, DIM, VG_CENTER);
-    const char *K[4] = { "FORM", "KEY CHANGE", "", "" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", "", "" };
+    } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
+    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", HC_NAME[PUB.hcolour % 3], PUB.seventh ? "ON" : "OFF" };
     knobs4(K, Vv, 0);
     static const char *const F[6] = { "NEXT", 0, 0, 0, 0, 0 };   /* F1: on to the next section */
     fkeys(F, 0);

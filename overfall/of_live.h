@@ -161,7 +161,7 @@ static int fw_cycle(void)
         if (d == S.h.prog[b]) s *= 1.05f;
         if (s > bs2) { bs2 = s; bd = d; }
       }
-      if (bd != S.h.prog[b]) { S.h.prog[b] = (uint8_t)bd; changed = 1; }
+      if (bd != S.h.prog[b]) { S.h.prog[b] = (uint8_t)bd; S.hx[b] = S.hq[b] = 0; changed = 1; }
     }
   }
   memset(fw_bar, 0, sizeof fw_bar); fw_tot = 0.0f;

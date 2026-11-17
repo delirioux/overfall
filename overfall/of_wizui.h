@@ -53,7 +53,7 @@ static void wz_roll(void)
 {
   int L = WZ.plen == 8 || WZ.plen == 16 ? WZ.plen : 4;
   uint32_t r = (uint32_t)vibe_frames() * 2654435761u ^ (uint32_t)wz_ri(1 << 30);
-  for (int i = 0; i < L; i += 4) prog_roll(&r, &WZ.prog[i], i ? &WZ.prog[i - 4] : 0);
+  for (int i = 0; i < L; i += 4) prog_roll(&r, &WZ.prog[i], i ? &WZ.prog[i - 4] : 0, 0, 0);   /* (the wizard's: the scale's own; the style adds its colour) */
 }
 
 /* the list's row -> the style: the styles in order, SURPRISE ME last (it keeps its number, 15, in sessions) */

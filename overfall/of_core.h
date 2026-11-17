@@ -239,6 +239,13 @@ static const int8_t SCALE[S_COUNT][7] = {
   { 0, 1, 3, 5, 6, 8, 10 }, { 0, 2, 3, 5, 7, 9, 11 }, { 0, 1, 4, 5, 7, 8, 10 }, { 0, 2, 4, 5, 7, 8, 11 },
   { 0, 1, 4, 5, 7, 8, 11 }, { 0, 2, 3, 6, 7, 8, 11 },
 };
+/* a chord's kind and extension (chord colour) */
+enum { CQ_AUTO, CQ_MAJ, CQ_MIN, CQ_DOM, CQ_DIM, CQ_SUS, CQ_COUNT };
+enum { CE_AUTO, CE_TRIAD, CE_7, CE_9, CE_11, CE_13, CE_ADD9, CE_COUNT };
+enum { HT_POP = 1, HT_CINE = 2, HT_JPOP = 4, HT_JAZZ = 8, HT_HOUSE = 16, HT_LATIN = 32, HT_SYNTH = 64, HT_DARK = 128 };
+static const char *const CQ_NAME[CQ_COUNT] = { "AS THE KEY", "MAJOR", "MINOR", "DOMINANT", "DIMINISHED", "SUS4" };
+static const char *const CE_NAME[CE_COUNT] = { "AUTO", "TRIAD", "7TH", "9TH", "11TH", "13TH", "ADD9" };
+static const char *const HC_NAME[3] = { "DIATONIC", "A LITTLE", "RICH" };
 static const char *const NOTE_NAME[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
 typedef struct {
@@ -268,7 +275,12 @@ typedef struct {
   uint8_t dstyle, bstyle, style; /* NEW SONG (of_style.h): how the drums and the bass play (DS_* / BS_*, 0 = as ever), the style */
   uint8_t composer;              /* CM_*: what the composer may do – 0 EVOLVES (as before), SONG (the sections only), HOLDS (nothing) */
   uint8_t own_n, own_type[16], own_len[16];   /* YOURS: NEW SONG's sections, kept so FORM can come back to them */
-  uint8_t spare[222];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  /* chord colour (of_comp.h): a bar's chord beyond the scale – hx its root above the key + 1 (0: the scale's degree),
+     hq its kind (CQ_*, low 4 bits; 0: as the scale has it) and its extension (CE_*, high 4 bits; 0: as SEVENTHS says);
+     pcx/pcq the same for the sections' progressions; hcolour CHORD COLOUR (0 diatonic, 1 a little, 2 rich); htags the
+     kinds of colour that fit the style (HT_*) */
+  uint8_t hx[OF_MAXBARS], hq[OF_MAXBARS], pcx[3][OF_BARS], pcq[3][OF_BARS], hcolour, htags;
+  uint8_t spare[164];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -303,7 +315,7 @@ static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS" }
 enum { LC_AUTO, LC_REQUEST, LC_COUNT };
 static const char *const LC_NAME[LC_COUNT] = { "AUTO", "ON REQUEST" };
 enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
-enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY };   /* C_PROG: a = which; b = the bar; f = the value */
+enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY, PO2_COL, PO2_COLOUR };   /* C_PROG: a = which; b = the bar; f = the value */
 enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY };   /* C_LAYER_ADD: how the new layer plays */
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
@@ -329,6 +341,7 @@ typedef struct {
   volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
   volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
   volatile uint8_t root, scale, chord_deg, next_deg, seventh;
+  volatile uint8_t chord_bar, next_bar, hx[OF_MAXBARS], hq[OF_MAXBARS], hcolour;   /* the chords' colour, for the screen */
   volatile int32_t step;                 /* 0..OF_CYCLE-1, -1 stopped */
   volatile float bpm;
   volatile float swing;                   /* the master swing, 0..1 */

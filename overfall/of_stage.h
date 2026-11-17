@@ -63,7 +63,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   x += vg_text("OVERFALL", x, 10, VG_BIG | VG_X2, TEAL, VG_LEFT) + 36;
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' '; for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0; }
   x += vg_text(b, x, 18, VG_MED | VG_X2, FOAM, VG_LEFT) + 36;
-  chord_name(PUB.chord_deg, PUB.seventh, b);
+  bar_name(PUB.chord_bar, b);
   x += vg_text(b, x, 10, VG_BIG | VG_X2, TEAL, VG_LEFT) + 36;
   if (PUB.form) {
     int n = 0; for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) b[n++] = *q;
@@ -133,7 +133,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   for (int i = 0; i < L; i++) {
     int cx = 150 + i * cw, cur = i == bar;
     vg_round(cx, y, cw - 6, 66, 6, cur ? TEAL : PANEL2);
-    chord_name(PUB.prog[i] % 7, PUB.seventh, b);
+    bar_name(i, b);
     of_text_fit(b, cx + (cw - 6) / 2, y + 12, (L > 8 ? VG_BOLD : VG_MED) | VG_X2, cur ? BG : FOAM, VG_CENTER, cw - 12);
   }
 }

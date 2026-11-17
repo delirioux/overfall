@@ -111,7 +111,8 @@ static void publish_bar(int gbar)
   }
   publish_song();
   { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
-    for (int k = 0; k < OF_MAXBARS; k++) PUB.prog[k] = S.h.prog[k];
+    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour;
+    for (int k = 0; k < OF_MAXBARS; k++) { PUB.prog[k] = S.h.prog[k]; PUB.hx[k] = S.hx[k]; PUB.hq[k] = S.hq[k]; }
     PUB.plen = (uint8_t)L; PUB.puser = S.h.user; }
 }
 
@@ -465,10 +466,10 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.form == FORM_CUSTOM && !S.own_n && S.nsec) { S.own_n = S.nsec; memcpy(S.own_type, S.sec_type, 16); memcpy(S.own_len, S.sec_len, 16); }   /* a session from before: keep its sections */
     if (pt_mode != PT_FREE) pt_free();                   /* a song form is the composer's: the patterns let go */
     uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xF0F0u;
-    if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }
+    if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
-    if (S.form == FORM_LOOP) { if (!S.h.user) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
+    if (S.form == FORM_LOOP) { if (!S.h.user) { prog_take(0); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
     else song_harmony();
     publish_session(); publish_song();
     break; }
@@ -808,18 +809,20 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_PROG: {                                        /* CHORDS: the progression by hand (yours from then on) */
     int L = prog_len(&S.h), harm = 1;
     switch (m->a) {
-    case PO2_SET: if (m->b < OF_MAXBARS) { S.h.prog[m->b] = (uint8_t)((int)m->f % 7); S.h.user = 1; } break;
+    case PO2_SET: if (m->b < OF_MAXBARS) { S.h.prog[m->b] = (uint8_t)((int)m->f % 7); S.hx[m->b] = 0; S.hq[m->b] = (uint8_t)(S.hq[m->b] & 0xF0); S.h.user = 1; } break;   /* (a degree: the scale's chord, its extension kept) */
+    case PO2_COL: if (m->b < OF_MAXBARS) { int v = (int)m->f; S.hx[m->b] = (uint8_t)(v & 255); S.hq[m->b] = (uint8_t)(v >> 8 & 255); if (S.hx[m->b]) S.h.prog[m->b] = (uint8_t)deg_near(S.hx[m->b] - 1); S.h.user = 1; } break;   /* a chord's root and kind (CHORDS) */
+    case PO2_COLOUR: S.hcolour = (uint8_t)((int)m->f % 3); harm = 0; break;
     case PO2_LEN: {
       int nl = (int)m->f; if (nl != 4 && nl != 8 && nl != 16) break;
-      for (int b = L; b < nl; b++) S.h.prog[b] = S.h.prog[b % L];   /* longer: what there is, again */
+      for (int b = L; b < nl; b++) { S.h.prog[b] = S.h.prog[b % L]; S.hx[b] = S.hx[b % L]; S.hq[b] = S.hq[b % L]; }   /* longer: what there is, again */
       S.h.plen = (uint8_t)nl; S.h.user = 1; break; }
     case PO2_SEV: S.h.sevenths = (uint8_t)(m->f > 0.5f); break;
     case PO2_LOCK: S.h.user = (uint8_t)(m->f > 0.5f); harm = 0; break;
     case PO2_NEW: {                                      /* the composer's idea: a progression per 4 bars */
       uint32_t r = S.seed ^ (uint32_t)a_clock * 2654435761u;
-      for (int b0 = 0; b0 < L; b0 += 4) memcpy(&S.h.prog[b0], PROGS[of_ri(&r, N_PROGS)], OF_BARS);
+      for (int b0 = 0; b0 < L; b0 += 4) prog_roll(&r, &S.h.prog[b0], b0 ? &S.h.prog[b0 - 4] : 0, &S.hx[b0], &S.hq[b0]);
       S.h.user = 1; break; }
-    case PO2_COPY: for (int b = 4; b < L; b++) S.h.prog[b] = S.h.prog[b % 4]; S.h.user = 1; break;
+    case PO2_COPY: for (int b = 4; b < L; b++) { S.h.prog[b] = S.h.prog[b % 4]; S.hx[b] = S.hx[b % 4]; S.hq[b] = S.hq[b % 4]; } S.h.user = 1; break;
     default: harm = 0; break;
     }
     PUB.seventh = S.h.sevenths;                          /* (seen at once: SEVENTHS on CHORDS) */
@@ -868,7 +871,7 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session();
     break; }
   case C_SEED_KEY: S.h.root = (uint8_t)(m->a % 12); S.h.scale = (uint8_t)(m->b % S_COUNT); break;
-  case C_SEED_PROG: if (m->a < OF_BARS) S.h.prog[m->a] = (uint8_t)(m->b % 7); break;
+  case C_SEED_PROG: if (m->a < OF_BARS) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; } break;
   case C_RESEED:
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE) gen_layer(i);
     publish_session();

@@ -539,6 +539,7 @@ static void ch_name_in(int deg, int seventh, int root, int scale, char *out)
   const char *nm = NOTE_NAME[(root + r) % 12];
   int n = 0;
   while (*nm) out[n++] = *nm++;
+  if (fifth == 6 && seventh && sev == 10) { const char *q = "m7b5"; while (*q) out[n++] = *q++; out[n] = 0; return; }   /* (half-diminished) */
   if (fifth == 6) { out[n++] = 'd'; out[n++] = 'i'; out[n++] = 'm'; }
   else if (third == 3) out[n++] = 'm';
   if (seventh) {
@@ -548,6 +549,45 @@ static void ch_name_in(int deg, int seventh, int root, int scale, char *out)
   out[n] = 0;
 }
 static void chord_name(int deg, int seventh, char *out) { ch_name_in(deg, seventh, PUB.root, PUB.scale, out); }
+
+/* a bar's chord, colour and all: Ebm11, E7, Abmaj7, Bb, Cm9 */
+static int bar_semi(int bar) { bar %= OF_MAXBARS; return PUB.hx[bar] ? PUB.hx[bar] - 1 : SCALE[PUB.scale % S_COUNT][PUB.prog[bar] % 7]; }
+static int bar_kind(int bar)
+{
+  bar %= OF_MAXBARS;
+  int k = PUB.hq[bar] & 15;
+  if (k && k < CQ_COUNT) return k;
+  if (PUB.hx[bar]) return CQ_MAJ;
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT]; int d = PUB.prog[bar] % 7, r = sc[d];
+  int t = (sc[(d + 2) % 7] - r + 12) % 12, f = (sc[(d + 4) % 7] - r + 12) % 12, sv = (sc[(d + 6) % 7] - r + 12) % 12;
+  return f == 6 ? CQ_DIM : t == 3 ? CQ_MIN : ((PUB.hq[bar] >> 4) > CE_TRIAD && sv == 10) ? CQ_DOM : CQ_MAJ;   /* (V9 in a major key: a dominant) */
+}
+static void bar_name(int bar, char *out)
+{
+  bar %= OF_MAXBARS;
+  int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4;
+  if (!x && !k0 && e == CE_AUTO) { chord_name(PUB.prog[bar] % 7, PUB.seventh, out); return; }
+  int k = bar_kind(bar);
+  if (e == CE_AUTO) e = (PUB.seventh || k == CQ_DOM) ? CE_7 : CE_TRIAD;
+  if (!x && !k0 && e == CE_7) { chord_name(PUB.prog[bar] % 7, 1, out); return; }   /* (the scale's own seventh) */
+  static const char *const SUF[CQ_COUNT][CE_COUNT] = {
+    { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" }, { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" },
+    { "m", "m", "m7", "m9", "m11", "m13", "madd9" }, { "7", "7", "7", "9", "9", "13", "7" },
+    { "dim", "dim", "m7b5", "m7b5", "m7b5", "m7b5", "dim" }, { "sus4", "sus4", "7sus4", "9sus4", "11", "13sus4", "sus2" } };
+  const char *nm = NOTE_NAME[(PUB.root + bar_semi(bar)) % 12], *sf = SUF[k][e];
+  int n = 0; while (*nm) out[n++] = *nm++; while (*sf) out[n++] = *sf++; out[n] = 0;
+}
+/* its roman numeral: IV, bVII, iv, II7 (lower case: minor) */
+static void bar_roman(int bar, char *out)
+{
+  static const char *const RN[12] = { "I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII" };
+  static const char *const RL[12] = { "i", "bii", "ii", "biii", "iii", "iv", "#iv", "v", "bvi", "vi", "bvii", "vii" };
+  int k = bar_kind(bar), s = bar_semi(bar) % 12;
+  const char *q = (k == CQ_MIN || k == CQ_DIM) ? RL[s] : RN[s];
+  int n = 0; while (*q) out[n++] = *q++;
+  if (k == CQ_DIM) out[n++] = 'o';
+  out[n] = 0;
+}
 
 /* The step line, on every screen just under the top: the bar's 16 steps across the full width (the step now lit, the
  * steps played this bar dim teal, the beats marked), and under it a hairline with how far we are in the pattern – the
@@ -595,7 +635,7 @@ static void draw_topbar(void)
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   x += vg_text(NOTE_NAME[PUB.root % 12], x, Y, VG_BOLD, FOAM, VG_LEFT) + 4;
   x += vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, Y, VG_BOLD, FOAM, VG_LEFT) + 8;
-  chord_name(PUB.chord_deg, PUB.seventh, buf);
+  bar_name(PUB.chord_bar, buf);
   x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   if (PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0) {
@@ -614,7 +654,7 @@ static void draw_topbar(void)
     char b2[8]; vg_itoa(PUB.sec_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.sec_len, b2 + n);
     if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
   } else {
-    chord_name(PUB.next_deg, PUB.seventh, buf);
+    bar_name(PUB.next_bar, buf);
     x += vg_text(">", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
     x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
     buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
@@ -723,7 +763,7 @@ static void draw_lane(int y, int li, int step)
   const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
   vg_text(state, 342, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
-  if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) chord_name(PUB.chord_deg, PUB.seventh, t);
+  if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) bar_name(PUB.chord_bar, t);
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
   if (t[0] && !mute && !sits_out && any) of_text_fit(t, 342, y + 20, VG_BOLD, FOAM, VG_RIGHT, 40);
   hbar(306, y + 44, 36, 4, u_level[li], mute ? FAINT : FOAM, LINE);

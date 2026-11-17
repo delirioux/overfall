@@ -59,7 +59,7 @@ static void song_harmony(void)
 {
   int t = sec_type();
   if (t < 0) return;
-  if (!S.h.user) { if (amb()) prog_slow(S.h.prog, S.progs[SECT_PROG[t]]); else memcpy(S.h.prog, S.progs[SECT_PROG[t]], OF_BARS); S.h.plen = OF_BARS; }   /* (yours: every section plays it) */
+  if (!S.h.user) { prog_take(SECT_PROG[t]); S.h.plen = OF_BARS; }   /* (yours: every section plays it) */
   int last_chorus = 0;
   if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
@@ -89,14 +89,14 @@ static void song_plan(int form, uint32_t *r)
   for (int i = 0; i < FORM_MAX && FORMS[form][i].bars; i++) { S.sec_type[i] = FORMS[form][i].t; S.sec_len[i] = FORMS[form][i].bars; S.nsec++; }
   }
   /* the chorus and the bridge get chords of their own */
-  prog_roll(r, S.progs[1], S.progs[0]); prog_roll(r, S.progs[2], S.progs[1]);
+  prog_roll(r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);
 }
 
 /* a new groove's form: its chords become the verse's */
 static void song_new(uint32_t seed)
 {
   uint32_t r = seed * 2246822519u + 3266489917u;
-  memcpy(S.progs[0], S.h.prog, OF_BARS);
+  memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   S.root0 = S.h.root;
   S.keychg = (uint8_t)(SET.keychg != 0);
   song_plan(SET.form >= 0 && SET.form < FORM_COUNT ? SET.form : FORM_AUTO, &r);

@@ -167,9 +167,11 @@ static void comp_tmpl(uint32_t seed)
   }
   /* the form: your sections, or a loop */
   S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
-  memcpy(S.progs[0], S.h.prog, OF_BARS);
-  prog_roll(&r, S.progs[1], S.progs[0]); prog_roll(&r, S.progs[2], S.progs[1]);   /* the chorus's, the bridge's */
-  if (amb() && !t.pmode) prog_slow(S.h.prog, S.progs[0]);   /* AMBIENT: every chord two bars */
+  S.htags = ST_HTAGS[S.style % ST_COUNT]; S.hcolour = ST_HCOL[S.style % ST_COUNT];   /* CHORD COLOUR: the style's */
+  if (S.hcolour == 2) prog_rich(&r, S.h.prog, S.hq, OF_BARS);   /* RICH: your chords with their sevenths and ninths */
+  memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
+  prog_roll(&r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(&r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);   /* the chorus's, the bridge's */
+  if (amb() && !t.pmode) prog_take(0);                   /* AMBIENT: every chord two bars */
   if (t.nsec) {
     S.form = FORM_CUSTOM; S.nsec = t.nsec > 16 ? 16 : t.nsec;
     for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = t.sec_type[i] % SC_COUNT; S.sec_len[i] = t.sec_len[i] ? t.sec_len[i] : 8; }
