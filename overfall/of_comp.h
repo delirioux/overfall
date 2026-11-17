@@ -51,10 +51,17 @@ static void cs_begin(int bar)
   int root = x ? x - 1 : SCALE[S.h.scale % S_COUNT][deg];
   if (!q || q >= CQ_COUNT) q = x ? CQ_MAJ : deg_kind(deg);
   cs_kind = (uint8_t)q;
+  if (!x) {                                              /* the key's own chord (a seventh, a ninth on it): the key's own scale */
+    const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+    int nat = deg_kind(deg), b7 = ((sc[(deg + 6) % 7] - sc[deg]) % 12 + 12) % 12 == 10;
+    if (q == nat || (q == CQ_DOM && nat == CQ_MAJ && b7)) return;
+  }
   for (int i = 0; i < 7; i++) { int j = deg + i; cs_sc[j % 7] = (int8_t)(root + CQ_MODE[q][i] - (j >= 7 ? 12 : 0)); }
   cs_on = 1;
 }
 static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; }
+/* a part that holds or repeats the chord (pads, plucks): a seventh at most, the ninths and up are the chords' alone */
+static void cs_plain(void) { if (cs_ext > CE_7) cs_ext = cs_ext == CE_ADD9 ? CE_TRIAD : CE_7; }
 
 /* the nearest degree of the scale to a root (an anchor for a chord from outside it) */
 static int deg_near(int semi)
@@ -331,6 +338,7 @@ static void prog_ext(uint32_t *r, const uint8_t *prog, uint8_t *ox, uint8_t *oq,
     if (!k) k = ox[i] ? CQ_MAJ : deg_kind(prog[i] % 7);
     if (lo && (e == CE_AUTO || e == CE_TRIAD || e < lo) && e != CE_ADD9) e = (k == CQ_MIN && of_rf(r) < 0.5f) ? CE_9 : CE_7;
     if (e != CE_AUTO && e > hi && !(hi == CE_ADD9 && e == CE_ADD9)) e = hi == CE_ADD9 ? CE_7 : hi;
+    if (S.hcolour < 2 && (e == CE_11 || e == CE_13 || e == CE_9)) e = of_rf(r) < 0.25f ? CE_9 : CE_7;   /* (below RICH: a ninth now and then) */
     oq[i] = (uint8_t)((oq[i] & 15) | e << 4);
   }
 }
@@ -342,7 +350,16 @@ static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *
   if (!oq) oq = tq;
   (void)tx;
   memset(ox, 0, OF_BARS); memset(oq, 0, OF_BARS);
-  if (!(of_rf(r) < 0.85f && prog_style(r, out, avoid, ox, oq))) prog_roll_gen(r, out, avoid, ox, oq);
+  uint8_t col = S.hcolour;
+  if (col == 1 && of_rf(r) >= 0.35f) S.hcolour = 0;     /* A LITTLE: most progressions the key's own */
+  for (int tries = 0; tries < 6; tries++) {
+    memset(ox, 0, OF_BARS); memset(oq, 0, OF_BARS);
+    if (!(of_rf(r) < 0.85f && prog_style(r, out, avoid, ox, oq))) prog_roll_gen(r, out, avoid, ox, oq);
+    int outside = 0; for (int k = 0; k < OF_BARS; k++) if (ox[k]) outside++;
+    if (S.hcolour != 1 || outside <= 1) break;          /* (A LITTLE: one chord from outside, not more) */
+    if (tries == 4) S.hcolour = 0;
+  }
+  S.hcolour = col;
   prog_ext(r, out, ox, oq, OF_BARS);
 }
 
@@ -679,6 +696,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
     of_step *b = &ly->part[bar * OF_STEPS];
     if (!chord_start(bar)) return;
     uint8_t c[4];
+    cs_plain();
     int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
     n = chord_mood(ly, S.h.prog[bar], n, 58, c);
     for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(50 + 25 * ly->feel[F_ENERGY]), amb_len(bar));
@@ -687,6 +705,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
   }
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
+  cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
   (void)r;
@@ -710,6 +729,7 @@ static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
   if (amb()) {                                           /* a bell now and then, high, soft, never on a grid that pulses */
     of_step *b = &ly->part[bar * OF_STEPS];
     uint8_t c[4];
+    cs_plain();
     int n = chord_notes(S.h.prog[bar], 0, 72, c);
     static const uint8_t AT[6] = { 0, 3, 6, 9, 10, 13 };
     int notes = of_rf(r) < 0.45f + 0.4f * ly->feel[F_DENSITY] ? 1 + (of_rf(r) < 0.25f) : 0;
@@ -719,6 +739,7 @@ static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
   float dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX], e = ly->feel[F_ENERGY];
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
+  cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.5f, 67, c);
   n = chord_mood(ly, S.h.prog[bar], n, 67, c);
   int span = cx > 0.55f ? 2 : 1;
@@ -798,6 +819,19 @@ static void gen_lead_block(of_layer *ly, int b0, uint32_t *r)
     pos += of_ri(&r2, 3) - 1; step_set(&b[s], sc_note(pos, 4), 85, 7);
   }
   step_set(&b[12], sc_note(deg, 5) - 12 >= 60 ? sc_note(deg, 4) : sc_note(deg, 5), 92, 14);
+  for (int bar = b0; bar < b0 + 4; bar++) {              /* a chord from outside the key: the lead keeps to its tones */
+    if (!S.hx[bar % OF_MAXBARS]) continue;
+    cs_begin(bar);
+    int dg = S.h.prog[bar];
+    for (int s = 0; s < OF_STEPS; s++) {
+      of_step *st = &ly->part[bar * OF_STEPS + s];
+      if (!st->n || st->hand || is_chord_tone(st->note[0], dg)) continue;
+      int up = st->note[0] + 1, dn = st->note[0] - 1;
+      while (!is_chord_tone(up, dg) && up < st->note[0] + 5) up++;
+      while (!is_chord_tone(dn, dg) && dn > st->note[0] - 5) dn--;
+      st->note[0] = (uint8_t)(up - st->note[0] <= st->note[0] - dn ? up : dn);
+    }
+  }
   cs_end();
 }
 
@@ -906,7 +940,7 @@ static void comp_new(uint32_t seed)
     static const uint8_t RB_[] = { S_HARMMAJOR, S_MELMINOR, S_LYDIAN }, RD_[] = { S_PHRYGDOM, S_HUNGMINOR, S_DBLHARM, S_LOCRIAN };
     S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
   }
-  { float c = of_rf(&r); S.hcolour = (uint8_t)(c < 0.4f ? 0 : c < 0.8f ? 1 : 2); S.htags = 0xFF; }   /* a random groove: any colour */
+  { float c = of_rf(&r); S.hcolour = (uint8_t)(c < 0.6f ? 0 : 1); S.htags = 0xFF; }   /* a random groove: the key's own, or now and then a chord from outside */
   S.style = ST_SURPRISE;                                   /* (a random groove: no style of its own) */
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;

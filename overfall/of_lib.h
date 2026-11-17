@@ -40,7 +40,7 @@ static const uint8_t ST_HTAGS[ST_COUNT] = {
   HT_HOUSE | HT_POP, HT_HOUSE | HT_DARK, HT_HOUSE | HT_JAZZ, HT_HOUSE | HT_JPOP | HT_POP, HT_POP | HT_JPOP | HT_CINE, HT_CINE | HT_POP,
   HT_HOUSE | HT_SYNTH, HT_HOUSE, HT_POP | HT_JPOP | HT_CINE, HT_SYNTH | HT_CINE | HT_POP, HT_JAZZ | HT_JPOP | HT_HOUSE, HT_LATIN,
   HT_JAZZ, HT_CINE, HT_DARK | HT_CINE, 0xFF, HT_JAZZ, HT_POP, HT_JAZZ | HT_HOUSE | HT_JPOP, HT_CINE | HT_SYNTH, HT_SYNTH | HT_CINE, HT_JAZZ | HT_LATIN };
-static const uint8_t ST_HCOL[ST_COUNT] = { 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 0, 2, 0, 1, 2 };
+static const uint8_t ST_HCOL[ST_COUNT] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 0, 1, 0, 1, 2 };   /* RICH: jazz, big band, bossa */
 typedef struct { uint8_t moods; uint32_t fams; } of_stag;
 static const of_stag STAG[ST_COUNT] = {
   { MB(MD_WARM) | MB(MD_BRIGHT), FB(FA_SAW) | FB(FA_SQUARE) | FB(FA_FM) | FB(FA_ORGAN) | FB(FA_PIANO) | FB(FA_DRUMS) },
