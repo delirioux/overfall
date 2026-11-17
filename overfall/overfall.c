@@ -783,6 +783,7 @@ static void apply_cmd(const of_cmdmsg *m)
     case PO2_COPY: for (int b = 4; b < L; b++) S.h.prog[b] = S.h.prog[b % 4]; S.h.user = 1; break;
     default: harm = 0; break;
     }
+    PUB.seventh = S.h.sevenths;                          /* (seen at once: SEVENTHS on CHORDS) */
     if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
     publish_bar(((int)rc_pos() / OF_STEPS) % OF_MAXBARS);
     break; }

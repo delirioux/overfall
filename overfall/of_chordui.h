@@ -43,12 +43,12 @@ static int chords_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    /* (DATA turns the SONG lane's tabs) knob 1 the bar, 2 its chord, 3 how many bars, 4 sevenths; SHIFT + 4 the bank's slot */
-    if (e->id == VE_1 || e->id == VE_DATA) { ch_bar += d; if (ch_bar < 0) ch_bar = 0; if (ch_bar >= L) ch_bar = L - 1; return 1; }
-    if (e->id == VE_2) { ch_set(ch_bar, (PUB.prog[ch_bar] + 7 + d) % 7); return 1; }
-    if (e->id == VE_3) { int nl = d > 0 ? (L == 4 ? 8 : 16) : (L == 16 ? 8 : 4); if (nl != L) ch_send(PO2_LEN, 0, (float)nl); return 1; }
-    if (e->id == VE_4 && u_shift) { ch_slot = (ch_slot + PBK_N + d) % PBK_N; return 1; }
-    if (e->id == VE_4) { ch_send(PO2_SEV, 0, d > 0 ? 1.0f : 0.0f); return 1; }
+    /* DATA the bar (in the tab), knob 1 its chord, 2 how many bars, 3 sevenths, 4 the bank's slot */
+    if (e->id == VE_DATA) { ch_bar += d; if (ch_bar < 0) ch_bar = 0; if (ch_bar >= L) ch_bar = L - 1; return 1; }
+    if (e->id == VE_1) { ch_set(ch_bar, (PUB.prog[ch_bar] + 7 + d) % 7); return 1; }
+    if (e->id == VE_2) { int nl = d > 0 ? (L == 4 ? 8 : 16) : (L == 16 ? 8 : 4); if (nl != L) ch_send(PO2_LEN, 0, (float)nl); return 1; }
+    if (e->id == VE_3) { ch_send(PO2_SEV, 0, d > 0 ? 1.0f : 0.0f); return 1; }
+    if (e->id == VE_4) { ch_slot = (ch_slot + PBK_N + d) % PBK_N; return 1; }
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -109,9 +109,8 @@ static void draw_chords(void)
   vg_itoa(L, kv[1]);
   { const char *q = PUB.seventh ? "ON" : "OFF"; int n = 0; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; }
   { const of_progbank *b = &PBK[ch_slot]; if (b->used) { int n = 0; for (const char *q = b->name; *q && n < 12; q++) kv[3][n++] = *q; kv[3][n] = 0; } else { kv[3][0] = 'S'; kv[3][1] = 'L'; kv[3][2] = 'O'; kv[3][3] = 'T'; kv[3][4] = ' '; vg_itoa(ch_slot + 1, kv[3] + 5); } }
-  static char bb[8]; vg_itoa(ch_bar + 1, bb); { int n = (int)strlen(bb); bb[n++] = '/'; vg_itoa(L, bb + n); }
-  const char *K[4] = { "BAR", "CHORD (PADS 1-7)", "BARS", u_shift ? "SAVE / LOAD SLOT" : "SEVENTHS" };
-  const char *Vv[4] = { bb, kv[0], kv[1], u_shift ? kv[3] : kv[2] };
+  const char *K[4] = { "CHORD (PADS 1-7)", "BARS", "SEVENTHS", "SAVE / LOAD" };
+  const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   static const char *const F[6] = { "LOCK", "SAVE", "LOAD", "COPY 1-4", "NEW", "BACK" };
   fkeys(F, PUB.puser ? 1 : 0);

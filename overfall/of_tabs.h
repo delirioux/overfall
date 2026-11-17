@@ -96,7 +96,8 @@ static int lt_event(const vibe_event *e)
   int l = u_sel;
   if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
   if (lt_edit >= 0) {                                    /* in the tab: the wheel rests, a push goes back to the tabs */
-    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) return 1;
+    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA)      /* the wheel: the page's own where it has one (a bar, a slot, a pedal) */
+      return !(u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_SEQ || u_page == PG_LIVE);
     if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = -1; return 1; }
     if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) return 1;
     return 0;
@@ -151,7 +152,10 @@ static void draw_ltabs(void)
     vg_rect(0, 26, right, 21, BG);
     char h[48]; lt_name(l, t[c], h);
     int x = 10 + vg_text(h, 10, 29, VG_BOLD, BG == 0 ? WARN : WARN, VG_LEFT) + 12;
-    of_text_fit("KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS", x, 29, VG_BOLD, FOAM, VG_LEFT, right - x - 4);
+    const char *w = u_page == PG_CHORDS ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_SONG ? "DATA: THE SLOT   KNOBS 1-4   PUSH: THE TABS"
+                  : u_page == PG_SEQ ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_LIVE ? "DATA: THE PEDAL   KNOBS 1-4   PUSH: THE TABS"
+                  : "KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS";
+    of_text_fit(w, x, 29, VG_BOLD, FOAM, VG_LEFT, right - x - 4);
   }
 }
 
