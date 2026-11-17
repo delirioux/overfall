@@ -469,7 +469,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
-    if (S.form == FORM_LOOP) { if (!S.h.user) { prog_take(0); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
+    if (S.form == FORM_LOOP) { if (!S.h.user) prog_take(0); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
     else song_harmony();
     publish_session(); publish_song();
     break; }

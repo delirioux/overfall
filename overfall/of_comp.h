@@ -120,7 +120,7 @@ static void prog_rich(uint32_t *r, const uint8_t *prog, uint8_t *oq, int n)
  * through IV or V more often than not); never the same as `avoid` (a section's other chords), never one chord only.
  * With CHORD COLOUR, now and then one with chords from outside the scale that suits the style (ox, oq: their colour;
  * 0 when not) – and RICH gives the scale's own chords sevenths, ninths and elevenths too. */
-static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *ox, uint8_t *oq)
+static void prog_roll_gen(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *ox, uint8_t *oq)
 {
   static const uint8_t NEXT[7][6] = {                   /* where a degree likes to go (repeats weigh more) */
     { 3, 4, 5, 3, 1, 2 }, { 4, 4, 6, 3, 2, 5 }, { 5, 5, 3, 1, 3, 4 }, { 4, 0, 1, 4, 5, 2 },
@@ -158,6 +158,192 @@ static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *
     if (diff && !same) break;
   }
   if (col == 2) prog_rich(r, out, oq, OF_BARS);
+}
+
+
+/* ---- each style's own chords ------------------------------------------------------------------------------------
+ * What the records of a style do (researched November 2026): Detroit and Chicago house's parallel minor chords and
+ * Kerri Chandler's m7s over a pedal bass; techno's one chord (or i and isus4); deep house's m9s and m11s; French house's
+ * I-vi-ii-V in sevenths; trance and Eurodance's i-VI-III-VII, i-VI-VII and VI-VII-i, two bars a chord; synthwave's
+ * minor loops with bVI and bVII; lo-fi's ii-V-I and turnarounds, never a plain triad; liquid DnB's i-VI-iv-v in ninths;
+ * jazz's ii-V-I, backdoor and secondary dominants; bossa's IVmaj7-iii7-ii7-V7 and the tritone sub of Ipanema; latin's
+ * Andalusian cadence; ambient's I-bVII; the cinematic bVI and bVII. Each a root above the key, a kind, an extension;
+ * for a major key or a minor one; a weight. */
+#define SB(x) (1u << (x))
+typedef struct { uint32_t styles; uint8_t minor, w; uint8_t c[4][3]; } of_sprog;
+#define M_ CQ_MAJ
+#define m_ CQ_MIN
+#define D_ CQ_DOM
+#define o_ CQ_DIM
+#define s_ CQ_SUS
+static const of_sprog SPROGS[] = {
+  /* house: parallel minors, Kerri Chandler, the piano anthem */
+  { SB(ST_HOUSE) | SB(ST_OLDSKOOL) | SB(ST_DEEP) | SB(ST_TECHHOUSE), 1, 3, { CP(0, m_, 0), CP(7, m_, 0), CP(10, m_, 0), CP(5, m_, 0) } },
+  { SB(ST_HOUSE) | SB(ST_DEEP) | SB(ST_OLDSKOOL), 1, 3, { CP(0, m_, CE_7), CP(7, m_, CE_7), CP(9, m_, CE_7), CP(9, m_, CE_7) } },
+  { SB(ST_HOUSE) | SB(ST_TECHHOUSE) | SB(ST_DEEP), 1, 2, { CP(0, m_, 0), CP(10, m_, 0), CP(0, m_, 0), CP(10, m_, 0) } },
+  { SB(ST_HOUSE) | SB(ST_DEEP) | SB(ST_OLDSKOOL), 1, 2, { CP(0, m_, CE_7), CP(5, m_, CE_7), CP(0, m_, CE_7), CP(5, m_, CE_7) } },
+  { SB(ST_HOUSE) | SB(ST_DEEP) | SB(ST_DISCO), 1, 2, { CP(0, m_, CE_7), CP(5, D_, CE_9), CP(0, m_, CE_7), CP(5, D_, CE_9) } },
+  { SB(ST_HOUSE) | SB(ST_EURO), 1, 2, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_HOUSE) | SB(ST_OLDSKOOL) | SB(ST_EURO) | SB(ST_80S), 0, 2, { CP(0, M_, 0), CP(7, M_, 0), CP(9, m_, 0), CP(5, M_, 0) } },
+  { SB(ST_OLDSKOOL), 1, 2, { CP(0, m_, CE_7), CP(0, m_, CE_7), CP(3, M_, CE_7), CP(5, m_, CE_7) } },
+  /* techno: one chord, or it and its sus4 */
+  { SB(ST_TECHHOUSE) | SB(ST_AMBIENT), 1, 3, { CP(0, m_, 0), CP(0, m_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
+  { SB(ST_TECHHOUSE) | SB(ST_AMBIENT), 1, 3, { CP(0, m_, 0), CP(0, s_, 0), CP(0, m_, 0), CP(0, s_, 0) } },
+  { SB(ST_TECHHOUSE), 1, 2, { CP(0, m_, CE_7), CP(0, m_, CE_7), CP(10, m_, CE_7), CP(0, m_, CE_7) } },
+  { SB(ST_TECHHOUSE) | SB(ST_AMBIENT), 1, 1, { CP(0, m_, 0), CP(5, m_, 0), CP(0, m_, 0), CP(5, m_, 0) } },
+  { SB(ST_AMBIENT), 1, 2, { CP(0, m_, CE_7), CP(0, m_, CE_7), CP(8, M_, CE_7), CP(8, M_, CE_7) } },
+  /* deep house and lounge: ninths and elevenths moving over the bass */
+  { SB(ST_DEEP) | SB(ST_LOUNGE), 1, 3, { CP(0, m_, CE_11), CP(3, m_, CE_11), CP(0, m_, CE_11), CP(3, m_, CE_11) } },
+  { SB(ST_DEEP) | SB(ST_LOUNGE), 1, 3, { CP(0, m_, CE_9), CP(5, m_, CE_9), CP(0, m_, CE_9), CP(5, m_, CE_9) } },
+  { SB(ST_DEEP), 1, 2, { CP(0, m_, CE_11), CP(10, m_, CE_11), CP(8, M_, CE_7), CP(10, m_, CE_11) } },
+  { SB(ST_DEEP) | SB(ST_LOUNGE) | SB(ST_LOFI), 1, 2, { CP(0, m_, CE_9), CP(5, m_, CE_7), CP(10, D_, CE_7), CP(3, M_, CE_7) } },
+  { SB(ST_LOUNGE), 1, 3, { CP(0, m_, CE_9), CP(0, m_, CE_9), CP(5, D_, CE_9), CP(5, D_, CE_9) } },
+  { SB(ST_LOUNGE) | SB(ST_DISCO), 0, 2, { CP(0, M_, CE_7), CP(5, M_, CE_7), CP(0, M_, CE_7), CP(5, M_, CE_7) } },
+  /* French house and disco: jazz turnarounds in sevenths, the Discovery chords */
+  { SB(ST_DISCO), 0, 3, { CP(0, M_, CE_7), CP(9, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
+  { SB(ST_DISCO), 1, 2, { CP(8, M_, CE_7), CP(7, m_, CE_7), CP(0, m_, CE_9), CP(5, s_, CE_9) } },
+  { SB(ST_DISCO), 1, 2, { CP(0, m_, CE_9), CP(9, m_, CE_11), CP(8, M_, CE_7), CP(10, D_, CE_7) } },
+  { SB(ST_DISCO) | SB(ST_80S), 0, 2, { CP(5, M_, CE_7), CP(7, D_, CE_7), CP(4, m_, CE_7), CP(9, m_, CE_7) } },
+  /* Eurodance: minor, loop-friendly */
+  { SB(ST_EURO) | SB(ST_TRANCE) | SB(ST_SYNTHWAVE) | SB(ST_80S), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_EURO), 1, 2, { CP(0, m_, 0), CP(8, M_, 0), CP(5, m_, 0), CP(7, M_, 0) } },
+  { SB(ST_EURO) | SB(ST_TRANCE), 1, 2, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_EURO), 1, 2, { CP(8, M_, 0), CP(5, m_, 0), CP(0, m_, 0), CP(7, M_, 0) } },
+  /* trance: i-VI-VII, VI-VII-i, starting on iv, the uplifting major */
+  { SB(ST_TRANCE), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(10, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_TRANCE), 1, 2, { CP(8, M_, 0), CP(10, M_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
+  { SB(ST_TRANCE) | SB(ST_SYNTHWAVE), 1, 2, { CP(0, m_, 0), CP(3, M_, 0), CP(10, M_, 0), CP(8, M_, 0) } },
+  { SB(ST_TRANCE), 1, 2, { CP(5, m_, 0), CP(8, M_, 0), CP(10, M_, 0), CP(0, m_, 0) } },
+  { SB(ST_TRANCE), 0, 2, { CP(5, M_, 0), CP(7, M_, 0), CP(9, m_, 0), CP(9, m_, 0) } },
+  { SB(ST_TRANCE) | SB(ST_80S), 0, 1, { CP(0, M_, 0), CP(7, M_, 0), CP(9, m_, 0), CP(5, M_, 0) } },
+  /* 80s pop and synthwave */
+  { SB(ST_80S) | SB(ST_SYNTHWAVE), 1, 2, { CP(5, m_, 0), CP(10, M_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
+  { SB(ST_80S) | SB(ST_SYNTHWAVE), 0, 1, { CP(0, M_, 0), CP(10, M_, 0), CP(5, M_, 0), CP(0, M_, 0) } },
+  { SB(ST_80S), 0, 1, { CP(5, M_, CE_7), CP(7, D_, CE_7), CP(4, m_, CE_7), CP(9, m_, 0) } },
+  { SB(ST_SYNTHWAVE), 1, 3, { CP(0, m_, 0), CP(8, M_, CE_7), CP(3, M_, 0), CP(10, M_, CE_ADD9) } },
+  { SB(ST_SYNTHWAVE), 1, 2, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  /* lo-fi: jazz in slow loops, sevenths at least */
+  { SB(ST_LOFI), 0, 3, { CP(2, m_, CE_7), CP(7, D_, CE_7), CP(0, M_, CE_7), CP(0, M_, CE_7) } },
+  { SB(ST_LOFI), 0, 3, { CP(0, M_, CE_7), CP(9, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
+  { SB(ST_LOFI), 0, 2, { CP(4, m_, CE_7), CP(9, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
+  { SB(ST_LOFI), 0, 2, { CP(5, M_, CE_7), CP(5, m_, CE_7), CP(0, M_, CE_7), CP(0, M_, CE_7) } },
+  { SB(ST_LOFI), 1, 3, { CP(2, o_, CE_7), CP(7, D_, CE_7), CP(0, m_, CE_9), CP(0, m_, CE_9) } },
+  { SB(ST_LOFI), 1, 2, { CP(9, M_, CE_7), CP(7, s_, 0), CP(0, M_, CE_7), CP(5, M_, CE_7) } },
+  /* latin */
+  { SB(ST_LATIN), 1, 3, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, 0), CP(7, D_, CE_7) } },
+  { SB(ST_LATIN), 1, 3, { CP(0, m_, 0), CP(5, m_, 0), CP(7, D_, CE_7), CP(0, m_, 0) } },
+  { SB(ST_LATIN), 1, 2, { CP(0, m_, 0), CP(5, m_, 0), CP(10, D_, CE_7), CP(3, M_, 0) } },
+  { SB(ST_LATIN), 0, 2, { CP(0, M_, 0), CP(5, M_, 0), CP(7, M_, 0), CP(5, M_, 0) } },
+  { SB(ST_LATIN), 1, 1, { CP(0, m_, 0), CP(1, M_, 0), CP(0, m_, 0), CP(1, M_, 0) } },
+  /* jazz and big band */
+  { SB(ST_JAZZ) | SB(ST_BIGBAND), 0, 3, { CP(2, m_, CE_9), CP(7, D_, CE_13), CP(0, M_, CE_9), CP(9, D_, CE_7) } },
+  { SB(ST_JAZZ) | SB(ST_BIGBAND), 0, 3, { CP(0, M_, CE_7), CP(9, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_9) } },
+  { SB(ST_JAZZ), 0, 2, { CP(2, m_, CE_7), CP(10, D_, CE_9), CP(0, M_, CE_7), CP(0, M_, CE_7) } },
+  { SB(ST_JAZZ) | SB(ST_BIGBAND), 0, 2, { CP(4, m_, CE_7), CP(9, D_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
+  { SB(ST_JAZZ), 0, 2, { CP(0, M_, CE_7), CP(0, D_, CE_7), CP(5, M_, CE_7), CP(5, m_, CE_7) } },
+  { SB(ST_JAZZ) | SB(ST_BIGBAND), 1, 2, { CP(2, o_, CE_7), CP(7, D_, CE_9), CP(0, m_, CE_9), CP(0, m_, CE_9) } },
+  { SB(ST_BIGBAND), 0, 3, { CP(0, D_, CE_7), CP(5, D_, CE_7), CP(0, D_, CE_7), CP(7, D_, CE_7) } },
+  /* chamber: the classical cadences */
+  { SB(ST_CHAMBER) | SB(ST_FANFARE), 0, 3, { CP(0, M_, 0), CP(5, M_, 0), CP(7, M_, 0), CP(0, M_, 0) } },
+  { SB(ST_CHAMBER), 1, 3, { CP(0, m_, 0), CP(5, m_, 0), CP(7, D_, CE_7), CP(0, m_, 0) } },
+  { SB(ST_CHAMBER), 0, 2, { CP(0, M_, 0), CP(7, M_, 0), CP(9, m_, 0), CP(4, m_, 0) } },
+  { SB(ST_CHAMBER), 1, 2, { CP(0, m_, 0), CP(8, M_, 0), CP(5, m_, 0), CP(7, D_, CE_7) } },
+  { SB(ST_CHAMBER), 0, 2, { CP(0, M_, 0), CP(9, m_, 0), CP(2, m_, 0), CP(7, D_, CE_7) } },
+  /* drum & bass: liquid ninths, the dark one */
+  { SB(ST_DNB), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(5, m_, CE_9), CP(7, m_, CE_7) } },
+  { SB(ST_DNB), 1, 2, { CP(0, m_, CE_9), CP(7, m_, CE_7), CP(8, M_, CE_7), CP(3, M_, CE_7) } },
+  { SB(ST_DNB), 1, 1, { CP(0, m_, 0), CP(3, M_, 0), CP(10, M_, 0), CP(8, M_, 0) } },
+  { SB(ST_DNB), 1, 1, { CP(0, m_, 0), CP(0, m_, 0), CP(0, m_, 0), CP(1, M_, 0) } },
+  /* fanfare */
+  { SB(ST_FANFARE), 0, 2, { CP(0, M_, 0), CP(7, M_, 0), CP(0, M_, 0), CP(5, M_, 0) } },
+  { SB(ST_FANFARE), 0, 2, { CP(0, M_, 0), CP(5, M_, 0), CP(0, M_, 0), CP(7, M_, 0) } },
+  { SB(ST_FANFARE), 0, 1, { CP(0, M_, 0), CP(10, M_, 0), CP(5, M_, 0), CP(0, M_, 0) } },
+  /* ambient: modal, no strong resolution */
+  { SB(ST_CALM), 0, 3, { CP(0, M_, CE_7), CP(10, M_, CE_7), CP(0, M_, CE_7), CP(10, M_, CE_7) } },
+  { SB(ST_CALM), 0, 2, { CP(0, M_, CE_7), CP(2, M_, CE_ADD9), CP(0, M_, CE_7), CP(2, M_, CE_ADD9) } },
+  { SB(ST_CALM), 0, 2, { CP(0, M_, CE_7), CP(4, m_, CE_7), CP(5, M_, CE_7), CP(0, M_, CE_7) } },
+  { SB(ST_CALM), 1, 2, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(0, m_, CE_9), CP(8, M_, CE_7) } },
+  /* cosmic synth: the cinematic bVI and bVII, mediants */
+  { SB(ST_COSMIC), 0, 2, { CP(0, M_, 0), CP(7, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_COSMIC), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, CE_ADD9) } },
+  { SB(ST_COSMIC), 0, 2, { CP(0, M_, 0), CP(8, M_, 0), CP(0, M_, 0), CP(3, M_, 0) } },
+  { SB(ST_COSMIC), 1, 1, { CP(0, m_, 0), CP(8, M_, 0), CP(5, m_, 0), CP(7, M_, 0) } },
+  { SB(ST_COSMIC), 0, 1, { CP(0, s_, 0), CP(0, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  /* bossa nova */
+  { SB(ST_BOSSA), 0, 3, { CP(5, M_, CE_7), CP(4, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
+  { SB(ST_BOSSA), 0, 3, { CP(0, M_, CE_7), CP(2, D_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
+  { SB(ST_BOSSA), 0, 2, { CP(0, M_, CE_7), CP(3, M_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
+  { SB(ST_BOSSA), 0, 2, { CP(2, m_, CE_9), CP(7, D_, CE_9), CP(0, M_, CE_9), CP(0, M_, CE_9) } },
+  { SB(ST_BOSSA), 1, 2, { CP(0, m_, CE_7), CP(5, m_, CE_7), CP(2, o_, CE_7), CP(7, D_, CE_7) } },
+};
+#define N_SPROGS (int)(sizeof SPROGS / sizeof SPROGS[0])
+#undef M_
+#undef m_
+#undef D_
+#undef o_
+#undef s_
+/* per style: how many bars a chord lasts, the least extension a chord has (CE_7: never a plain triad), the most */
+static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1 };
+static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7 };
+static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13 };
+static int prog_hold(void) { return st_real(S.style) ? ST_HOLD[S.style] : 1; }
+
+/* is a chord the scale's own (root and kind)? */
+static int chord_in_key(int semi, int kind)
+{
+  int d = deg_near(semi);
+  return SCALE[S.h.scale % S_COUNT][d] == semi && deg_kind(d) == kind;
+}
+/* one from the style's own; 0 when it has none for this key (or none the CHORD COLOUR allows) */
+static int prog_style(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *ox, uint8_t *oq)
+{
+  if (!st_real(S.style)) return 0;
+  int minor = deg_kind(0) != CQ_MAJ, cand[N_SPROGS], n = 0, tot = 0;
+  for (int i = 0; i < N_SPROGS; i++) {
+    const of_sprog *p = &SPROGS[i];
+    if (!(p->styles & SB(S.style)) || p->minor != minor) continue;
+    if (S.hcolour == 0) { int ok = 1; for (int k = 0; k < 4; k++) if (!chord_in_key(p->c[k][0], p->c[k][1])) ok = 0; if (!ok) continue; }   /* DIATONIC: the key's own only */
+    cand[n++] = i; tot += p->w;
+  }
+  if (!n) return 0;
+  for (int tries = 0; tries < 4; tries++) {
+    int x = of_ri(r, tot), i = 0;
+    while (x >= SPROGS[cand[i]].w) { x -= SPROGS[cand[i]].w; i++; }
+    const of_sprog *p = &SPROGS[cand[i]];
+    for (int k = 0; k < OF_BARS; k++) {
+      int semi = p->c[k][0], kd = p->c[k][1], e = p->c[k][2], d = deg_near(semi);
+      out[k] = (uint8_t)d;
+      if (chord_in_key(semi, kd)) { ox[k] = 0; oq[k] = (uint8_t)(e << 4); }
+      else { ox[k] = (uint8_t)(semi + 1); oq[k] = (uint8_t)(kd | e << 4); }
+    }
+    int same = avoid != 0; if (avoid) for (int k = 0; k < OF_BARS; k++) if (out[k] != avoid[k]) same = 0;
+    if (!same || n == 1) return 1;
+  }
+  return 1;
+}
+/* the style's rules for extensions: never under its least (lo-fi, jazz: a seventh at least), never over its most (techno) */
+static void prog_ext(uint32_t *r, const uint8_t *prog, uint8_t *ox, uint8_t *oq, int n)
+{
+  if (!st_real(S.style)) return;
+  int lo = ST_EMIN[S.style], hi = ST_EMAX[S.style];
+  for (int i = 0; i < n; i++) {
+    int e = oq[i] >> 4, k = oq[i] & 15;
+    if (!k) k = ox[i] ? CQ_MAJ : deg_kind(prog[i] % 7);
+    if (lo && (e == CE_AUTO || e == CE_TRIAD || e < lo) && e != CE_ADD9) e = (k == CQ_MIN && of_rf(r) < 0.5f) ? CE_9 : CE_7;
+    if (e != CE_AUTO && e > hi && !(hi == CE_ADD9 && e == CE_ADD9)) e = hi == CE_ADD9 ? CE_7 : hi;
+    oq[i] = (uint8_t)((oq[i] & 15) | e << 4);
+  }
+}
+/* a progression for the current style: its own most of the time, now and then the general pool for variety */
+static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *ox, uint8_t *oq)
+{
+  uint8_t tx[OF_BARS], tq[OF_BARS];
+  if (!ox) { prog_roll_gen(r, out, avoid, 0, 0); return; }   /* (no place for colour: the scale's own, as the wizard asks) */
+  if (!oq) oq = tq;
+  (void)tx;
+  memset(ox, 0, OF_BARS); memset(oq, 0, OF_BARS);
+  if (!(of_rf(r) < 0.85f && prog_style(r, out, avoid, ox, oq))) prog_roll_gen(r, out, avoid, ox, oq);
+  prog_ext(r, out, ox, oq, OF_BARS);
 }
 
 /* the MIDI note of a scale degree (any integer) in an octave (4 = middle C's) */
@@ -332,14 +518,22 @@ static int chord_run(int bar)
   return n;
 }
 static int amb_len(int bar) { int q = chord_run(bar) * 64 - 1; return q > 255 ? 255 : q; }   /* a step's length in quarter steps */
-/* AMBIENT's chords: each one held two bars (the composer's; yours stay as you set them) */
-static void prog_slow(uint8_t *dst, const uint8_t *src) { uint8_t t[OF_BARS]; for (int i = 0; i < OF_BARS; i++) t[i] = src[i / 2]; memcpy(dst, t, OF_BARS); }
-/* a section's chords (k) into the bars, with their colour */
+/* the four chords at the start of the bars (S.h.prog/hx/hq 0-3) laid out as the style holds them: a bar each, or two
+ * (8 bars) – and the progression's length */
+static void prog_fit(void)
+{
+  if (prog_hold() < 2) { S.h.plen = OF_BARS; return; }
+  uint8_t p[OF_BARS], x[OF_BARS], q[OF_BARS];
+  memcpy(p, S.h.prog, OF_BARS); memcpy(x, S.hx, OF_BARS); memcpy(q, S.hq, OF_BARS);
+  for (int i = 0; i < 2 * OF_BARS; i++) { S.h.prog[i] = p[i / 2]; S.hx[i] = x[i / 2]; S.hq[i] = q[i / 2]; }
+  S.h.plen = 2 * OF_BARS;
+}
+/* a section's chords (k) into the bars, with their colour, as the style holds them */
 static void prog_take(int k)
 {
-  if (amb()) { prog_slow(S.h.prog, S.progs[k]); prog_slow(S.hx, S.pcx[k]); prog_slow(S.hq, S.pcq[k]); }
-  else { memcpy(S.h.prog, S.progs[k], OF_BARS); memcpy(S.hx, S.pcx[k], OF_BARS); memcpy(S.hq, S.pcq[k], OF_BARS); }
-  memset(S.hx + OF_BARS, 0, OF_MAXBARS - OF_BARS); memset(S.hq + OF_BARS, 0, OF_MAXBARS - OF_BARS);
+  memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
+  memcpy(S.h.prog, S.progs[k], OF_BARS); memcpy(S.hx, S.pcx[k], OF_BARS); memcpy(S.hq, S.pcq[k], OF_BARS);
+  prog_fit();
 }
 
 static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
@@ -701,6 +895,7 @@ static void comp_new(uint32_t seed)
     S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
   }
   { float c = of_rf(&r); S.hcolour = (uint8_t)(c < 0.4f ? 0 : c < 0.8f ? 1 : 2); S.htags = 0xFF; }   /* a random groove: any colour */
+  S.style = ST_SURPRISE;                                   /* (a random groove: no style of its own) */
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
   {
@@ -732,7 +927,7 @@ static void comp_evolve(void)
   uint32_t r = S.seed ^ (S.cycles * 0x9E3779B9u);
   /* every 4 cycles, sometimes a new progression for the harmony */
   int new_prog = S.form == 0 && !S.h.user && (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;   /* a song's chords are its sections'; yours stay */
-  if (new_prog) { uint8_t was[OF_BARS]; memcpy(was, S.h.prog, OF_BARS); memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq); prog_roll(&r, S.h.prog, was, S.hx, S.hq); S.h.plen = OF_BARS; }
+  if (new_prog) { uint8_t was[OF_BARS]; memcpy(was, S.h.prog, OF_BARS); memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq); prog_roll(&r, S.h.prog, was, S.hx, S.hq); prog_fit(); }
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
     if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) continue;

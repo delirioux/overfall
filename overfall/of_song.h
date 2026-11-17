@@ -59,7 +59,7 @@ static void song_harmony(void)
 {
   int t = sec_type();
   if (t < 0) return;
-  if (!S.h.user) { prog_take(SECT_PROG[t]); S.h.plen = OF_BARS; }   /* (yours: every section plays it) */
+  if (!S.h.user) prog_take(SECT_PROG[t]);   /* (yours: every section plays it) */
   int last_chorus = 0;
   if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);

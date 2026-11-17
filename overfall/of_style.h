@@ -168,10 +168,12 @@ static void comp_tmpl(uint32_t seed)
   /* the form: your sections, or a loop */
   S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
   S.htags = ST_HTAGS[S.style % ST_COUNT]; S.hcolour = ST_HCOL[S.style % ST_COUNT];   /* CHORD COLOUR: the style's */
-  if (S.hcolour == 2) prog_rich(&r, S.h.prog, S.hq, OF_BARS);   /* RICH: your chords with their sevenths and ninths */
+  if (!t.pmode && L == 4) prog_roll(&r, S.h.prog, 0, S.hx, S.hq);   /* EACH ITS OWN: the composer's, from the style's own chords */
+  else if (S.hcolour == 2) prog_rich(&r, S.h.prog, S.hq, OF_BARS);   /* RICH: your chords with their sevenths and ninths */
+  else prog_ext(&r, S.h.prog, S.hx, S.hq, L);           /* (the style's rule: lo-fi never a plain triad) */
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   prog_roll(&r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(&r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);   /* the chorus's, the bridge's */
-  if (amb() && !t.pmode) prog_take(0);                   /* AMBIENT: every chord two bars */
+  if (!t.pmode && L == 4) prog_take(0);                  /* (two bars a chord where the style holds them) */
   if (t.nsec) {
     S.form = FORM_CUSTOM; S.nsec = t.nsec > 16 ? 16 : t.nsec;
     for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = t.sec_type[i] % SC_COUNT; S.sec_len[i] = t.sec_len[i] ? t.sec_len[i] : 8; }

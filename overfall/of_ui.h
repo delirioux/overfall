@@ -560,7 +560,7 @@ static int bar_kind(int bar)
   if (PUB.hx[bar]) return CQ_MAJ;
   const int8_t *sc = SCALE[PUB.scale % S_COUNT]; int d = PUB.prog[bar] % 7, r = sc[d];
   int t = (sc[(d + 2) % 7] - r + 12) % 12, f = (sc[(d + 4) % 7] - r + 12) % 12, sv = (sc[(d + 6) % 7] - r + 12) % 12;
-  return f == 6 ? CQ_DIM : t == 3 ? CQ_MIN : ((PUB.hq[bar] >> 4) > CE_TRIAD && sv == 10) ? CQ_DOM : CQ_MAJ;   /* (V9 in a major key: a dominant) */
+  { int e = PUB.hq[bar] >> 4; return f == 6 ? CQ_DIM : t == 3 ? CQ_MIN : (e > CE_TRIAD && e != CE_ADD9 && sv == 10) ? CQ_DOM : CQ_MAJ; }   /* (V9 in a major key: a dominant) */
 }
 static void bar_name(int bar, char *out)
 {
