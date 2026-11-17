@@ -13,10 +13,10 @@
 enum { MD_DARK, MD_WARM, MD_BRIGHT, MD_COLD, MD_DREAMY, MD_HARD, MD_COUNT };
 static const char *const MOOD_NAME[MD_COUNT] = { "DARK", "WARM", "BRIGHT", "COLD", "DREAMY", "HARD" };
 enum { FA_SAW, FA_SQUARE, FA_SOFT, FA_FM, FA_GLASS, FA_DIGI, FA_VOWEL, FA_SYNC, FA_GROWL, FA_ORGAN, FA_TAPE, FA_PLUCKED,
-       FA_MALLET, FA_CLOUD, FA_PIANO, FA_STRINGS, FA_BRASS, FA_WIND, FA_DRUMS, FA_COUNT };
+       FA_MALLET, FA_CLOUD, FA_PIANO, FA_STRINGS, FA_BRASS, FA_WIND, FA_DRUMS, FA_NATURE, FA_COUNT };
 static const char *const FAM_NAME[FA_COUNT] = { "SAW", "SQUARE", "SOFT", "FM", "GLASS", "DIGI", "VOWEL", "SYNC", "GROWL",
                                                 "ORGAN", "TAPE", "PLUCKED", "MALLET", "CLOUD", "PIANO", "STRINGS", "BRASS",
-                                                "WIND", "DRUMS" };
+                                                "WIND", "DRUMS", "NATURE" };
 #define MB(m) (1u << (m))
 #define FB(f) (1u << (f))
 
@@ -230,7 +230,7 @@ static void lib_tag_preset(int i, int *mood, int *fam)
   case E_ANALOG: *fam = p->p.an.wave1 == 1 ? FA_SQUARE : p->p.an.wave1 >= 2 ? FA_SOFT : FA_SAW; cut = p->p.an.cutoff; break;
   case E_FM: *fam = FA_FM; break;
   case E_DRUM: *fam = FA_DRUMS; break;
-  case E_PHYS: *fam = p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
+  case E_PHYS: *fam = p->p.pm.type >= PM_NATURE ? FA_NATURE : p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
   case E_WAVE: { static const uint8_t T[8] = { FA_SAW, FA_SQUARE, FA_VOWEL, FA_DIGI, FA_ORGAN, FA_GLASS, FA_SYNC, FA_GROWL }; *fam = T[p->p.wt.table & 7]; cut = p->p.wt.cutoff; break; }
   case E_GRAIN: *fam = FA_CLOUD; break;
   case E_REEL: *fam = FA_TAPE; break;

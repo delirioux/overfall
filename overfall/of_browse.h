@@ -43,7 +43,7 @@ static void br_tag_patch(const of_patch *p, int *mood, int *fam)
   case E_ANALOG: *fam = p->p.an.wave1 == 1 ? FA_SQUARE : p->p.an.wave1 >= 2 ? FA_SOFT : FA_SAW; cut = p->p.an.cutoff; break;
   case E_FM: *fam = FA_FM; break;
   case E_DRUM: *fam = FA_DRUMS; break;
-  case E_PHYS: *fam = p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
+  case E_PHYS: *fam = p->p.pm.type >= PM_NATURE ? FA_NATURE : p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
   case E_WAVE: { static const uint8_t T[8] = { FA_SAW, FA_SQUARE, FA_VOWEL, FA_DIGI, FA_ORGAN, FA_GLASS, FA_SYNC, FA_GROWL }; *fam = T[p->p.wt.table & 7]; cut = p->p.wt.cutoff; break; }
   case E_GRAIN: *fam = FA_CLOUD; break;
   case E_REEL: *fam = FA_TAPE; break;

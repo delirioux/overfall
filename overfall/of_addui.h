@@ -30,6 +30,10 @@ static const of_addrow ADDROW[] = {
   { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
   { "DRONE",           "A SLOW BED THAT HARDLY MOVES",                        AK_READY, R_TEXTURE, "DRIFT", AS_SPARSE },
   { "CHOIR CLOUD",     "GRAINS OF VOICES, FLOATING",                          AK_READY, R_TEXTURE, "CLOUD PAD", AS_SPARSE },
+  { "RAIN",            "RAIN ON THE ROOF: AMOUNT, DEPTH, BRIGHT",             AK_READY, R_TEXTURE, "RAIN", AS_SPARSE },
+  { "WATERFALL",       "FALLING WATER, CHURNING ON ITS OWN",                  AK_READY, R_TEXTURE, "WATERFALL", AS_SPARSE },
+  { "DROPLETS",        "DRIPS IN A CAVE, ON THE KEY'S PITCH",                 AK_READY, R_TEXTURE, "DROPLETS", AS_SPARSE },
+  { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
   /* a role: the composer picks the sound */
   { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
   { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },
@@ -38,7 +42,7 @@ static const of_addrow ADDROW[] = {
   { "LEAD",            "A MELODY ON TOP",                                     AK_ROLE, R_LEAD, 0, 0 },
   { "PLUCK",           "SHORT NOTES, AN ARPEGGIO FEEL",                       AK_ROLE, R_PLUCK, 0, 0 },
   { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC, 0, 0 },
-  { "TEXTURE",         "AIR AND MOVEMENT IN THE BACK",                        AK_ROLE, R_TEXTURE, 0, 0 },
+  { "SFX",             "AIR, MOVEMENT AND EFFECTS IN THE BACK",               AK_ROLE, R_TEXTURE, 0, 0 },
   /* your own, and what comes from outside */
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
   { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },

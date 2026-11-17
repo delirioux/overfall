@@ -600,7 +600,7 @@ static void draw_sound(void)
       float v = par_get(p, l); int c = ev_kind(p->name);
       uint32_t col = c >= 0 ? EV_COL[c] : TEAL;
       char b[20]; par_text(p, v, b);
-      vg_text(p->name, cx, 176, VG_MED, col, VG_CENTER);
+      vg_text(par_label(p, l), cx, 176, VG_MED, col, VG_CENTER);
       of_text_fit(b, cx, 198, VG_BIG, FOAM, VG_CENTER, 112);
       vg_round(cx - 46, 236, 92, 6, 3, LINE);
       vg_round(cx - 46, 236, 4 + (int)(88 * vd_clamp(par_norm(p, v), 0.0f, 1.0f)), 6, 3, col);
@@ -615,7 +615,7 @@ static void draw_sound(void)
     if (!par_shown(p, l)) continue;
     float v = par_get(p, l);
     char b[20]; par_text(p, v, b);
-    vg_text(p->name, cx, 84, VG_MED, TEXT2, VG_CENTER);
+    vg_text(par_label(p, l), cx, 84, VG_MED, TEXT2, VG_CENTER);
     big_knob(cx, 156, 38, par_norm(p, v), pg_row == env ? WARN : TEAL);
     vg_text(b, cx, 214, VG_BIG, FOAM, VG_CENTER);
     char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;

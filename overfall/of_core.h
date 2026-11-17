@@ -91,7 +91,9 @@ enum { SK_CLASSIC, SK_909, SK_808, SK_BRUSH, SK_CRACK, SK_ACOUSTIC, SK_MARCH, SK
 enum { HK_NOISE, HK_METAL, HK_DARK, HK_ACOUSTIC, HK_N };
 
 /* PHYSICAL: a modelled instrument */
-enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA };
+enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA,
+       PM_RAIN, PM_DROPS, PM_FALLS, PM_THUNDER, PM_COUNT };   /* nature (SFX): rain, droplets, a waterfall, rolling thunder */
+#define PM_NATURE PM_RAIN                 /* the models from here are nature's: one voice a layer, it goes on while held */
 typedef struct {
   uint8_t type;
   float decay;                   /* s: how long it rings */

@@ -28,7 +28,7 @@ static const char *const KICK_N[KK_N] = { "ROUND", "909", "808", "ACOUSTIC", "HA
 static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK", "ACOUSTIC", "MARCHING" };
 static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK", "ACOUSTIC" };
 static const char *const ALGO_N[4] = { "4>3>2>1", "2>1 + 4>3", "2+3+4>1", "4>1,2,3" };
-static const char *const PMT_N[6] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA" };
+static const char *const PMT_N[PM_COUNT] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA", "RAIN", "DROPS", "WATERFALL", "THUNDER" };
 static const char *const GSRC_N[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
 static const char *const ONOFF_N[2] = { "OFF", "ON" };
 
@@ -54,7 +54,7 @@ static const of_prow PR_DR[] = {
   { "HATS",       { EN("TYPE", patch.p.dr.hat_kind, PT_U8, 0, HK_N - 1, HAT_N), FV("DECAY", patch.p.dr.hat_decay, UN_S, 0.01f, 1.0f), FV("TONE", patch.p.dr.hat_tone, UN_PCT, 0.0f, 1.0f), NOPAR } },
 };
 static const of_prow PR_PM[] = {
-  { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, 5, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },
+  { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, PM_COUNT - 1, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },
   { "PLAY",       { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_P, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), NOPAR } },
   { "ENVELOPE",   { FV("RING", patch.p.pm.decay, UN_S, 0.05f, 12.0f), FV("RELEASE", patch.p.pm.release, UN_S, 0.01f, 6.0f), NOPAR, NOPAR } },
 };
@@ -135,13 +135,31 @@ static int par_shown(const of_par *p, int l)
 {
   if (!p->name) return 0;
   if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS) return 1;
-  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA;
+  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && m < PM_NATURE;
   size_t o = p->off;
+  if (m >= PM_NATURE) {                                  /* nature: SPREAD for the drops, DROP / ROLL for drops and thunder */
+    if (o == LO(patch.p.pm.vib)) return 0;
+    if (o == LO(patch.p.pm.detune)) return m == PM_DROPS;
+    if (o == LO(patch.p.pm.decay)) return m == PM_DROPS || m == PM_THUNDER;
+    return 1;
+  }
   if (o == LO(patch.p.pm.body)) return m == PM_STRING;
   if (o == LO(patch.p.pm.detune)) return modal;
   if (o == LO(patch.p.pm.vib)) return m != PM_STRING;
   if (o == LO(patch.p.pm.decay)) return m != PM_BLOWN;
   return 1;
+}
+
+/* a setting's name on the page: nature's models call theirs what they do there */
+static const char *par_label(const of_par *p, int l)
+{
+  if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS || UL.patch.p.pm.type < PM_NATURE) return p->name;
+  int m = UL.patch.p.pm.type; size_t o = p->off;
+  if (o == LO(patch.p.pm.hard)) return m == PM_THUNDER ? "OFTEN" : m == PM_DROPS ? "HOW MANY" : "AMOUNT";
+  if (o == LO(patch.p.pm.body)) return m == PM_DROPS ? "ECHO" : m == PM_THUNDER ? "SUB" : "DEPTH";
+  if (o == LO(patch.p.pm.detune)) return "SPREAD";
+  if (o == LO(patch.p.pm.decay)) return m == PM_THUNDER ? "ROLL" : "DROP";
+  return p->name;
 }
 
 static float par_get(const of_par *p, int l)
@@ -203,6 +221,10 @@ static void par_text(const of_par *p, float v, char *o)
 {
   char b[16]; int n = 0;
   o[0] = 0;
+  if (p->off == LO(patch.p.pm.detune) && UL.engine == E_PHYS && UL.patch.p.pm.type >= PM_NATURE) {   /* the drops' SPREAD: octaves */
+    int t10 = (int)(v * 2.0f + 0.5f); vg_itoa(t10 / 10, o); n = (int)strlen(o); o[n++] = '.'; o[n++] = (char)('0' + t10 % 10);
+    const char *q = " OCT"; while (*q) o[n++] = *q++; o[n] = 0; return;
+  }
   switch (p->unit) {
   case UN_ENUM: { int i = (int)v; const char *s = p->names && i >= 0 && i <= (int)p->hi ? p->names[i] : "?"; while (*s) o[n++] = *s++; o[n] = 0; return; }
   case UN_PCT: vg_itoa((int)(v * 100.0f + 0.5f), o); n = (int)strlen(o); o[n++] = ' '; o[n++] = '%'; o[n] = 0; return;

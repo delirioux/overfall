@@ -188,6 +188,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   no single note's peak past -3 dBFS, kits kick and snare to -9 dB; PHYS was about 10 dB hot (bells, mallets and
   plucked strings peaked to +8.5 dBFS on one note), drones, soft pads and the tapes up to 9 dB quiet; your own sounds
   take their engine's trim. Run it again after a sound changes
+- [x] Nature for the SFX lane, modelled in PHYS (MODEL RAIN, DROPS, WATERFALL, THUNDER): RAIN (hundreds of tiny drops
+  over the spray's hiss, gusts, the roof below), WATERFALL (three noise bands churning on their own, bubbles in it),
+  DROPLETS (drips ringing two octaves over the key, a cave's echo), ROLLING THUNDER (the crack, then swells rolling in;
+  held, another roll now and then). One voice a layer, carried over from note to note; AMOUNT / HOW MANY / OFTEN,
+  DEPTH / ECHO / SUB, BRIGHT, SPREAD, DROP / ROLL, RELEASE. Ready-made in ADD; a rolled groove never picks them
 - [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
   beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
 

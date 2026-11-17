@@ -279,3 +279,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   tools/mklevels.sh), applied to the layer before its fader. Tonal sounds sit around -15 dB RMS, within about 4 dB of
   each other (they were 22 dB apart); kits are evened out by kick and snare. A sound's own character stays (a pluck
   still has its attack); your own sounds take their engine's trim. Re-measured whenever a sound or an engine changes.
+- **Nature in the SFX lane** (18 Nov): four more physical models – rain, a waterfall, droplets, rolling thunder – built
+  the way nature makes them (a drop is a tiny bubble ringing up in pitch as it closes; thunder a crack and then the
+  rumble from further along the bolt). A nature layer is one continuous voice: the composer's notes keep it going and
+  move its pitch, a key played by hand brings a drop or a roll at once. ADD has them ready-made; a rolled groove leaves
+  them be.

@@ -144,6 +144,11 @@ static const of_preset PRESET[] = {
   { "BIG BAND KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.36f, 0.50f, 0.65f, 0.70f, 0.045f, 0.60f, 0.15f, KK_ACOUSTIC, SK_ACOUSTIC, HK_ACOUSTIC) },
   { "MARCHING KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.60f, 0.40f, 0.55f, 0.80f, 0.050f, 0.65f, 0.10f, KK_CONCERT, SK_MARCH, HK_ACOUSTIC) },
   { "LOUNGE KIT",   RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.26f, 0.30f, 0.40f, 0.35f, 0.050f, 0.30f, 0.0f, KK_ACOUSTIC, SK_BRUSH, HK_DARK) },
+  /* nature, for the SFX lane (1.0: appended; RB_STYLE: a rolled groove leaves them be – you pick them, or ADD) */
+  { "RAIN",            RB_STYLE | RB(R_TEXTURE), PM(PM_RAIN, 1.0f, 0.50f, 0.40f, 0.50f, 0.0f, 2.5f, 0.0f) },
+  { "DROPLETS",        RB_STYLE | RB(R_TEXTURE) | RB(R_PLUCK), PM(PM_DROPS, 2.0f, 0.50f, 0.50f, 0.30f, 4.0f, 1.5f, 0.0f) },
+  { "WATERFALL",       RB_STYLE | RB(R_TEXTURE), PM(PM_FALLS, 1.0f, 0.50f, 0.60f, 0.50f, 0.0f, 3.0f, 0.0f) },
+  { "ROLLING THUNDER", RB_STYLE | RB(R_TEXTURE), PM(PM_THUNDER, 7.0f, 0.40f, 0.60f, 0.40f, 0.0f, 5.0f, 0.0f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -292,6 +297,16 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
 {
   of_layer *ly = &S.L[layer];
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
+  if (ly->patch.engine == E_PHYS && ly->patch.p.pm.type >= PM_NATURE) {   /* nature: one voice a layer, the next note takes it over */
+    for (int i = 0; i < OF_VOICES; i++) {
+      of_voice *v = &V[i];
+      if (!v->active || v->layer != layer || v->pm_type != ly->patch.p.pm.type) continue;
+      v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held; v->sus = 0; v->gate = gate_samples; v->age = ++voice_clock;
+      v->freq = v->target = vd_mtof((float)note);
+      vd_env_gate(&v->amp, 1); nt_on(v, i, &ly->patch.p.pm, 0);
+      return;
+    }
+  }
   /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
   int mono = ly->role == R_BASS || ly->role == R_LEAD || ly->role == R_TAKE;
   int best = -1;

@@ -23,10 +23,156 @@ static const float MODE_RATIO[4][4] = {
 static const float MODE_GAIN[4][4] = { { 1.0f, 0.35f, 0.12f, 0.05f }, { 1.0f, 0.4f, 0.15f, 0.06f }, { 1.0f, 0.7f, 0.5f, 0.35f }, { 1.0f, 0.25f, 0.1f, 0.04f } };
 static const float MODE_DECAY[4][4] = { { 1.0f, 0.35f, 0.15f, 0.08f }, { 1.0f, 0.6f, 0.3f, 0.15f }, { 1.0f, 0.75f, 0.55f, 0.4f }, { 1.0f, 0.2f, 0.1f, 0.05f } };
 
+/* ---- NATURE (the SFX models): rain, droplets, a waterfall, rolling thunder ----------------------------------------
+ * Modelled as nature makes them: a drop of water is a small bubble ringing as it closes (a sine that rises in pitch and
+ * dies within milliseconds, after Minnaert and van den Doel), rain is hundreds of them over the hiss of the spray, a
+ * waterfall is noise in three bands that churn on their own and bubbles in it, thunder is the crack of the strike and
+ * then the rumble rolling in as the sound arrives from further along the bolt. One voice per layer: a note keeps it
+ * going (its pitch moves it), the next note takes it over without a gap. The knobs: BRIGHT the tone, AMOUNT (hard)
+ * how much, DEPTH (body) the low end or the cave's echo, SPREAD (detune) the drops' pitches, DROP / ROLL (decay). */
+enum { NT_DROPS = 0, NT_ST = 64, NT_ECHO = 160, NT_ECHO_N = 1800 };   /* where the voice's state lives in its pm_buf */
+enum { NS_HP1, NS_HP2, NS_LP1, NS_LP2, NS_LP3, NS_B1L, NS_B1B, NS_B2L, NS_B2B, NS_B3L, NS_B3B, NS_M1, NS_M1T, NS_M2, NS_M2T, NS_M3, NS_M3T,
+       NS_GUST, NS_GUSTT, NS_ROLLT, NS_ROLLN, NS_WAIT, NS_CRACK, NS_BUMP, NS_EW = NS_BUMP + 16, NS_CLK };
+static inline float nt_u(of_voice *v) { return 0.5f + 0.5f * vd_noise_next(&v->nz); }
+static void nt_drop(of_voice *v, float *b, float f, float tau, float amp, float rise)
+{
+  int k = -1; float q = 1e9f;
+  for (int i = 0; i < 8; i++) { float *d = b + NT_DROPS + i * 8; if (d[0] == 0.0f) { k = i; break; } if (d[4] < q) { q = d[4]; k = i; } }
+  float *d = b + NT_DROPS + k * 8;
+  if (f > SR * 0.42f) f = SR * 0.42f;
+  if (tau < 0.0008f) tau = 0.0008f;
+  d[0] = 1.0f; d[1] = 0.0f; d[2] = f; d[3] = vd_exp2(vd_log2(rise) / (tau * 3.0f * SR)); d[4] = amp; d[5] = vd_exp2(-1.4427f / (tau * SR));
+  (void)v;
+}
+static void nt_roll(of_voice *v, float *s, const pm_patch *p)   /* a roll of thunder: when its rumbles come, how strong */
+{
+  float len = vd_clamp(p->decay, 1.0f, 12.0f), t = 0.0f, a = 1.0f;
+  s[NS_ROLLT] = 0.0f; s[NS_ROLLN] = len;
+  s[NS_CRACK] = nt_u(v) < p->hard * 0.8f + 0.15f ? 0.6f + 0.4f * p->hard : 0.0f;   /* close: the crack first */
+  for (int k = 0; k < 8; k++) {                         /* the bolt's far parts arrive later: swells, now louder, now softer */
+    s[NS_BUMP + k * 2] = t; s[NS_BUMP + k * 2 + 1] = a * (0.5f + 0.5f * nt_u(v));
+    t += (0.3f + 1.1f * nt_u(v)) * len / 8.0f; a *= 0.62f + 0.4f * nt_u(v); if (a > 1.0f) a = 1.0f;
+  }
+}
+static void nt_on(of_voice *v, int vi, const pm_patch *p, int fresh)
+{
+  float *b = pm_buf[vi], *s = b + NT_ST;
+  if (fresh) {
+    for (int i = 0; i < PM_N; i++) b[i] = 0.0f;
+    v->nz.s = 0x2545F491u ^ (v->age * 2654435761u); v->pm_w = 0; v->pm_t = 0.0f;
+    s[NS_WAIT] = 1e9f; s[NS_ROLLT] = 1e9f;
+    for (int k = NS_M1; k <= NS_M3T; k++) s[k] = 0.5f;
+    s[NS_GUST] = s[NS_GUSTT] = 0.5f;
+  }
+  float kt = vd_sqrt(v->freq / 261.63f);
+  if (p->type == PM_THUNDER && (fresh || v->held)) nt_roll(v, s, p);   /* a key: thunder now; the band's notes let it roll on */   /* a key: thunder now */
+  if (p->type == PM_DROPS) nt_drop(v, b, v->freq * 4.0f * vd_exp2((nt_u(v) - 0.5f) * p->detune * 0.2f), vd_clamp(p->decay * 0.02f, 0.004f, 0.3f), 0.6f + 0.4f * v->vel, 1.2f + 0.6f * p->bright);
+  (void)kt;
+}
+static void nt_render(of_voice *v, int vi, const pm_patch *p, const float *feel, float *out, int n)
+{
+  float *b = pm_buf[vi], *s = b + NT_ST;
+  float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
+  float pf = v->freq * lay_pmul[v->layer], kt = vd_sqrt(pf / 261.63f);
+  float hard = vd_clamp(p->hard, 0.0f, 1.0f), body = vd_clamp(p->body, 0.0f, 1.0f);
+  float inv = 1.0f / SR;
+  #define NT_LP(fc) (6.2831853f * (fc) * inv > 0.9f ? 0.9f : 6.2831853f * (fc) * inv)
+  #define NT_SVF(fc) vd_clamp(2.0f * vd_sin(vd_clamp((fc) * inv, 0.0f, 0.24f) * 0.5f), 0.0f, 0.55f)   /* (kept where it stays stable) */
+  float rate = 0.0f, ctau = 0.004f;
+  switch (p->type) {
+  case PM_RAIN: rate = 30.0f + 900.0f * hard * vd_sqrt(hard); break;
+  case PM_DROPS: rate = 0.4f + 10.0f * hard * hard; ctau = vd_clamp(p->decay * 0.02f, 0.004f, 0.3f); break;
+  case PM_FALLS: rate = 60.0f + 400.0f * hard; break;
+  default: break;
+  }
+  float pdrop = rate * inv;
+  float c_lp_low = NT_LP(160.0f * kt), c_m = NT_LP(0.8f), c_g = NT_LP(0.3f);
+  float f_hiss = NT_SVF((2500.0f + 5000.0f * bright) * kt), f_mid = NT_SVF(700.0f * kt), f_hi = NT_SVF((1800.0f + 3500.0f * bright) * kt);
+  float c_th1 = NT_LP(55.0f * kt * (1.0f + 1.5f * bright)), c_th2 = NT_LP(300.0f * (0.4f + bright)), c_cr = NT_LP(1500.0f);
+  for (int i = 0; i < n; i++) {
+    float a = vd_env_next(&v->amp);
+    float w = vd_noise_next(&v->nz), y = 0.0f;
+    if (pdrop > 0.0f && a > 0.001f && nt_u(v) < pdrop) {
+      float u = nt_u(v);
+      if (p->type == PM_RAIN) nt_drop(v, b, (1500.0f + 4500.0f * u * u) * kt * (0.7f + 0.6f * bright), 0.002f + 0.006f * nt_u(v), 0.08f + 0.3f * u * u * u, 1.3f);
+      else if (p->type == PM_FALLS) nt_drop(v, b, (300.0f + 1700.0f * u * u) * kt, 0.008f + 0.012f * nt_u(v), 0.05f + 0.1f * nt_u(v), 1.4f);
+      else nt_drop(v, b, pf * 4.0f * vd_exp2((u - 0.5f) * p->detune * 0.2f), ctau * (0.7f + 0.6f * nt_u(v)), 0.35f + 0.65f * nt_u(v), 1.2f + 0.6f * bright);
+    }
+    float dsum = 0.0f;
+    for (int k = 0; k < 8; k++) {
+      float *d = b + NT_DROPS + k * 8; if (d[0] == 0.0f) continue;
+      dsum += d[4] * vd_sin(d[1]);
+      d[1] += d[2] * inv; if (d[1] >= 1.0f) d[1] -= 1.0f;
+      d[2] *= d[3]; d[4] *= d[5];
+      if (d[4] < 1e-4f) d[0] = 0.0f;
+    }
+    switch (p->type) {
+    case PM_RAIN: {
+      s[NS_B1L] += f_hiss * s[NS_B1B]; float hp = w - s[NS_B1L] - 1.4f * s[NS_B1B]; s[NS_B1B] += f_hiss * hp;   /* the spray's hiss */
+      s[NS_LP1] += (w - s[NS_LP1]) * c_lp_low; s[NS_LP2] += (s[NS_LP1] - s[NS_LP2]) * c_lp_low;   /* the ground, the roof */
+      if (nt_u(v) < 0.3f * inv) s[NS_GUSTT] = nt_u(v);                                        /* a gust now and then */
+      s[NS_GUST] += (s[NS_GUSTT] - s[NS_GUST]) * c_g;
+      float g = 0.75f + 0.5f * s[NS_GUST];
+      y = (s[NS_B1B] * (0.12f + 0.3f * hard) + dsum + s[NS_LP2] * body * (0.5f + hard) * 6.0f) * g * 0.8f;
+      break; }
+    case PM_DROPS: {
+      float e = b[NT_ECHO + (v->pm_w + 1) % NT_ECHO_N];                                      /* the cave: one echo, darker each time */
+      s[NS_EW] += (e - s[NS_EW]) * 0.35f;
+      b[NT_ECHO + v->pm_w] = dsum + s[NS_EW] * body * 0.65f;
+      v->pm_w = (v->pm_w + 1) % NT_ECHO_N;
+      y = (dsum + s[NS_EW] * body * 0.8f) * 0.7f;
+      break; }
+    case PM_FALLS: {
+      for (int k = 0; k < 3; k++) { if (nt_u(v) < (3.0f + 2.5f * k) * inv) s[NS_M1T + k * 2] = nt_u(v); s[NS_M1 + k * 2] += (s[NS_M1T + k * 2] - s[NS_M1 + k * 2]) * c_m * (1.0f + k); }
+      float dp = 0.15f + 0.5f * hard;
+      s[NS_LP1] += (w - s[NS_LP1]) * c_lp_low; s[NS_LP2] += (s[NS_LP1] - s[NS_LP2]) * c_lp_low;
+      s[NS_B2L] += f_mid * s[NS_B2B]; float h2 = w - s[NS_B2L] - 1.4f * s[NS_B2B]; s[NS_B2B] += f_mid * h2;
+      s[NS_B3L] += f_hi * s[NS_B3B]; float h3 = w - s[NS_B3L] - 1.4f * s[NS_B3B]; s[NS_B3B] += f_hi * h3;
+      float lo = s[NS_LP2] * 8.0f * (0.2f + body) * (1.0f - dp + dp * 2.0f * s[NS_M1]);
+      float mi = s[NS_B2B] * 0.6f * (1.0f - dp + dp * 2.0f * s[NS_M2]);
+      float hi = s[NS_B3B] * (0.25f + 0.5f * bright) * (1.0f - dp + dp * 2.0f * s[NS_M3]);
+      y = (lo + mi + hi + dsum) * 0.7f;
+      break; }
+    case PM_THUNDER: {
+      if (s[NS_ROLLT] < 1e8f) s[NS_ROLLT] += inv;
+      if (v->amp.stage && v->amp.stage != 3 && s[NS_ROLLT] > s[NS_ROLLN] * 0.8f) {        /* held: another roll, now and then */
+        if (s[NS_WAIT] > 1e8f) s[NS_WAIT] = (1.5f + (1.0f - hard) * 8.0f) * (0.5f + nt_u(v));
+        s[NS_WAIT] -= inv; if (s[NS_WAIT] <= 0.0f) { s[NS_WAIT] = 1e9f; nt_roll(v, s, p); }
+      }
+      float t = s[NS_ROLLT], env = 0.0f, dk = 0.3f + 0.3f * s[NS_ROLLN] / 7.0f;
+      if (t < 1e8f) for (int k = 0; k < 8; k++) {
+        float x = t - s[NS_BUMP + k * 2]; if (x < 0.0f) continue;
+        env += s[NS_BUMP + k * 2 + 1] * (x < 0.15f ? x * 6.667f : vd_exp2(-(x - 0.15f) / dk * 1.4427f));
+      }
+      s[NS_LP1] += (w - s[NS_LP1]) * c_th1; s[NS_LP2] += (s[NS_LP1] - s[NS_LP2]) * c_th1;   /* the rumble: deep */
+      s[NS_LP3] += (w - s[NS_LP3]) * c_th2;                                                  /* and its growl */
+      float rum = s[NS_LP2] * (14.0f + 10.0f * body) + s[NS_LP3] * (1.5f + 2.0f * bright);
+      float cr = 0.0f;
+      if (s[NS_CRACK] > 0.0f && t < 0.6f) {                                                 /* the crack: bright, ragged */
+        s[NS_HP1] += (w - s[NS_HP1]) * c_cr;
+        float ce = vd_exp2(-t / 0.09f * 1.4427f) * s[NS_CRACK];
+        cr = (w - s[NS_HP1]) * ce * (nt_u(v) < 0.3f ? 1.6f : 0.6f);
+      }
+      y = (rum * env + cr) * 0.9f;
+      break; }
+    default: break;
+    }
+    out[i] += y * a * (0.6f + 0.4f * v->vel);
+    if (v->amp.stage == 3 && a < 0.0005f) { v->active = 0; return; }
+  }
+  if (!v->amp.stage) v->active = 0;
+  #undef NT_LP
+  #undef NT_SVF
+}
+
 static void pm_on(of_voice *v, int vi, const pm_patch *p)
 {
   float f = v->freq;
   v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f; v->pm_type = p->type;
+  if (p->type >= PM_NATURE) {                            /* nature: rain and the waterfall fade in, drops and thunder at once */
+    vd_env_set(&v->amp, p->type == PM_RAIN || p->type == PM_FALLS ? 0.8f : 0.002f, 0.1f, 1.0f, p->release, SR);
+    vd_env_gate(&v->amp, 1); nt_on(v, vi, p, 1); return;
+  }
   vd_env_set(&v->amp, p->type == PM_BLOWN ? 0.04f + p->hard * 0.1f : 0.0005f, 0.1f, 1.0f, p->release, SR);
   vd_env_gate(&v->amp, 1);
   if (p->type == PM_STRING) {
@@ -62,6 +208,7 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
 static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel, float *out, int n)
 {
   if (v->pm_type != p->type) { v->active = 0; return; }   /* the sound became another model (INSTR, a pattern): this voice ends */
+  if (p->type >= PM_NATURE) { nt_render(v, vi, p, feel, out, n); return; }
   float *buf = pm_buf[vi];
   float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
   float pf = v->freq * lay_pmul[v->layer];
