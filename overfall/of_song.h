@@ -16,6 +16,11 @@ static const char *const FORM_NAME[FORM_COUNT] = { "LOOP", "AUTO", "POP", "CLUB"
 
 enum of_sect { SC_INTRO, SC_VERSE, SC_PRE, SC_CHORUS, SC_BREAK, SC_BUILD, SC_DROP, SC_BRIDGE, SC_OUTRO, SC_COUNT };
 static const char *const SECT_NAME[SC_COUNT] = { "INTRO", "VERSE", "PRE", "CHORUS", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO" };
+/* what a section is for, in a line (the FORM tab, and a note on HOME when one starts) */
+static const char *const SECT_DESC[SC_COUNT] = {
+  "QUIET START: PADS, PLUCKS, PERCUSSION", "THE GROOVE: DRUMS AND BASS COME IN", "LIFTS TO THE CHORUS: ALL BUT THE LEAD",
+  "EVERYTHING PLAYS, HARDER, ITS OWN CHORDS", "A BREATH: NO DRUMS, NO BASS", "RISES TO THE DROP: THE DRUMS ROLL",
+  "THE PEAK: EVERYTHING, HARDEST", "SOMETHING ELSE: OTHER CHORDS", "THE END: QUIET, NO DRUMS, NO BASS" };
 
 #define RB2(r) (1u << (r))
 /* who plays in a section (the generated roles; the player's own layers always play) */

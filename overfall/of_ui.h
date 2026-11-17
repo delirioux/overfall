@@ -930,6 +930,16 @@ void vibe_on_draw(uint16_t *fb)
 static void draw_frame(void)
 {
   u_sync();
+  { static int last_sec = -1, last_form = -1;            /* a section starts: say what it is (on HOME, while playing) */
+    int now = PUB.form ? PUB.sec_type : -1;
+    if (now != last_sec && last_form == PUB.form && now >= 0 && PUB.playing && u_page == PG_MAIN) {
+      static char sb[72]; int n = 0;
+      for (const char *q = SECT_NAME[now % SC_COUNT]; *q; q++) sb[n++] = *q;
+      sb[n++] = ':'; sb[n++] = ' ';
+      for (const char *q = SECT_DESC[now % SC_COUNT]; *q && n < 70; q++) sb[n++] = *q;
+      sb[n] = 0; toast(sb); u_toast_until = vibe_frames() + (uint64_t)(SR * 3.0f);   /* (a little longer: it is read while playing) */
+    }
+    last_sec = now; last_form = PUB.form; }
   update_leds();
   pedal_work();
   sb_work();

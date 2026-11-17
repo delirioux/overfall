@@ -137,6 +137,29 @@ static void draw_songset(void)
       }
     } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
     const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", HC_NAME[PUB.hcolour % 3], PUB.seventh ? "ON" : "OFF" };
+    if (PUB.form) {                                       /* the section now: what it is for, who plays in it */
+      vg_rect(4, 238, 472, 44, PANEL);
+      char b[96]; int n = 0;
+      for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) b[n++] = *q;
+      b[n++] = ':'; b[n++] = ' ';
+      for (const char *q = SECT_DESC[PUB.sec_type % SC_COUNT]; *q && n < 90; q++) b[n++] = *q;
+      b[n] = 0;
+      of_text_fit(b, 240, 240, VG_BOLD, SONG_COL, VG_CENTER, 464);
+      char p[120]; int k = 0, any = 0;
+      for (const char *q = "PLAYS: "; *q; q++) p[k++] = *q;
+      for (int i = 0; i < OF_LAYERS && k < 100; i++) {
+        int r = PUB.role[i]; if (!r || r >= R_TAKE) continue;
+        if (!(PUB.arr & (1u << r)) && !PUB.once[i]) continue;
+        int dup = 0; for (int j = 0; j < i; j++) if (PUB.role[j] == r && ((PUB.arr & (1u << r)) || PUB.once[j])) dup = 1;
+        if (dup) continue;
+        if (any) p[k++] = ' ';
+        for (const char *q = ROLE_NAME[r]; *q; q++) p[k++] = *q;
+        any = 1;
+      }
+      if (!any) { const char *q = "NOTHING OF THIS BAND"; while (*q) p[k++] = *q++; }
+      p[k] = 0;
+      of_text_fit(p, 240, 261, VG_SMALL, TEXT2, VG_CENTER, 464);
+    }
     (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     static const char *const F[6] = { "NEXT", 0, 0, 0, 0, 0 };   /* F1: on to the next section */
     fkeys(F, 0);
