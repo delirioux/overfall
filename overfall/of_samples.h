@@ -129,7 +129,9 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
   if (v->am_sl != 0.0f) v->am_sl *= vd_coef(0.02f + ly->am_slide * 0.5f, SR / m);
   if (semi != 0.0f) step *= vd_exp2(semi / 12.0f);
   int pp = ly->am_pp && (p->mode == SM_PLAY || p->mode == SM_MULTI);
-  if (pp || p->mode == SM_KIT || p->mode == SM_SLICE) lpe = 0;
+  int rv = ly->tp_rev;                                   /* REVERSE: from its end to its start */
+  if (pp || rv || p->mode == SM_KIT || p->mode == SM_SLICE) lpe = 0;
+  if (v->am_dir == -2) { v->spos = len > 2 ? (double)len - 2.0 : 0.0; v->am_dir = -1; }   /* (a reversed note starts at the end) */
   float hold = ly->am_rate > 0.01f ? vd_exp2(ly->am_rate * 5.0f) : 0.0f;
   float q = ly->am_bits > 0.01f ? vd_exp2(15.0f - ly->am_bits * 14.0f) : 0.0f;
   int32_t rt = ly->am_retrig ? (int32_t)(a_step_samples * (ly->am_retrig == 1 ? 1.0f : 0.5f)) : 0;
@@ -138,19 +140,21 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
   for (int k = 0; k < m; k++) {
     if (rt > 0 && ++v->am_rt >= rt) {                    /* retrigger: a held note, or a hit for a beat */
       v->am_rt = 0;
-      if (v->amp.stage && v->amp.stage != 3 && (v->gate != -1 || v->am_rtn < (ly->am_retrig == 1 ? 3 : 7))) { v->spos = 0.0; v->am_dir = 1; v->am_rtn++; }
+      if (v->amp.stage && v->amp.stage != 3 && (v->gate != -1 || v->am_rtn < (ly->am_retrig == 1 ? 3 : 7))) { v->spos = rv && len > 2 ? (double)len - 2.0 : 0.0; v->am_dir = rv ? -1 : 1; v->am_rtn++; }
     }
     if (pp && v->amp.stage && v->amp.stage != 3) {        /* ping-pong while held */
       if (v->am_dir > 0 && v->spos >= (double)len - 2.0) v->am_dir = -1;
       else if (v->am_dir < 0 && v->spos <= 1.0) v->am_dir = 1;
     }
     if (lpe && v->spos >= (double)lpe - 1.0) v->spos -= (double)(lpe - lps);   /* round the loop */
+    if (v->spos < 0.0) { v->active = 0; return; }        /* (reversed: past its start) */
     uint32_t i = (uint32_t)v->spos;
     if (i + 1 >= len) { v->active = 0; return; }
     float fr = (float)(v->spos - i);
     float e = vd_env_next(&v->amp);
     if (v->amp.stage == 0) { v->active = 0; return; }
-    float ef = (!pp && !lpe && (float)v->spos > fo) ? vd_clamp((float)len - (float)v->spos, 0.0f, 64.0f) / 64.0f : 1.0f;
+    float ef = (!pp && !lpe && !rv && (float)v->spos > fo) ? vd_clamp((float)len - (float)v->spos, 0.0f, 64.0f) / 64.0f
+             : (rv && !pp && v->spos < 64.0) ? (float)v->spos / 64.0f : 1.0f;   /* a short fade where it ends */
     float y = (d[i] + (d[i + 1] - d[i]) * fr);
     if (hold > 0.0f) { v->am_hph += 1.0f; if (v->am_hph >= hold) { v->am_hph -= hold; v->am_hold = y; } y = v->am_hold; }
     if (q > 0.0f) { float t = y * (1.0f / 32768.0f) * q; y = (float)(int)(t + (t >= 0.0f ? 0.5f : -0.5f)) / q * 32768.0f; }

@@ -7,7 +7,7 @@
 #ifndef OF_TRACKERUI_H
 #define OF_TRACKERUI_H
 
-typedef struct { float bits, rate, slide; int arp, pp, retrig; } of_amui;
+typedef struct { float bits, rate, slide; int arp, pp, retrig, rev; } of_amui;
 static of_amui u_am[OF_LAYERS];
 static const char *const ARP_NAME[5] = { "OFF", "0 4 7", "0 3 7", "0 7 12", "0 12" };
 static const char *const RT_NAME[3] = { "OFF", "1/16", "1/32" };
@@ -75,9 +75,10 @@ static int tracker_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
   case VB_F1: a->pp = !a->pp; am_send(l, 4, (float)a->pp); toast(a->pp ? "PING-PONG WHILE HELD" : "PING-PONG OFF"); return 1;
+  case VB_F3: a->rev = !a->rev; am_send(l, 6, (float)a->rev); toast(a->rev ? "REVERSED: FROM ITS END TO ITS START" : "FORWARD AGAIN"); return 1;
   case VB_F2: a->retrig = (a->retrig + 1) % 3; am_send(l, 5, (float)a->retrig); toast(a->retrig ? (a->retrig == 1 ? "RETRIGGER 1/16" : "RETRIGGER 1/32") : "RETRIGGER OFF"); return 1;
   case VB_F5: trim_open(l); return 1;
-  case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 6; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
+  case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 7; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
   case VB_DATA_PUSH: tk_play(l); return 1;
   default: return 0;
   }
@@ -110,6 +111,7 @@ static void draw_tracker(void)
   int y = 210, xx = 20;
   if (a->arp) { xx += vg_text("ARP ", xx, y, VG_SMALL, DIM, VG_LEFT); xx += vg_text(ARP_NAME[a->arp], xx, y, VG_SMALL, TEAL, VG_LEFT) + 12; }
   if (a->pp) xx += vg_text("PING-PONG", xx, y, VG_SMALL, TEAL, VG_LEFT) + 12;
+  if (a->rev) xx += vg_text("REVERSE", xx, y, VG_SMALL, TEAL, VG_LEFT) + 12;
   if (a->retrig) { xx += vg_text("RETRIG ", xx, y, VG_SMALL, DIM, VG_LEFT); vg_text(RT_NAME[a->retrig], xx, y, VG_SMALL, TEAL, VG_LEFT); }
   draw_tk_steps(l);
   char v1[12], v2[12], v4[12];
@@ -121,7 +123,7 @@ static void draw_tracker(void)
   const char *K[4] = { "BITS", "RATE", "ARP", "SLIDE" };
   const char *Vv[4] = { v1, v2, ARP_NAME[a->arp], v4 };
   c_encoders(K, Vv);
-  static const char *const F[6] = { "PING-PONG", "RETRIG", "", "", "TRIM", "RESET" };
+  static const char *const F[6] = { "PING-PONG", "RETRIG", "REVERSE", "", "TRIM", "RESET" };
   for (int i = 0; i < 6; i++) {
     int x = i * 80, lit = (i == 0 && a->pp) || (i == 1 && a->retrig);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);

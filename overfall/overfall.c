@@ -464,6 +464,7 @@ static void apply_cmd(const of_cmdmsg *m)
     case 3: ly->am_slide = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 4: ly->am_pp = m->f > 0.5f; break;
     case 5: ly->am_retrig = (uint8_t)vd_clamp(m->f, 0.0f, 2.0f); break;
+    case 6: ly->tp_rev = m->f > 0.5f; break;           /* REVERSE (a sample's: the same byte as TAPE's) */
     default: break;
     }
     break;

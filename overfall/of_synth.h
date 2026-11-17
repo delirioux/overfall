@@ -291,7 +291,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   else if (ly->patch.engine == E_REEL) { v->freq = f; me_on(v, &ly->patch.p.me); }
   else if (ly->patch.engine == E_SAMPLE) {
     v->freq = f; v->spos = 0.0;
-    v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = 1; v->am_rt = 0; v->am_rtn = 0;
+    v->am_hold = 0.0f; v->am_hph = 0.0f; v->am_t = 0.0f; v->am_dir = ly->tp_rev ? -2 : 1; v->am_rt = 0; v->am_rtn = 0;   /* (-2: reversed, set where its length is known) */
     v->am_sl = (ly->am_slide > 0.0f && sm_last[layer]) ? (float)sm_last[layer] - note : 0.0f;
     sm_last[layer] = (uint8_t)note;
     if (ly->patch.p.sm.mode == SM_HIT || ly->patch.p.sm.mode == SM_KIT || ly->patch.p.sm.mode == SM_SLICE) v->gate = -1;   /* plays to its end */
