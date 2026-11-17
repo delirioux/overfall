@@ -11,9 +11,7 @@
 #define OF_TABS_H
 
 typedef struct { uint8_t page, sub; } lt_tab;
-static int lt_edit = -1;                  /* a push went into the tab: DATA turns knob lt_edit + 1 (push: the next, RETURN: out);
-                                            4: the F keys – DATA picks one, a push presses it */
-static int lt_key;
+static int lt_edit = -1;                  /* 0: a push went into the tab – the wheel rests, knobs 1-4 change, a push goes back to the tabs */
 #define LT_MAX 40
 
 static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r < R_TAKE && PUB.engine[l] != E_SAMPLE); }
@@ -91,37 +89,19 @@ static void lt_name(int l, lt_tab t, char *o)
 }
 
 /* DATA's turn on a layer's tab: the next or the one before (taken before the page sees it) */
-/* inside a tab (lt_edit >= 0): DATA is the knob in the frame – the event is handed on as that knob's turn */
-static vibe_event lt_ev;
-static const vibe_event *lt_rewrite(const vibe_event *e)
-{
-  if (lt_edit < 0) return e;
-  if (!lt_page(u_page) || !lt_ok(u_sel)) { lt_edit = -1; return e; }
-  if (lt_edit == 4) return e;                            /* (the keys: lt_event picks them) */
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) { lt_ev = *e; lt_ev.id = (uint8_t)(VE_1 + lt_edit); return &lt_ev; }
-  return e;
-}
+/* (the wheel inside a tab: nothing to hand on) */
+static const vibe_event *lt_rewrite(const vibe_event *e) { if (lt_edit >= 0 && (!lt_page(u_page) || !lt_ok(u_sel))) lt_edit = -1; return e; }
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
   if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
-  if (lt_edit == 4) {                                    /* the F keys, by the wheel alone */
-    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) { lt_key += e->value > 0 ? 1 : -1; if (lt_key < 0) lt_key = 0; if (lt_key > 5) lt_key = 5; return 1; }
-    if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) {
-      if (e->down) {                                     /* a push presses the framed key */
-        vibe_event k = *e; k.id = (uint8_t)(VB_F1 + lt_key);
-        int pg = u_page; lt_edit = -1;
-        vibe_on_event(&k); k.down = 0; vibe_on_event(&k);
-        if (u_page == pg && lt_page(u_page)) lt_edit = 4;   /* still here: the keys stay in hand */
-      }
-      return 1;
-    }
+  if (lt_edit >= 0) {                                    /* in the tab: the wheel rests, a push goes back to the tabs */
+    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) return 1;
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = -1; return 1; }
+    if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) return 1;
+    return 0;
   }
-  if (lt_edit >= 0 && lt_edit < 4 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) {
-    if (++lt_edit == 4) lt_key = 0;                       /* the next knob; after the fourth, the F keys */
-    return 1;
-  }
-  if (lt_edit >= 0) return 0;
+
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = 0; return 1; }   /* into the tab (DATA push or ENTER) */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
@@ -166,19 +146,12 @@ static void draw_ltabs(void)
     x += w[i];
   }
   if (z < n - 1) vg_text(">", right - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
-  if (lt_edit >= 0) {                                    /* in the tab: the knob DATA turns (or the F key it picks), framed */
-    char h[64]; int k = 0;
-    if (lt_edit < 4) {
-      vg_frame(lt_edit * 120 + 1, 238, 118, 42, 2, WARN);
-      for (const char *q = "KNOB "; *q; q++) h[k++] = *q; h[k++] = (char)('1' + lt_edit);
-      for (const char *q = ": DATA TURNS IT   PUSH: NEXT   RETURN: THE TABS"; *q; q++) h[k++] = *q;
-    } else {
-      vg_frame(lt_key * 80 + 2, 286, 76, 30, 2, WARN);
-      for (const char *q = "THE KEYS: DATA PICKS ONE   PUSH: PRESS IT   RETURN: THE TABS"; *q; q++) h[k++] = *q;
-    }
-    h[k] = 0;
+  if (lt_edit >= 0) {                                    /* in the tab: the knobs framed, the tab row says so */
+    vg_frame(1, 238, 478, 42, 2, WARN);
     vg_rect(0, 26, right, 21, BG);
-    of_text_fit(h, 10, 29, VG_BOLD, WARN, VG_LEFT, right - 14);
+    char h[48]; lt_name(l, t[c], h);
+    int x = 10 + vg_text(h, 10, 29, VG_BOLD, BG == 0 ? WARN : WARN, VG_LEFT) + 12;
+    of_text_fit("KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS", x, 29, VG_BOLD, FOAM, VG_LEFT, right - x - 4);
   }
 }
 
