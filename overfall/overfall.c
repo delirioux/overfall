@@ -85,7 +85,7 @@ static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS
 
 static void publish_song(void)
 {
-  PUB.form = S.form;
+  PUB.form = S.form; PUB.own_n = (uint8_t)(S.own_n || S.form == FORM_CUSTOM);
   PUB.arr = (S.form != FORM_LOOP && S.nsec) ? SECT_ROLES[S.sec_type[S.sec % S.nsec]] : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
@@ -451,6 +451,7 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     break;
   case C_FORM: {
+    if (S.form == FORM_CUSTOM && !S.own_n && S.nsec) { S.own_n = S.nsec; memcpy(S.own_type, S.sec_type, 16); memcpy(S.own_len, S.sec_len, 16); }   /* a session from before: keep its sections */
     if (pt_mode != PT_FREE) pt_free();                   /* a song form is the composer's: the patterns let go */
     uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xF0F0u;
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }

@@ -78,7 +78,7 @@ static void menu_change(int i, float t)
   case M_SFORM: { int v = SET.form + d; if (v < 0) v = 0; if (v >= FORM_CUSTOM) v = FORM_CUSTOM - 1; SET.form = v; settings_save(); break; }
   case M_SCALES: SET.all_scales = d > 0; settings_save(); break;
   case M_AUTOSTART: SET.autostart = d > 0; settings_save(); break;
-  case M_FORM: { int v = PUB.form + d; if (v < 0) v = 0; if (v >= FORM_CUSTOM) v = FORM_CUSTOM - 1; if (v == FORM_AUTO) v = d > 0 ? FORM_POP : FORM_LOOP; cmd_send(C_FORM, 0, (uint8_t)v, 0, 0.0f); PUB.form = (uint8_t)v; break; }
+  case M_FORM: { int top = PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1; int v = PUB.form + d; if (v < 0) v = 0; if (v > top) v = top; if (v == FORM_AUTO) v = d > 0 ? FORM_POP : FORM_LOOP; cmd_send(C_FORM, 0, (uint8_t)v, 0, 0.0f); PUB.form = (uint8_t)v; break; }
   case M_KEYCHG: SET.keychg = d > 0; settings_save(); cmd_send(C_KEYCHG, 0, (uint8_t)SET.keychg, 0, 0.0f); break;
   case M_PHONES: PH_PRIVATE = !PH_PRIVATE; { uint8_t v = PH_PRIVATE; vibe_store_write("phones", &v, 1); } break;
   case M_CUE:

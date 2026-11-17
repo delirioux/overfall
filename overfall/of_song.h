@@ -75,6 +75,11 @@ static void song_plan(int form, uint32_t *r)
   S.form = (uint8_t)form;
   S.nsec = 0; S.sec = 0; S.sec_bar = 0;
   if (form == FORM_LOOP) return;
+  if (form == FORM_CUSTOM) {                             /* YOURS: NEW SONG's sections, as you set them */
+    if (!S.own_n) { S.form = FORM_LOOP; return; }
+    S.nsec = S.own_n > 16 ? 16 : S.own_n;
+    for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = S.own_type[i] % SC_COUNT; S.sec_len[i] = S.own_len[i] ? S.own_len[i] : 8; }
+  } else {
   if (form == FORM_AUTO) {
     float e = 0.5f, mo = 0.5f;
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { e = S.L[i].feel[F_ENERGY]; mo = S.L[i].feel[F_MOOD]; }
@@ -82,6 +87,7 @@ static void song_plan(int form, uint32_t *r)
     if (of_rf(r) < 0.2f) form = FORM_JAM;
   }
   for (int i = 0; i < FORM_MAX && FORMS[form][i].bars; i++) { S.sec_type[i] = FORMS[form][i].t; S.sec_len[i] = FORMS[form][i].bars; S.nsec++; }
+  }
   /* the chorus and the bridge get chords of their own */
   int a = 0, b, c;
   for (int i = 0; i < N_PROGS; i++) { int same = 1; for (int k = 0; k < OF_BARS; k++) if (S.progs[0][k] != PROGS[i][k]) same = 0; if (same) a = i; }

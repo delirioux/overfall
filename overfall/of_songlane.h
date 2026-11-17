@@ -117,7 +117,7 @@ static void draw_songset(void)
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {
     menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
-    wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(FORM_CUSTOM - 1), 0);
+    wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
     if (PUB.form && S.nsec) {                              /* the sections, the one playing lit */
       int x = 250, y = 90;

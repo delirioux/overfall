@@ -263,7 +263,8 @@ typedef struct {
   uint8_t root0, keychg, jump;   /* the home key, a key change on the last chorus, a jump asked for */
   uint8_t dstyle, bstyle, style; /* NEW SONG (of_style.h): how the drums and the bass play (DS_* / BS_*, 0 = as ever), the style */
   uint8_t composer;              /* CM_*: what the composer may do – 0 EVOLVES (as before), SONG (the sections only), HOLDS (nothing) */
-  uint8_t spare[255];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t own_n, own_type[16], own_len[16];   /* YOURS: NEW SONG's sections, kept so FORM can come back to them */
+  uint8_t spare[222];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -335,7 +336,8 @@ typedef struct {
   volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
   volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
-  volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;   /* the song form, for the top bar */
+  volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;
+  volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */   /* the song form, for the top bar */
   volatile uint8_t composer;              /* S.composer, for the screen */
   volatile uint16_t arr;
   volatile float sp_az[OF_LAYERS], sp_dist[OF_LAYERS], sp_h[OF_LAYERS];   /* Siren Space: where each layer is now */
