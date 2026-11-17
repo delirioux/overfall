@@ -139,13 +139,19 @@ static int song_event(const vibe_event *e)
   case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "LOOP OFF: THE BAND STOPS AT THE END" : "LOOP ON: THE SONG GOES ROUND"); return 1; }
   case VB_F4:
     if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("SONG STOPPED: THIS PATTERN LOOPS"); return 1; }
-    if (!n) { toast("NO SLOTS YET: F1 OR A SAVED PAD"); return 1; }
+    if (!n) { toast("NO SLOTS YET: F6 KEEPS THE BAND AS A PATTERN"); return 1; }
     cmd_send(C_PAT, 0, PO_SONG, (uint8_t)u_slot, 0.0f);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
     toast("THE SONG PLAYS");
     return 1;
   case VB_F5: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
-  case VB_F6: u_page = PG_MAIN; return 1;
+  case VB_F6: {                                          /* KEEP: the band as it plays now into the first empty pattern, and into the song */
+    int k = 0; while (k < PT_N && pt_used(k)) k++;
+    if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (SHIFT + PAD: SAVE OVER)"); return 1; }
+    pt_save(k);
+    if (n < SG_N) { cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)(n ? u_slot + 1 : 0), (float)k); u_slot = n ? u_slot + 1 : 0; }
+    pt_say("KEPT AS PATTERN ", k, ", IN THE SONG");
+    return 1; }
   case VB_ENTER: case VB_DATA_PUSH: {
     int p = slot_pat(u_slot);
     if (p < 0 || !pt_used(p)) return 1;
@@ -219,8 +225,8 @@ static void draw_song(void)
   of_text_sdk("BARS", 470, 47, VG_SMALL, FAINT, VG_RIGHT);
   if (!n) {
     vg_text("NO SLOTS YET", 356, 110, VG_BOLD, DIM, VG_CENTER);
-    vg_text("SAVE A PATTERN ON A PAD,", 356, 134, VG_SMALL, FAINT, VG_CENTER);
-    vg_text("THEN TAP IT OR PRESS INSERT", 356, 150, VG_SMALL, FAINT, VG_CENTER);
+    of_text_fit("F6 KEEP: THE BAND AS IT PLAYS", 358, 134, VG_SMALL, FAINT, VG_CENTER, 228);
+    of_text_fit("NOW BECOMES A PATTERN", 358, 150, VG_SMALL, FAINT, VG_CENTER, 228);
   } else {
     const int rows = 8;
     if (u_slot < u_slot_top) u_slot_top = u_slot;
@@ -260,8 +266,8 @@ static void draw_song(void)
     if (PT[pk].used) { vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, kv[2]); Vv[2] = kv[2]; }
   }
   knobs4(K, Vv, 0xF);
-  static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SONG", "FREE", "LAYERS" };
-  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SONG", "FREE", "LAYERS" };
+  static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SONG", "FREE", "KEEP" };
+  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SONG", "FREE", "KEEP" };
   fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
 }
 
