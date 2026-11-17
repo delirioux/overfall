@@ -352,6 +352,12 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;   /* TRIM: A and B are the cut */
   /* the global buttons: the same on every page and over the scopes and the mixer */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_PLAY && u_shift) {   /* SHIFT + PLAY: LOOP this section / pattern */
+    int on = !PUB.sec_loop;
+    cmd_send(C_PAT, 0, PO_LOOPSEC, 0, on ? 1.0f : 0.0f); PUB.sec_loop = (uint8_t)on;
+    toast(on ? "LOOP: THIS SECTION GOES ROUND (SHIFT + PLAY: ON WITH THE GROOVE)" : "LOOP OFF: THE GROOVE GOES ON");
+    return;
+  }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {
     if (u_page == PG_START) u_page = PG_MAIN;          /* PLAY on the start page: as it is */
     if (u_roll_play && e->id == VB_PLAY && !u_playing) new_groove();   /* power-on's random groove: rolled when you press */
@@ -668,7 +674,8 @@ static void draw_topbar(void)
     buf[n++] = ' '; buf[n] = 0;
     x += vg_text(buf, x, Y, VG_BOLD, WARN, VG_LEFT);
     char b2[8]; vg_itoa(PUB.pt_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.pt_len, b2 + n);
-    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
+    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) x += vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT) + 6;
+    if (PUB.sec_loop && x + 34 < xr) vg_text("LOOP", x, Y, VG_BOLD, WARN, VG_LEFT);
   } else if (PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0) {
     /* a pattern holds or the song runs: which, and its bar */
     int n = 0;
@@ -683,7 +690,8 @@ static void draw_topbar(void)
     buf[n++] = ' '; buf[n] = 0;
     x += vg_text(buf, x, Y, VG_BOLD, WARN, VG_LEFT);
     char b2[8]; vg_itoa(PUB.sec_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.sec_len, b2 + n);
-    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
+    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) x += vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT) + 6;
+    if (PUB.sec_loop && x + 34 < xr) vg_text("LOOP", x, Y, VG_BOLD, WARN, VG_LEFT);
   } else {
     bar_name(PUB.next_bar, buf);
     x += vg_text(">", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
@@ -924,9 +932,9 @@ static void draw_padmode(void)
 
 static void update_leds(void)
 {
-  if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
-  if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
-  if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
     if (u_shift) { if (p < 4) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
@@ -936,7 +944,7 @@ static void update_leds(void)
     else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     vibe_led_pad(p, c, lv);
   }
-  vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f);
+  vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f);
 }
 
 static void draw_frame(void);

@@ -118,12 +118,14 @@ static void song_bright(int t, int bar, int len)
   else sec_bright = 0.0f;
 }
 
+static uint8_t sec_loop;                 /* LOOP (SHIFT + PLAY): the section (or the pattern) goes round, the groove waits */
 static int song_bar(int cycle_bar)
 {
   if (S.form == FORM_LOOP || !S.nsec) { sec_bright = 0.0f; return 0; }
   int t = sec_type();
   S.sec_bar++;
   int next = S.sec_bar >= S.sec_len[S.sec % S.nsec] || (S.jump && cycle_bar % 4 == 0);
+  if (next && sec_loop && !S.jump) { S.sec_bar = 0; song_bright(t, 0, S.sec_len[S.sec % S.nsec]); return 0; }   /* LOOP: round again */
   if (next) {
     S.jump = 0; S.sec_bar = 0;
     S.sec++;

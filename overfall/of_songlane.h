@@ -82,6 +82,7 @@ static void draw_song_lane(int y, int tall, int step)
     } else if (what) {
       for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
       vg_itoa(PUB.sec_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.sec_len, t + k); k = (int)strlen(t);
+      if (PUB.sec_loop) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
       if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
       t[k] = 0;
       vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);

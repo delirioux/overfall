@@ -157,6 +157,7 @@ static int tx_last = -1;
 /* the kind of section that comes next (-1: none, or the same goes on) and the bars left in this one, this bar too */
 static int tx_next(int *left)
 {
+  if (sec_loop) return -1;                               /* (LOOP: nothing comes next) */
   if (pt_mode == PT_SONG && SG.n && pt_cur >= 0) {
     int sl = sg_slot % SG.n, reps = SG.s[sl].reps ? SG.s[sl].reps : 1, pb = pt_bars_of(pt_cur);
     *left = (reps - sg_rep - 1) * pb + (pb - (pt_bar >= pb ? 0 : pt_bar));

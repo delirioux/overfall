@@ -79,7 +79,7 @@ static void pt_publish(void)
 {
   PUB.pt_mode = pt_mode; PUB.pt_cur = pt_cur; PUB.pt_cue = pt_cue;
   PUB.pt_bar = pt_bar >= 16 ? 0 : pt_bar; PUB.pt_len = (uint8_t)(pt_cur >= 0 ? pt_bars_of(pt_cur) : OF_BARS);
-  PUB.sg_slot = sg_slot; PUB.sg_rep = sg_rep;
+  PUB.sg_slot = sg_slot; PUB.sg_rep = sg_rep; PUB.sec_loop = sec_loop;
 }
 
 /* the band as it is now into pattern k (bars 0: as long as its longest part) */
@@ -221,7 +221,7 @@ static int pt_bar_line(int step)
     pt_bar++;
     if (pt_bar >= pt_bars_of(pt_cur)) {
       pt_bar = 0; pt_off = step;
-      if (pt_mode == PT_SONG && SG.n) {
+      if (pt_mode == PT_SONG && SG.n && !sec_loop) {    /* (LOOP: this pattern again, the sequence waits) */
         int reps = SG.s[sg_slot % SG.n].reps ? SG.s[sg_slot % SG.n].reps : 1;
         if (++sg_rep >= reps) {
           sg_rep = 0;
@@ -324,6 +324,7 @@ static int pt_cmd(int op, int b, float f, int playing)
   case PO_STOP: if (pt_mode == PT_SONG) pt_mode = pt_cur >= 0 ? PT_HOLD : PT_FREE; if (pt_mode == PT_FREE) pt_free(); break;
   case PO_FREE: pt_stick(); pt_free(); break;
   case PO_LOOP: SG.loop = (uint8_t)(f > 0.5f); break;
+  case PO_LOOPSEC: sec_loop = (uint8_t)(f > 0.5f); break;
   default: break;
   }
   pt_publish();
@@ -403,7 +404,7 @@ static void pt_from_form(int playing)
 /* a session cleared or loaded, a new groove: no pattern holds the band */
 static void pt_reset(int clear)
 {
-  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1; pt_off = 0; pt_bar = 0; pt_form_kept = 0; pt_stop_now = 0;
+  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1; pt_off = 0; pt_bar = 0; pt_form_kept = 0; pt_stop_now = 0; sec_loop = 0;
   sg_slot = sg_rep = sg_start = 0;
   if (clear) { for (int k = 0; k < PT_N; k++) PT[k].used = 0; SG.n = 0; SG.loop = 1; }
   pt_publish();
