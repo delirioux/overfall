@@ -110,12 +110,13 @@ static void draw_songset(void)
     float m = sl_mood();
     wz_knob(0, "TEMPO", v[0], (PUB.bpm - 40.0f) / 200.0f, 0);
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
+    if (v[2][0] == 'N' && v[2][1] == 'O' && v[2][2] == ' ') { v[2][0] = '-'; v[2][1] = 0; }   /* (no layers: a dash) */
     { int n = 0; while (v[2][n] && v[2][n] != ' ') n++; v[2][n] = 0; }   /* (DARK / BETWEEN / BRIGHT) */
     wz_knob(2, "MOOD", v[2], m, 0);
     char cm[24]; menu_value(M_COMPOSER, cm);
     wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer == CM_HOLDS);
     const char *K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "COMPOSER" }, *Vv[4] = { v[0], v[1], v[2], cm };
-    knobs4(K, Vv, 0);
+    (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {
@@ -136,7 +137,7 @@ static void draw_songset(void)
       }
     } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
     const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", HC_NAME[PUB.hcolour % 3], PUB.seventh ? "ON" : "OFF" };
-    knobs4(K, Vv, 0);
+    (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     static const char *const F[6] = { "NEXT", 0, 0, 0, 0, 0 };   /* F1: on to the next section */
     fkeys(F, 0);
   } else {

@@ -160,7 +160,8 @@ static void draw_ltabs(void)
   }
   if (z < n - 1) vg_text(">", right - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
   if (lt_edit >= 0) {                                    /* in the tab: the knobs framed, the tab row says so */
-    vg_frame(1, 238, 478, 42, 2, WARN);
+    if (u_page == PG_SONGSET) vg_frame(1, 74, 478, 206, 2, WARN);   /* (the big knobs: framed whole) */
+    else vg_frame(1, 238, 478, 42, 2, WARN);
     vg_rect(0, 26, right, 22, BG);
     char h[48]; lt_name(l, t[c], h);
     int x = 10 + vg_text(h, 10, 28, VG_MED | OF_UP, WARN, VG_LEFT) + 12;
