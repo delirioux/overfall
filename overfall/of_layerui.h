@@ -268,7 +268,7 @@ static void draw_layer(void)
   { const char *s = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 23) b[n++] = *s++; b[n] = 0; }
   if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
   { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
-  static const char *const K[4] = { "INSTR", "VOL", "TRANSPOSE", "VARIATION" };
+  static const char *const K[4] = { "INSTRUMENT", "VOLUME", "TRANSPOSE", "VARIATION" };
   const char *Vv[4] = { b, a, c, d };
   knobs4(K, Vv, 0);
   static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SOUNDS" };
