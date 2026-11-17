@@ -376,6 +376,7 @@ typedef struct {
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */
   volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */
+  volatile uint8_t df_on;                 /* DROP / FILL: drums 1, bass 2, band 4 out (or waiting); latched 8, 16, 32 */
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */

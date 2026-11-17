@@ -2,21 +2,25 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – DROP / FILL (SHIFT + pad 3, then the pads), the audio flow's part. The pads:
- *   FILL 1   a snare run on the last beat (this bar, or the next one if it is too late)   FILL 2   toms and snare, the
- *   last half bar   RISER   a noise riser over 4 bars   SWEEP   the band's filter closes over a bar, open again at the line
- *   DROP 1 / 2 / 4   from the next bar the band drops out (pads and textures stay) for 1, 2 or 4 bars, back on the line
- *   BREAK    to the bass alone from the next bar, again: everyone back on the next one
- *   1/4, 1/8, 1/16   held: the beat repeats (the slice that comes when pressed, round and round)   TAPE   held: a tape stop
+ *   FILL         a fill on the drums, another one every press (a snare roll, toms, a kick stutter, an open hat, a gap,
+ *                a 32nd roll, a tom roll), soft ones in the soft styles; the next bar's 1 sometimes with a crash
+ *   DROP DRUMS / DROP BASS / DROP BOTH / DROP BAND (all but the pads and textures)
+ *                from the next bar: a tap one bar, held as long as held, a double tap until tapped again. The drums
+ *                come back with a fill on the last beat and a crash on the 1
+ *   RISER  a noise riser over 4 bars   SWEEP  the band's filter closes over a bar   TAPE  held: a tape stop
+ *   1/4, 1/8, 1/16, 1/32   held: the beat repeats (the slice that comes when pressed, round and round)
  *   the bottom row: one-shots (the control flow plays them on the layers: kick, snare, clap, a stab of the band)
  */
 #ifndef OF_DROPFILL_H
 #define OF_DROPFILL_H
 
-enum { DF_FILL1, DF_FILL2, DF_RISER, DF_SWEEP, DF_DROP1, DF_DROP2, DF_DROP4, DF_BREAK, DF_REP4, DF_REP8, DF_REP16, DF_TAPE };
+enum { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32 };
+enum { DG_DRUMS, DG_BASS, DG_ALL, DG_N };
 
-static int df_fill, df_fill_from; static uint32_t df_fill_bar;
-static uint32_t df_drop_from, df_drop_to;          /* bars [from, to): the band out */
-static int df_break; static uint32_t df_break_from, df_break_to;   /* to the bass; to: back (0 = not yet asked) */
+static int df_fill, df_fill_from; static uint32_t df_fill_bar, df_crash_bar;
+static struct { uint32_t from, to; uint8_t held, latch, skip_up; } df_g[DG_N];   /* a drop: bars [from, to) */
+#define DF_OPEN 0xFFFFFFFFu                              /* (to: as long as held, or until tapped again) */
+static uint32_t df_auto_bar = DF_OPEN; static int df_auto;   /* the fill the drums come back with */
 static float df_gain[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 static uint32_t df_ris_t, df_ris_len; static float df_bp1, df_bp2; static uint32_t df_nz = 22222u;
 static int df_swp; static uint32_t df_swp_t, df_swp_len, df_swp_bar; static float df_lp[4], df_cut = 1.0f;
@@ -25,29 +29,59 @@ static float df_ring[DF_RING * 2]; static uint32_t df_w;
 static int df_rep; static uint32_t df_rep_len, df_rep_start, df_rep_pos;
 static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
 
-/* C_DF: a = the action, b = down (1) / up (0); sps: the step's frames now */
+static uint32_t df_rand(void) { df_nz = df_nz * 1664525u + 1013904223u; return df_nz >> 8; }
+static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC; }
+
+/* the kinds of fill and the step each starts on; soft styles keep to the gentle ones */
+enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N };
+static const uint8_t FT_FROM[FT_N] = { 12, 8, 12, 12, 8, 12, 8 };
+static int df_pick(void)
+{
+  static int last = -1;
+  int t;
+  do { t = df_soft() ? (int[]){ FT_ROLL, FT_OHAT, FT_GAP }[df_rand() % 3] : (int)(df_rand() % FT_N); } while (t == last);
+  last = t;
+  return t;
+}
+
+/* is drop group g on in this bar? */
+static int df_on(int g) { return a_playing && a_barno >= df_g[g].from && a_barno < df_g[g].to; }
+static int df_drums_out(void) { return df_on(DG_DRUMS) || df_on(DG_ALL); }
+
+static void df_drop(int g, int down)
+{
+  if (down == 2) { df_g[g].latch = 1; df_g[g].to = DF_OPEN; df_g[g].held = 0; df_g[g].skip_up = 1; return; }   /* a double tap */
+  if (down) {
+    if (df_g[g].latch || (df_g[g].to == DF_OPEN && a_barno >= df_g[g].from)) {   /* tapped again: back on the next bar */
+      df_g[g].latch = 0; df_g[g].to = a_barno + 1; df_g[g].skip_up = 1; return; }
+    df_g[g].from = a_barno + 1; df_g[g].to = DF_OPEN; df_g[g].held = 1; df_g[g].skip_up = 0;
+    return;
+  }
+  if (df_g[g].skip_up) { df_g[g].skip_up = 0; return; }
+  if (!df_g[g].held) return;
+  df_g[g].held = 0;                                      /* let go: a tap is one bar, a hold back on the next line */
+  df_g[g].to = a_barno + 1 > df_g[g].from + 1 ? a_barno + 1 : df_g[g].from + 1;
+}
+
+/* C_DF: a = the action, b = down (1) / up (0) / a double tap (2); sps: the step's frames now */
 static void df_cmd(int act, int down, float sps)
 {
   int step = ((int)a_pos) % OF_STEPS;                    /* (the step in the bar) */
   switch (act) {
-  case DF_FILL1: case DF_FILL2:
-    if (!down) break;
-    df_fill = act == DF_FILL1 ? 1 : 2; df_fill_from = act == DF_FILL1 ? 12 : 8;
+  case DF_FILL:
+    if (down != 1) break;
+    df_fill = 1 + df_pick(); df_fill_from = FT_FROM[df_fill - 1];
     df_fill_bar = a_barno + (step >= df_fill_from - 1 ? 1 : 0);
+    if (!df_soft() && (df_rand() & 1)) df_crash_bar = df_fill_bar + 1;
     break;
-  case DF_RISER: if (down) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * OF_STEPS * 4); } break;
-  case DF_SWEEP: if (down) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * OF_STEPS); df_swp_bar = a_barno + 1; } break;
-  case DF_DROP1: case DF_DROP2: case DF_DROP4:
-    if (!down) break;
-    df_drop_from = a_barno + 1; df_drop_to = df_drop_from + (act == DF_DROP1 ? 1 : act == DF_DROP2 ? 2 : 4);
-    break;
-  case DF_BREAK:
-    if (!down) break;
-    if (!df_break) { df_break = 1; df_break_from = a_barno + 1; df_break_to = 0; }
-    else df_break_to = a_barno + 1;
-    break;
-  case DF_REP4: case DF_REP8: case DF_REP16:
-    if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4 : act == DF_REP8 ? 2 : 1)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
+  case DF_DDRUMS: df_drop(DG_DRUMS, down); break;
+  case DF_DBASS: df_drop(DG_BASS, down); break;
+  case DF_DBOTH: df_drop(DG_DRUMS, down); df_drop(DG_BASS, down); break;
+  case DF_DALL: df_drop(DG_ALL, down); break;
+  case DF_RISER: if (down == 1) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * OF_STEPS * 4); } break;
+  case DF_SWEEP: if (down == 1) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * OF_STEPS); df_swp_bar = a_barno + 1; } break;
+  case DF_REP4: case DF_REP8: case DF_REP16: case DF_REP32:
+    if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
     else df_rep = 0;
     break;
   case DF_TAPE:
@@ -57,40 +91,79 @@ static void df_cmd(int act, int down, float sps)
   }
 }
 
-/* a drum layer's step while a fill plays: 1 = the fill took it */
-static int df_fill_step(int li, int gstep, int32_t base, float sps)
+/* step s of a fill of kind t on layer li (r: how far into it, 0..1) */
+static void df_fill_notes(int t, int s, int li, int32_t base, float sps)
 {
-  if (!df_fill) return 0;
-  int s = gstep % OF_STEPS;
-  if (a_barno > df_fill_bar) { df_fill = 0; return 0; }
-  if (a_barno != df_fill_bar || s < df_fill_from) return 0;
-  float r = (float)(s - df_fill_from) / (float)(OF_STEPS - df_fill_from);
-  int vel = (int)(70 + 55 * r);
-  if (df_fill == 1) schedule(li, 38, vel, base, (int32_t)(sps * 0.5f));
-  else {
+  int from = FT_FROM[t];
+  float r = (float)(s - from) / (float)(OF_STEPS - from);
+  int soft = df_soft(), sn = soft ? 37 : 38;
+  int vel = (int)((70 + 55 * r) * (soft ? 0.7f : 1.0f));
+  int32_t g = (int32_t)(sps * 0.5f);
+  switch (t) {
+  case FT_ROLL: schedule(li, sn, vel, base, g); break;
+  case FT_TOMS: {
     static const uint8_t T[8] = { 48, 48, 47, 47, 45, 45, 43, 38 };
     schedule(li, T[s - 8], vel, base, (int32_t)(sps * 0.6f));
-    if (s >= 14) schedule(li, 38, vel, base, (int32_t)(sps * 0.5f));
-    if (s == 15) schedule(li, 36, 120, base, (int32_t)(sps * 0.5f));
+    if (s >= 14) schedule(li, 38, vel, base, g);
+    if (s == 15) schedule(li, 36, 120, base, g);
+    break; }
+  case FT_KICKS: if (s < 15) schedule(li, 36, 90 + (s - 12) * 10, base, g); else { schedule(li, 38, 120, base, g); schedule(li, 39, 110, base, g); } break;
+  case FT_OHAT: if (s == 12) schedule(li, sn, soft ? 70 : 105, base, g); if (s == 14) schedule(li, 46, soft ? 70 : 100, base, (int32_t)(sps * 2.0f)); if (s == 13 && !soft) schedule(li, 36, 90, base, g); break;
+  case FT_GAP: if (s >= 14) { schedule(li, sn, soft ? 75 : 115, base, g); if (!soft) schedule(li, 39, 100, base, g); } break;   /* the silence is the fill */
+  case FT_ROLL32: schedule(li, 38, vel, base, (int32_t)(sps * 0.25f)); schedule(li, 38, vel - 10, base + (int32_t)(sps * 0.5f), (int32_t)(sps * 0.25f)); break;
+  case FT_TOMROLL: {
+    static const uint8_t T[8] = { 50, 48, 48, 47, 47, 45, 43, 41 };
+    schedule(li, T[s - 8], vel, base, (int32_t)(sps * 0.6f));
+    if (s == 8 || s == 12) schedule(li, 36, 100, base, g);
+    break; }
+  default: break;
   }
+}
+
+/* a drum layer's step: 1 = DROP / FILL took it (a fill, or the drums out) */
+static int df_fill_step(int li, int gstep, int32_t base, float sps)
+{
+  int s = gstep % OF_STEPS;
+  int first = -1;                                        /* the fills play on the first drum layer only */
+  for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_DRUMS) first = i;
+  for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_PERC) first = i;
+  if (df_crash_bar && a_barno == df_crash_bar && s == 0) { if (li == first) schedule(li, 49, 112, base, (int32_t)(sps * 4.0f)); }
+  if (df_crash_bar && a_barno > df_crash_bar) df_crash_bar = 0;
+  if (df_drums_out()) {
+    /* the bar they come back after: a fill on its end, a crash on the 1 */
+    int g = df_on(DG_DRUMS) ? DG_DRUMS : DG_ALL;
+    uint32_t back = df_g[g].to;
+    if (g == DG_DRUMS && df_on(DG_ALL) && df_g[DG_ALL].to > back) back = df_g[DG_ALL].to;
+    if (back != DF_OPEN && a_barno + 1 == back) {
+      if (df_auto_bar != a_barno) { df_auto_bar = a_barno; df_auto = df_pick(); if (df_auto == FT_GAP) df_auto = FT_ROLL; df_crash_bar = df_soft() ? 0 : back; }
+      if (s >= FT_FROM[df_auto] && li == first) df_fill_notes(df_auto, s, li, base, sps);
+    }
+    return 1;
+  }
+  if (!df_fill) return 0;
+  if (a_barno > df_fill_bar) { df_fill = 0; return 0; }
+  if (a_barno != df_fill_bar || s < df_fill_from) return 0;
+  if (li == first) df_fill_notes(df_fill - 1, s, li, base, sps);
   return 1;
 }
 
 /* once a sub-block: where each layer's gain is going (the drop, the break) */
 static void df_block(int m)
 {
-  int drop = a_playing && a_barno >= df_drop_from && a_barno < df_drop_to;
-  if (df_break && df_break_to && a_barno >= df_break_to) df_break = 0;
-  int brk = df_break && a_barno >= df_break_from;
+  int all = df_on(DG_ALL), bass = df_on(DG_BASS);
   float k = 1.0f - vd_exp2(-m / (0.008f * SR) * 1.4427f);
   for (int i = 0; i < OF_LAYERS; i++) {
     int role = S.L[i].role;
-    float to = 1.0f;
-    if (drop && role != R_PAD && role != R_TEXTURE && role != R_INPUT) to = 0.0f;
-    if (brk && role != R_BASS && role != R_INPUT) to = 0.0f;
+    float to = 1.0f;                                     /* (the drums: their notes are left out, their tails ring) */
+    if (all && role != R_PAD && role != R_TEXTURE && role != R_INPUT && role != R_DRUMS && role != R_PERC) to = 0.0f;
+    if (bass && role == R_BASS) to = 0.0f;
     df_gain[i] += (to - df_gain[i]) * k;
   }
   if (df_swp && a_barno >= df_swp_bar) df_swp = 0;    /* open again on the line */
+  for (int g = 0; g < DG_N; g++) if (df_g[g].to != DF_OPEN && a_barno >= df_g[g].to) df_g[g].from = df_g[g].to = 0;
+  VIBE_RELEASE();
+  PUB.df_on = (uint8_t)((df_on(DG_DRUMS) || (df_g[DG_DRUMS].to && a_barno < df_g[DG_DRUMS].from) ? 1 : 0) | (df_on(DG_BASS) || (df_g[DG_BASS].to && a_barno < df_g[DG_BASS].from) ? 2 : 0)
+                        | (all || (df_g[DG_ALL].to && a_barno < df_g[DG_ALL].from) ? 4 : 0) | (df_g[DG_DRUMS].latch ? 8 : 0) | (df_g[DG_BASS].latch ? 16 : 0) | (df_g[DG_ALL].latch ? 32 : 0));
 }
 
 /* a frame of the band, before the master: the riser, the sweep, the beat repeat, the tape stop */

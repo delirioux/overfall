@@ -229,21 +229,37 @@ static void layer_note(int note, int down, float vel)
 }
 
 /* DROP / FILL (of_dropfill.h): the map, top row first */
-static const char *const DF_NAME[16] = { "FILL 1", "FILL 2", "RISER", "SWEEP", "DROP", "DROP", "DROP", "BREAK",
-                                         "1/4", "1/8", "1/16", "TAPE", "KICK", "SNARE", "CLAP", "STAB" };
-static const char *const DF_SUB[16] = { "LAST BEAT", "HALF BAR", "4 BARS", "1 BAR DOWN", "1 BAR", "2 BARS", "4 BARS", "TO BASS",
+static const char *const DF_NAME[16] = { "FILL", "DROP", "DROP", "DROP", "RISER", "SWEEP", "TAPE", "DROP",
+                                         "1/4", "1/8", "1/16", "1/32", "KICK", "SNARE", "CLAP", "STAB" };
+static const char *const DF_SUB[16] = { "RANDOM", "DRUMS", "BASS", "BOTH", "4 BARS", "1 BAR DOWN", "HOLD", "THE BAND",
                                         "HOLD", "HOLD", "HOLD", "HOLD", "ONE-SHOT", "ONE-SHOT", "ONE-SHOT", "THE BAND" };
 static const uint32_t DF_COL[4] = { 0xC9822E, 0xC0444A, 0x6C63D9, 0xB59A3A };
 static uint8_t df_held[16];
 static uint64_t df_stab_off;                             /* the stab's notes end then */
 static uint8_t df_stab_note[OF_LAYERS];
 
+/* a drop that is on (or waiting for the bar line) shows on its pad */
+static int df_lit(int p)
+{
+  int o = PUB.df_on;
+  return p == 1 ? (o & 1) && !(o & 2) : p == 2 ? (o & 2) && !(o & 1) : p == 3 ? (o & 3) == 3 : p == 7 ? (o & 4) != 0 : 0;
+}
+
 static void df_pad(int pad, int down, float vel)
 {
   df_held[pad] = (uint8_t)down;
   if (pad < 12) {
-    static const uint8_t A[12] = { DF_FILL1, DF_FILL2, DF_RISER, DF_SWEEP, DF_DROP1, DF_DROP2, DF_DROP4, DF_BREAK, DF_REP4, DF_REP8, DF_REP16, DF_TAPE };
-    if (pad >= 8 || down) cmd_send(C_DF, A[pad], (uint8_t)down, 0, 0.0f);
+    static const uint8_t A[12] = { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32 };
+    static uint64_t up_at[12];
+    int b = down;
+    if (pad >= 1 && pad <= 3) {                          /* the drops: a double tap holds them until tapped again */
+      if (down && up_at[pad] && vibe_frames() - up_at[pad] < (uint64_t)(SR * 0.3f)) b = 2;
+      if (!down) up_at[pad] = vibe_frames();
+    } else if (pad == 7) { if (down && up_at[7] && vibe_frames() - up_at[7] < (uint64_t)(SR * 0.3f)) b = 2; if (!down) up_at[7] = vibe_frames(); }
+    if (b == 2) { up_at[pad] = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
+    if (pad == 0 && !down) return;
+    if (pad >= 4 && pad <= 5 && !down) return;
+    cmd_send(C_DF, 0, A[pad], (uint8_t)b, 0.0f);
     return;
   }
   if (pad < 15) {                                        /* a one-shot on the first drum layer */
@@ -918,7 +934,7 @@ static void update_leds(void)
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
-    else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] ? 1.0f : 0.3f; }
+    else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f);
@@ -1009,7 +1025,7 @@ static void draw_frame(void)
     vg_text("DROP / FILL", 12, 31, VG_SMALL, TEAL, VG_LEFT);
     vg_text("SHIFT + PAD 1: PLAY AGAIN", 346, 31, VG_SMALL, FAINT, VG_RIGHT);
     for (int p = 0; p < 16; p++) {
-      int x = 6 + (p % 4) * 86, y = 50 + (p / 4) * 46, h = df_held[p];
+      int x = 6 + (p % 4) * 86, y = 50 + (p / 4) * 46, h = df_held[p] || df_lit(p);
       vg_round(x, y, 82, 42, 4, h ? DF_COL[p / 4] : PANEL2);
       vg_rect(x, y, 82, 3, DF_COL[p / 4]);
       vg_text(DF_NAME[p], x + 41, y + 5, VG_BOLD, h ? BG : FOAM, VG_CENTER);
