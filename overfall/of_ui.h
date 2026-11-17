@@ -624,16 +624,16 @@ static void bar_roman(int bar, char *out)
 static void draw_stepline(int y)
 {
   int step = PUB.step;
-  int cur = step < 0 ? -1 : step % OF_STEPS;
-  for (int s = 0; s < OF_STEPS; s++) {
-    uint32_t c = s == cur ? FOAM : (cur >= 0 && s < cur) ? TEAL_D : (s % 4 == 0 ? FAINT : LINE);
-    vg_rect(s * 30 + 1, y, 28, s == cur ? 3 : 2, c);
+  int cur = step < 0 ? -1 : step % g_bl, cw = 480 / g_bl;  /* (the METER's bar: its sixteenths, its beats) */
+  for (int s = 0; s < g_bl; s++) {
+    uint32_t c = s == cur ? FOAM : (cur >= 0 && s < cur) ? TEAL_D : (mt_beat(s) ? FAINT : LINE);
+    vg_rect(s * 480 / g_bl + 1, y, cw - 2, s == cur ? 3 : 2, c);
   }
   if (step < 0) return;
   int pat = PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0;
   int bars = pat ? (PUB.pt_len ? PUB.pt_len : OF_BARS) : PUB.form ? (PUB.sec_len > 0 ? PUB.sec_len : 1) : OF_BARS;
-  int bar = pat ? PUB.pt_bar % bars : PUB.form ? PUB.sec_bar % bars : (step / OF_STEPS) % OF_BARS;
-  int pos = bar * OF_STEPS + cur + 1, len = bars * OF_STEPS;
+  int bar = pat ? PUB.pt_bar % bars : PUB.form ? PUB.sec_bar % bars : (step / g_bl) % OF_BARS;
+  int pos = bar * g_bl + cur + 1, len = bars * g_bl;
   vg_rect(0, y + 4, 480, 1, LINE);
   vg_rect(0, y + 4, 480 * pos / len, 1, TEAL);
   for (int b = 1; b < bars; b++) vg_rect(480 * b / bars, y + 3, 1, 2, DIM);   /* the bar lines in the pattern */
@@ -651,8 +651,9 @@ static void draw_topbar(void)
   hbar(xr - 24, 14, 24, 5, (float)sm_top / (float)SM_POOL, FOAM, LINE);
   xr -= 32;
   int step = PUB.step;
-  int beat = step < 0 ? -1 : (step % OF_STEPS) / 4;
-  for (int b = 3; b >= 0; b--) { xr -= 6; vg_rect(xr, 10, 4, 6, b <= beat ? TEAL : LINE); }
+  int nbt = 0, beat = -1;                                 /* the METER's beats, the one now lit */
+  for (int s = 0; s < g_bl; s++) if (mt_beat(s)) { if (step >= 0 && s <= step % g_bl) beat = nbt; nbt++; }
+  for (int b = nbt - 1; b >= 0; b--) { xr -= 6; vg_rect(xr, 10, 4, 6, b <= beat ? TEAL : LINE); }
   xr -= 14;
   if (PUB.playing) vg_tri(xr, 7, xr, 19, xr + 9, 13, TEAL); else vg_rect(xr, 8, 9, 9, DIM);
   xr -= 6;
@@ -696,7 +697,7 @@ static void draw_topbar(void)
     bar_name(PUB.next_bar, buf);
     x += vg_text(">", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
     x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
-    buf[0] = (char)('1' + (step < 0 ? 0 : (step / OF_STEPS) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
+    buf[0] = (char)('1' + (step < 0 ? 0 : (step / g_bl) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
     if (x + 24 < xr) vg_text(buf, x, Y, VG_BOLD, FOAM, VG_LEFT);
   }
   draw_stepline(21);
@@ -747,15 +748,15 @@ static void draw_lane(int y, int li, int step)
   /* what it plays: this bar */
   const int X0 = 158, SW = 9, Y0 = y + 5, H = 48;
   vg_rect(X0 - 2, Y0 - 1, 16 * SW + 3, H + 2, WELL);
-  int cur = step < 0 ? -1 : step % OF_STEPS, bars = ul_for == li ? layer_bars(&UL) : 1;
-  int bar = step < 0 ? 0 : (step / OF_STEPS) % (bars > 0 ? bars : 1);
+  int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl, bars = ul_for == li ? layer_bars(&UL) : 1;   /* (16 places, whatever the bar) */
+  int bar = step < 0 ? 0 : (step / g_bl) % (bars > 0 ? bars : 1);
   for (int s = 0; s < 16; s += 4) vg_rect(X0 + s * SW - 1, Y0, 1, H, LINE);   /* the beats */
   if (cur >= 0) vg_rect(X0 + cur * SW, Y0, SW - 1, H, PANEL);                  /* the playhead */
   uint32_t on = mute ? FAINT : rc, now = FOAM;
   int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0, any = 0;
   if (sits_out) {                                       /* resting in this section: nothing plays, so nothing is drawn */
     for (int x = X0; x < X0 + 16 * SW - 4; x += 8) vg_rect(x, Y0 + H / 2, 4, 1, FAINT);   /* a dotted line: silence */
-  } else if (ul_for == li && role < R_TAKE && !UL.rate) {   /* (another grid: the steps that play, below) */
+  } else if (ul_for == li && role < R_TAKE && !UL.rate && g_bl == OF_STEPS) {   /* (another grid: the steps that play, below) */
     const of_step *bp = &UL.part[(bar * OF_STEPS) % (OF_STEPS * OF_MAXBARS)];
     int lo = 127, hi = 0;
     if (!drums) for (int s = 0; s < 16; s++) for (int k = 0; k < bp[s].n && k < OF_POLY; k++) { if (bp[s].note[k] < lo) lo = bp[s].note[k]; if (bp[s].note[k] > hi) hi = bp[s].note[k]; }
@@ -825,9 +826,9 @@ static void draw_row(int y, int li, int sel, int step)
     vg_text(el, 140, y + (vg_text_width(el, VG_MED) <= 60 ? 7 : 8), vg_text_width(el, VG_MED) <= 60 ? VG_MED : VG_SMALL, DIM, VG_LEFT);
   }
   uint16_t mask = sits_out ? 0 : PUB.bar_mask[li];       /* (resting in this section: no notes shown) */
-  if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / OF_STEPS) % bars;   /* (thinned by the section: not shown) */
+  if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / g_bl) % bars;   /* (thinned by the section: not shown) */
     for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
-  int cur = step < 0 ? -1 : step % OF_STEPS;
+  int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl;
   if (sits_out) { for (int x = 204; x < 284; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
   else for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;

@@ -204,8 +204,8 @@ static void pt_locate_at(int step, int playing)
   pt_mode = PT_SONG;
   pt_apply(k);
   sg_slot = (uint8_t)sl; sg_rep = (uint8_t)rep; pt_cue = -1;
-  if (playing) { pt_bar = (uint8_t)bar; pt_off = ((step - bar * OF_STEPS) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }
-  else { pt_bar = (uint8_t)(bar ? bar - 1 : 255); pt_off = ((-bar * OF_STEPS) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }   /* (the first bar line counts it) */
+  if (playing) { pt_bar = (uint8_t)bar; pt_off = ((step - bar * g_bl) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }
+  else { pt_bar = (uint8_t)(bar ? bar - 1 : 255); pt_off = ((-bar * g_bl) % OF_CYCLE + OF_CYCLE) % OF_CYCLE; }   /* (the first bar line counts it) */
   if (pt_loc_hold) pt_mode = PT_HOLD;
   if (PT[k].sect < SC_COUNT) { S.sec_bar = (uint8_t)bar; song_bright(PT[k].sect, bar, pb); }
 }
@@ -350,7 +350,7 @@ static void pt_keep(int k, int at, double rel, int playing)
   }
   if (pt_mode == PT_FREE) { pt_form_keep(); pt_sect(k); }
   pt_mode = PT_HOLD; pt_cur = (int8_t)k; pt_cue = -1;
-  if (playing) { if (rel < 0) rel = 0; pt_bar = (uint8_t)((int)(rel / OF_STEPS) % pt_bars_of(k)); S.sec_bar = pt_bar; }
+  if (playing) { if (rel < 0) rel = 0; pt_bar = (uint8_t)((int)(rel / g_bl) % pt_bars_of(k)); S.sec_bar = pt_bar; }
   else { pt_off = 0; pt_bar = 255; }
   pt_publish();
 }

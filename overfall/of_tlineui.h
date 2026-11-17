@@ -77,7 +77,7 @@ static void tl_work(void)
         if (ly->role >= R_TAKE) { tl_d[i][b] = 8; continue; }   /* (a take, a loop: it plays along) */
         int spb = ly_spb(ly), lb = ly->bars >= 1 && ly->bars <= ly_maxbars(ly) ? ly->bars : OF_BARS, at = (bar % lb) * spb, n = 0;
         for (int st = 0; st < spb && at + st < RT_STEPS_MAX; st++) n += ly->part[at + st].n ? 1 : 0;
-        if (spb > OF_STEPS) n = n * OF_STEPS / spb;      /* (as busy as on sixteenths) */
+        if (spb > OF_STEPS) n = n * OF_STEPS / spb;      /* (as busy as sixteen steps) */
         tl_d[i][b] = (uint8_t)n;
       }
   }
@@ -187,8 +187,8 @@ static void draw_tline(void)
   /* the cursor and the playhead */
   { int x = TLX(tl_cur), w = TLX(tl_cur + 1) - x; if (w < 2) w = 2; vg_frame(x, y0 - 1, w, y - y0 + 2, 1, WARN); }
   if (pbar >= 0 && pbar < nb) {
-    int st = PUB.step < 0 ? 0 : PUB.step % OF_STEPS;
-    int x = X0 + (int)(((long)pbar * OF_STEPS + st) * W / ((long)nb * OF_STEPS));
+    int st = PUB.step < 0 ? 0 : PUB.step % g_bl;
+    int x = X0 + (int)(((long)pbar * g_bl + st) * W / ((long)nb * g_bl));
     vg_rect(x, y0 - 2, 2, y - y0 + 4, FOAM);
   }
   #undef TLX
@@ -199,7 +199,7 @@ static void draw_tline(void)
     for (const char *t = sect < SC_COUNT ? SECT_NAME[sect] : "LOOP"; *t && q < 20; t++) v1[q++] = *t; v1[q] = 0; }
   { vg_itoa(tl_cur + 1, v2); int q = (int)strlen(v2); v2[q++] = '/'; vg_itoa(nb, v2 + q); }
   { const char *t = ROLE_NAME[tl_role[tl_layer] % R_COUNT]; int q = 0; while (*t && q < 14) v3[q++] = *t++; v3[q] = 0; }
-  { float sec = PUB.bpm > 0.0f ? tl_cur * 4.0f * 60.0f / PUB.bpm : 0.0f; int m = (int)(sec / 60.0f), ss = (int)sec - m * 60;
+  { float sec = PUB.bpm > 0.0f ? tl_cur * (g_bl / 4.0f) * 60.0f / PUB.bpm : 0.0f; int m = (int)(sec / 60.0f), ss = (int)sec - m * 60;
     vg_itoa(m, v4); int q = (int)strlen(v4); v4[q++] = ':'; v4[q++] = (char)('0' + ss / 10); v4[q++] = (char)('0' + ss % 10); v4[q] = 0; }
   const char *K[4] = { "SLOT", "BAR", "LAYER", "AT" }, *Vv[4] = { v1, v2, v3, v4 };
   knobs4(K, Vv, 0x7);

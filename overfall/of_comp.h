@@ -882,11 +882,25 @@ static void gen_layer16(int li)
 /* the composer writes on a grid of sixteenths: a layer on another grid (RATE) gets it moved onto its own, where its
  * steps fall in time; what you set by hand on it, and the bars not written, stay as they were */
 static of_layer gr_keep;
-static void gr_begin(of_layer *ly) { gr_keep = *ly; rt_convert(ly, RT_16); }
+static of_step gr_tmp[RT_STEPS_MAX];
+static int gr_needed(const of_layer *ly) { return (ly->rate % RT_COUNT) != RT_16 || g_bl != OF_STEPS; }
+static void gr_begin(of_layer *ly)
+{
+  gr_keep = *ly;
+  if (g_bl == OF_STEPS) { rt_convert(ly, RT_16); return; }
+  memset(ly->part, 0, sizeof ly->part); ly->rate = RT_16;   /* (another METER: the composer writes 4/4 bars, folded after) */
+}
 static void gr_end(of_layer *ly, int rt, int b0, int b1)
 {
+  if (g_bl != OF_STEPS) {                                /* its 4/4 bars onto the METER */
+    int bars = ly->bars ? ly->bars : OF_BARS, mb = rt_maxbars(g_bl); if (bars > mb) bars = mb;
+    memset(gr_tmp, 0, sizeof gr_tmp);
+    mt_fold(gr_tmp, ly->part, bars, g_meter);
+    memcpy(ly->part, gr_tmp, sizeof gr_tmp);
+    ly->bars = (uint8_t)bars; ly->rate = RT_16;
+  }
   rt_convert(ly, rt);
-  int spb = RT_SPB[rt % RT_COUNT], nb = ly->bars ? ly->bars : OF_BARS, ob = gr_keep.bars ? gr_keep.bars : OF_BARS;
+  int spb = rt_spb(rt), nb = ly->bars ? ly->bars : OF_BARS, ob = gr_keep.bars ? gr_keep.bars : OF_BARS;
   for (int b = 0; b < nb && b * spb < RT_STEPS_MAX; b++) for (int j = 0; j < spb; j++) {
     int s = b * spb + j;
     const of_step *o = &gr_keep.part[s];
@@ -896,13 +910,14 @@ static void gr_end(of_layer *ly, int rt, int b0, int b1)
 static void gen_bar(int li, int bar, uint32_t *r)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
-  if (!rt) { gen_bar16(li, bar, r); return; }
+  if (!gr_needed(ly)) { gen_bar16(li, bar, r); return; }
   gr_begin(ly); gen_bar16(li, bar, r); gr_end(ly, rt, bar, bar + 1);
 }
 static void gen_layer(int li)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
-  if (!rt) { gen_layer16(li); return; }
+  if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) return;
+  if (!gr_needed(ly)) { gen_layer16(li); return; }
   gr_begin(ly); gen_layer16(li); gr_end(ly, rt, 0, OF_MAXBARS);
 }
 
@@ -989,6 +1004,8 @@ static void comp_new(uint32_t seed)
   }
   { float c = of_rf(&r); S.hcolour = hc_set(c < 0.6f ? 0 : 15 + of_ri(&r, 4) * 5); S.htags = 0xFF; }   /* a random groove: the key's own, or now and then a chord from outside */
   S.style = ST_SURPRISE;                                   /* (a random groove: no style of its own) */
+  { float x = of_rf(&r); int mt = x < 0.80f ? MT_44 : x < 0.86f ? MT_34 : x < 0.91f ? MT_68 : x < 0.95f ? MT_128 : x < 0.98f ? MT_54 : MT_78;   /* METER: mostly 4/4 */
+    S.meter = (uint8_t)mt; g_meter = mt; g_bl = MT_BL[mt]; }
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
   {

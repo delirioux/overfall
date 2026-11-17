@@ -40,10 +40,11 @@ static int wr_all, wr_busy = 11, wr_oct, wr_keep = 1;   /* WRITE: all bars, BUSY
 static int sq_drum(int l) { return PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || PUB.kit[l] < KIT_MAX; }
 static int sq_bars(int l) { int b = ul_for == l && UL.bars ? UL.bars : OF_BARS, m = ul_for == l ? ly_maxbars(&UL) : OF_MAXBARS; return b > m ? m : b; }
 /* the layer's grid (PLAYS: GRID): its steps per bar; the pads show a bar, or half of one on a grid finer than 16 */
-static int sq_spb(int l) { return ul_for == l ? ly_spb(&UL) : OF_STEPS; }
-static int sq_pp(int l) { return sq_spb(l) > OF_STEPS ? 2 : 1; }      /* pad pages per bar */
+static int sq_spb(int l) { return ul_for == l ? ly_spb(&UL) : g_bl; }
+static int sq_pp(int l) { return (sq_spb(l) + 15) / 16; }           /* pad pages per bar (16 pads a page) */
 static int sq_half;                                                  /* which half of the bar the pads show */
-static int sq_padstep(int l, int pad) { int spb = sq_spb(l), pp = sq_pp(l), per = spb / pp; return pad < per ? sq_bar * spb + (sq_half % pp) * per + pad : -1; }
+static int sq_per(int l) { int pp = sq_pp(l); return (sq_spb(l) + pp - 1) / pp; }   /* steps on a page */
+static int sq_padstep(int l, int pad) { int spb = sq_spb(l), pp = sq_pp(l), per = sq_per(l), j = (sq_half % pp) * per + pad; return pad < per && j < spb ? sq_bar * spb + j : -1; }
 static int sq_pen_note(int l) { return sq_pen[l] ? sq_pen[l] : sq_drum(l) ? 36 : 60; }
 
 /* a key played on the layer: the pen takes it */
@@ -153,8 +154,8 @@ static int seq_event(const vibe_event *e)
 
 static void sq_leds(void)
 {
-  int l = u_sel, bars = sq_bars(l), spb = sq_spb(l), per = spb / sq_pp(l);
-  int now = PUB.step >= 0 ? (PUB.step * spb / OF_STEPS) % (bars * spb) : -1;   /* (in the layer's own steps) */
+  int l = u_sel, bars = sq_bars(l), spb = sq_spb(l), per = sq_per(l);
+  int now = PUB.step >= 0 ? (PUB.step * spb / g_bl) % (bars * spb) : -1;   /* (in the layer's own steps) */
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
   for (int p = 0; p < 16; p++) {
     int step = sq_padstep(l, p);
@@ -163,7 +164,7 @@ static void sq_leds(void)
     float lv = has ? 0.7f : 0.0f;
     uint32_t c = col;
     if (step == now) { c = FOAM; lv = 1.0f; }
-    else if (now >= 0 && now % per == p && now / per != step / per) { c = has ? col : FOAM; lv = has ? 1.0f : 0.25f; }   /* (elsewhere: where it is, dimmer) */
+    else if (now >= 0 && (now % spb) % per == p && now != step) { c = has ? col : FOAM; lv = has ? 1.0f : 0.25f; }   /* (elsewhere: where it is, dimmer) */
     vibe_led_pad(p, c, lv);
   }
 }
@@ -205,8 +206,9 @@ static void draw_seq(void)
     if (n % 12 == 0 && rh >= 5) { char t[6]; t[0] = 'C'; vg_itoa(n / 12 - 1, t + 1); vg_text(t, X0 - 3, y + (int)rh / 2 - 7, VG_SMALL, FAINT, VG_RIGHT); }
   }
   /* the pads' bar, the bars, the beats */
-  if (sq_bar >= b0 && sq_bar < b0 + nb) { int per = spb / sq_pp(l); vg_rect_a(X0 + (int)(((sq_bar - b0) * spb + (sq_half % sq_pp(l)) * per) * sw), Y0, (int)(per * sw), H, TEAL, 0.10f); }
-  for (int s = 0; s <= steps; s += beat) vg_rect(X0 + (int)(s * sw), Y0, 1, H, s % spb ? LINE : DIM);
+  if (sq_bar >= b0 && sq_bar < b0 + nb) { int per = sq_per(l); vg_rect_a(X0 + (int)(((sq_bar - b0) * spb + (sq_half % sq_pp(l)) * per) * sw), Y0, (int)(per * sw), H, TEAL, 0.10f); }
+  for (int b = 0; b < nb; b++) for (int q = 0; q < g_bl; q++) if (mt_beat(q)) vg_rect(X0 + (int)((b * spb + (float)q * spb / g_bl) * sw), Y0, 1, H, q ? LINE : DIM);   /* (the METER's beats) */
+  vg_rect(X0 + W - 1, Y0, 1, H, DIM); (void)beat;
   /* the notes: yours bright, the composer's dimmer */
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
   if (ul_for == l) for (int s = 0; s < steps; s++) {
@@ -225,14 +227,14 @@ static void draw_seq(void)
   if (pen >= lo && pen <= hi) { int y = Y0 + H - (int)((pen - lo + 1) * rh); vg_rect(X0 - 4, y, 3, (int)rh > 1 ? (int)rh : 1, WARN); }
   /* the playhead */
   if (PUB.step >= 0) {
-    float ph = (float)(PUB.step % (bars * OF_STEPS)) * spb / OF_STEPS - b0 * spb;
+    float ph = (float)(PUB.step % (bars * g_bl)) * spb / g_bl - b0 * spb;
     if (ph >= 0 && ph < steps) vg_rect(X0 + (int)(ph * sw), Y0, 2, H, PUB.rec_state == 2 && PUB.rec_layer == l ? HOT : FOAM);
   }
   /* the bar numbers */
   for (int b = 0; b < nb; b++) { char t[4]; vg_itoa(b0 + b + 1, t); vg_text(t, X0 + (int)(b * spb * sw) + 3, Y0 + H + 2, VG_SMALL, b0 + b == sq_bar ? TEAL : FAINT, VG_LEFT); }
   /* the knobs, the keys */
   static char kv[4][16];
-  vg_itoa(sq_bar + 1, kv[0]); { int n = (int)strlen(kv[0]); if (sq_pp(l) > 1) { kv[0][n++] = sq_half ? 'B' : 'A'; } kv[0][n++] = '/'; vg_itoa(bars, kv[0] + n); }
+  vg_itoa(sq_bar + 1, kv[0]); { int n = (int)strlen(kv[0]); if (sq_pp(l) > 1) { kv[0][n++] = (char)('A' + sq_half % sq_pp(l)); } kv[0][n++] = '/'; vg_itoa(bars, kv[0] + n); }
   if (sq_drum(l)) vg_itoa(pen, kv[1]); else { const char *nm = NOTE_NAME[pen % 12]; int n = 0; while (*nm) kv[1][n++] = *nm++; vg_itoa(pen / 12 - 1, kv[1] + n); }
   { int s = (sq_len + 1) / 4; vg_itoa(s, kv[2]); int n = (int)strlen(kv[2]); const char *q = s == 1 ? " STEP" : " STEPS"; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; }
   vg_itoa(sq_vel, kv[3]);

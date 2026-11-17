@@ -133,7 +133,7 @@ static void draw_chords(void)
   of_text_fit(PUB.puser ? "YOURS: NOTHING REWRITES THEM" : "THE COMPOSER'S: TURN ONE TO MAKE THEM YOURS", 472, 31, VG_SMALL, PUB.puser ? WARN : DIM, VG_RIGHT, 472 - tx);
   /* the bars: four a row */
   int rows = L / 4, ch = rows == 1 ? 120 : rows == 2 ? 86 : 44;
-  int now = PUB.step >= 0 ? (PUB.step / OF_STEPS) % L : -1;
+  int now = PUB.step >= 0 ? (PUB.step / g_bl) % L : -1;
   for (int b = 0; b < L; b++) {
     int x = 6 + (b % 4) * 117, y = 50 + (b / 4) * (ch + 4), w = 113;
     int sel = b == ch_bar, play = b == now;

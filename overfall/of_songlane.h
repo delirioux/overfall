@@ -110,7 +110,10 @@ static int songset_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
+    if (ss_tab == SS_TEMPO && e->id == VE_3) {            /* METER: the groove's bar (its parts laid out on it, the composer's written again) */
+      int v = PUB.mt + d; if (v < 0) v = 0; if (v >= MT_COUNT) v = MT_COUNT - 1;
+      if (v != PUB.mt) { cmd_send(C_METER, 0, (uint8_t)v, 0, 0.0f); PUB.mt = (uint8_t)v; PUB.bl = MT_BL[v]; toast(MT_WHAT[v]); }
+    } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_FORM && e->id == VE_1) menu_change(M_FORM, (float)d);
     if (ss_tab == SS_FORM && e->id == VE_2) menu_change(M_KEYCHG, (float)d);
     if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
@@ -151,12 +154,11 @@ static void draw_songset(void)
     float m = sl_mood();
     wz_knob(0, "TEMPO", v[0], (PUB.bpm - 40.0f) / 200.0f, 0);
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
-    if (v[2][0] == 'N' && v[2][1] == 'O' && v[2][2] == ' ') { v[2][0] = '-'; v[2][1] = 0; }   /* (no layers: a dash) */
-    { int n = 0; while (v[2][n] && v[2][n] != ' ') n++; v[2][n] = 0; }   /* (DARK / BETWEEN / BRIGHT) */
-    wz_knob(2, "MOOD", v[2], m, 0);
+    (void)m;
+    wz_knob(2, "METER", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
     char cm[24]; menu_value(M_COMPOSER, cm);
     wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer == CM_HOLDS);
-    const char *K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "COMPOSER" }, *Vv[4] = { v[0], v[1], v[2], cm };
+    const char *K[4] = { "TEMPO", "SWING", "METER", "COMPOSER" }, *Vv[4] = { v[0], v[1], MT_NAME[PUB.mt % MT_COUNT], cm };
     (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);

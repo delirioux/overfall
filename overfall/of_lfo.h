@@ -30,7 +30,7 @@ static float lf_value(int i, int k, const of_lfo *o, double pos, int m)
   float ph;
   if (o->sync) {
     float bars = LF_BARS[(int)o->rate % LF_NSYNC];
-    double c = pos / (OF_STEPS * bars);
+    double c = pos / (g_bl * bars);
     ph = (float)(c - (double)(int64_t)c);
   } else {
     float hz = o->rate < 0.01f ? 0.01f : o->rate;

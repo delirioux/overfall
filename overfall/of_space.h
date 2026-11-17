@@ -38,7 +38,7 @@ static void sp_where(int i, const of_layer *ly, double pos, float *az, float *di
 {
   *az = ly->sp_az; *dist = ly->sp_dist; *h = ly->sp_h;
   if (ly->sp_move == MV_STILL) return;
-  double per = SP_BARS[ly->sp_bars % 5] * (double)OF_STEPS;
+  double per = SP_BARS[ly->sp_bars % 5] * (double)g_bl;
   double ph = pos / per + i * 0.137;
   ph -= (double)(int64_t)ph;
   float p = (float)ph, dep = 0.2f + 0.8f * ly->sp_depth;

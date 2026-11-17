@@ -63,6 +63,7 @@ static uint32_t scope_div;
 
 static void publish_session(void)
 {
+  PUB.mt = (uint8_t)g_meter; PUB.bl = (uint8_t)g_bl;
   PUB.paused = a_paused;
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
@@ -111,7 +112,7 @@ static void publish_bar(int gbar)
     int bar = gbar % layer_bars(ly);
     uint16_t m = 0;
     int spb = ly_spb(ly);                                /* (another grid: each step on the sixteenth it falls in) */
-    for (int s = 0; s < spb; s++) if (ly->part[(bar * spb + s) % RT_STEPS_MAX].n) m |= (uint16_t)(1u << (s * OF_STEPS / spb));
+    for (int s = 0; s < spb; s++) if (ly->part[(bar * spb + s) % RT_STEPS_MAX].n) m |= (uint16_t)(1u << (s * OF_STEPS / spb));   /* (16 places, whatever the bar */
     PUB.bar_mask[i] = m;
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
@@ -237,9 +238,9 @@ static void rc_note_on(int li, int note, int vel)
   if (rc_state != RQ_REC || li != rc_layer || note < 0 || note > 127) return;
   of_layer *ly = &S.L[li];
   int spb = ly_spb(ly), L = rc_bars * spb;
-  double pos = rc_pos() * spb / OF_STEPS;                /* (in the layer's own steps) */
+  double pos = rc_pos() * spb / g_bl;                    /* (in the layer's own steps) */
   static const int G[3] = { 1, 2, 4 };
-  int g = spb == OF_STEPS ? G[RCS.quant % 3] : 1;        /* (another grid: its own steps) */
+  int g = spb == g_bl ? G[RCS.quant % 3] : 1;            /* (another grid: its own steps) */
   int q = (int)((pos + g * 0.5) / g) * g;
   int idx = ((q % L) + L) % L, now = (int)pos % L;
   of_step *st = &ly->part[idx];
@@ -260,7 +261,7 @@ static void rc_note_off(int li, int note)
 {
   if (li != rc_layer || note < 0 || note > 127 || rc_held_step[note] < 0) return;
   of_step *st = &S.L[li].part[rc_held_step[note]];
-  double d = rc_pos() * ly_spb(&S.L[li]) / OF_STEPS - rc_held_t0[note]; if (d < 0) d += (double)OF_CYCLE * ly_spb(&S.L[li]) / OF_STEPS;
+  double d = rc_pos() * ly_spb(&S.L[li]) / g_bl - rc_held_t0[note]; if (d < 0) d += (double)OF_CYCLE * ly_spb(&S.L[li]) / g_bl;
   int lq = (int)(d * 4.0 + 0.5) - 1; if (lq < 1) lq = 1; if (lq > 255) lq = 255;
   if (lq > st->len || st->n <= 1) st->len = (uint8_t)lq;
   rc_held_step[note] = -1;
@@ -297,7 +298,7 @@ static void hand_bar_line(int bar)
 static void step_fire(int gstep, float sps, int any_solo)
 {
   float base = 0.012f * SR;                                   /* lets groove push ahead as well as lay back */
-  int s16 = gstep % OF_STEPS, gbar = gstep / OF_STEPS;
+  int s16 = gstep % g_bl, gbar = gstep / g_bl;            /* (the METER's bar) */
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
@@ -317,17 +318,17 @@ static void step_fire(int gstep, float sps, int any_solo)
       for (int j = 0; j < k; j++) schedule(i, nn[j], vv[j], (int32_t)base, (int32_t)(sps * 0.5f));
     }
     /* the layer's own steps inside this sixteenth (on a grid of sixteenths: just the one) */
-    int j0 = (s16 * spb + OF_STEPS - 1) / OF_STEPS, j1 = ((s16 + 1) * spb + OF_STEPS - 1) / OF_STEPS;
-    float sx = (float)OF_STEPS / (float)spb;                /* a step of the layer, in sixteenths */
+    int j0 = (s16 * spb + g_bl - 1) / g_bl, j1 = ((s16 + 1) * spb + g_bl - 1) / g_bl;
+    float sx = (float)g_bl / (float)spb;                    /* a step of the layer, in sixteenths */
     for (int jb = j0; jb < j1; jb++) {
       int step = lbar * spb + jb;                           /* the step in the part */
       const of_step *st = &ly->part[step % RT_STEPS_MAX];
-      int on16 = (jb * OF_STEPS) % spb == 0, p16 = lbar * OF_STEPS + (on16 ? jb * OF_STEPS / spb : s16 | 1);   /* (off the sixteenths: off the beat) */
+      int on16 = (jb * g_bl) % spb == 0, b16 = on16 ? jb * g_bl / spb : -1, p16 = (lbar * 64 + jb) * 4 + (b16 >= 0 && mt_beat(b16) ? 0 : 1);   /* (on a beat of the METER: 0 mod 4) */
       int nplay = st->n;
       if (i == rc_layer && rc_new[step % RT_STEPS_MAX]) { nplay = rc_new[step % RT_STEPS_MAX] - 1; rc_new[step % RT_STEPS_MAX] = 0; }   /* REC: played live already */
       if (!nplay) continue;
       float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR + (jb * sx - s16) * sps;   /* (where it falls in this sixteenth) */
-      if (spb == OF_STEPS) {
+      if (spb == g_bl && g_bl % 4 == 0 && g_meter != MT_68 && g_meter != MT_128) {   /* (a compound METER swings by itself) */
         if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
         else if (ly->swing8 && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
       } else if (spb == 8 && (jb & 1)) d += ly->feel[F_SWING] * 1.33f * sps;   /* (a grid of eighths: its ands) */
@@ -335,7 +336,7 @@ static void step_fire(int gstep, float sps, int any_solo)
       float sg = song_step(i, ly, p16, st->note[0]);
       if (sg <= 0.0f) continue;
       vel *= sg;
-      if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * (p16 % OF_STEPS) / 16.0f;   /* back softly */
+      if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * s16 / (float)g_bl;   /* back softly */
       if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer]
           && (ly->role == R_LEAD || ly->role == R_PLUCK || ly->role == S.L[a_hand_layer].role)) {   /* room for the hand */
         if (HS.room == HR_REST) continue;
@@ -374,6 +375,19 @@ static int input_layer(int slot)
   for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
   ly->level = 0.70f; ly->rev = 0.15f; ly->dly = 0.10f; ly->pump = 0.0f; ly->width = 0.0f; ly->pan = 0.0f;
   return slot;
+}
+
+/* METER: the groove's bar; every part (the band's and the patterns') laid out on it, bar by bar */
+static void mt_apply(int meter)
+{
+  meter = ((meter % MT_COUNT) + MT_COUNT) % MT_COUNT;
+  int nb = MT_BL[meter];
+  if (nb != g_bl) {
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_AUDIO && S.L[i].role != R_INPUT) mt_relayout(&S.L[i], g_bl, nb);
+    for (int k = 0; k < PT_N; k++) if (PT[k].used) for (int i = 0; i < OF_LAYERS; i++) if (PT[k].L[i].role && PT[k].L[i].role != R_AUDIO && PT[k].L[i].role != R_INPUT) mt_relayout(&PT[k].L[i], g_bl, nb);
+  }
+  S.meter = (uint8_t)meter; g_meter = meter; g_bl = nb;
+  memset(rc_new, 0, sizeof rc_new);
 }
 
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
@@ -415,6 +429,7 @@ static void ss_audio_op(int op)
     }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO || (S.L[i].role && S.L[i].role != R_INPUT && S.L[i].board_n)) S.L[i].pb = (uint8_t)pb_alloc();
     memset(ARP, 0, sizeof ARP);
+    g_meter = S.meter % MT_COUNT; g_bl = MT_BL[g_meter];   /* (the session's METER: its parts are laid out on it) */
     if (S.form == FORM_JAM && S.nsec == 1) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; }   /* (saved from inside a pattern before 0.4.x: its stand-in form, an endless intro) */
     au_gc();
     if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
@@ -551,6 +566,18 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_KEYCHG: S.keychg = m->a; break;
   case C_ONCE: ly->once = m->a; if (!ly->once) a_once_at[li] = -1; PUB.once[li] = ly->once; break;
+  case C_METER: {                                        /* METER: a = MT_*; the composer's parts written again on it */
+    all_off(); pend_n = 0; midi_all_off(); rc_stop();
+    mt_apply(m->a);
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp != LC_REQUEST) gen_layer(i);
+    { int mode = pt_mode;
+      if (mode != PT_FREE) pt_free();                    /* (the groove's own form back, not a pattern's stand-in) */
+      if (S.form != FORM_LOOP && S.nsec) { pt_reset(0); song_harmony(); pt_from_form(a_playing); }   /* the composer's sequence, written again on the METER */
+      else if (mode == PT_SONG && SG.n) pt_cmd(PO_SONG, 0, 0.0f, a_playing); }
+    a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0; pt_off = 0;
+    for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0;
+    publish_session(); publish_bar(0);
+    break; }
   case C_RATE:                                           /* PLAYS: the part's grid (RT_*), its steps moved onto it */
     if (!ly->role || ly->role >= R_TAKE) break;
     rt_convert(ly, m->a % RT_COUNT);
@@ -566,8 +593,8 @@ static void apply_cmd(const of_cmdmsg *m)
     int drum = ly->role == R_DRUMS || ly->role == R_PERC, all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
     if (!all && bar >= layer_bars(ly)) break;
     { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
-    int wrt = ly->rate % RT_COUNT;                       /* (another grid: written on sixteenths, moved onto it) */
-    if (wrt) { gr_begin(ly); if (!keep) { int sp = RT_SPB[wrt]; for (int s = all ? 0 : bar * sp; s < (all ? RT_STEPS_MAX : (bar + 1) * sp) && s < RT_STEPS_MAX; s++) gr_keep.part[s].hand = 0; } }
+    int wrt = ly->rate % RT_COUNT, wgr = gr_needed(ly);  /* (another grid or METER: written on 4/4 sixteenths, moved onto it) */
+    if (wgr) { gr_begin(ly); if (!keep) { int sp = rt_spb(wrt); for (int s = all ? 0 : bar * sp; s < (all ? RT_STEPS_MAX : (bar + 1) * sp) && s < RT_STEPS_MAX; s++) gr_keep.part[s].hand = 0; } }
     int s0 = all ? 0 : bar * OF_STEPS, s1 = all ? OF_STEPS * OF_MAXBARS : s0 + OF_STEPS;
     for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; }   /* yours stay (KEEP); a cleared step is free again */
     float d0 = ly->feel[F_DENSITY];
@@ -583,7 +610,7 @@ static void apply_cmd(const of_cmdmsg *m)
     } else gen_bar16(li, bar, &r);
     ly->feel[F_DENSITY] = d0;
     if (oct && !drum) { if (all) s1 = layer_bars(ly) * OF_STEPS; for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (st->hand) continue; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n = st->note[k] + oct * 12; st->note[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); } } }
-    if (wrt) gr_end(ly, wrt, all ? 0 : bar, all ? OF_MAXBARS : bar + 1);
+    if (wgr) gr_end(ly, wrt, all ? 0 : bar, all ? OF_MAXBARS : bar + 1);
     memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
     break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;
@@ -916,7 +943,7 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     PUB.seventh = S.h.sevenths;                          /* (seen at once: SEVENTHS on CHORDS) */
     if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
-    publish_bar(((int)rc_pos() / OF_STEPS) % OF_MAXBARS);
+    publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
   case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
     int role = m->a;
@@ -1034,7 +1061,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       double end = a_pos + m / (double)sps;
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
-        if (step % OF_STEPS == 0) {                          /* patterns: the song moves on at the bar line */
+        if (step % g_bl == 0) {                              /* patterns: the song moves on at the bar line */
           if (pt_bar_line(step)) { a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
             pt_stop_now = 0; a_playing = 0; a_paused = 0; all_off(); pend_n = 0; midi_all_off();
@@ -1043,9 +1070,9 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           }
           step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;   /* from here on: the pattern's own step */
         } else step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;
-        if (step % 4 == 0) { ct_beat(step % OF_STEPS == 0); if (rc_state == RQ_COUNT) { clk_env = 1.0f; clk_f = step % OF_STEPS == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; } }
-        if (step % OF_STEPS == 0) {
-          int bar = step / OF_STEPS;
+        if (mt_beat(step % g_bl)) { ct_beat(step % g_bl == 0); if (rc_state == RQ_COUNT) { clk_env = 1.0f; clk_f = step % g_bl == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; } }
+        if (step % g_bl == 0) {
+          int bar = step / g_bl;
           a_barno++;
           xp_bar_line();
           /* a key still held: the hand keeps the layer for this bar too */

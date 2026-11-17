@@ -204,7 +204,7 @@ static void draw_song(void)
   {
     int bars = 0;
     for (int s = 0; s < n; s++) { int p = SG.s[s].pat % PT_N; if (PT[p].used) bars += (PT[p].bars ? PT[p].bars : OF_BARS) * (SG.s[s].reps ? SG.s[s].reps : 1); }
-    float sec = PUB.bpm > 0.0f ? bars * 4.0f * 60.0f / PUB.bpm : 0.0f;
+    float sec = PUB.bpm > 0.0f ? bars * (g_bl / 4.0f) * 60.0f / PUB.bpm : 0.0f;
     int k = 0; char t[12];
     vg_itoa(bars, t); for (char *q = t; *q; q++) b[k++] = *q;
     const char *a = " BARS  "; while (*a) b[k++] = *a++;
@@ -234,8 +234,8 @@ static void draw_song(void)
     vg_text(p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP", x + 5, y + 21, VG_SMALL, playing ? FOAM : DIM, VG_LEFT);
     if (playing) {                                       /* how far this pass is */
       int len = PUB.pt_len ? PUB.pt_len : OF_BARS;
-      int st = PUB.step < 0 ? 0 : PUB.step % OF_STEPS;
-      vg_rect(x + 3, y + 33, (47 * (PUB.pt_bar * OF_STEPS + st + 1)) / (len * OF_STEPS), 2, FOAM);
+      int st = PUB.step < 0 ? 0 : PUB.step % g_bl;
+      vg_rect(x + 3, y + 33, (47 * (PUB.pt_bar * g_bl + st + 1)) / (len * g_bl), 2, FOAM);
     }
   }
   /* the slots */

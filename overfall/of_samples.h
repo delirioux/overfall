@@ -46,7 +46,7 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
   if (L / spd > OF_CYCLE) spd = 1.0;
   double Lp = L / spd;                                    /* the loop's length in the band's steps */
   for (int k = 0; k < m; k++) {
-    double q = pos + k / sps - bar0 * OF_STEPS;
+    double q = pos + k / sps - bar0 * g_bl;
     q -= Lp * (double)(int64_t)(q / Lp); if (q < 0.0) q += Lp;
     q *= spd;                                             /* now in the source's steps, 0 .. L */
     double edge = q;                                      /* for the fades: where in a piece we are */

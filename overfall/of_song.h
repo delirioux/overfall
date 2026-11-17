@@ -188,15 +188,16 @@ static int song_drums(int bar_step, uint8_t *notes, uint8_t *vel)
   int len = S.sec_len[S.sec % S.nsec], last = S.sec_bar == len - 1;
   if (t == SC_BUILD) {
     /* quarters, then eighths, then sixteenths, louder all the way */
-    float prog = (S.sec_bar + bar_step / 16.0f) / (float)(len ? len : 1);
+    float prog = (S.sec_bar + bar_step / (float)g_bl) / (float)(len ? len : 1);
     int every = prog < 0.5f ? 4 : prog < 0.8f ? 2 : 1;
     if (bar_step % every) return 0;
     notes[0] = 38; vel[0] = (uint8_t)(60 + 60 * prog);
     return 1;
   }
-  if (last && bar_step >= 12) {
+  int e = bar_step - (g_bl - 4);                          /* (the bar's last beat, whatever the METER) */
+  if (last && e >= 0 && e < 4) {
     static const uint8_t FILL[4] = { 45, 45, 48, 38 };
-    notes[0] = FILL[bar_step - 12]; vel[0] = (uint8_t)(85 + 10 * (bar_step - 12));
+    notes[0] = FILL[e]; vel[0] = (uint8_t)(85 + 10 * e);
     return 1;
   }
   return 0;

@@ -23,7 +23,7 @@ static const of_par P_LLEN = { "LENGTH", LO(tp_llen), PT_U16, UN_NUM, 0.0f, 4096
 static int tape_len(int l)
 {
   if (ul_for != l) return 0;
-  return UL.smp_src ? (UL.loop_steps ? UL.loop_steps : 64) : (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+  return UL.smp_src ? (UL.loop_steps ? UL.loop_steps : 64) : (UL.bars ? UL.bars : OF_BARS) * g_bl;
 }
 
 static int tape_event(const vibe_event *e)

@@ -26,7 +26,19 @@ int strcmp(const char *a, const char *b);
 #define OF_STEPS       16      /* steps per bar */
 #define OF_BARS        4       /* bars of the chord progression and of a generated part */
 #define OF_MAXBARS     16      /* the longest part (a caught take) */
-#define OF_CYCLE       (OF_STEPS * OF_MAXBARS)   /* the sequencer's loop, in steps */
+/* METER (per groove): a bar is g_bl sixteenths – 16 in 4/4, 12 in 3/4 and 6/8, 20 in 5/4, 14 in 7/8, 24 in 12/8.
+ * OF_STEPS stays the 4/4 bar (the composer writes on it, arrays are sized by it); the sequencer runs on g_bl */
+enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_COUNT };
+static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14 };
+static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8" };
+static const char *const MT_WHAT[MT_COUNT] = { "FOUR BEATS: EVERYTHING FROM DISCO TO TECHNO", "THREE BEATS: THE WALTZ",
+                                               "TWO BEATS OF THREE EIGHTHS: A ROLLING SIX", "FOUR BEATS OF THREE EIGHTHS: SLOW BLUES, A SHUFFLE",
+                                               "FIVE BEATS: THREE AND TWO", "SEVEN EIGHTHS: TWO, TWO AND THREE" };
+/* the beats in a bar (sixteenths from the bar line): where the count-in clicks, where a note is "on the beat" */
+static const uint32_t MT_BEATS[MT_COUNT] = { 0x1111u, 0x111u, 0x41u, 0x41041u, 0x11111u, 0x111u };
+static int g_bl = 16, g_meter;           /* the bar now, in sixteenths; its METER (the audio flow sets them) */
+static int mt_beat(int s) { return (MT_BEATS[g_meter % MT_COUNT] >> (s % 32)) & 1; }
+#define OF_CYCLE       (g_bl * OF_MAXBARS)   /* the sequencer's loop, in steps (sixteen bars) */
 #define OF_POLY        4       /* notes per step per layer */
 #define OF_VARS        64      /* VARIATION: the part as made (0) and 64 others from the same sound */
 #define OF_SUB         16      /* control-rate sub-block (samples) */
@@ -234,9 +246,13 @@ typedef struct {
   uint8_t rate;                  /* RT_*: the part's grid – its steps per bar (0 = 1/16, sixteen) */
   uint8_t spare[51];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
-static int ly_spb(const of_layer *ly) { return RT_SPB[ly->rate % RT_COUNT]; }
-/* the longest part on the layer's grid: 16 bars, on a grid finer than sixteenths 8 */
-static int ly_maxbars(const of_layer *ly) { return ly_spb(ly) <= OF_STEPS ? OF_MAXBARS : 8; }
+/* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
+static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
+static int rt_fits(int rate) { return (RT_SPB[rate % RT_COUNT] * g_bl) % OF_STEPS == 0; }
+static int rt_maxbars(int spb) { int b = OF_MAXBARS; while (b > 1 && b * spb > RT_STEPS_MAX) b /= 2; return b; }
+static int ly_spb(const of_layer *ly) { return rt_spb(ly->rate); }
+/* the longest part on the layer's grid: 16 bars, fewer where its steps would not fit */
+static int ly_maxbars(const of_layer *ly) { return rt_maxbars(ly_spb(ly)); }
 
 /* a part from one grid onto another (RATE): every step where it falls in time, the nearest step of the new grid (two
  * on one: the first keeps it); lengths kept in time; the bars as many as fit */
@@ -244,9 +260,9 @@ static void rt_convert(of_layer *ly, int to)
 {
   static of_step tmp[RT_STEPS_MAX];
   int from = ly->rate % RT_COUNT; to %= RT_COUNT;
-  if (from == to) return;
-  int fs = RT_SPB[from], ts = RT_SPB[to], bars = ly->bars ? ly->bars : OF_BARS;
-  int maxb = ts <= OF_STEPS ? OF_MAXBARS : 8; if (bars > maxb) bars = maxb;
+  if (from == to || rt_spb(from) == rt_spb(to)) { ly->rate = (uint8_t)to; return; }
+  int fs = rt_spb(from), ts = rt_spb(to), bars = ly->bars ? ly->bars : OF_BARS;
+  int maxb = rt_maxbars(ts); if (bars > maxb) bars = maxb;
   memset(tmp, 0, sizeof tmp);
   for (int b = 0; b < bars; b++) for (int j = 0; j < fs; j++) {
     const of_step *src = &ly->part[(b * fs + j) % RT_STEPS_MAX];
@@ -261,6 +277,49 @@ static void rt_convert(of_layer *ly, int to)
   ly->bars = (uint8_t)bars; ly->rate = (uint8_t)to;
 }
 
+
+/* a part from one METER onto another: bar by bar, the steps that still fit (a longer bar: the rest empty) */
+static void mt_relayout(of_layer *ly, int old_bl, int new_bl)
+{
+  static of_step tmp[RT_STEPS_MAX];
+  int r = RT_SPB[ly->rate % RT_COUNT];
+  int os = (r * old_bl) % OF_STEPS ? old_bl : r * old_bl / OF_STEPS;
+  int ns = (r * new_bl) % OF_STEPS ? new_bl : r * new_bl / OF_STEPS;
+  if (os == ns) return;
+  int bars = ly->bars ? ly->bars : OF_BARS, mb = rt_maxbars(ns); if (bars > mb) bars = mb;
+  memset(tmp, 0, sizeof tmp);
+  for (int b = 0; b < bars; b++) for (int j = 0; j < ns && j < os; j++) if (b * os + j < RT_STEPS_MAX) tmp[b * ns + j] = ly->part[b * os + j];
+  memcpy(ly->part, tmp, sizeof tmp);
+  ly->bars = (uint8_t)bars;
+}
+
+/* the composer's 4/4 bars onto the METER, in sixteenths: 3/4 its first three beats, 5/4 three beats and the first
+ * two again, 7/8 its first seven eighths, 6/8 its first two beats and 12/8 all four as beats of three eighths (a
+ * beat's 16ths 0 1 2 3 on 0 2 4 5 of the six: the off-beat swings to the third eighth); lengths kept in time */
+static void mt_fold(of_step *dst, const of_step *src, int bars, int meter)
+{
+  static const uint8_t CMP[4] = { 0, 2, 4, 5 };
+  int bl = MT_BL[meter % MT_COUNT];
+  for (int b = 0; b < bars; b++) {
+    const of_step *s4 = &src[b * OF_STEPS];
+    of_step *d = &dst[b * bl];
+    if (b * bl + bl > RT_STEPS_MAX) break;
+    for (int j = 0; j < bl; j++) memset(&d[j], 0, sizeof d[j]);
+    switch (meter % MT_COUNT) {
+    case MT_34: case MT_78: for (int j = 0; j < bl; j++) d[j] = s4[j]; break;
+    case MT_54: for (int j = 0; j < bl; j++) d[j] = s4[j < 12 ? j : j - 12]; break;
+    case MT_68: case MT_128: {
+      int beats = bl / 6;
+      for (int k = 0; k < beats; k++) for (int q = 0; q < 4; q++) {
+        of_step st = s4[k * 4 + q];
+        if (st.n) { int l = st.len * 3 / 2; st.len = (uint8_t)(l > 255 ? 255 : l); }
+        d[k * 6 + CMP[q]] = st;
+      }
+      break; }
+    default: for (int j = 0; j < bl && j < OF_STEPS; j++) d[j] = s4[j]; break;
+    }
+  }
+}
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
 enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR,
@@ -323,7 +382,8 @@ typedef struct {
      kinds of colour that fit the style (HT_*) */
   uint8_t hx[OF_MAXBARS], hq[OF_MAXBARS], pcx[3][OF_BARS], pcq[3][OF_BARS], hcolour, htags;
   uint8_t ptc[16][8];            /* a pattern's chord colour: four chords' hx then hq (of_pattern.h; PT_N patterns) */
-  uint8_t spare[36];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t meter;                 /* MT_*: the groove's bar (0 = 4/4) */
+  uint8_t spare[35];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -351,7 +411,7 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_COUNT };
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS" };
 /* a layer's own: AUTO – the composer writes along as COMPOSER says; ON REQUEST – its notes stay until WRITE (SEQ's tab) */
@@ -413,6 +473,7 @@ typedef struct {
   volatile uint32_t sess_ack;              /* the last C_SESSION step the audio flow has done (its b + a * 256) */
   /* patterns and the song */
   volatile uint8_t pt_mode;               /* PT_FREE, PT_HOLD, PT_SONG */
+  volatile uint8_t mt, bl;                /* METER (MT_*), its bar in sixteenths */
   volatile uint8_t sec_loop;              /* LOOP: the section or pattern goes round */
   volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */

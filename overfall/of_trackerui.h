@@ -39,7 +39,7 @@ static void draw_tk_steps(int l)
   int spb = ly_spb(&UL), L = (UL.bars ? UL.bars : OF_BARS) * spb;   /* (the layer's own grid) */
   if (L > RT_STEPS_MAX) L = RT_STEPS_MAX;
   if (tk_cur >= L) tk_cur = L - 1;
-  int now = PUB.step >= 0 ? (PUB.step * spb / OF_STEPS) % L : -1;
+  int now = PUB.step >= 0 ? (PUB.step * spb / g_bl) % L : -1;
   for (int r = 0; r < 9; r++) {
     int i = tk_cur - 4 + r, y = 54 + r * 20;
     if (i < 0 || i >= L) continue;

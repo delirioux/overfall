@@ -187,6 +187,7 @@ static int wiz_event(const vibe_event *e)
     }
     return 0;
   case WZ_TEMPO:
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F2) { WZ.meter = (uint8_t)((WZ.meter + (u_shift ? MT_COUNT - 1 : 1)) % MT_COUNT); toast(MT_WHAT[WZ.meter]); return 1; }   /* METER */
     if (e->type != VIBE_EV_ENCODER || !d) return 0;
     if (e->id == VE_1 || e->id == VE_DATA) { WZ.bpm = vd_clamp(WZ.bpm + d * (u_shift ? 0.5f : 1.0f), 40.0f, 240.0f); return 1; }
     if (e->id == VE_2) { int k = WZ.key + d; if (k < -1) k = 11; if (k > 11) k = -1; WZ.key = (int8_t)k; return 1; }
@@ -340,8 +341,9 @@ static void draw_wiz(void)
     wz_knob(1, "KEY", k, (WZ.key + 1) / 12.0f, 0);
     wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], WZ.scale / (float)(S_COUNT - 1), 0);
     wz_knob(3, "SWING", sw, WZ.swing / 0.8f, 0);
-    static const char *const F[6] = { "BACK", 0, 0, 0, 0, "NEXT" };
-    fkeys(F, 0);
+    static char mt[16]; { const char *q = "METER "; int n = 0; while (*q) mt[n++] = *q++; for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
+    const char *F[6] = { "BACK", mt, 0, 0, 0, "NEXT" };
+    fkeys(F, WZ.meter ? 2 : 0);
     break; }
   case WZ_FORM: {
     /* the sections as a strip, as long as they are */

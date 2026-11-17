@@ -23,7 +23,8 @@ typedef struct {
   uint16_t snd[TP_LAYERS];               /* a sound (snd_*), or TP_PACK | the pack's instrument */
   uint8_t dstyle, bstyle;
   float energy, density, complexity, bright;
-  uint8_t spare[32];                     /* frozen for 1.0 */
+  uint8_t meter;                         /* MT_*: the bar (0 = 4/4) */
+  uint8_t spare[31];                     /* frozen for 1.0 */
 } of_tmpl;
 #define TP_PACK 0x8000
 #define TP_NONE 0xFFFF
@@ -145,6 +146,7 @@ static void comp_tmpl(uint32_t seed)
   for (int i = 0; i < OF_MAXBARS; i++) S.h.prog[i] = t.prog[i % L] % 7;
   S.h.plen = (uint8_t)L; S.h.user = t.pmode ? 1 : 0; S.h.sevenths = t.sevenths ? 1 : 0;
   S.h.bpm = vd_clamp(t.bpm, 40.0f, 240.0f);
+  S.meter = (uint8_t)(t.meter % MT_COUNT); g_meter = S.meter; g_bl = MT_BL[g_meter];   /* METER */
   S.dstyle = t.dstyle; S.bstyle = t.bstyle; S.style = t.style;
   int n = t.nl > TP_LAYERS ? TP_LAYERS : t.nl;
   for (int i = 0; i < n && i < OF_LAYERS; i++) {

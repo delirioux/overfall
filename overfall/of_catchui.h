@@ -121,7 +121,7 @@ static void an_segment(void)
   for (int h = 0; h < A.nh; h++) if (A.rms[h] > top) top = A.rms[h];
   float gate = vd_maxf(0.006f, top * 0.08f);
   float sph = steps_per_hop();
-  int total = A.bars * OF_STEPS;
+  int total = A.bars * g_bl;
   A.nn = 0;
   int h = 0;
   while (h < A.nh && A.nn < CT_NOTES) {
@@ -163,7 +163,7 @@ static void an_chords(void)
     float first = -1.0f;
     for (int i = 0; i < A.nn; i++) {
       const ct_note *n = &A.note[i];
-      if (n->step / OF_STEPS != b) continue;
+      if (n->step / g_bl != b) continue;
       int pc = ((n->note + 12 * A.oct) % 12 + 12) % 12;
       w[pc] += n->len;
       if (first < 0.0f) first = (float)pc;
@@ -437,7 +437,7 @@ static void draw_catch_rec(int st)
     /* the waveform so far, and the notes heard live */
     uint32_t len = CT.len;
     VIBE_ACQUIRE();
-    float spb = CT.rate * 60.0f / (CT.bpm > 0.0f ? CT.bpm : 120.0f) * 4.0f;   /* rec samples per bar */
+    float spb = CT.rate * 60.0f / (CT.bpm > 0.0f ? CT.bpm : 120.0f) * (g_bl / 4.0f);   /* rec samples per bar (the METER) */
     float total = spb * bars;
     int mid = y0 + 128;
     int done = x0 + (int)(w * vd_clamp(len / total, 0.0f, 1.0f));
@@ -528,7 +528,7 @@ static void draw_catch_result(void)
     if (pc == 0) { note_name(nn, buf); vg_text(buf, 32, ry - 4, VG_SMALL, TEAL, VG_RIGHT); }
   }
   for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
-  int total = bars * OF_STEPS;
+  int total = bars * g_bl;
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int nn = n->note + 12 * A.oct;

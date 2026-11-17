@@ -66,7 +66,7 @@ static void df_drop(int g, int down)
 /* C_DF: a = the action, b = down (1) / up (0) / a double tap (2); sps: the step's frames now */
 static void df_cmd(int act, int down, float sps)
 {
-  int step = ((int)a_pos) % OF_STEPS;                    /* (the step in the bar) */
+  int step = ((int)a_pos) % g_bl + OF_STEPS - g_bl;     /* (the step in the bar, counted so that its last is 15) */
   switch (act) {
   case DF_FILL:
     if (down != 1) break;
@@ -78,8 +78,8 @@ static void df_cmd(int act, int down, float sps)
   case DF_DBASS: df_drop(DG_BASS, down); break;
   case DF_DBOTH: df_drop(DG_DRUMS, down); df_drop(DG_BASS, down); break;
   case DF_DALL: df_drop(DG_ALL, down); break;
-  case DF_RISER: if (down == 1) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * OF_STEPS * 4); } break;
-  case DF_SWEEP: if (down == 1) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * OF_STEPS); df_swp_bar = a_barno + 1; } break;
+  case DF_RISER: if (down == 1) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 4); } break;
+  case DF_SWEEP: if (down == 1) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * g_bl); df_swp_bar = a_barno + 1; } break;
   case DF_REP4: case DF_REP8: case DF_REP16: case DF_REP32:
     if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
     else df_rep = 0;
@@ -123,11 +123,11 @@ static void df_fill_notes(int t, int s, int li, int32_t base, float sps)
 /* a drum layer's step: 1 = DROP / FILL took it (a fill, or the drums out) */
 static int df_fill_step(int li, int gstep, int32_t base, float sps)
 {
-  int s = gstep % OF_STEPS;
+  int s0 = gstep % g_bl, s = s0 + OF_STEPS - g_bl;      /* (counted so that the bar's last step is 15: the fills end on it) */
   int first = -1;                                        /* the fills play on the first drum layer only */
   for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_DRUMS) first = i;
   for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_PERC) first = i;
-  if (df_crash_bar && a_barno == df_crash_bar && s == 0) { if (li == first) schedule(li, 49, 112, base, (int32_t)(sps * 4.0f)); }
+  if (df_crash_bar && a_barno == df_crash_bar && s0 == 0) { if (li == first) schedule(li, 49, 112, base, (int32_t)(sps * 4.0f)); }
   if (df_crash_bar && a_barno > df_crash_bar) df_crash_bar = 0;
   if (df_drums_out()) {
     /* the bar they come back after: a fill on its end, a crash on the 1 */
@@ -184,8 +184,8 @@ static void tx_bar_line(int sec_new, float sps)
   int left = 0, nx = tx_next(&left);
   if (nx != SC_DROP && nx != SC_CHORUS) return;
   if (nx == cur) return;
-  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * OF_STEPS * 2); }   /* (a build has its own roll) */
-  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; tx_gap_from = 8; }
+  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
+  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; tx_gap_from = g_bl / 2; }
 }
 
 /* once a sub-block: where each layer's gain is going (the drop, the break) */

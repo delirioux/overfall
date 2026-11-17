@@ -129,7 +129,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   y = 640;
   vg_text("CHORDS", 28, y + 14, VG_SMALL | VG_X2, DIM, VG_LEFT);
   int L = PUB.plen == 8 || PUB.plen == 16 ? PUB.plen : 4;
-  int cw = (STW - 178) / L, bar = PUB.step < 0 ? -1 : (PUB.step / OF_STEPS) % L;
+  int cw = (STW - 178) / L, bar = PUB.step < 0 ? -1 : (PUB.step / g_bl) % L;
   for (int i = 0; i < L; i++) {
     int cx = 150 + i * cw, cur = i == bar;
     vg_round(cx, y, cw - 6, 66, 6, cur ? TEAL : PANEL2);
