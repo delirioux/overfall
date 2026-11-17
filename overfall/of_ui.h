@@ -782,7 +782,7 @@ static void draw_lane(int y, int li, int step)
     uint16_t mask = PUB.bar_mask[li];
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
   }
-  /* its state, the note or chord now, its level and pan */
+  /* its state, the note or chord now */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
   const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
   vg_text(state, 342, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
@@ -790,9 +790,6 @@ static void draw_lane(int y, int li, int step)
   if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) bar_name(PUB.chord_bar, t);
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
   if (t[0] && !mute && !sits_out && any) of_text_fit(t, 342, y + 20, VG_BOLD, FOAM, VG_RIGHT, 40);
-  hbar(306, y + 44, 36, 4, u_level[li], mute ? FAINT : FOAM, LINE);
-  float m = PUB.meter[li];
-  if (!mute && m > 0.01f) vg_rect(306, y + 50, (int)(36 * vd_clamp(m, 0.0f, 1.0f)), 2, TEAL);
 }
 
 static void draw_row(int y, int li, int sel, int step)
@@ -822,11 +819,6 @@ static void draw_row(int y, int li, int sel, int step)
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
     vg_rect(204 + s * 5, y + 5, 4, 19, c);   /* as tall as the role's name */
   }
-  hbar(286, y + 11, 26, 5, u_level[li], mute ? FAINT : FOAM, LINE);
-  float m = PUB.meter[li];
-  if (!mute && m > 0.01f) vg_rect(286, y + 18, (int)(26 * vd_clamp(m, 0.0f, 1.0f)), 2, TEAL);
-  vg_circle(324, y + 14, 6, LINE);
-  vg_circle(324 + u_pan[li] * 4.0f, y + 14, 2, mute ? FAINT : TEAL);
   if (mute) vg_text("M", 344, y + 6, VG_BOLD, WARN, VG_RIGHT);
   else if (solo) vg_text("S", 344, y + 6, VG_BOLD, TEAL, VG_RIGHT);
   if (PUB.cue[li] && PH_PRIVATE) vg_text("C", mute || solo ? 334 : 344, y + 6, VG_BOLD, FOAM, VG_RIGHT);
