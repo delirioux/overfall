@@ -17,6 +17,9 @@ static uint32_t sm_hash[SM_MAX];        /* the file a sample came from */
 static uint8_t sm_wave[SM_MAX][96];     /* its outline, for the display */
 static float sm_root[SM_MAX];           /* the pitch heard in it (MIDI), 0 = none */
 static float sm_free_at;                /* see sm_reclaim */
+/* TRIM (of_trimui.h): a sample's whole recording, as it came in – the trim moves SMP's off and len inside it */
+static uint32_t tr_full_off[SM_MAX], tr_full_len[SM_MAX], tr_full_ls[SM_MAX], tr_full_le[SM_MAX];
+static uint8_t tr_known[SM_MAX];
 
 static uint32_t fnv(const char *s) { uint32_t h = 2166136261u; while (*s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
 static int sm_find(const char *path) { uint32_t h = fnv(path); for (uint32_t i = 0; i < sm_n; i++) if (sm_hash[i] == h) return (int)i; return -1; }
@@ -118,7 +121,7 @@ static void ld_start(const char *path, int then)
     cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
     uint32_t last = sm_n - 1;
     sm_n = last; VIBE_RELEASE();
-    sm_top = SMP[last].off;
+    sm_top = tr_known[last] ? tr_full_off[last] : SMP[last].off; tr_known[last] = 0;
     sm_free_at = 1.0f;
   }
   wav_begin(&LD.w, path);
@@ -168,7 +171,7 @@ static int sm_publish_new(uint32_t len, float rate, const char *name, uint32_t h
 {
   int idx = (int)sm_n;
   of_smp *s = &SMP[idx];
-  s->off = sm_top; s->len = len; s->rate = rate; s->ls = s->le = 0;
+  s->off = sm_top; s->len = len; s->rate = rate; s->ls = s->le = 0; tr_known[idx] = 0;
   sm_top += len;
   int n = 0; while (name[n] && n < 23) { char c = name[n]; sm_name[idx][n] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c); n++; }
   sm_name[idx][n] = 0;

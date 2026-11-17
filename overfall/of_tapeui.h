@@ -13,6 +13,7 @@ static const char *const CHOP_NAME[4] = { "OFF", "SHUFFLE", "STUTTER", "REV SLIC
 
 static void tape_reset_ui(int l) { memset(&u_tp[l], 0, sizeof u_tp[l]); u_tp[l].cut = 0.5f; u_tp[l].res = 0.15f; u_lboard_n[l] = 0; }
 static void am_ui_new(int l);
+static void trim_open(int l);   /* (of_trimui.h) */
 static void tape_ui_new(int l) { tape_reset_ui(l); am_ui_new(l); }
 static void tp_send(int l, int what, float v) { cmd_send(C_TAPE, (uint8_t)l, (uint8_t)what, 0, v); }
 
@@ -68,6 +69,7 @@ static int tape_event(const vibe_event *e)
   case VB_F2: t->rev = !t->rev; tp_send(l, 3, (float)t->rev); return 1;
   case VB_F3: t->chop = (t->chop + 1) % 4; tp_send(l, 4, (float)t->chop); toast(CHOP_NAME[t->chop]); return 1;
   case VB_F4: u_bt = l; u_pedal_sel = 0; u_page = PG_LIVE; return 1;
+  case VB_F5: trim_open(l); return 1;
   case VB_F6:
     tape_reset_ui(l); u_lboard_n[l] = 0;
     for (int k = 0; k <= 6; k++) tp_send(l, k, k == 5 ? 0.5f : k == 6 ? 0.15f : 0.0f);
@@ -139,7 +141,7 @@ static void draw_tape(void)
   const char *K[4] = { "PITCH", "SPEED", "FILTER", "RES" };
   const char *Vv[4] = { v1, t->speed < 0 ? "HALF" : t->speed > 0 ? "DOUBLE" : "AS RECORDED", v3, v4 };
   c_encoders(K, Vv);
-  static const char *const F[6] = { "KEEP PITCH", "REVERSE", "CHOP", "PEDALS", "", "RESET" };
+  static const char *const F[6] = { "KEEP PITCH", "REVERSE", "CHOP", "PEDALS", "TRIM", "RESET" };
   for (int i = 0; i < 6; i++) {
     int x = i * 80, lit = (i == 0 && t->keep) || (i == 1 && t->rev) || (i == 2 && t->chop);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);

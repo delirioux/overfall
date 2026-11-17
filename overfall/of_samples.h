@@ -36,6 +36,8 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
                         float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
+  uint32_t ts = 0, te = 0;                                /* TRIM (a CATCH take): the cut start on the downbeat, silence after the end */
+  if (ly->role == R_AUDIO && !ly->smp_src) { memcpy(&ts, ly->trim, 4); memcpy(&te, ly->trim + 4, 4); }
   double L0 = 0.0;                                        /* the loop points (TAPE's wheel): a part of the loop */
   if (ly->tp_llen && ly->tp_llen < L) { L0 = ly->tp_lstart; if (L0 + ly->tp_llen > L) L0 = L - ly->tp_llen; L = ly->tp_llen; }
   float rsps = rate * 60.0f / bpm / 4.0f;                 /* the source's samples per step */
@@ -62,14 +64,16 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
     if (ly->tp_rev) q = L - q;
     if (q < 0.0) q = 0.0;
     q += L0;
-    float fi = lat + (float)q * rsps;
+    float fi = lat + (float)ts + (float)q * rsps;
     uint32_t i = (uint32_t)fi;
     if (i + 1 >= avail) continue;
+    float tail = 1.0f;
+    if (te) { float left = (float)(lat + (int32_t)te) - fi; if (left <= 0.0f) continue; tail = left / fade; if (tail > 1.0f) tail = 1.0f; }
     float fr = fi - (float)i;
     float y = (p[i] + (p[i + 1] - p[i]) * fr) * (1.0f / 32768.0f);
     float e1 = (float)edge * rsps / fade, e2 = (float)(piece - edge) * rsps / fade;
     float g = e1 < e2 ? e1 : e2; if (g > 1.0f) g = 1.0f;
-    b[k] += y * g;
+    b[k] += y * g * tail;
   }
 }
 

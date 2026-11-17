@@ -76,6 +76,7 @@ static int tracker_event(const vibe_event *e)
   switch (e->id) {
   case VB_F1: a->pp = !a->pp; am_send(l, 4, (float)a->pp); toast(a->pp ? "PING-PONG WHILE HELD" : "PING-PONG OFF"); return 1;
   case VB_F2: a->retrig = (a->retrig + 1) % 3; am_send(l, 5, (float)a->retrig); toast(a->retrig ? (a->retrig == 1 ? "RETRIGGER 1/16" : "RETRIGGER 1/32") : "RETRIGGER OFF"); return 1;
+  case VB_F5: trim_open(l); return 1;
   case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 6; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
   case VB_DATA_PUSH: tk_play(l); return 1;
   default: return 0;
@@ -120,7 +121,7 @@ static void draw_tracker(void)
   const char *K[4] = { "BITS", "RATE", "ARP", "SLIDE" };
   const char *Vv[4] = { v1, v2, ARP_NAME[a->arp], v4 };
   c_encoders(K, Vv);
-  static const char *const F[6] = { "PING-PONG", "RETRIG", "", "", "", "RESET" };
+  static const char *const F[6] = { "PING-PONG", "RETRIG", "", "", "TRIM", "RESET" };
   for (int i = 0; i < 6; i++) {
     int x = i * 80, lit = (i == 0 && a->pp) || (i == 1 && a->retrig);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);

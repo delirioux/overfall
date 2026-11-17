@@ -53,7 +53,7 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
 /* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns); the same on the screen */
 static const uint32_t PM_COL[4] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM };
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
@@ -203,6 +203,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_layerui.h"
 #include "of_recui.h"
 #include "of_sequi.h"
+#include "of_trimui.h"
 #include "of_menu.h"
 #include "of_songui.h"
 #include "of_addui.h"
@@ -329,6 +330,7 @@ void vibe_on_event(const vibe_event *e)
     u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0;
     return;
   }
+  if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;   /* TRIM: A and B are the cut */
   /* the global buttons: the same on every page and over the scopes and the mixer */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {
@@ -908,7 +910,7 @@ static void draw_frame(void)
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
     if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_SONGSET) draw_songset(); else
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else draw_menu();
+    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {

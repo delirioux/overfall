@@ -499,6 +499,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
+  case C_TRIM: if (ly->role == R_AUDIO && !ly->smp_src) { uint32_t v = (uint32_t)(m->f > 0.0f ? m->f : 0.0f); memcpy(ly->trim + (m->a ? 4 : 0), &v, 4); } break;
   case C_LCOMP: if (ly->role && ly->role < R_TAKE) ly->comp = (uint8_t)(m->a % LC_COUNT); break;
   case C_WRITE: {                                        /* WRITE (SEQ): the layer; a = the bar (255 all), b = 0, f = busy 0..10 (11 as it is) | height+2 << 4 | keep yours << 8 */
     if (!ly->role || ly->role >= R_TAKE) break;

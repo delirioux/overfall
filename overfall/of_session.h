@@ -216,7 +216,7 @@ static void ss_fill_pools(int slot)
 {
   char nm[48];
   sm_n = 0; sm_top = 0; kit_n = 0;
-  memset(sm_pinned, 0, sizeof sm_pinned);
+  memset(sm_pinned, 0, sizeof sm_pinned); memset(tr_known, 0, sizeof tr_known);   /* (a loaded session's samples: as trimmed, whole) */
   for (int i = 0; i < SSF.h.nsmp; i++) {
     of_ssmp *m = &SSF.smp[i];
     uint32_t len = m->len;
