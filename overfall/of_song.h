@@ -148,7 +148,7 @@ static uint16_t sect_roles(int t)
 static float song_step(int li, const of_layer *ly, int step, int note)
 {
   int t = sec_type();
-  if (t < 0 || ly->role >= R_TAKE) return 1.0f;
+  if (t < 0 || ly->role >= R_TAKE || ly->once) return 1.0f;   /* (PLAYS ONCE: it is placed by hand, the section takes it as it is) */
   if (amb()) {                                           /* AMBIENT: the pads and the drone never stop, nothing pushes */
     if (ly->role == R_PAD || ly->role == R_BASS) return 0.9f;
     if (!(sect_roles(t) & RB2(ly->role))) return 0.0f;

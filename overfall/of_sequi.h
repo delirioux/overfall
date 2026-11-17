@@ -14,6 +14,10 @@
  * progression, a lead on the chord tones, a beat in the style. Knobs: 1 THIS BAR / ALL BARS, 2 BUSY (AS IT IS, 0..100 %),
  * 3 HEIGHT (octaves), 4 COMPOSER for this layer (AUTO: it writes along; ON REQUEST: only WRITE). F1 WRITE (again: another
  * take), F2 your own notes KEEP / REPLACE, F3 UNDO, F6 the layer.
+ *
+ * PLAYS (the tab after WRITE): when the layer plays – every pass (a loop, as always), or ONCE: its bars once when a
+ * section starts (any, or one kind: the chorus, the drop…) and then silent, or from the next bar at F1 FIRE. A riser
+ * before the drop, a vocal shout at the chorus, a crash on the first beat: placed once in the song, not every loop.
  */
 #ifndef OF_SEQUI_H
 #define OF_SEQUI_H
@@ -21,8 +25,14 @@
 static int sq_bar;                       /* the bar the pads show */
 static int sq_pen[OF_LAYERS], sq_len = 3, sq_vel = 100;   /* the pen: its note per layer, its length (quarter steps - 1), velocity */
 static uint8_t sq_rb;                    /* PUB.rec_startband seen */
-static int sq_tab;                       /* 0 SEQ, 1 WRITE */
+static int sq_tab;                       /* 0 SEQ, 1 WRITE, 2 PLAYS */
 static void sq_tab_reset(void) { sq_tab = 0; }
+/* PLAYS: its name (0 every pass, 1 every section, 2 + SC_*) */
+static void once_name(int v, char *o)
+{
+  const char *q = v == 0 ? "OFF" : v == 1 ? "SECTIONS" : SECT_NAME[(v - 2) % SC_COUNT];   /* (once at: every section's start, or that one) */
+  int n = 0; while (*q) o[n++] = *q++; o[n] = 0;
+}
 static int wr_all, wr_busy = 11, wr_oct, wr_keep = 1;   /* WRITE: all bars, BUSY (11 = as it is), HEIGHT, keep your notes */
 
 static int sq_drum(int l) { return PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || PUB.kit[l] < KIT_MAX; }
@@ -62,6 +72,18 @@ static int seq_event(const vibe_event *e)
     if (ul_for == l) { of_step *st = &UL.part[step]; if (has) st->n = 0; else { st->n = 1; st->note[0] = (uint8_t)sq_pen_note(l); st->vel = (uint8_t)sq_vel; st->len = (uint8_t)sq_len; } st->hand = 1; ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
     return 1;
   }
+  if (sq_tab == 2 && e->type == VIBE_EV_ENCODER && e->id == VE_1) {   /* PLAYS */
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0, v = PUB.once[l] + d;
+    if (v < 0) v = 0; if (v > 1 + SC_COUNT) v = 1 + SC_COUNT;
+    cmd_send(C_ONCE, (uint8_t)l, (uint8_t)v, 0, 0.0f); PUB.once[l] = (uint8_t)v;
+    return 1;
+  }
+  if (sq_tab == 2 && e->type == VIBE_EV_ENCODER && e->id >= VE_2 && e->id <= VE_4) return 1;
+  if (sq_tab == 2 && e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F1) {
+    if (!PUB.once[l]) { toast("IT LOOPS: KNOB 1 FOR ONCE AT A SECTION"); return 1; }
+    cmd_send(C_FIRE, (uint8_t)l, 0, 0, 0.0f); toast("ONCE, FROM THE NEXT BAR"); return 1;
+  }
+  if (sq_tab == 2 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F2 || e->id == VB_F3 || e->id == VB_F4 || e->id == VB_F5)) return 1;
   if (sq_tab == 1 && e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
@@ -188,6 +210,17 @@ static void draw_seq(void)
   if (sq_drum(l)) vg_itoa(pen, kv[1]); else { const char *nm = NOTE_NAME[pen % 12]; int n = 0; while (*nm) kv[1][n++] = *nm++; vg_itoa(pen / 12 - 1, kv[1] + n); }
   { int s = (sq_len + 1) / 4; vg_itoa(s, kv[2]); int n = (int)strlen(kv[2]); const char *q = s == 1 ? " STEP" : " STEPS"; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; }
   vg_itoa(sq_vel, kv[3]);
+  if (sq_tab == 2) {                                     /* PLAYS */
+    char pv[32]; once_name(PUB.once[l], pv);
+    const char *st = !PUB.once[l] ? "LOOPS" : PUB.once_on[l] == 1 ? "PLAYS" : PUB.once_on[l] == 2 ? "NEXT BAR" : "WAITS";
+    char bars[12]; vg_itoa(ul_for == l ? (UL.bars ? UL.bars : OF_BARS) : OF_BARS, bars); { int n = (int)strlen(bars); const char *q = " BARS"; while (*q) bars[n++] = *q++; bars[n] = 0; }
+    const char *K[4] = { "ONCE AT", "NOW", "ITS LENGTH", "" };
+    const char *Vv[4] = { pv, st, bars, "" };
+    knobs4(K, Vv, 0x1);
+    const char *F[6] = { PUB.once[l] ? "FIRE" : "", "", "", "", "", "LAYER" };
+    fkeys(F, PUB.once_on[l] ? 1 : 0);
+    return;
+  }
   if (sq_tab == 1) {                                     /* WRITE */
     if (wr_all) md_cpy(kv[0], "ALL BARS"); else { md_cpy(kv[0], "BAR "); vg_itoa(sq_bar + 1, kv[0] + 4); }
     if (wr_busy > 10) md_cpy(kv[1], "AS IT IS"); else { vg_itoa(wr_busy * 10, kv[1]); int n = (int)strlen(kv[1]); kv[1][n++] = ' '; kv[1][n++] = '%'; kv[1][n] = 0; }

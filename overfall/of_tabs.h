@@ -37,7 +37,7 @@ static int lt_build(int l, lt_tab *t)
   int pn = u_lboard_n[l]; if (pn > BOARD_N) pn = BOARD_N;
   if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };            /* an empty board: one FX tab (ADD) */
   for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
-  t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 };   /* SEQ, WRITE */
+  t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 }; t[n++] = (lt_tab){ PG_SEQ, 2 };   /* SEQ, WRITE, PLAYS */
   return n;
 }
 static int lt_cur(int l, const lt_tab *t, int n)
@@ -80,7 +80,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_LFO: s = t.sub ? "LFO 2" : "LFO 1"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
-  case PG_SEQ: s = t.sub ? "WRITE" : "SEQ"; break;
+  case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "WRITE" : "SEQ"; break;
   case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "FORM" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
   case PG_SONG: s = "PATTERNS"; break;

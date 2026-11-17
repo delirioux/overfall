@@ -760,7 +760,7 @@ static void draw_lane(int y, int li, int step)
   }
   /* its state, the note or chord now, its level and pan */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
-  const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
+  const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
   vg_text(state, 342, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
   if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) bar_name(PUB.chord_bar, t);

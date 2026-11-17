@@ -47,6 +47,8 @@ static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
 static float a_bend_now[OF_LAYERS];     /* the bend as heard: about 6 ms behind the wheel, landing exactly */
 static float a_mute_g[OF_LAYERS];       /* muting a layer that is not notes (audio, the input): a short fade */
 static uint32_t a_barno;                /* bar lines passed since the start */
+static int32_t a_once_at[OF_LAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };   /* PLAYS once: the bar it started at */
+static uint8_t a_once_pend[OF_LAYERS];   /* FIRE: from the next bar */
 static uint32_t a_hand_end[OF_LAYERS];  /* a layer played by hand rests its part until this bar line */
 static int a_hand_layer = -1;           /* the layer last taken over by hand (HAND PLAY: MAKE ROOM) */
 static uint8_t a_cue_ok;                /* the host plays a headphone signal of its own */
@@ -74,7 +76,9 @@ static void publish_session(void)
     PUB.feel[i][f] = S.L[i].feel[f];
     PUB.feel_to[i][f] = (S.L[i].feel_pend & (1u << f)) ? S.L[i].feel_t[f] : S.L[i].feel[f];
   }
-  for (int i = 0; i < OF_LAYERS; i++) PUB.hum[i] = S.L[i].hum;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
+  }
   PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
@@ -98,6 +102,7 @@ static void publish_song(void)
 /* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
 static void publish_bar(int gbar)
 {
+  for (int k = 0; k < OF_LAYERS; k++) PUB.once_on[k] = (uint8_t)(a_once_pend[k] ? 2 : a_once_at[k] >= 0 && (int)a_barno - a_once_at[k] < layer_bars(&S.L[k]) ? 1 : 0);   /* PLAYS ONCE: playing, waiting */
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     int bar = gbar % layer_bars(ly);
@@ -292,6 +297,12 @@ static void step_fire(int gstep, float sps, int any_solo)
     if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
     if (a_barno < a_hand_end[i]) continue;                  /* played by hand: its part rests for the rest of the bar */
     int step = gstep % (layer_bars(ly) * OF_STEPS);
+    if (ly->once) {                                         /* PLAYS ONCE: its bars from where it started, then silent */
+      int rel = a_once_at[i] < 0 ? -1 : (int)a_barno - a_once_at[i];
+      if (rel < 0) continue;
+      if (rel >= layer_bars(ly)) { a_once_at[i] = -1; continue; }
+      step = rel * OF_STEPS + gstep % OF_STEPS;
+    }
     const of_step *st = &ly->part[step];
     if ((ly->role == R_DRUMS || ly->role == R_PERC) && df_fill_step(i, gstep, (int32_t)base, sps)) continue;   /* DROP / FILL: a fill */
     if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
@@ -506,6 +517,8 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
+  case C_ONCE: ly->once = m->a; if (!ly->once) a_once_at[li] = -1; PUB.once[li] = ly->once; break;
+  case C_FIRE: if (ly->role && ly->once) { a_once_pend[li] = 1; PUB.once_on[li] = 2; } break;   /* from the next bar */
   case C_TRIM: if (ly->role == R_AUDIO && !ly->smp_src) { uint32_t v = (uint32_t)(m->f > 0.0f ? m->f : 0.0f); memcpy(ly->trim + (m->a ? 4 : 0), &v, 4); } break;
   case C_LCOMP: if (ly->role && ly->role < R_TAKE) ly->comp = (uint8_t)(m->a % LC_COUNT); break;
   case C_WRITE: {                                        /* WRITE (SEQ): the layer; a = the bar (255 all), b = 0, f = busy 0..10 (11 as it is) | height+2 << 4 | keep yours << 8 */
@@ -969,7 +982,15 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
-          if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) publish_session();   /* HOLDS: the section stays */
+          int sec_new = !a_started;                          /* (the first bar: the first section starts) */
+          if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) { publish_session(); sec_new = 1; }   /* HOLDS: the section stays */
+          for (int i = 0; i < OF_LAYERS; i++) {               /* PLAYS ONCE: a section of its kind starts, or FIRE */
+            const of_layer *lo = &S.L[i];
+            if (!lo->once || !lo->role) continue;
+            int go = a_once_pend[i];
+            if (sec_new && S.form != FORM_LOOP && S.nsec) { int t = sec_type(); if (lo->once == 1 || lo->once == 2 + t) go = 1; }
+            if (go) { a_once_at[i] = (int32_t)a_barno; a_once_pend[i] = 0; }
+          }
           if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp != LC_REQUEST) gen_layer(i); publish_session(); }
