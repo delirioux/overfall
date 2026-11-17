@@ -137,7 +137,7 @@ static void draw_lfo(void)
 {
   int l = u_sel, ok = ul_for == l;
   lp_title("LFO", l);
-  for (int r = 0; r < 2; r++) {
+  for (int r = 0; r < 2 && !lt_ok(l); r++) {
     int x = 4 + r * 236, sel = r == lf_tab, on = ok && UL.lfo[r].on;
     vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2);
     vg_text(r ? (on ? "LFO 2  ON" : "LFO 2  OFF") : (on ? "LFO 1  ON" : "LFO 1  OFF"), x + 118, 51, VG_BOLD, sel ? BG : on ? TEAL : DIM, VG_CENTER);

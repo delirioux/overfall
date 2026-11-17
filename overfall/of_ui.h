@@ -74,6 +74,7 @@ static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
+static int lt_ok(int l);                   /* (of_tabs.h) */
 static int u_push_home;                  /* the layer's pages were opened with DATA push from home: the last one's push goes home */
 static int m_edit;                         /* MENU: a push went into a value – DATA changes it (push or RETURN: done) */
 static int u_pick = -1;                    /* ADD on a pedalboard: the chooser open (the pedal picked), -1 closed */

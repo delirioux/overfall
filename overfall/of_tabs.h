@@ -115,6 +115,19 @@ static int lt_event(const vibe_event *e)
   return 0;
 }
 
+/* a tab's colour says its state: an LFO, ARP or GATE that is on, the envelope's page, a pedal bypassed */
+static uint32_t lt_col(int l, lt_tab t)
+{
+  int ok = ul_for == l;
+  switch (t.page) {
+  case PG_LFO: return ok && UL.lfo[t.sub & 1].on ? TEAL : DIM;
+  case PG_ARP: return ok && (t.sub ? UL.gt_on : UL.arp_on) ? TEAL : DIM;
+  case PG_SOUND: { int rows, env; ptab(PUB.engine[l], &rows, &env); return t.sub == env ? WARN : TEXT2; }
+  case PG_LIVE: return t.sub != 255 && !u_lboard[l][t.sub].on ? FAINT : TEXT2;
+  default: return TEXT2;
+  }
+}
+
 /* the tabs, over the page's title line: the layer, then the tabs around the one in view */
 static void draw_ltabs(void)
 {
@@ -122,36 +135,33 @@ static void draw_ltabs(void)
   if (!lt_page(u_page) || !lt_ok(l)) return;
   lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
   int right = u_page == PG_SEQ ? 380 : 476;              /* (SEQ keeps REC's state on the right) */
-  vg_rect(0, 26, right, 21, BG);
+  vg_rect(0, 26, right, 22, BG);
   char b[24];
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
   if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
-  int x0 = 8 + vg_text(b, 8, 29, VG_BOLD, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 18;
+  int x0 = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 14;
   int w[LT_MAX];
-  for (int i = 0; i < n; i++) { char s[24]; lt_name(l, t[i], s); w[i] = of_text_width(s, i == c ? VG_BOLD : VG_SMALL) + 14; }
-  /* the window: the current tab in it, as many neighbours as fit */
-  int a = c, z = c, room = right - 4 - x0 - w[c];
-  for (;;) {
-    int grew = 0;
-    if (a > 0 && w[a - 1] <= room) { room -= w[--a]; grew = 1; }
-    if (z < n - 1 && w[z + 1] <= room) { room -= w[++z]; grew = 1; }
-    if (!grew) break;
-  }
-  int x = x0;
-  if (a > 0) vg_text("<", x0 - 4, 29, VG_BOLD, FAINT, VG_RIGHT);
-  for (int i = a; i <= z; i++) {
+  for (int i = 0; i < n; i++) { char s[24]; lt_name(l, t[i], s); w[i] = of_text_width(s, i == c ? (VG_MED | OF_UP) : VG_MED) + 18; }
+  /* the one in view in the middle, its neighbours either side as far as they fit */
+  int cx = (x0 + right) / 2, L = cx - w[c] / 2, R = L + w[c];
+  if (L < x0) { L = x0; R = L + w[c]; }
+  int a = c, z = c, xl = L, xr = R;
+  while (a > 0 && xl - w[a - 1] >= x0 + 8) xl -= w[--a];
+  while (z < n - 1 && xr + w[z + 1] <= right - 8) xr += w[++z];
+  if (a > 0) vg_text("<", x0 - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
+  for (int i = a, x = xl; i <= z; x += w[i], i++) {
     char s[24]; lt_name(l, t[i], s);
-    if (i == c) { vg_round(x, 27, w[i] - 2, 19, 4, TEAL); vg_text(s, x + (w[i] - 2) / 2, 29, VG_BOLD, BG, VG_CENTER); }
-    else vg_text(s, x + (w[i] - 2) / 2, 31, VG_SMALL, t[i].page == PG_SOUND ? TEXT2 : DIM, VG_CENTER);
-    x += w[i];
+    uint32_t col = lt_col(l, t[i]);
+    if (i == c) { vg_round(x + 1, 27, w[i] - 2, 21, 4, TEAL); vg_text(s, x + w[i] / 2, 28, VG_MED | OF_UP, BG, VG_CENTER); }
+    else vg_text(s, x + w[i] / 2, 29, VG_MED, col, VG_CENTER);
   }
   if (z < n - 1) vg_text(">", right - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
   if (lt_edit >= 0) {                                    /* in the tab: the knobs framed, the tab row says so */
     vg_frame(1, 238, 478, 42, 2, WARN);
-    vg_rect(0, 26, right, 21, BG);
+    vg_rect(0, 26, right, 22, BG);
     char h[48]; lt_name(l, t[c], h);
-    int x = 10 + vg_text(h, 10, 29, VG_BOLD, BG == 0 ? WARN : WARN, VG_LEFT) + 12;
+    int x = 10 + vg_text(h, 10, 28, VG_MED | OF_UP, WARN, VG_LEFT) + 12;
     const char *w = u_page == PG_CHORDS ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_SONG ? "DATA: THE SLOT   KNOBS 1-4   PUSH: THE TABS"
                   : u_page == PG_SEQ ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_LIVE ? "DATA: THE PEDAL   KNOBS 1-4   PUSH: THE TABS"
                   : "KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS";

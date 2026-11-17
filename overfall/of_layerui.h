@@ -516,9 +516,9 @@ static void draw_sound(void)
   if (!R) return;
   if (pg_row >= n) pg_row = n - 1;
   { char b[8]; vg_itoa(pg_row + 1, b); int k = (int)strlen(b); b[k++] = '/'; vg_itoa(n, b + k); vg_text(b, 472, 31, VG_BOLD, DIM, VG_RIGHT); }
-  /* the pages as tabs */
+  /* the pages as tabs (none when the layer's tabs show them) */
   int tw = 472 / n;
-  for (int r = 0; r < n; r++) {
+  for (int r = 0; r < n && !lt_ok(l); r++) {
     int x = 4 + r * tw, sel = r == pg_row;
     vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2);
     of_text_fit(R[r].title, x + tw / 2, 49, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER, tw - 6);
@@ -605,7 +605,7 @@ static void draw_arp(void)
   lp_title("ARP / GATE", l);
   int ok = ul_for == l, noarp = arp_drum_ui(l);
   static const char *const TAB[2] = { "ARP", "GATE" };
-  for (int r = 0; r < 2; r++) {
+  for (int r = 0; r < 2 && !lt_ok(l); r++) {
     int x = 4 + r * 236, sel = r == arp_row, on = ok && (r ? UL.gt_on : UL.arp_on);
     vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2);
     char b[24]; int n = 0; for (const char *q = TAB[r]; *q; q++) b[n++] = *q;
