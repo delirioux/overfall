@@ -268,12 +268,16 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   pattern goes round, the PLAY light orange; off by default)
 - [x] Transitions: into a drop or a chorus a riser over the last two bars, before a drop a gap (beat and bass out for
   the last half bar), on the 1 a crash and a sub hit; not in the soft styles or AMBIENT
-- [x] METER per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the composer's 4/4 bars
-  folded onto it, the parts relaid bar by bar; a random groove mostly 4/4
+- [x] METER per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the parts relaid bar by
+  bar; a random groove mostly 4/4
+- [x] The composer in the meter and in threes (18 Nov): every part written on the bar's own frame of beats (two or three
+  pulses each, the groups of 5/4 and 7/8, the kick and backbeat where the meter puts them) – every beat and bass style,
+  comping, arpeggios, the lead; the fills, the build's roll, DROP / FILL and the gap before a drop on the last beat or
+  group; parts on 1/8T and 1/16T written in threes (in 4/4, 3/4, 5/4)
 - [x] CATCH SNAP on any grid that fits (1/8, 1/8T, 1/16, QUINT, 1/16T), found by itself: the take's onsets measured
   against each grid, triplets taken where they fit clearly better than sixteenths; the LAYER is made on that grid
 - [x] GRID per layer (the PLAYS tab, knob 2): 1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32, each step its own note; the composer
-  writes 16ths and they are moved onto it; jazz, big band, lo-fi and latin percussion and a drum & bass lead now and then
+  writes triplet grids in threes, the others in sixteenths moved onto them; jazz, big band, lo-fi and latin percussion and a drum & bass lead now and then
   on triplets by themselves
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)

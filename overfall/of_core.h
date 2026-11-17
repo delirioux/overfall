@@ -27,7 +27,8 @@ int strcmp(const char *a, const char *b);
 #define OF_BARS        4       /* bars of the chord progression and of a generated part */
 #define OF_MAXBARS     16      /* the longest part (a caught take) */
 /* METER (per groove): a bar is g_bl sixteenths – 16 in 4/4, 12 in 3/4 and 6/8, 20 in 5/4, 14 in 7/8, 24 in 12/8.
- * OF_STEPS stays the 4/4 bar (the composer writes on it, arrays are sized by it); the sequencer runs on g_bl */
+ * OF_STEPS stays the 4/4 bar (arrays are sized by it; the composer writes another METER on its own frame, of_comp.h);
+ * the sequencer runs on g_bl */
 enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_COUNT };
 static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14 };
 static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8" };
@@ -295,33 +296,6 @@ static void mt_relayout(of_layer *ly, int old_bl, int new_bl)
   ly->bars = (uint8_t)bars;
 }
 
-/* the composer's 4/4 bars onto the METER, in sixteenths: 3/4 its first three beats, 5/4 three beats and the first
- * two again, 7/8 its first seven eighths, 6/8 its first two beats and 12/8 all four as beats of three eighths (a
- * beat's 16ths 0 1 2 3 on 0 2 4 5 of the six: the off-beat swings to the third eighth); lengths kept in time */
-static void mt_fold(of_step *dst, const of_step *src, int bars, int meter)
-{
-  static const uint8_t CMP[4] = { 0, 2, 4, 5 };
-  int bl = MT_BL[meter % MT_COUNT];
-  for (int b = 0; b < bars; b++) {
-    const of_step *s4 = &src[b * OF_STEPS];
-    of_step *d = &dst[b * bl];
-    if (b * bl + bl > RT_STEPS_MAX) break;
-    for (int j = 0; j < bl; j++) memset(&d[j], 0, sizeof d[j]);
-    switch (meter % MT_COUNT) {
-    case MT_34: case MT_78: for (int j = 0; j < bl; j++) d[j] = s4[j]; break;
-    case MT_54: for (int j = 0; j < bl; j++) d[j] = s4[j < 12 ? j : j - 12]; break;
-    case MT_68: case MT_128: {
-      int beats = bl / 6;
-      for (int k = 0; k < beats; k++) for (int q = 0; q < 4; q++) {
-        of_step st = s4[k * 4 + q];
-        if (st.n) { int l = st.len * 3 / 2; st.len = (uint8_t)(l > 255 ? 255 : l); }
-        d[k * 6 + CMP[q]] = st;
-      }
-      break; }
-    default: for (int j = 0; j < bl && j < OF_STEPS; j++) d[j] = s4[j]; break;
-    }
-  }
-}
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
 enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR,

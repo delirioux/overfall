@@ -189,15 +189,16 @@ static int song_drums(int bar_step, uint8_t *notes, uint8_t *vel)
   if (t == SC_BUILD) {
     /* quarters, then eighths, then sixteenths, louder all the way */
     float prog = (S.sec_bar + bar_step / (float)g_bl) / (float)(len ? len : 1);
-    int every = prog < 0.5f ? 4 : prog < 0.8f ? 2 : 1;
-    if (bar_step % every) return 0;
+    int every = prog < 0.5f ? 0 : prog < 0.8f ? 2 : 1;   /* (0: the METER's beats – dotted ones in 6/8, 2+2+3 in 7/8) */
+    if (every ? bar_step % every : !mt_beat(bar_step)) return 0;
     notes[0] = 38; vel[0] = (uint8_t)(60 + 60 * prog);
     return 1;
   }
-  int e = bar_step - (g_bl - 4);                          /* (the bar's last beat, whatever the METER) */
-  if (last && e >= 0 && e < 4) {
-    static const uint8_t FILL[4] = { 45, 45, 48, 38 };
-    notes[0] = FILL[e]; vel[0] = (uint8_t)(85 + 10 * e);
+  int lb = g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78 ? 6 : 4;   /* the bar's last beat: three eighths in 6/8, 12/8, 7/8 */
+  int e = bar_step - (g_bl - lb);
+  if (last && e >= 0 && e < lb) {
+    static const uint8_t FILL[4] = { 45, 45, 48, 38 }, FILL6[6] = { 45, 45, 47, 47, 48, 38 };
+    notes[0] = lb == 6 ? FILL6[e] : FILL[e]; vel[0] = (uint8_t)(85 + (lb == 6 ? 7 : 10) * e);
     return 1;
   }
   return 0;

@@ -35,6 +35,9 @@ static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA
 /* the kinds of fill and the step each starts on; soft styles keep to the gentle ones */
 enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N };
 static const uint8_t FT_FROM[FT_N] = { 12, 8, 12, 12, 8, 12, 8 };
+/* where a fill starts in the bar's last steps (counted so that the last is 15): a short one takes the last beat –
+ * three eighths in 6/8, 12/8 and 7/8 */
+static int ft_from(int t) { int f = FT_FROM[t % FT_N]; return f == 12 && (g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78) ? 10 : f; }
 static int df_pick(void)
 {
   static int last = -1;
@@ -70,7 +73,7 @@ static void df_cmd(int act, int down, float sps)
   switch (act) {
   case DF_FILL:
     if (down != 1) break;
-    df_fill = 1 + df_pick(); df_fill_from = FT_FROM[df_fill - 1];
+    df_fill = 1 + df_pick(); df_fill_from = ft_from(df_fill - 1);
     df_fill_bar = a_barno + (step >= df_fill_from - 1 ? 1 : 0);
     if (!df_soft() && (df_rand() & 1)) df_crash_bar = df_fill_bar + 1;
     break;
@@ -94,7 +97,7 @@ static void df_cmd(int act, int down, float sps)
 /* step s of a fill of kind t on layer li (r: how far into it, 0..1) */
 static void df_fill_notes(int t, int s, int li, int32_t base, float sps)
 {
-  int from = FT_FROM[t];
+  int from = ft_from(t);
   float r = (float)(s - from) / (float)(OF_STEPS - from);
   int soft = df_soft(), sn = soft ? 37 : 38;
   int vel = (int)((70 + 55 * r) * (soft ? 0.7f : 1.0f));
@@ -136,7 +139,7 @@ static int df_fill_step(int li, int gstep, int32_t base, float sps)
     if (g == DG_DRUMS && df_on(DG_ALL) && df_g[DG_ALL].to > back) back = df_g[DG_ALL].to;
     if (back != DF_OPEN && a_barno + 1 == back) {
       if (df_auto_bar != a_barno) { df_auto_bar = a_barno; df_auto = df_pick(); if (df_auto == FT_GAP) df_auto = FT_ROLL; df_crash_bar = df_soft() ? 0 : back; }
-      if (s >= FT_FROM[df_auto] && li == first) df_fill_notes(df_auto, s, li, base, sps);
+      if (s >= ft_from(df_auto) && li == first) df_fill_notes(df_auto, s, li, base, sps);
     }
     return 1;
   }
@@ -185,7 +188,7 @@ static void tx_bar_line(int sec_new, float sps)
   if (nx != SC_DROP && nx != SC_CHORUS) return;
   if (nx == cur) return;
   if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
-  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; tx_gap_from = g_bl / 2; }
+  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; { static const uint8_t GF[MT_COUNT] = { 8, 8, 6, 12, 12, 8 }; tx_gap_from = GF[g_meter % MT_COUNT]; } }   /* (the bar's last group: 3/4 its last beat, 5/4 the two, 7/8 the three) */
 }
 
 /* once a sub-block: where each layer's gain is going (the drop, the break) */

@@ -593,24 +593,22 @@ static void apply_cmd(const of_cmdmsg *m)
     int drum = ly->role == R_DRUMS || ly->role == R_PERC, all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
     if (!all && bar >= layer_bars(ly)) break;
     { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
-    int wrt = ly->rate % RT_COUNT, wgr = gr_needed(ly);  /* (another grid or METER: written on 4/4 sixteenths, moved onto it) */
-    if (wgr) { gr_begin(ly); if (!keep) { int sp = rt_spb(wrt); for (int s = all ? 0 : bar * sp; s < (all ? RT_STEPS_MAX : (bar + 1) * sp) && s < RT_STEPS_MAX; s++) gr_keep.part[s].hand = 0; } }
-    int s0 = all ? 0 : bar * OF_STEPS, s1 = all ? OF_STEPS * OF_MAXBARS : s0 + OF_STEPS;
+    int spb = ly_spb(ly), s0 = all ? 0 : bar * spb, s1 = all ? RT_STEPS_MAX : s0 + spb;   /* (the layer's own grid, in its METER) */
+    if (s1 > RT_STEPS_MAX) s1 = RT_STEPS_MAX;
     for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; }   /* yours stay (KEEP); a cleared step is free again */
     float d0 = ly->feel[F_DENSITY];
     if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
     { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }   /* a new take every time */
     uint32_t r = ly->seed * 2654435761u + S.seed;
-    if (all) gen_layer16(li);
-    else if (ly->role == R_LEAD) {                        /* the lead writes 4 bars at a time: the other three put back */
-      int b0 = bar / 4 * 4; static of_step sv[OF_STEPS * 4];
-      memcpy(sv, &ly->part[b0 * OF_STEPS], sizeof sv);
-      gen_lead_block(ly, b0, &r);
-      for (int k = 0; k < 4; k++) if (b0 + k != bar) memcpy(&ly->part[(b0 + k) * OF_STEPS], &sv[k * OF_STEPS], OF_STEPS * sizeof(of_step));
-    } else gen_bar16(li, bar, &r);
+    if (all) gen_layer(li);
+    else if (ly->role == R_LEAD) {                        /* the lead writes in phrases: the other bars put back */
+      static of_step sv[RT_STEPS_MAX];
+      memcpy(sv, ly->part, sizeof sv);
+      gen_layer(li);
+      for (int s = 0; s < RT_STEPS_MAX; s++) if (s < s0 || s >= s1) ly->part[s] = sv[s];
+    } else gen_bar(li, bar, &r);
     ly->feel[F_DENSITY] = d0;
-    if (oct && !drum) { if (all) s1 = layer_bars(ly) * OF_STEPS; for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (st->hand) continue; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n = st->note[k] + oct * 12; st->note[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); } } }
-    if (wgr) gr_end(ly, wrt, all ? 0 : bar, all ? OF_MAXBARS : bar + 1);
+    if (oct && !drum) { if (all) s1 = layer_bars(ly) * ly_spb(ly); if (s1 > RT_STEPS_MAX) s1 = RT_STEPS_MAX; for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (st->hand) continue; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n = st->note[k] + oct * 12; st->note[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); } } }
     memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
     break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;

@@ -272,9 +272,14 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   step; a random groove is mostly 4/4, now and then another; the styles start on 4/4). A GRID per layer (the PLAYS tab:
   1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32), each step its own note; a new groove puts some layers on triplets by itself
   (jazz, big band and lo-fi percussion on 1/8T, latin percussion now and then, a drum & bass lead or pluck on 1/16T).
-  The composer still writes 4/4 sixteenths: they are moved onto the grid (each step to the nearest) and folded onto the
-  meter (3/4 and 7/8 the bar's start, 5/4 three beats and two again, 6/8 and 12/8 the beat's 16ths on 0 2 4 5 of six).
-  Not yet: beats, bass lines and fills written for a meter or in threes, audio loops and samples off 4/4, polymeter.
+  Since 18 Nov the composer writes in the meter and in threes itself: a bar is a frame of beats – two pulses each, or
+  three (6/8, 12/8, and a part on 1/8T or 1/16T in 4/4, 3/4, 5/4) – with its downbeat, its groups (5/4: three and two,
+  7/8: two, two and three) and where the kick and the backbeat fall. Beats, bass lines (every NEW SONG bass style too),
+  comping, arpeggios, the lead's phrases and the fills are written on it: a 3/4 waltz now and then oom-pah-pah, 12/8 a
+  slow-blues shuffle, a triplet part's hats ding-a-ding. The song's fills, the build's roll, the DROP / FILL fills and
+  the gap before a drop take the meter's last beat or group. 4/4 in sixteenths is written as before. A part on a grid it
+  doesn't think in (1/8, 1/32, QUINT, triplets in 6/8 / 12/8 / 7/8) is written in the meter's sixteenths and moved
+  onto it. Not yet: audio loops and samples off 4/4, polymeter.
   CATCH snaps a take onto the grid it was sung in – triplets found by themselves (SNAP, knob 3) – and its LAYER plays
   on that grid.
 - **Every sound about as loud as the next** (18 Nov): a trim per sound (overfall/of_levels.h, measured and written by
