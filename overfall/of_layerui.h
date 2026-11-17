@@ -39,6 +39,7 @@ static void lp_title(const char *page, int l)
   vg_text(b, x, 31, VG_BOLD, ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT);
 }
 
+static void sq_tab_reset(void);
 static void fkeys(const char *const F[6], int lit)
 {
   for (int i = 0; i < 6; i++) {
@@ -129,7 +130,7 @@ static int lpage_key(int id)
   case VB_K5: open_fx(); return 1;
   case VB_K6:
     if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES: TAPE IS K1"); return 1; }
-    u_page = PG_SEQ; return 1;
+    u_page = PG_SEQ; sq_tab_reset(); return 1;
   default: return 0;
   }
 }

@@ -65,7 +65,7 @@ static void song_harmony(void)
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
   for (int i = 0; i < OF_LAYERS; i++) {
     int r = S.L[i].role;
-    if (r && r != R_DRUMS && r != R_PERC) gen_layer(i);
+    if (r && r != R_DRUMS && r != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i);
   }
 }
 

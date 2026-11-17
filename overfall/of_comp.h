@@ -520,6 +520,7 @@ static void comp_evolve(void)
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
     if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) continue;
+    if (ly->comp == LC_REQUEST) continue;                 /* ON REQUEST: only WRITE writes it */
     if (new_prog && ly->role != R_DRUMS && ly->role != R_PERC) { gen_layer(li); continue; }
     if (of_rf(&r) < 0.3f) {
       if (ly->role == R_LEAD) { ly->seed = of_rng(&r); gen_layer(li); }

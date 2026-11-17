@@ -9,6 +9,11 @@
  *   KNOBS    1 the bar, 2 the pen note, 3 its length, 4 its velocity
  *   REC / F1 record (count-in, then OVERDUB / REPLACE / CLEAN as REC says), again: stop
  *   F2 MODE  F3 UNDO (the last pass, or a clear)  F4 CLEAR (twice: the whole part)  F5 REC's settings  F6 the layer
+ *
+ * WRITE (the tab after SEQ): the composer writes the bar on the wheel, or the whole part, when you ask – chords on the
+ * progression, a lead on the chord tones, a beat in the style. Knobs: 1 THIS BAR / ALL BARS, 2 BUSY (AS IT IS, 0..100 %),
+ * 3 HEIGHT (octaves), 4 COMPOSER for this layer (AUTO: it writes along; ON REQUEST: only WRITE). F1 WRITE (again: another
+ * take), F2 your own notes KEEP / REPLACE, F3 UNDO, F6 the layer.
  */
 #ifndef OF_SEQUI_H
 #define OF_SEQUI_H
@@ -16,6 +21,9 @@
 static int sq_bar;                       /* the bar the pads show */
 static int sq_pen[OF_LAYERS], sq_len = 3, sq_vel = 100;   /* the pen: its note per layer, its length (quarter steps - 1), velocity */
 static uint8_t sq_rb;                    /* PUB.rec_startband seen */
+static int sq_tab;                       /* 0 SEQ, 1 WRITE */
+static void sq_tab_reset(void) { sq_tab = 0; }
+static int wr_all, wr_busy = 11, wr_oct, wr_keep = 1;   /* WRITE: all bars, BUSY (11 = as it is), HEIGHT, keep your notes */
 
 static int sq_drum(int l) { return PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || PUB.kit[l] < KIT_MAX; }
 static int sq_bars(int l) { return ul_for == l && UL.bars ? UL.bars : OF_BARS; }
@@ -52,6 +60,24 @@ static int seq_event(const vibe_event *e)
     if (has) cmd_send(C_STEP, (uint8_t)l, (uint8_t)step, SO_CLEAR, 0.0f);
     else cmd_send(C_STEP, (uint8_t)l, (uint8_t)step, SO_SET, (float)(sq_pen_note(l) | sq_vel << 8 | sq_len << 16));
     if (ul_for == l) { of_step *st = &UL.part[step]; if (has) st->n = 0; else { st->n = 1; st->note[0] = (uint8_t)sq_pen_note(l); st->vel = (uint8_t)sq_vel; st->len = (uint8_t)sq_len; } st->hand = 1; ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
+    return 1;
+  }
+  if (sq_tab == 1 && e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    if (!d) return 1;
+    if (e->id == VE_1) wr_all = d > 0;
+    else if (e->id == VE_2) { wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
+    else if (e->id == VE_3) { wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
+    else { int v = d > 0 ? LC_REQUEST : LC_AUTO; cmd_send(C_LCOMP, (uint8_t)l, (uint8_t)v, 0, 0.0f); if (ul_for == l) UL.comp = (uint8_t)v;
+           toast(v ? "ON REQUEST: ONLY WRITE CHANGES ITS NOTES" : "AUTO: THE COMPOSER WRITES ALONG"); }
+    return 1;
+  }
+  if (sq_tab == 1 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F1 || e->id == VB_F2 || e->id == VB_F4 || e->id == VB_F5)) {
+    if (e->id == VB_F1) {
+      cmd_send(C_WRITE, (uint8_t)l, wr_all ? 255 : (uint8_t)sq_bar, 0, (float)(wr_busy | (wr_oct + 2) << 4 | wr_keep << 8));
+      ul_hold = 0;
+      toast(wr_all ? "WRITTEN: THE WHOLE PART (F1: ANOTHER, F3: UNDO)" : "WRITTEN: THIS BAR (F1: ANOTHER, F3: UNDO)");
+    } else if (e->id == VB_F2) { wr_keep = !wr_keep; toast(wr_keep ? "YOUR NOTES STAY" : "YOUR NOTES ARE WRITTEN OVER"); }
     return 1;
   }
   if (e->type == VIBE_EV_ENCODER) {
@@ -162,6 +188,18 @@ static void draw_seq(void)
   if (sq_drum(l)) vg_itoa(pen, kv[1]); else { const char *nm = NOTE_NAME[pen % 12]; int n = 0; while (*nm) kv[1][n++] = *nm++; vg_itoa(pen / 12 - 1, kv[1] + n); }
   { int s = (sq_len + 1) / 4; vg_itoa(s, kv[2]); int n = (int)strlen(kv[2]); const char *q = s == 1 ? " STEP" : " STEPS"; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; }
   vg_itoa(sq_vel, kv[3]);
+  if (sq_tab == 1) {                                     /* WRITE */
+    if (wr_all) md_cpy(kv[0], "ALL BARS"); else { md_cpy(kv[0], "BAR "); vg_itoa(sq_bar + 1, kv[0] + 4); }
+    if (wr_busy > 10) md_cpy(kv[1], "AS IT IS"); else { vg_itoa(wr_busy * 10, kv[1]); int n = (int)strlen(kv[1]); kv[1][n++] = ' '; kv[1][n++] = '%'; kv[1][n] = 0; }
+    if (sq_drum(l)) md_cpy(kv[2], "-"); else if (!wr_oct) md_cpy(kv[2], "AS IT IS"); else { int n = 0; kv[2][n++] = wr_oct > 0 ? '+' : '-'; kv[2][n++] = (char)('0' + (wr_oct > 0 ? wr_oct : -wr_oct)); md_cpy(kv[2] + n, " OCT"); }
+    md_cpy(kv[3], LC_NAME[(ul_for == l ? UL.comp : 0) % LC_COUNT]);
+    const char *K[4] = { "WRITE", "BUSY", "HEIGHT", "COMPOSER" };
+    const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
+    knobs4(K, Vv, 0xF);
+    const char *F[6] = { "WRITE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "LAYER" };
+    fkeys(F, 0);
+    return;
+  }
   const char *K[4] = { "BAR (PADS)", "NOTE", "LENGTH", "VELOCITY" };
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);

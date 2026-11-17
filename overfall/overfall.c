@@ -405,7 +405,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break; }
   case C_WATCH: wl_layer = (int8_t)(m->a < OF_LAYERS ? m->a : -1); break;
   case C_VAR:                                            /* VARIATION: other notes from the same sound, from the next bar */
-    if (ly->role && ly->role != R_TAKE && ly->role != R_INPUT && ly->role != R_AUDIO) { ly->var = m->a; a_dirty[li] = 1; }
+    if (ly->role && ly->role != R_TAKE && ly->role != R_INPUT && ly->role != R_AUDIO) { ly->var = m->a; a_dirty[li] = 2; }
     break;
   case C_LEVEL: ly->level = vd_clamp(m->f, 0.0f, 1.0f); PUB.level[li] = ly->level; midi_cc(li, 7, ly->level); break;
   case C_PAN:   ly->pan = vd_clamp(m->f, -1.0f, 1.0f); PUB.pan[li] = ly->pan; ly->sp_az = ly->pan * 90.0f; PUB.spb_az[li] = ly->sp_az; midi_cc(li, 10, (ly->pan + 1.0f) * 0.5f); break;
@@ -457,7 +457,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
-    if (S.form == FORM_LOOP) { if (!S.h.user) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC) gen_layer(i); sec_bright = 0.0f; }
+    if (S.form == FORM_LOOP) { if (!S.h.user) { memcpy(S.h.prog, S.progs[0], OF_BARS); S.h.plen = OF_BARS; } S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
     else song_harmony();
     publish_session(); publish_song();
     break; }
@@ -488,6 +488,30 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
+  case C_LCOMP: if (ly->role && ly->role < R_TAKE) ly->comp = (uint8_t)(m->a % LC_COUNT); break;
+  case C_WRITE: {                                        /* WRITE (SEQ): the layer; a = the bar (255 all), b = 0, f = busy 0..10 (11 as it is) | height+2 << 4 | keep yours << 8 */
+    if (!ly->role || ly->role >= R_TAKE) break;
+    int pk = (int)m->f, busy = pk & 15, oct = ((pk >> 4) & 7) - 2, keep = (pk >> 8) & 1;
+    int drum = ly->role == R_DRUMS || ly->role == R_PERC, all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
+    if (!all && bar >= layer_bars(ly)) break;
+    { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
+    int s0 = all ? 0 : bar * OF_STEPS, s1 = all ? OF_STEPS * OF_MAXBARS : s0 + OF_STEPS;
+    for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; }   /* yours stay (KEEP); a cleared step is free again */
+    float d0 = ly->feel[F_DENSITY];
+    if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
+    { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }   /* a new take every time */
+    uint32_t r = ly->seed * 2654435761u + S.seed;
+    if (all) gen_layer(li);
+    else if (ly->role == R_LEAD) {                        /* the lead writes 4 bars at a time: the other three put back */
+      int b0 = bar / 4 * 4; static of_step sv[OF_STEPS * 4];
+      memcpy(sv, &ly->part[b0 * OF_STEPS], sizeof sv);
+      gen_lead_block(ly, b0, &r);
+      for (int k = 0; k < 4; k++) if (b0 + k != bar) memcpy(&ly->part[(b0 + k) * OF_STEPS], &sv[k * OF_STEPS], OF_STEPS * sizeof(of_step));
+    } else gen_bar(li, bar, &r);
+    ly->feel[F_DENSITY] = d0;
+    if (oct && !drum) { if (all) s1 = layer_bars(ly) * OF_STEPS; for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (st->hand) continue; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n = st->note[k] + oct * 12; st->note[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); } } }
+    memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
+    break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;
   case C_RESAMPLE:
     if (m->a == 0) { RS.state = RS_IDLE; break; }
@@ -926,7 +950,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) publish_session();   /* HOLDS: the section stays */
           if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */
             comp_evolve();
-            if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
+            if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp != LC_REQUEST) gen_layer(i); publish_session(); }
           }
           fw_cur = bar;
           for (int i = 0; i < OF_LAYERS; i++) {
@@ -936,7 +960,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
               l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); a_dirty[i] = 1;
             }
           }
-          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { a_dirty[i] = 0; if (pt_mode == PT_FREE) gen_layer(i); }   /* a pattern's notes stay */
+          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { if (pt_mode == PT_FREE && (a_dirty[i] == 2 || S.L[i].comp != LC_REQUEST)) gen_layer(i); a_dirty[i] = 0; }   /* (ON REQUEST: VARIATION only) */   /* a pattern's notes stay */
           rc_bar_line(bar);
           hand_bar_line(bar);
           publish_bar(bar);
