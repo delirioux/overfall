@@ -52,7 +52,7 @@ static void pt_ui_work(void)
     if (k >= 0 && k < PT_N) ss_ui_layers(PT[k].L);
   }
   uint8_t e = PUB.pt_ended;
-  if (e != u_pt_end) { u_pt_end = e; u_playing = 0; toast("THE END OF THE SONG"); }
+  if (e != u_pt_end) { u_pt_end = e; u_playing = 0; toast("THE END OF THE GROOVE"); }
   int n = sg_n();
   if (u_slot >= n) u_slot = n ? n - 1 : 0;
 }
@@ -119,7 +119,7 @@ static int song_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
   case VB_F1: {                                          /* INSERT: after the selected slot, its pattern again */
-    if (n >= SG_N) { toast("THE SONG IS FULL (64 SLOTS)"); return 1; }
+    if (n >= SG_N) { toast("THE SEQUENCE IS FULL (64 SLOTS)"); return 1; }
     int p = n ? slot_pat(u_slot) : (PUB.pt_cur >= 0 ? PUB.pt_cur : 0);
     int at = n ? u_slot + 1 : 0;
     cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)at, (float)p);
@@ -136,13 +136,13 @@ static int song_event(const vibe_event *e)
     }
     if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; }
     return 1;
-  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "LOOP OFF: THE BAND STOPS AT THE END" : "LOOP ON: THE SONG GOES ROUND"); return 1; }
+  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "LOOP OFF: THE BAND STOPS AT THE END" : "LOOP ON: THE SEQUENCE GOES ROUND"); return 1; }
   case VB_F4:
-    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("SONG STOPPED: THIS PATTERN LOOPS"); return 1; }
+    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("SEQUENCE STOPPED: THIS PATTERN LOOPS"); return 1; }
     if (!n) { toast("NO SLOTS YET: F6 KEEPS THE BAND AS A PATTERN"); return 1; }
     cmd_send(C_PAT, 0, PO_SONG, (uint8_t)u_slot, 0.0f);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
-    toast("THE SONG PLAYS");
+    toast("THE SEQUENCE PLAYS");
     return 1;
   case VB_F5: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
   case VB_F6: {                                          /* KEEP: the band as it plays now into the first empty pattern, and into the song */
@@ -150,7 +150,7 @@ static int song_event(const vibe_event *e)
     if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (SHIFT + PAD: SAVE OVER)"); return 1; }
     pt_save(k);
     if (n < SG_N) { cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)(n ? u_slot + 1 : 0), (float)k); u_slot = n ? u_slot + 1 : 0; }
-    pt_say("KEPT AS PATTERN ", k, ", IN THE SONG");
+    pt_say("KEPT AS PATTERN ", k, ", IN THE SEQUENCE");
     return 1; }
   case VB_ENTER: case VB_DATA_PUSH: {
     int p = slot_pat(u_slot);
@@ -169,11 +169,11 @@ static void draw_song(void)
   char b[48];
   VIBE_ACQUIRE();
   int n = SG.n, mode = PUB.pt_mode, cur = PUB.pt_cur, cue = PUB.pt_cue;
-  vg_text("SONG", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("SEQUENCE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   /* the state, beside the title */
   {
     int k = 0; const char *a;
-    if (mode == PT_SONG) { a = "SONG PLAYS  SLOT "; while (*a) b[k++] = *a++; two(b + k, PUB.sg_slot + 1); k += 2; }
+    if (mode == PT_SONG) { a = "PLAYS  SLOT "; while (*a) b[k++] = *a++; two(b + k, PUB.sg_slot + 1); k += 2; }
     else if (mode == PT_HOLD && cur >= 0) { a = "PATTERN "; while (*a) b[k++] = *a++; two(b + k, cur + 1); k += 2; a = " LOOPS"; while (*a) b[k++] = *a++; }
     else { a = "FREE: THE COMPOSER WRITES"; while (*a) b[k++] = *a++; }
     b[k] = 0;
@@ -266,8 +266,8 @@ static void draw_song(void)
     if (PT[pk].used) { vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, kv[2]); Vv[2] = kv[2]; }
   }
   knobs4(K, Vv, 0xF);
-  static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SONG", "FREE", "KEEP" };
-  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SONG", "FREE", "KEEP" };
+  static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "KEEP" };
+  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "KEEP" };
   fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
 }
 

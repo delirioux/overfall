@@ -96,6 +96,9 @@ static void pt_capture(int k, int bars)
     if (ly->role && ly->role != R_INPUT && ly->bars > longest) longest = ly->bars;
   }
   p->h = S.h;
+  { int st = S.h.plen == 2 * OF_BARS && S.h.prog[0] == S.h.prog[1] && S.h.prog[2] == S.h.prog[3] ? 2 : 1;   /* the chords' colour, kept */
+    for (int i = 0; i < 4; i++) { S.ptc[k][i] = S.hx[i * st]; S.ptc[k][4 + i] = S.hq[i * st]; }
+    p->_r = (uint8_t)st; }                               /* (saved by hand: yours, no longer the composer's) */
   int t = sec_type();
   p->sect = (uint8_t)(t < 0 ? 255 : t);
   if (!bars) bars = pt_cur == k && pt_mode != PT_FREE ? pt_bars_of(k) : longest;
@@ -154,6 +157,9 @@ static void pt_apply(int k)
   }
   float bpm = S.h.bpm;
   S.h = p->h; S.h.bpm = bpm;                                 /* the tempo is the session's */
+  { int st = (p->_r & 3) == 2 ? 2 : 1;                     /* the chords' colour */
+    memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
+    for (int b = 0; b < OF_MAXBARS; b++) if (b / st < 4) { S.hx[b] = S.ptc[k][b / st]; S.hq[b] = S.ptc[k][4 + b / st]; } }
   memset(ARP, 0, sizeof ARP);
   pt_sect(k);
   pt_cur = (int8_t)k; pt_bar = 0;
@@ -190,6 +196,7 @@ static int pt_bar_line(int step)
             pt_publish();
             return 0;
           }
+          if (nx >= SG.n && SG.n > 1 && PT[SG.s[0].pat % PT_N].sect == SC_INTRO && (PT[SG.s[0].pat % PT_N]._r & 0x80)) nx = 1;   /* round again, past the intro */
           int q = sg_next_used(nx % SG.n);
           if (q >= 0) { sg_slot = (uint8_t)q; in = SG.s[q].pat; }
         }
@@ -285,6 +292,49 @@ static int pt_cmd(int op, int b, float f, int playing)
   }
   pt_publish();
   return changed;
+}
+
+/* the composer's groove as patterns in a sequence: each kind of section in the form (intro, verse, chorus…) becomes a
+ * pattern of that kind – its chords, its parts – and the sequence plays them in the form's order, as long as each
+ * lasts. Your own patterns stay; the composer's earlier ones make room. playing: from the next bar (past the intro). */
+static int pt_cmd(int op, int b, float f, int playing);
+static void pt_from_form(int playing)
+{
+  if (S.form == FORM_LOOP || !S.nsec) return;
+  { int any = 0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) any = 1; if (!any) return; }   /* (an empty band: nothing to keep) */
+  for (int k = 0; k < PT_N; k++) if (PT[k].used && (PT[k]._r & 0x80)) PT[k].used = 0;
+  int map[SC_COUNT]; for (int t = 0; t < SC_COUNT; t++) map[t] = -1;
+  int n = S.nsec > SG_N ? SG_N : S.nsec;
+  uint8_t keep_sec = S.sec, keep_bar = S.sec_bar, kc = S.keychg;
+  int last_ch = -1, nch = 0; if (kc) for (int i = 0; i < n; i++) if (S.sec_type[i] == SC_CHORUS) { last_ch = i; nch++; }
+  if (nch < 2) last_ch = -1;                             /* (one chorus: no key change, it would be every pass) */
+  SG.n = 0;
+  for (int i = 0; i < n; i++) {
+    int t = S.sec_type[i] % SC_COUNT, bars = S.sec_len[i] ? S.sec_len[i] : 8;
+    int pb = bars >= 16 ? 16 : bars >= 8 ? 8 : bars >= 4 ? 4 : bars >= 2 ? 2 : 1;
+    S.keychg = (uint8_t)(i == last_ch);                   /* KEY CHANGE: the last chorus its own pattern, a step up */
+    if (i == last_ch && map[t] >= 0) {
+      int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
+      if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); pt_capture(k, pb); PT[k]._r |= 0x80;
+        int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
+    }
+    if (map[t] < 0) {
+      int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
+      if (k < 0) break;                                   /* (sixteen pads full: the rest as it was) */
+      S.sec = (uint8_t)i; S.sec_bar = 0;
+      song_harmony();                                     /* its chords, its parts */
+      pt_capture(k, pb);
+      PT[k]._r |= 0x80;                                   /* the composer's */
+      map[t] = k;
+    }
+    int r = bars / pt_bars_of(map[t]); if (r < 1) r = 1;
+    SG.s[SG.n].pat = (uint8_t)map[t]; SG.s[SG.n].reps = (uint8_t)r; SG.n++;
+  }
+  S.sec = keep_sec; S.sec_bar = keep_bar; S.keychg = kc;
+  SG.loop = 1;
+  if (!SG.n) return;
+  int start = playing && SG.n > 1 && PT[SG.s[0].pat % PT_N].sect == SC_INTRO ? 1 : 0;   /* a band already playing skips the intro */
+  pt_cmd(PO_SONG, start, 0.0f, playing);
 }
 
 /* a session cleared or loaded, a new groove: no pattern holds the band */

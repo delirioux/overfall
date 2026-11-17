@@ -125,7 +125,20 @@ static void draw_songset(void)
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
     wz_knob(2, "CHORD COLOUR", HC_NAME[PUB.hcolour % 3], PUB.hcolour * 0.5f, 0);
     wz_knob(3, "SEVENTHS", PUB.seventh ? "ON" : "OFF", PUB.seventh ? 1.0f : 0.0f, 0);
-    if (PUB.form && S.nsec) {                              /* the sections, the one playing lit */
+    if (PUB.pt_mode == PT_SONG && sg_n()) {                /* the groove's sequence: its patterns, the one playing lit */
+      VIBE_ACQUIRE();
+      int n = SG.n < 16 ? SG.n : 16, w = 464 / n; if (w > 92) w = 92;
+      int x0 = 240 - n * w / 2;
+      for (int i = 0; i < n; i++) {
+        int cur = i == PUB.sg_slot, k = SG.s[i].pat % PT_N;
+        const of_pat *p = &PT[k];
+        vg_round(x0 + i * w + 1, 54, w - 2, 20, 4, cur ? SONG_COL : (p->_r & 0x80) ? PANEL2 : 0x3A2F5A);   /* (yours: violet) */
+        char b[24]; int m = 0;
+        for (const char *q = p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP"; *q; q++) b[m++] = *q;
+        if (w >= 70) { b[m++] = ' '; vg_itoa(pt_bars_of(k) * (SG.s[i].reps ? SG.s[i].reps : 1), b + m); } else b[m] = 0;
+        of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
+      }
+    } else if (PUB.form && S.nsec) {                       /* the sections, the one playing lit */
       int n = S.nsec < 16 ? S.nsec : 16, w = 464 / n; if (w > 92) w = 92;   /* a strip across the top: the one playing lit */
       int x0 = 240 - n * w / 2;
       for (int i = 0; i < n; i++) {

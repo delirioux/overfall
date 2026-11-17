@@ -638,7 +638,15 @@ static void draw_topbar(void)
   bar_name(PUB.chord_bar, buf);
   x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
   vg_rect(x, 6, 1, 14, LINE); x += 7;
-  if (PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0) {
+  int psect = 255; if (PUB.pt_mode == PT_SONG && PUB.pt_cur >= 0) { VIBE_ACQUIRE(); psect = PT[PUB.pt_cur % PT_N].sect; }
+  if (psect < SC_COUNT) {
+    /* the groove's sequence: the section its pattern is, and its bar */
+    int n = 0; for (const char *p = SECT_NAME[psect]; *p; p++) buf[n++] = *p;
+    buf[n++] = ' '; buf[n] = 0;
+    x += vg_text(buf, x, Y, VG_BOLD, WARN, VG_LEFT);
+    char b2[8]; vg_itoa(PUB.pt_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.pt_len, b2 + n);
+    if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
+  } else if (PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0) {
     /* a pattern holds or the song runs: which, and its bar */
     int n = 0;
     if (PUB.pt_mode == PT_SONG) { buf[n++] = 'S'; buf[n++] = (char)('0' + (PUB.sg_slot + 1) / 10 % 10); buf[n++] = (char)('0' + (PUB.sg_slot + 1) % 10); buf[n++] = ' '; }

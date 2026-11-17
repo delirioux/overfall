@@ -48,7 +48,8 @@ static float a_bend_now[OF_LAYERS];     /* the bend as heard: about 6 ms behind 
 static float a_mute_g[OF_LAYERS];       /* muting a layer that is not notes (audio, the input): a short fade */
 static uint32_t a_barno;                /* bar lines passed since the start */
 static int32_t a_once_at[OF_LAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };   /* PLAYS once: the bar it started at */
-static uint8_t a_once_pend[OF_LAYERS];   /* FIRE: from the next bar */
+static uint8_t a_once_pend[OF_LAYERS];
+static uint8_t a_pt_new;                 /* another pattern came in on this bar line */   /* FIRE: from the next bar */
 static uint32_t a_hand_end[OF_LAYERS];  /* a layer played by hand rests its part until this bar line */
 static int a_hand_layer = -1;           /* the layer last taken over by hand (HAND PLAY: MAKE ROOM) */
 static uint8_t a_cue_ok;                /* the host plays a headphone signal of its own */
@@ -90,7 +91,7 @@ static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS
 
 static void publish_song(void)
 {
-  PUB.form = S.form; PUB.own_n = (uint8_t)(S.own_n || S.form == FORM_CUSTOM);
+  PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);   /* (the sequence plays the form: the form it came from) */
   PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
@@ -487,7 +488,7 @@ static void apply_cmd(const of_cmdmsg *m)
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
     if (S.form == FORM_LOOP) { if (!S.h.user) prog_take(0); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
-    else song_harmony();
+    else { song_harmony(); pt_from_form(a_playing); }    /* the form as the composer's patterns in a sequence */
     publish_session(); publish_song();
     break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
@@ -515,7 +516,10 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.spb_az[li] = ly->sp_az; PUB.spb_dist[li] = ly->sp_dist; PUB.spb_h[li] = ly->sp_h; PUB.spb_depth[li] = ly->sp_depth;
     PUB.spb_move[li] = ly->sp_move; PUB.spb_bars[li] = ly->sp_bars; PUB.width[li] = ly->width;
     break;
-  case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
+  case C_NEXTSEC:
+    if (pt_mode == PT_SONG && SG.n) { int q = sg_next_used((sg_slot + 1) % SG.n); if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; pt_cue = (int8_t)SG.s[q].pat; pt_publish(); } }   /* the sequence: the next pattern from the next bar */
+    else if (S.form != FORM_LOOP) S.jump = 1;
+    break;
   case C_KEYCHG: S.keychg = m->a; break;
   case C_ONCE: ly->once = m->a; if (!ly->once) a_once_at[li] = -1; PUB.once[li] = ly->once; break;
   case C_FIRE: if (ly->role && ly->once) { a_once_pend[li] = 1; PUB.once_on[li] = 2; } break;   /* from the next bar */
@@ -619,6 +623,7 @@ static void apply_cmd(const of_cmdmsg *m)
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
     song_new(seed);
+    pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0;
@@ -633,6 +638,7 @@ static void apply_cmd(const of_cmdmsg *m)
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);
+    pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
     LV.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0;
@@ -965,7 +971,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
         if (step % OF_STEPS == 0) {                          /* patterns: the song moves on at the bar line */
-          if (pt_bar_line(step)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
+          if (pt_bar_line(step)) { a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
             pt_stop_now = 0; a_playing = 0; all_off(); pend_n = 0; midi_all_off();
             VIBE_RELEASE(); PUB.pt_ended = (uint8_t)(PUB.pt_ended + 1);
@@ -982,13 +988,14 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
-          int sec_new = !a_started;                          /* (the first bar: the first section starts) */
+          int sec_new = !a_started || a_pt_new;              /* (the first bar: the first section starts; another pattern: its section) */
+          a_pt_new = 0;
           if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) { publish_session(); sec_new = 1; }   /* HOLDS: the section stays */
           for (int i = 0; i < OF_LAYERS; i++) {               /* PLAYS ONCE: a section of its kind starts, or FIRE */
             const of_layer *lo = &S.L[i];
             if (!lo->once || !lo->role) continue;
             int go = a_once_pend[i];
-            if (sec_new && S.form != FORM_LOOP && S.nsec) { int t = sec_type(); if (lo->once == 1 || lo->once == 2 + t) go = 1; }
+            if (sec_new && S.form != FORM_LOOP && S.nsec) { int t = sec_type(); if (lo->once == 1 || lo->once == 2 + t) go = 1; }   /* (a pattern: the section it is) */
             if (go) { a_once_at[i] = (int32_t)a_barno; a_once_pend[i] = 0; }
           }
           if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */

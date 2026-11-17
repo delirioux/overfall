@@ -282,7 +282,8 @@ typedef struct {
      pcx/pcq the same for the sections' progressions; hcolour CHORD COLOUR (0 diatonic, 1 a little, 2 rich); htags the
      kinds of colour that fit the style (HT_*) */
   uint8_t hx[OF_MAXBARS], hq[OF_MAXBARS], pcx[3][OF_BARS], pcq[3][OF_BARS], hcolour, htags;
-  uint8_t spare[164];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t ptc[16][8];            /* a pattern's chord colour: four chords' hx then hq (of_pattern.h; PT_N patterns) */
+  uint8_t spare[36];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -296,7 +297,7 @@ static of_session S;
 typedef struct {
   uint8_t used, bars;                    /* bars: 1, 2, 4, 8 or 16 */
   uint8_t sect;                          /* the song section it was caught in (SC_*), 255 = none (a loop) */
-  uint8_t _r;
+  uint8_t _r;                            /* low bits: its chords' stride (1, or 2: each held two bars); 0x80: the composer's */
   of_harmony h;
   of_layer L[OF_LAYERS];
 } of_pat;
