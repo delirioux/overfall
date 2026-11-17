@@ -138,6 +138,7 @@ static void sq_leds(void)
     float lv = has ? 0.7f : 0.0f;
     uint32_t c = col;
     if (step == now) { c = FOAM; lv = 1.0f; }
+    else if (now >= 0 && now % OF_STEPS == p) { c = has ? col : FOAM; lv = has ? 1.0f : 0.25f; }   /* (another bar plays: where it is, dimmer) */
     vibe_led_pad(p, c, lv);
   }
 }
