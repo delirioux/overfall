@@ -201,6 +201,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] COMPOSER (the GROOVE lane's knob 4, its TEMPO tab, MENU > NOW PLAYING): EVOLVES (as ever), SONG ONLY (the
   sections move on, the parts do not vary), HOLDS (nothing changes by itself); kept in the session
 - [x] WRITE (a layer's tab after SEQ): the composer writes on request – the bar on the wheel or the whole part, BUSY (as it is, 0..100 %), HEIGHT (octaves), your notes kept or replaced, F3 UNDO; per layer COMPOSER AUTO (writes along) / ON REQUEST (only WRITE and VARIATION change its notes)
+- [x] The envelope drawn: every sound page with ATTACK / DECAY / SUSTAIN / RELEASE / LENGTH / RING shows the note's shape, each knob's part in its own colour (the key-up or the tape's end marked), VELOCITY on as the softer copies
 - [x] The GROOVE lane, on top of the layers (not a layer): tempo, key, the form and the chord now at a glance; its knobs
   TEMPO, SWING, MOOD (all), FORM; its tabs TEMPO, CHORDS, FORM, PATTERNS, NEW (SHIFT + F5 and F6 open them); CHORDS:
   knob 1 the bar, 2 the chord, 3 bars, 4 sevenths (SHIFT: the bank's slot); PATTERNS: knob 4 the slot

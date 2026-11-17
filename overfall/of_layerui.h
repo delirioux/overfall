@@ -509,6 +509,69 @@ static void big_knob(int cx, int cy, int r, float v, uint32_t on)
 }
 
 /* SOUND: one page of four settings at a time, big; DATA or F3 / F4 turn the pages */
+
+/* ---- the envelope, drawn: ATTACK, DECAY / LENGTH / RING, SUSTAIN, RELEASE as one shape, VELOCITY as its softer
+ * copies; each knob's part of the shape in the knob's colour (the sound pages whose knobs make a note's shape) ---- */
+enum { EV_A, EV_D, EV_S, EV_R, EV_LEN, EV_RING, EV_VEL, EV_N };
+static const uint32_t EV_COL[EV_N] = { 0x3DDC84, 0xF2A33A, 0x5B8CFF, 0xFF4F5E, 0xF2A33A, 0xF2A33A, 0xB07CFF };
+static int ev_kind(const char *n)
+{
+  static const char *const N[EV_N] = { "ATTACK", "DECAY", "SUSTAIN", "RELEASE", "LENGTH", "RING", "VELOCITY" };
+  for (int i = 0; i < EV_N; i++) if (!strcmp(n, N[i])) return i;
+  return -1;
+}
+static int env_row(const of_prow *row)
+{
+  for (int k = 0; k < 4; k++) { int c = row->p[k].name ? ev_kind(row->p[k].name) : -1; if (c == EV_A || c == EV_R || c == EV_RING) return 1; }
+  return 0;
+}
+/* one stretch of the shape: from level a to b over w pixels, exp: a curve (decays), else straight */
+static void ev_seg(float *x, float w, float a, float b, int exp, uint32_t col, float scale, int ghost, int Y0, int H)
+{
+  if (w < 1.0f) { *x += w; return; }
+  int n = (int)(w / 3.0f) + 1;
+  float px = *x, py = a;
+  for (int i = 1; i <= n; i++) {
+    float u = (float)i / n, lv = exp ? b + (a - b) * vd_exp2(-u * 6.0f) * (1.0f - u * 0.02f) : a + (b - a) * u;
+    if (exp && i == n) lv = b + (a - b) * 0.015f;
+    float nx = *x + w * u;
+    if (!ghost) for (int xx = (int)px; xx < (int)nx; xx++) { float lh = (py + (lv - py) * (xx - px) / (nx - px + 0.001f)) * H * scale; vg_rect_a(xx, Y0 + H - (int)lh, 1, (int)lh, col, 0.14f); }
+    vg_line(px, Y0 + H - py * H * scale, nx, Y0 + H - lv * H * scale, ghost ? 1.0f : 2.5f, ghost ? EV_COL[EV_VEL] : col);
+    px = nx; py = lv;
+  }
+  *x += w;
+}
+static void draw_env_view(const of_prow *row, int l, int X0, int Y0, int W, int H)
+{
+  float v[EV_N] = { 0.002f, -1.0f, -1.0f, 0.05f, -1.0f, -1.0f, -1.0f }, mx[EV_N] = { 0.002f, 0, 0, 0.05f, 0, 0, 0 };
+  for (int k = 0; k < 4; k++) {
+    const of_par *p = &row->p[k]; if (!p->name || !par_shown(p, l)) continue;
+    int c = ev_kind(p->name); if (c < 0) continue;
+    v[c] = par_get(p, l); mx[c] = p->hi;
+  }
+  /* the widths: a square root of the time, one scale for the page (the shape moves only with its own knob) */
+  float hold = (v[EV_LEN] >= 0.0f && v[EV_LEN] > 0.05f) || v[EV_RING] >= 0.0f ? 0.0f : 80.0f;   /* the key held: a stretch of its own */
+  float sum = vd_sqrt(mx[EV_A]) + vd_sqrt(mx[EV_R]) + (mx[EV_D] > 0 ? vd_sqrt(mx[EV_D]) : 0) + (mx[EV_LEN] > 0 ? vd_sqrt(mx[EV_LEN]) : 0) + (mx[EV_RING] > 0 ? vd_sqrt(mx[EV_RING]) : 0);
+  float k = (W - 80.0f) / (sum > 0.01f ? sum : 1.0f);
+  vg_rect(X0, Y0 + H, W, 1, LINE);
+  int nv = v[EV_VEL] > 0.5f ? 3 : 1;                     /* VELOCITY on: softer notes, smaller shapes */
+  for (int g = nv - 1; g >= 0; g--) {
+    float sc = g == 0 ? 1.0f : g == 1 ? 0.62f : 0.32f, x = (float)X0, lv = 1.0f, ku = 0.0f;
+    int gh = g > 0;
+    ev_seg(&x, k * vd_sqrt(v[EV_A]), 0.0f, 1.0f, 0, EV_COL[EV_A], sc, gh, Y0, H);
+    if (v[EV_D] >= 0.0f) { float su = v[EV_S] >= 0.0f ? v[EV_S] : 0.0f; ev_seg(&x, k * vd_sqrt(v[EV_D]), 1.0f, su, 1, EV_COL[EV_D], sc, gh, Y0, H); lv = su; }
+    if (v[EV_RING] >= 0.0f) { ev_seg(&x, k * vd_sqrt(v[EV_RING]), 1.0f, 0.08f, 1, EV_COL[EV_RING], sc, gh, Y0, H); lv = 0.08f; }
+    if (v[EV_LEN] > 0.05f) { float t = v[EV_LEN] - v[EV_A]; ev_seg(&x, k * vd_sqrt(t > 0.0f ? t : 0.0f), 1.0f, 1.0f, 0, EV_COL[EV_LEN], sc, gh, Y0, H); }
+    if (hold > 0.0f) ev_seg(&x, hold, lv, lv, 0, v[EV_S] >= 0.0f ? EV_COL[EV_S] : EV_COL[EV_LEN], sc, gh, Y0, H);
+    ku = x;
+    ev_seg(&x, k * vd_sqrt(v[EV_R]), lv, 0.0f, 1, EV_COL[EV_R], sc, gh, Y0, H);
+    if (!gh) {                                           /* where the key goes up */
+      for (int y = Y0; y < Y0 + H; y += 6) vg_rect((int)ku, y, 1, 3, FAINT);
+      vg_text(v[EV_LEN] > 0.05f ? "TAPE ENDS" : "KEY UP", (int)ku + 4, Y0 - 2, VG_SMALL, FAINT, VG_LEFT);
+    }
+  }
+}
+
 static void draw_sound(void)
 {
   int l = u_sel, n, env;
@@ -526,6 +589,25 @@ static void draw_sound(void)
   }
   /* the page: four big knobs, over knobs 1-4 */
   vg_round(4, 74, 472, 206, 6, PANEL);
+  if (env_row(&R[pg_row])) {                               /* the note's shape, the knobs under it */
+    draw_env_view(&R[pg_row], l, 14, 92, 452, 74);
+    for (int k = 0; k < 4; k++) {
+      const of_par *p = &R[pg_row].p[k];
+      int cx = k * 120 + 60;
+      if (k) vg_rect(k * 120, 176, 1, 96, LINE);
+      if (of_vf_on) vf_encoder(VE_1 + k, k * 120, 172, 120, 108);
+      if (!par_shown(p, l)) continue;
+      float v = par_get(p, l); int c = ev_kind(p->name);
+      uint32_t col = c >= 0 ? EV_COL[c] : TEAL;
+      char b[20]; par_text(p, v, b);
+      vg_text(p->name, cx, 176, VG_MED, col, VG_CENTER);
+      of_text_fit(b, cx, 198, VG_BIG, FOAM, VG_CENTER, 112);
+      vg_round(cx - 46, 236, 92, 6, 3, LINE);
+      vg_round(cx - 46, 236, 4 + (int)(88 * vd_clamp(par_norm(p, v), 0.0f, 1.0f)), 6, 3, col);
+      char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
+      vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
+    }
+  } else
   for (int k = 0; k < 4; k++) {
     const of_par *p = &R[pg_row].p[k];
     int cx = k * 120 + 60;
