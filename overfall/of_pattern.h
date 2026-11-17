@@ -106,6 +106,19 @@ static void pt_capture(int k, int bars)
   p->used = 1;
 }
 
+/* edits stick: the band as it is now back into the pattern it plays (when it is left, before a save). Its kind of
+ * section and whose it is stay; while the sequence plays, mutes and solos are the performance's, not the pattern's */
+static void pt_stick(void)
+{
+  if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return;
+  of_pat *p = &PT[pt_cur];
+  uint8_t r = p->_r & 0x80, sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS];
+  for (int i = 0; i < OF_LAYERS; i++) { mu[i] = p->L[i].mute; so[i] = p->L[i].solo; }
+  pt_capture(pt_cur, pt_bars_of(pt_cur));
+  p->_r |= r; p->sect = sect;
+  if (pt_mode == PT_SONG) for (int i = 0; i < OF_LAYERS; i++) { p->L[i].mute = mu[i]; p->L[i].solo = so[i]; }
+}
+
 static int pt_same_bytes(const void *a, const void *b, int n)
 {
   const uint8_t *x = (const uint8_t *)a, *y = (const uint8_t *)b;
@@ -207,7 +220,7 @@ static int pt_bar_line(int step)
     int q = sg_next_used((sg_slot + 1) % SG.n);
     if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; in = SG.s[q].pat; }
   }
-  if (in >= 0) { pt_apply(in); pt_off = step; }
+  if (in >= 0) { pt_stick(); pt_apply(in); pt_off = step; }
   if (pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].sect < SC_COUNT) { S.sec_bar = pt_bar; song_bright(PT[pt_cur].sect, pt_bar, pt_bars_of(pt_cur)); }
   pt_publish();
   return in >= 0;
@@ -248,7 +261,7 @@ static int pt_cmd(int op, int b, float f, int playing)
     if (!PT[k].used) break;
     if (pt_mode == PT_FREE) pt_form_keep();
     pt_mode = PT_HOLD;
-    if (playing) pt_cue = (int8_t)k; else { pt_apply(k); pt_off = 0; pt_bar = 255; changed = 1; }
+    if (playing) pt_cue = (int8_t)k; else { pt_stick(); pt_apply(k); pt_off = 0; pt_bar = 255; changed = 1; }
     break;
   case PO_LEN: {
     int v = (int)f;
@@ -283,15 +296,39 @@ static int pt_cmd(int op, int b, float f, int playing)
     if (q < 0) break;
     if (pt_mode == PT_FREE) pt_form_keep();
     pt_mode = PT_SONG; sg_start = (uint8_t)q; sg_slot = (uint8_t)q; sg_rep = 0;
-    if (playing) pt_cue = (int8_t)SG.s[q].pat; else { pt_apply(SG.s[q].pat); pt_off = 0; pt_cue = (int8_t)SG.s[q].pat; changed = 1; }
+    if (playing) pt_cue = (int8_t)SG.s[q].pat; else { pt_stick(); pt_apply(SG.s[q].pat); pt_off = 0; pt_cue = (int8_t)SG.s[q].pat; changed = 1; }
     break; }
   case PO_STOP: if (pt_mode == PT_SONG) pt_mode = pt_cur >= 0 ? PT_HOLD : PT_FREE; if (pt_mode == PT_FREE) pt_free(); break;
-  case PO_FREE: pt_free(); break;
+  case PO_FREE: pt_stick(); pt_free(); break;
   case PO_LOOP: SG.loop = (uint8_t)(f > 0.5f); break;
   default: break;
   }
   pt_publish();
   return changed;
+}
+
+/* KEEP / NEXT (PO_KEEP): the band as it is now into pattern k, into the sequence at slot at (255: not), and from now
+ * on you're in it: it loops and what you change sticks to it. From another pattern that one keeps your changes and
+ * the new one starts as its copy (its length, its kind of section), yours to change. rel: steps since pt_off */
+static void pt_keep(int k, int at, double rel, int playing)
+{
+  k %= PT_N;
+  int from = pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].used ? pt_cur : -1;
+  pt_stick();
+  pt_capture(k, from >= 0 ? pt_bars_of(from) : 0);
+  if (from >= 0) PT[k].sect = PT[from].sect;
+  if (at != 255 && SG.n < SG_N) {
+    if (at > SG.n) at = SG.n;
+    for (int i = SG.n; i > at; i--) SG.s[i] = SG.s[i - 1];
+    SG.s[at].pat = (uint8_t)k; SG.s[at].reps = 1; SG.n++;
+    if (sg_start >= at && SG.n > 1) sg_start++;
+    sg_slot = (uint8_t)at; sg_rep = 0;
+  }
+  if (pt_mode == PT_FREE) { pt_form_keep(); pt_sect(k); }
+  pt_mode = PT_HOLD; pt_cur = (int8_t)k; pt_cue = -1;
+  if (playing) { if (rel < 0) rel = 0; pt_bar = (uint8_t)((int)(rel / OF_STEPS) % pt_bars_of(k)); S.sec_bar = pt_bar; }
+  else { pt_off = 0; pt_bar = 255; }
+  pt_publish();
 }
 
 /* the composer's groove as patterns in a sequence: each kind of section in the form (intro, verse, chorus…) becomes a

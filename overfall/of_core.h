@@ -306,7 +306,7 @@ typedef struct { uint8_t n, loop, _r[2]; of_slot s[SG_N]; } of_songc;
 static of_pat PT[PT_N];
 static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
 enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
-enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP };
+enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP };
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,

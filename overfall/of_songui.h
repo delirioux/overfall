@@ -4,11 +4,12 @@
  * Overfall – the SONG page (F6) and the SCENE pad mode: patterns caught from the band and chained into a song.
  * The audio flow's part is of_pattern.h; the files are of_session.h's.
  *
- * SONG: the 16 patterns on the left (one per pad), the song's slots on the right. DATA picks a slot, knob 1 its
- * pattern, knob 2 how many times it plays, knob 3 the pattern's length in bars. A pad: an empty one keeps the band as
- * it is now as that pattern, a saved one goes into the selected slot (SHIFT + pad: save over it). ENTER plays the
- * slot's pattern alone. F1 INSERT, F2 DELETE (SHIFT + F2 twice: clear the pattern), F3 LOOP, F4 PLAY / STOP SONG,
- * F5 FREE (the composer writes again), F6 the layers.
+ * SONG: the 16 patterns on the left (one per pad), the song's slots on the right. Knob 4 (or DATA inside the tab)
+ * picks a slot, knob 1 its pattern, knob 2 how many times it plays, knob 3 the pattern's length in bars. A pad: a
+ * saved one, you're in that pattern (from the next bar line); an empty one keeps the band as it is now as that
+ * pattern (SHIFT + pad: save over it). F1 INSERT, F2 DELETE (SHIFT + F2 twice: clear the pattern), F3 LOOP, F4 PLAY / STOP SONG,
+ * F5 FREE (the composer writes again), F6 KEEP (the band into the next empty pattern, in the sequence, and you're in
+ * it) / NEXT (inside a pattern: a copy of it after its slot, to change). What you change in a pattern sticks to it.
  * SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over.
  */
 #ifndef OF_SONGUI_H
@@ -30,6 +31,7 @@ static void pt_say(const char *a, int k, const char *b)
   toast(u_pt_msg);
 }
 
+static void two(char *b, int v);
 static int pt_used(int k) { VIBE_ACQUIRE(); return PT[k % PT_N].used != 0; }
 static int sg_n(void) { VIBE_ACQUIRE(); return SG.n; }
 
@@ -96,8 +98,9 @@ static int song_event(const vibe_event *e)
     if (pad >= 16) return 1;
     if (!e->down) return 1;
     if (u_shift || !pt_used(pad)) { pt_save(pad); return 1; }    /* an empty pad (or SHIFT): the band as it is now */
-    if (!n) { cmd_send(C_PAT, 0, PO_INSERT, 0, (float)pad); u_slot = 0; pt_say("SLOT 01: PATTERN ", pad, ""); }
-    else { cmd_send(C_PAT, 0, PO_SLOT_PAT, (uint8_t)u_slot, (float)pad); pt_say("IN THIS SLOT: PATTERN ", pad, ""); }
+    cmd_send(C_PAT, 0, PO_CUE, (uint8_t)pad, 0.0f);       /* a saved one: into it (from the next bar line), to hear and change */
+    for (int s = 0; s < n; s++) if (slot_pat(s) == pad) { u_slot = s; break; }
+    pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
     return 1;
   }
   if (e->type == VIBE_EV_ENCODER) {
@@ -145,12 +148,25 @@ static int song_event(const vibe_event *e)
     toast("THE SEQUENCE PLAYS");
     return 1;
   case VB_F5: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
-  case VB_F6: {                                          /* KEEP: the band as it plays now into the first empty pattern, and into the song */
+  case VB_F6: {                                          /* KEEP / NEXT: the band into the first empty pattern, in the sequence, and you're in it */
     int k = 0; while (k < PT_N && pt_used(k)) k++;
     if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (SHIFT + PAD: SAVE OVER)"); return 1; }
-    pt_save(k);
-    if (n < SG_N) { cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)(n ? u_slot + 1 : 0), (float)k); u_slot = n ? u_slot + 1 : 0; }
-    pt_say("KEPT AS PATTERN ", k, ", IN THE SEQUENCE");
+    int cur = PUB.pt_mode != PT_FREE ? PUB.pt_cur : -1, at = n ? u_slot + 1 : 0;
+    if (cur >= 0) {                                      /* NEXT: right after the slot of the pattern you're in */
+      int s = -1;
+      if (u_slot < n && slot_pat(u_slot) == cur) s = u_slot;
+      else for (int i = 0; i < n && s < 0; i++) if (slot_pat(i) == cur) s = i;
+      at = s >= 0 ? s + 1 : n;
+    }
+    if (n >= SG_N) at = 255;
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] < SM_MAX) sm_pinned[PUB.smp[l]] = 1;
+    cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)k, (float)at);
+    if (at != 255) u_slot = at;
+    if (cur >= 0) { static char t[40]; char a[3], c[3]; two(a, k + 1); two(c, cur + 1);
+      int q = 0; const char *w = "PATTERN "; while (*w) t[q++] = *w++; t[q++] = a[0]; t[q++] = a[1];
+      w = ": A COPY OF "; while (*w) t[q++] = *w++; t[q++] = c[0]; t[q++] = c[1]; w = ", CHANGE IT"; while (*w) t[q++] = *w++; t[q] = 0;
+      toast(t); }
+    else pt_say("PATTERN ", k, " KEPT: IT LOOPS, CHANGES STICK");
     return 1; }
   case VB_ENTER: case VB_DATA_PUSH: {
     int p = slot_pat(u_slot);
@@ -226,7 +242,9 @@ static void draw_song(void)
   if (!n) {
     vg_text("NO SLOTS YET", 356, 110, VG_BOLD, DIM, VG_CENTER);
     of_text_fit("F6 KEEP: THE BAND AS IT PLAYS", 358, 134, VG_SMALL, FAINT, VG_CENTER, 228);
-    of_text_fit("NOW BECOMES A PATTERN", 358, 150, VG_SMALL, FAINT, VG_CENTER, 228);
+    of_text_fit("NOW BECOMES PATTERN 1", 358, 150, VG_SMALL, FAINT, VG_CENTER, 228);
+    of_text_fit("THEN F6 NEXT: A COPY TO CHANGE", 358, 174, VG_SMALL, FAINT, VG_CENTER, 228);
+    of_text_fit("F4: PLAY THEM ONE AFTER ANOTHER", 358, 190, VG_SMALL, FAINT, VG_CENTER, 228);
   } else {
     const int rows = 8;
     if (u_slot < u_slot_top) u_slot_top = u_slot;
@@ -267,8 +285,9 @@ static void draw_song(void)
   }
   knobs4(K, Vv, 0xF);
   static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "KEEP" };
-  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "KEEP" };
-  fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
+  static const char *const F3[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "NEXT" };
+  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "NEXT" };
+  fkeys(mode == PT_SONG ? F2 : mode == PT_HOLD && cur >= 0 ? F3 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
 }
 
 #endif

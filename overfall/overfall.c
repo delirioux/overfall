@@ -362,7 +362,7 @@ static int input_layer(int slot)
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
 static void ss_audio_op(int op)
 {
-  if (op == SS_OP_SNAP) { SSF.s = S; memcpy(SSF.au, AU, sizeof AU); return; }
+  if (op == SS_OP_SNAP) { pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU); return; }
   /* CLEAR, and before APPLY: nothing sounds, nothing reads a sample or a take */
   all_off(); pend_n = 0; midi_all_off();
   a_playing = 0;
@@ -658,6 +658,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }
     break; }
   case C_PAT:                                            /* patterns and the song (of_pattern.h) */
+    if (m->a == PO_KEEP) { pt_keep(m->b, (int)m->f, rc_pos(), a_playing); break; }
     if (pt_cmd(m->a, m->b, m->f, a_playing)) { for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; publish_session(); publish_bar(0); }
     break;
   case C_ALL_OFF: all_off(); midi_all_off(); break;

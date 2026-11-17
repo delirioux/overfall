@@ -120,6 +120,8 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
   pedalboards, ARP / GATE, TAPE – with its chords and the section it was caught in; 16, one per pad. The song: slots of
   a pattern and how many times it plays (P01 x2, P03, ...), insert, delete, LOOP or stop at the end; a held pattern or
   the song is never rewritten by the composer (FREE gives the band back to it); saved with the session
+- [x] Building a groove pattern by pattern: F6 KEEP (the band into the next pattern, in the sequence, held), NEXT (a
+  copy after it, to change), changes stick to the pattern you're in, pads on PATTERNS jump between them
 - [x] SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over
 - [x] NEW SONG (MENU > STARTING GROOVE): a song set up step by step – STYLE (15 styles: house, tech house, deep house,
   French disco, eurodance, trance, ambient techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum &
