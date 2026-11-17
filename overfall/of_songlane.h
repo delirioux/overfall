@@ -56,10 +56,10 @@ static void draw_song_lane(int y, int tall, int step)
 }
 
 /* the main page's knobs with the SONG lane picked */
-static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_BMOOD, M_FORM };
+static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_BMOOD, M_COMPOSER };
 static void draw_song_knobs(void)
 {
-  static const char *const K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "FORM" };
+  static const char *const K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "COMPOSER" };
   char v[4][48]; const char *Vv[4];
   for (int i = 0; i < 4; i++) { menu_value(SL_KNOB[i], v[i]); if (v[i][0] == 'N' && v[i][1] == 'O' && v[i][2] == ' ') { v[i][0] = '-'; v[i][1] = 0; } Vv[i] = v[i]; }   /* (no layers: just a dash) */
   knobs4(K, Vv, 0);
@@ -71,7 +71,7 @@ static int songset_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (ss_tab == SS_TEMPO && e->id <= VE_3) menu_change(SL_KNOB[e->id - VE_1], (float)d);
+    if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_FORM && e->id == VE_1) menu_change(M_FORM, (float)d);
     if (ss_tab == SS_FORM && e->id == VE_2) menu_change(M_KEYCHG, (float)d);
     return 1;
@@ -109,10 +109,9 @@ static void draw_songset(void)
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
     { int n = 0; while (v[2][n] && v[2][n] != ' ') n++; v[2][n] = 0; }   /* (DARK / BETWEEN / BRIGHT) */
     wz_knob(2, "MOOD", v[2], m, 0);
-    vg_text("KEY", 420, 82, VG_MED, TEXT2, VG_CENTER);
-    of_text_fit(v[3], 420, 140, VG_BIG, FOAM, VG_CENTER, 112);
-    vg_text("(NEW SONG SETS IT)", 420, 200, VG_SMALL, FAINT, VG_CENTER);
-    const char *K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "" }, *Vv[4] = { v[0], v[1], v[2], "" };
+    char cm[24]; menu_value(M_COMPOSER, cm);
+    wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer == CM_HOLDS);
+    const char *K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "COMPOSER" }, *Vv[4] = { v[0], v[1], v[2], cm };
     knobs4(K, Vv, 0);
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);

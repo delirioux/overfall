@@ -74,7 +74,7 @@ static void publish_session(void)
     PUB.feel[i][f] = S.L[i].feel[f];
     PUB.feel_to[i][f] = (S.L[i].feel_pend & (1u << f)) ? S.L[i].feel_t[f] : S.L[i].feel[f];
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -487,6 +487,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEXTSEC: if (S.form != FORM_LOOP) S.jump = 1; break;
   case C_KEYCHG: S.keychg = m->a; break;
+  case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;
   case C_RESAMPLE:
     if (m->a == 0) { RS.state = RS_IDLE; break; }
     rs_arm(m->a, m->b);
@@ -921,8 +922,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
           rs_bar_line(bpm);
-          if (a_started && pt_mode == PT_FREE && song_bar(bar)) publish_session();
-          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE) {   /* a pattern holds: nothing is written again */
+          if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) publish_session();   /* HOLDS: the section stays */
+          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT) gen_layer(i); publish_session(); }
           }
