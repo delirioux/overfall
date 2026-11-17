@@ -617,7 +617,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* (START = PLAY: on the next pulse) */
     break;
   case C_NEW: {
-    pt_reset(0);                                         /* the patterns stay; the composer writes again */
+    pt_reset(1);                                         /* a new groove: the old one's patterns go (they hold its band) */
     rc_stop(); rc_undo_ok = 0;
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
@@ -633,7 +633,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    pt_reset(TPL.nl == 0);                               /* START CLEAN (no parts): the patterns and the song go too */
+    pt_reset(1);                                         /* a new groove: the old one's patterns and sequence go */
     rc_stop(); rc_undo_ok = 0;
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);

@@ -369,6 +369,9 @@ static void pt_from_form(int playing)
   }
   S.sec = keep_sec; S.sec_bar = keep_bar; S.keychg = kc;
   SG.loop = 1;
+  if (SG.n < n) {                                        /* (the pads were full: not the whole form, so the composer plays it) */
+    for (int k = 0; k < PT_N; k++) if (PT[k].used && (PT[k]._r & 0x80)) PT[k].used = 0;
+    SG.n = 0; return; }
   if (!SG.n) return;
   int start = playing && SG.n > 1 && PT[SG.s[0].pat % PT_N].sect == SC_INTRO ? 1 : 0;   /* a band already playing skips the intro */
   pt_cmd(PO_SONG, start, 0.0f, playing);
