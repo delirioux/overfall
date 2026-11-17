@@ -362,7 +362,17 @@ static int input_layer(int slot)
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
 static void ss_audio_op(int op)
 {
-  if (op == SS_OP_SNAP) { pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU); return; }
+  if (op == SS_OP_SNAP) {
+    pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
+    if (pt_form_kept) {                                  /* a pattern plays: the session keeps the groove's own form, not the pattern's one-section stand-in */
+      of_session *o = &SSF.s;
+      o->form = pt_form.form; o->nsec = pt_form.nsec; o->sec = pt_form.sec; o->sec_bar = pt_form.sec_bar;
+      o->root0 = pt_form.root0; o->keychg = pt_form.keychg; o->jump = pt_form.jump;
+      memcpy(o->sec_type, pt_form.sec_type, sizeof o->sec_type); memcpy(o->sec_len, pt_form.sec_len, sizeof o->sec_len);
+      memcpy(o->progs, pt_form.progs, sizeof o->progs);
+    }
+    return;
+  }
   /* CLEAR, and before APPLY: nothing sounds, nothing reads a sample or a take */
   all_off(); pend_n = 0; midi_all_off();
   a_playing = 0;
@@ -388,7 +398,9 @@ static void ss_audio_op(int op)
     }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO || (S.L[i].role && S.L[i].role != R_INPUT && S.L[i].board_n)) S.L[i].pb = (uint8_t)pb_alloc();
     memset(ARP, 0, sizeof ARP);
+    if (S.form == FORM_JAM && S.nsec == 1) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; }   /* (saved from inside a pattern before 0.4.x: its stand-in form, an endless intro) */
     au_gc();
+    if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
   }
   au_publish();
   a_pos = 0.0; a_next = 0; a_started = 0;
