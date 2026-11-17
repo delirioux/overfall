@@ -74,6 +74,7 @@ static void publish_session(void)
     PUB.feel[i][f] = S.L[i].feel[f];
     PUB.feel_to[i][f] = (S.L[i].feel_pend & (1u << f)) ? S.L[i].feel_t[f] : S.L[i].feel[f];
   }
+  for (int i = 0; i < OF_LAYERS; i++) PUB.hum[i] = S.L[i].hum;
   PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
@@ -307,10 +308,20 @@ static void step_fire(int gstep, float sps, int any_solo)
       if (HS.room == HR_REST) continue;
       vel *= 0.5f;
     }
+    float hs = 0.0f, hg = 1.0f;                           /* HUMANIZE: the timing off the grid (less on the beat), the touch, the length */
+    if (ly->hum) {
+      static uint32_t hr = 0x2545F491u;
+      float h = ly->hum * 0.01f;
+      d += (of_rf(&hr) - 0.5f) * 2.0f * h * (step % 4 ? 0.015f : 0.008f) * SR;
+      vel *= 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.18f;
+      hg = 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.10f;
+      hs = h * 0.004f * SR;                                 /* a chord's notes not quite together */
+    }
     if (vel > 127.0f) vel = 127.0f;
-    int32_t gate = (int32_t)(st->len * 0.25f * sps);
+    if (vel < 1.0f) vel = 1.0f;
+    int32_t gate = (int32_t)(st->len * 0.25f * sps * hg);
     if (arp_active(ly)) { arp_part(i, st, (int)vel, st->len * 0.25f + d / sps); continue; }   /* ARP plays the chord */
-    for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)d, gate);
+    for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
   }
 }
 
@@ -565,6 +576,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else { a_pos = want; a_next = (int)want + (want > (int)want ? 1 : 0); }
     break; }
   case C_FEEL:
+    if (m->a == F_COUNT) { ly->hum = (uint8_t)(vd_clamp(m->f, 0.0f, 1.0f) * 100.0f + 0.5f); PUB.hum[li] = ly->hum; break; }   /* HUMANIZE: at once */
     if (m->a < F_COUNT) {
       /* not at once: shaping controls change at the next bar line, the sound ones glide there */
       float v = vd_clamp(m->f, 0.0f, 1.0f);

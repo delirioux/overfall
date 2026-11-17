@@ -218,7 +218,8 @@ typedef struct {
   of_lfo lfo[2];                 /* LFO (K3): two per layer */
   uint8_t swing8;                /* SWING's eighths: the and of each beat swung toward the triplet (it travels with the layer, into patterns) */
   uint8_t comp;                  /* LC_*: the composer writes along (AUTO) or only when asked (WRITE on SEQ) */
-  uint8_t spare[62];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t hum;                   /* HUMANIZE 0..100: each note a little early or late, a little softer or harder */
+  uint8_t spare[61];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
@@ -338,7 +339,8 @@ typedef struct {
   volatile uint8_t smp[OF_LAYERS];        /* the sample a layer plays, 255 = none */
   volatile uint8_t kit[OF_LAYERS];        /* the kit a layer plays, 255 = none */
   volatile float feel[OF_LAYERS][F_COUNT];     /* the feel now ... */
-  volatile float feel_to[OF_LAYERS][F_COUNT];  /* ... and where it goes (the same when it is there) */
+  volatile float feel_to[OF_LAYERS][F_COUNT];
+  volatile uint8_t hum[OF_LAYERS];               /* HUMANIZE, per layer (FEEL's eighth) */  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
   volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;
   volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */   /* the song form, for the top bar */

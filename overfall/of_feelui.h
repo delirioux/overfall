@@ -2,20 +2,22 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – the FEEL page (F5 on the main page): seven controls per layer – energy, density, swing, groove, bright,
- * mood, complexity. A change does not jump: what shapes the part (energy, density, mood, complexity) takes over at the
+ * mood, complexity – and HUMANIZE (each note a little off the grid, a little softer or harder; at once). A change does not jump: what shapes the part (energy, density, mood, complexity) takes over at the
  * next bar line, what shapes the sound and the timing (bright, groove, swing) glides there. Control flow only.
  */
 #ifndef OF_FEELUI_H
 #define OF_FEELUI_H
 
-static const char *const FEEL_NAME[F_COUNT] = { "ENERGY", "DENSITY", "SWING", "GROOVE", "BRIGHT", "MOOD", "COMPLEX" };
-static const char *const FEEL_TOP[F_COUNT]  = { "wild", "busy", "shuffle", "pushed", "bright", "warm", "intricate" };
-static const char *const FEEL_LOW[F_COUNT]  = { "calm", "sparse", "straight", "laid back", "dark", "tense", "simple" };
+static const char *const FEEL_NAME[F_COUNT + 1] = { "ENERGY", "DENSITY", "SWING", "GROOVE", "BRIGHT", "MOOD", "COMPLEX", "HUMANIZE" };
+static const char *const FEEL_TOP[F_COUNT + 1]  = { "wild", "busy", "shuffle", "pushed", "bright", "warm", "intricate", "loose" };
+static const char *const FEEL_LOW[F_COUNT + 1]  = { "calm", "sparse", "straight", "laid back", "dark", "tense", "simple", "on grid" };
 static int fl_bank;                     /* encoders 1-4 work controls 1-4 (0) or 5-7 (1) */
-static float fl_clip[F_COUNT]; static int fl_has_clip;
+static float fl_clip[F_COUNT + 1]; static int fl_has_clip;
 
-static float fl_now(int l, int f) { return PUB.feel[l][f]; }
-static float fl_to(int l, int f)  { return PUB.feel_to[l][f]; }
+/* the eighth control, HUMANIZE, is the layer's own byte (not a feel that glides): F_COUNT here */
+#define FL_N (F_COUNT + 1)
+static float fl_now(int l, int f) { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel[l][f]; }
+static float fl_to(int l, int f)  { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel_to[l][f]; }
 
 static int fl_last;                      /* the feel control turned last (DATA push puts it back) */
 static void fl_set(int l, int f, float v)
@@ -23,6 +25,7 @@ static void fl_set(int l, int f, float v)
   v = vd_clamp(v, 0.0f, 1.0f);
   PUB.feel_to[l][f] = v;                /* shown at once; the audio flow publishes it again */
   if (f == F_ENERGY) u_energy[l] = v;
+  if (f == F_COUNT) PUB.hum[l] = (uint8_t)(v * 100.0f + 0.5f);
   cmd_send(C_FEEL, (uint8_t)l, (uint8_t)f, 0, v);
 }
 
@@ -38,7 +41,7 @@ static int feel_event(const vibe_event *e)
     }
     if (e->id <= VE_4) {
       int f = e->id + fl_bank * 4;
-      if (f >= F_COUNT) return 1;
+      if (f >= FL_N) return 1;
       fl_set(u_sel, f, fl_to(u_sel, f) + e->value * 0.01f);
       fl_last = f;
       return 1;
@@ -54,12 +57,12 @@ static int feel_event(const vibe_event *e)
   case VB_F1: fl_bank = 0; return 1;
   case VB_F2: fl_bank = 1; return 1;
   case VB_F3:                                           /* TO ALL: this layer's feel on every layer */
-    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(u_sel, f));
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < FL_N; f++) fl_set(l, f, fl_to(u_sel, f));
     toast("THIS FEEL ON EVERY LAYER");
     return 1;
   case VB_F4:                                           /* COPY, then PASTE */
-    if (!fl_has_clip || u_shift) { for (int f = 0; f < F_COUNT; f++) fl_clip[f] = fl_to(u_sel, f); fl_has_clip = 1; toast("FEEL COPIED"); }
-    else { for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, fl_clip[f]); fl_has_clip = 0; toast("FEEL PASTED"); }
+    if (!fl_has_clip || u_shift) { for (int f = 0; f < FL_N; f++) fl_clip[f] = fl_to(u_sel, f); fl_has_clip = 1; toast("FEEL COPIED"); }
+    else { for (int f = 0; f < FL_N; f++) fl_set(u_sel, f, fl_clip[f]); fl_has_clip = 0; toast("FEEL PASTED"); }
     return 1;
   case VB_F5: {                                         /* RANDOM: a nudge, not a dice roll */
     uint32_t r = (uint32_t)vibe_frames() * 2654435761u + (uint32_t)u_sel;
@@ -67,7 +70,7 @@ static int feel_event(const vibe_event *e)
     toast("A NEW FEEL");
     return 1; }
   case VB_F6:
-    for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, f == F_SWING ? 0.0f : 0.5f);
+    for (int f = 0; f < FL_N; f++) fl_set(u_sel, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
     toast("FEEL RESET");
     return 1;
   default: return 0;
@@ -93,11 +96,11 @@ static void draw_feel(void)
     of_text_fit(ROLE_NAME[PUB.role[l] % R_COUNT], x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
   /* the seven sliders */
-  for (int f = 0; f < F_COUNT; f++) {
-    int x = 8 + f * 67, w = 62, y0 = 70, h = 160;
+  for (int f = 0; f < FL_N; f++) {
+    int x = 6 + f * 59, w = 55, y0 = 70, h = 160;
     int act = (f >= fl_bank * 4 && f < fl_bank * 4 + 4);
     vg_rect(x, y0, w, h, act ? PANEL2 : PANEL);
-    vg_text(FEEL_NAME[f], x + w / 2, y0 + 4, VG_BOLD, act ? FOAM : DIM, VG_CENTER);
+    of_text_fit(f == F_COMPLEX ? "COMPLEX" : f == F_COUNT ? "HUMAN" : FEEL_NAME[f], x + w / 2, y0 + 4, VG_BOLD, act ? FOAM : DIM, VG_CENTER, w + 3);
     vg_text(FEEL_TOP[f], x + w / 2, y0 + 20, VG_SMALL, FAINT, VG_CENTER);
     vg_text(FEEL_LOW[f], x + w / 2, y0 + h - 16, VG_SMALL, FAINT, VG_CENTER);
     int ty = y0 + 38, th = h - 60;
@@ -112,7 +115,7 @@ static void draw_feel(void)
   char v[4][16]; const char *K[4], *Vv[4];
   for (int i = 0; i < 4; i++) {
     int f = fl_bank * 4 + i;
-    if (f >= F_COUNT) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
+    if (f >= FL_N) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
     K[i] = FEEL_NAME[f];
     int a = (int)(fl_now(u_sel, f) * 100.0f + 0.5f), z = (int)(fl_to(u_sel, f) * 100.0f + 0.5f);
     vg_itoa(a, v[i]);
@@ -120,8 +123,8 @@ static void draw_feel(void)
     Vv[i] = v[i];
   }
   c_encoders(K, Vv);
-  static const char *const F[6] = { "1-4", "5-7", "TO ALL", "COPY", "RANDOM", "RESET" };
-  static const char *const FP[6] = { "1-4", "5-7", "TO ALL", "PASTE", "RANDOM", "RESET" };
+  static const char *const F[6] = { "1-4", "5-8", "TO ALL", "COPY", "RANDOM", "RESET" };
+  static const char *const FP[6] = { "1-4", "5-8", "TO ALL", "PASTE", "RANDOM", "RESET" };
   c_softkeys(fl_has_clip ? FP : F, fl_bank);
 }
 
