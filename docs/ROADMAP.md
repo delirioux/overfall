@@ -165,9 +165,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   numbers; from here older sessions are upgraded, not refused
 - [x] MOOD (EVERY LAYER) under NOW PLAYING; STARTING GROOVE is NEW GROOVES, its settings marked NEW:
 - [x] A controller's BANK - / +: the host steps K1-K6, F1, F5, F6 and MENU by itself (no vibe_areas needed)
-- [x] DROP / FILL (SHIFT + pad 3): FILL 1 (a snare run on the last beat), FILL 2 (toms and snare, half a bar), RISER
-  (noise over 4 bars), SWEEP (the band's filter down over a bar); DROP 1 / 2 / 4 bars (pads and SFX stay), BREAK to
-  the bass; held: beat repeat 1/4, 1/8, 1/16 and TAPE stop; one-shots KICK, SNARE, CLAP and STAB (the band's chord)
+- [x] DROP / FILL (SHIFT + pad 3): FILL (another kind every press: a snare roll, toms, a kick stutter, an open hat, a
+  gap, a 32nd roll, a tom roll; soft ones in the soft styles); DROP DRUMS / BASS / BOTH / THE BAND (pads and SFX stay)
+  from the next bar – a tap one bar, held as long as held, a double tap until tapped again, the drums back with a fill
+  and a crash; RISER (noise over 4 bars), SWEEP (the band's filter down over a bar), TAPE stop (held); held: beat repeat
+  1/4, 1/8, 1/16, 1/32; one-shots KICK, SNARE, CLAP and STAB (the band's chord)
 - [x] FOCUS (SDK 10): every knob value and every soft key on a page is a stop – ENTER or DATA held 0.6 s (or SHIFT +
   DATA turned) shows the frame, DATA walks, ENTER presses the key or takes the knob (DATA turns it), RETURN ends; in the
   plugin and the browser a click on a key or a knob does the same – for small controllers such as an MPK mini
@@ -209,14 +211,15 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] HUMANIZE (FEEL's eighth control, per layer, kept in patterns): each note up to ±15 ms off the grid (±8 ms on the beat), its velocity ±18 %, its length ±10 %, a chord's notes up to 4 ms apart – all at 100 %
 - [x] TRIM (F5 on TAPE and on a sample layer's page): the recording's waveform, A = the start, B = the end (SHIFT: 1 ms a click), THRESHOLD in dB, AUTO CUT takes the silence off both ends (5 ms of air before, 30 after), PLAY, RESET; a sample is cut in place (the whole stays until the session is saved), a CATCH take keeps its bars with the cut start on the downbeat
 - [x] Power-on is empty while the start page asks; A RANDOM GROOVE (and AT POWER-ON: RANDOM, at the first PLAY) rolls when you press, so the moment is the dice. Chords: 40 progressions instead of 10, and half the time one written fresh (a walk where chords go where they like to go, ending leaning home); never the same twice in a row, the chorus and the bridge never the verse's. RETURN leaves the start page
-- [x] Chord colour: chords from outside the scale and extended ones (Ebm11, E7, Abmaj7, Cm9…). A bar's chord is the key's degree or a root outside it, with its kind (major, minor, dominant, diminished, sus4) and extension (7th, 9th, 11th, 13th, add9); while a bar is written the scale under it becomes the chord's own (lydian, dorian, mixolydian, locrian), so every part plays its notes. 29 coloured progressions: borrowed (I IV iv I, I bVII IV, I V bVI bVII, bVI bVII I), secondary dominants (I II7 IV, I III7 vi IV), the Royal Road and Just the Two of Us, jazz (the backdoor, ii V I VI7), deep house (parallel m7, m11 up a minor third, i9 iv9, dorian i IV9), minor (Andalusian, iv9 VII7 v7 i, i bII); CHORD COLOUR (DIATONIC / A LITTLE / RICH, RICH also gives the key's chords 7ths, 9ths, 11ths) per style, on the FORM tab with SEVENTHS; CHORDS: knob 1 the key's chords then the roots outside, 2 KIND, 3 EXTENSION, pads 9-13 the roots outside the key; saved progressions keep their colour
-- [x] Each style its own chords (researched): 82 progressions by style and weight – house's parallel minors and Kerri Chandler m7s, techno's one chord and i-isus4, deep house m9/m11, French house I-vi-ii-V in sevenths and the Discovery chords, Eurodance and trance i-VI-III-VII / i-VI-VII / VI-VII-i, synthwave's minor loops, lo-fi's ii-V-I and turnarounds, liquid DnB's i-VI-iv-v in ninths, jazz, big band blues, chamber cadences, latin's Andalusian, fanfare, ambient's I-bVII, cosmic mediants, bossa's IVmaj7-iii7-ii7-V7 and the Ipanema tritone sub. 85 % from the style, 15 % the general pool; DIATONIC keeps only those in the key. Chord length per style (Eurodance, trance, ambient techno, DnB, ambient, cosmic: two bars a chord, an 8-bar progression); extensions per style (lo-fi, deep, disco, jazz, big band, lounge, DnB, bossa: never a plain triad; techno, trance, Eurodance, latin: no more than a seventh; fanfare: triads)
+- [x] Chord colour: chords from outside the scale and extended ones (Ebm11, E7, Abmaj7, Cm9…). A bar's chord is the key's degree or a root outside it, with its kind (major, minor, dominant, diminished, sus4) and extension (7th, 9th, 11th, 13th, add9); while a bar is written the scale under it becomes the chord's own (lydian, dorian, mixolydian, locrian), so every part plays its notes. 29 coloured progressions: borrowed (I IV iv I, I bVII IV, I V bVI bVII, bVI bVII I), secondary dominants (I II7 IV, I III7 vi IV), the Royal Road and Just the Two of Us, jazz (the backdoor, ii V I VI7), deep house (parallel m7, m11 up a minor third, i9 iv9, dorian i IV9), minor (Andalusian, iv9 VII7 v7 i, i bII); CHORD COLOUR per style (since 17 Nov an amount, OFF to 100 %: how often a chord from outside, how many ninths, from 70 % elevenths and thirteenths), on the FORM tab with SEVENTHS; CHORDS: knob 1 the key's chords then the roots outside, 2 KIND, 3 EXTENSION, pads 9-13 the roots outside the key; saved progressions keep their colour
+- [x] Each style its own chords (researched): 82 progressions by style and weight – house's parallel minors and Kerri Chandler m7s, techno's one chord and i-isus4, deep house m9/m11, French house I-vi-ii-V in sevenths and the Discovery chords, Eurodance and trance i-VI-III-VII / i-VI-VII / VI-VII-i, synthwave's minor loops, lo-fi's ii-V-I and turnarounds, liquid DnB's i-VI-iv-v in ninths, jazz, big band blues, chamber cadences, latin's Andalusian, fanfare, ambient's I-bVII, cosmic mediants, bossa's IVmaj7-iii7-ii7-V7 and the Ipanema tritone sub. 85 % from the style, 15 % the general pool; CHORD COLOUR OFF keeps only those in the key. Chord length per style (Eurodance, trance, ambient techno, DnB, ambient, cosmic: two bars a chord, an 8-bar progression); extensions per style (lo-fi, deep, disco, jazz, big band, lounge, DnB, bossa: never a plain triad; techno, trance, Eurodance, latin: no more than a seventh; fanfare: triads)
 - [x] PLAYS (a layer's tab after WRITE): ONCE AT – off (it loops), every section's start, or one kind of section (INTRO, VERSE, CHORUS, DROP…): the layer plays its bars once from that section's first bar, then waits; F1 FIRE plays it once from the next bar, any time. A once-layer ignores the section's roles (it is placed by hand). HOME's lane says ONCE / WAITS. Samples REVERSE (F3 on the sample page).
 - [x] Sections explained: the FORM tab says what the section now playing is for (INTRO: quiet start: pads, plucks, percussion…) and which of the band's parts play in it; on HOME, when a section starts, a note says the same for three seconds
 - [x] One way of working: the composer's form is a sequence of patterns. A new groove, NEW SONG and the FORM knob write each kind of section (intro, verse, chorus, break, build, drop, bridge, outro) as a pattern of that kind – its chords (colour kept), its parts – and the sequence plays them in the form's order (a playing band skips the intro, the round goes past it; KEY CHANGE: the last of two or more choruses its own pattern a step up). Your own patterns stay (violet in the strip); the composer's earlier ones make room. The FORM tab's strip is the sequence; the top bar says the section; NEXT goes to the next pattern; a pattern's chords keep their colour; PLAYS ONCE fires on each pattern's start. SONG on the page is now SEQUENCE
 - [x] The GROOVE lane, on top of the layers (not a layer): tempo, key, the form and the chord now at a glance; its knobs
-  TEMPO, SWING, MOOD (all), FORM; its tabs TEMPO, CHORDS, FORM, PATTERNS, NEW (SHIFT + F5 and F6 open them); CHORDS:
-  knob 1 the bar, 2 the chord, 3 bars, 4 sevenths (SHIFT: the bank's slot); PATTERNS: knob 4 the slot
+  TEMPO, SWING, MOOD (all), COMPOSER; its tabs TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW (SHIFT + F5 and F6 open
+  them); CHORDS: DATA the bar, knob 1 the chord, 2 KIND, 3 EXTENSION, 4 the save / load slot, F4 BARS; FORM: FORM, KEY
+  CHANGE, CHORD COLOUR, SEVENTHS, F1 NEXT; PATTERNS: knob 4 the slot
 - [x] A layer's tabs: everything about a synth or kit layer in one row of tabs (LAYER, the sound's pages, LFO 1 / 2, ARP,
   GATE, a tab per FX pedal, SEQ), DATA turns through them, RETURN home, K1-K6 still jump; the LFO's wave as large as
   its DEPTH
@@ -243,7 +246,23 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   909, 808, BRUSH, CRACK, ACOUSTIC), HATS TYPE (NOISE, METAL, DARK, ACOUSTIC); five new kits (TECHNO, LO-FI, DISCO, TRAP,
   SESSION DRUMS – a pop kit); every style its
   own kit (older sessions keep their sound: the new fields were zero)
-- [x] A demo song: songs/OVERFALL_DEMO_A_120.overfall – twelve styles as a song of patterns (A, 120 BPM, 3:12)
+- [x] A demo song: songs/OVERFALL_DEMO_A_120.overfall – fifteen styles as a song of patterns (A, 120 BPM, 144 bars,
+  4:48; remade 17 Nov)
+- [x] Building a groove (17 Nov): F6 KEEP / NEXT on PATTERNS (the band into the next pattern, held / a copy after it);
+  changes stick to the pattern you're in (mutes and solos not while the sequence plays); a pad jumps to its pattern
+  (while the sequence plays: the sequence jumps there); F6 does nothing while the sequence plays; a new groove clears
+  the patterns, NEW SONG keeps your own; a form that doesn't fit the pads is played by the composer
+- [x] TIMELINE (the GROOVE lane's tab): the whole groove slot after slot, a row per layer; knobs slot, bar, layer; F1
+  START, F2 / F3 a slot back / on, F4 GO HERE, F5 EDIT (that pattern loops, the layer's SEQ at that bar), F6 PLAY SEQ
+- [x] Transport: STOP pauses, PLAY goes on, STOP when stopped back to the start; SHIFT + PLAY = LOOP (the section or
+  pattern goes round, the PLAY light orange; off by default)
+- [x] Transitions: into a drop or a chorus a riser over the last two bars, before a drop a gap (beat and bass out for
+  the last half bar), on the 1 a crash and a sub hit; not in the soft styles or AMBIENT
+- [x] METER per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the composer's 4/4 bars
+  folded onto it, the parts relaid bar by bar; a random groove mostly 4/4
+- [x] GRID per layer (the PLAYS tab, knob 2): 1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32, each step its own note; the composer
+  writes 16ths and they are moved onto it; jazz, big band, lo-fi and latin percussion and a drum & bass lead now and then
+  on triplets by themselves
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)
 - [ ] The repository public

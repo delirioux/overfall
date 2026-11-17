@@ -17,7 +17,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.4 has:
 
 - **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
-  break, bridge, outro), 13 scales, seven feel controls per layer; engines analog, FM, drum, PHYS (modelled strings,
+  break, bridge, outro), 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
   bars, bells, flutes), WAVE (wavetables), GRAIN, REELTAPE (tape keys) and samples.
 - **Your input:** CATCH turns a sung or played phrase into notes, key and chords, an audio layer or a sample; LIVE puts
   the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
@@ -27,13 +27,17 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
 - **Patterns and the song:** the whole band – sounds, mix, effects, feel, space – caught on a pad, then chained into a
   song (pattern 1 twice, then pattern 3 ...) that plays as saved.
 - **NEW SONG, step by step:** pick a style (house, tech house, deep house, French disco, eurodance, trance, ambient
-  techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass, big band, fanfare, lounge), then tempo
+  techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass, big band, fanfare, lounge, ambient,
+  cosmic synth, bossa nova), then tempo
   and key, the song form, the parts and their sounds, the beat and the bass line, the chords – built in one go, or kept
   as a template of your own.
-- **Drums, all synthesised:** thirteen kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES, BIG BAND and MARCHING; a
+- **Drums, all synthesised:** fourteen kits, from 909 and 808 to SESSION DRUMS, RHYTHM BOX, JAZZ BRUSHES, BIG BAND and MARCHING; a
   TYPE per kick, snare and hats; a ride and a crash; beats from four-on-the-floor to SWING, MARCH and BOSSA.
 - **Easy to drive:** the GROOVE lane on top for the song (tempo, chords, form, patterns), one row of tabs per layer
-  (DATA turns them, RETURN goes home), the picked layer's lane showing what it plays.
+  (DATA turns them, RETURN goes home), the picked layer's lane showing what it plays; the TIMELINE shows the whole
+  groove slot after slot, a row per layer.
+- **Beyond 4/4:** a METER per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8) and a GRID per layer (1/8, 1/8 triplets, 1/16,
+  quintuplets, 1/16 triplets, 1/32), every step its own note.
 - **Looks:** nine themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.

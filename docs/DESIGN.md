@@ -30,7 +30,8 @@ it.
 - **How it writes is the player's choice:** evolve slowly, keep inventing, or write once and hold.
 - **Song form is the player's choice:** run a whole song by itself (intro, build, break, drop, end) or loop until pushed on.
 - **Harmony:** every key, major and minor, the church modes and exotic scales. By default it favours what sounds good.
-- **Feel instead of genre, per layer:** energy, density, swing, groove, brightness, mood and complexity. A change
+- **Feel instead of genre, per layer:** energy, density, swing, groove, brightness, mood, complexity and (since 0.9)
+  humanize. A change
   glides and lands on the next bar line. TO ALL copies one layer's feel onto every layer.
 
 ## 3. Your input
@@ -125,7 +126,7 @@ over turns its AUTO off.
 
 ![SPACE](mockups/space.png)
 
-FEEL works on one layer: seven faders, four at a time on the knobs. SCENE shows the song order to scale and the
+FEEL works on one layer: eight faders (HUMANIZE the eighth, since 0.9), four at a time on the knobs. SCENE shows the song order to scale and the
 sections on the pads.
 
 ![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
@@ -226,7 +227,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   drums, room from the other melodies and MIDI.
 - **SEQ and REC** (15 Nov): REC on the SEQ page records the keys (and MIDI) into the selected layer's part – OVERDUB by
   default, REPLACE and CLEAN on the REC page; the part's grid is a 16th, so quantise is 1/16, 1/8 or 1/4 (no free
-  timing, no triplets). Elsewhere REC opens CATCH as before. Recorded and pad-set steps carry the hand flag: the composer
+  timing, no triplets; since 17 Nov a layer's GRID can be finer or uneven, and REC then lands on the grid's own steps).
+  Elsewhere REC opens CATCH as before. Recorded and pad-set steps carry the hand flag: the composer
   keeps them when it evolves the part. While recording, HAND PLAY leaves the part playing.
 - **Your own sounds** (15 Nov, earlier planned for after the contest): the SOUND page is the synth to design on – INIT
   sounds to start from, the keys to try it, F5 SAVE with a name into 32 slots of your own ("sounds" on the device). They
@@ -239,11 +241,12 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   what it plays this bar, the note or chord now, PLAYS / RESTS / MUTED / SOLO / HAND. A lane shows only the notes that
   sound: nothing while the layer rests in this section, nothing the section thins. TEXTURE is called SFX.
 - **One row of tabs per layer** (17 Nov): everything about a synth or kit layer – LAYER, the sound's pages, LFO 1 / 2,
-  ARP, GATE, a tab per FX pedal, SEQ – is a tab of four knobs; DATA turns the tabs, nothing is entered or left, RETURN
-  goes home, K1-K6 still jump. A take, a sample layer and the input keep TAPE, TRACKER and LIVE.
+  ARP, GATE, a tab per FX pedal, SEQ, WRITE, PLAYS – is a tab of four knobs; DATA turns the tabs, a push holds the tab
+  you are on (knobs 1-4 change it, DATA its own list where it has one, a push lets go), RETURN goes home, K1-K6 still
+  jump. A take, a sample layer and the input keep TAPE, TRACKER and LIVE.
 - **The GROOVE lane** (17 Nov): the song's own lane on top of the layers (not a layer: no slot, nothing saved) – tempo,
-  key, the form and the chord at a glance; knobs TEMPO · SWING · MOOD · FORM; tabs TEMPO · CHORDS · FORM · PATTERNS ·
-  NEW. SHIFT + F5 (CHORDS) and F6 (SONG) open its tabs.
+  key, the form and the chord at a glance; knobs TEMPO · SWING · MOOD · COMPOSER; tabs TEMPO · CHORDS · FORM · PATTERNS ·
+  TIMELINE · NEW. SHIFT + F5 (CHORDS) and F6 (SONG) open its tabs.
 - **SHIFT shows what it does** (17 Nov): the pads light only where SHIFT gives them a job (PLAY green, MUTE amber,
   DROP / FILL red, SCENE blue), the main page's F keys read NEW, CHORDS, DELETE, LIVE's F4 reads REMOVE.
 - **Looks** (16 Nov): nine themes (MENU › SYSTEM › THEME); the picked row of a list a step larger; the menu's sections
@@ -251,3 +254,24 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
   silenced on its own.
 - **The demo is built in** (16 Nov): fifteen styles as a song of patterns, packed into the firmware (tools/mkdemo.py).
+- **A groove is a sequence of patterns** (17 Nov): song form and patterns are one thing. The composer writes each kind of
+  section (intro, verse, chorus, break, build, drop, bridge, outro) as a pattern of that kind and the sequence plays them
+  in the form's order; your own patterns stay. F6 KEEP puts the band into the next pattern (held), NEXT copies the one
+  you are in after it; what you change sticks to the pattern you are in. On PATTERNS a pad jumps to its pattern (while
+  the sequence plays, the sequence jumps there).
+- **The TIMELINE** (17 Nov): the GROOVE lane's tab with the whole groove slot after slot, a row per layer; F1 START,
+  F2 / F3 a slot back / on, F4 GO HERE, F5 EDIT (that pattern loops, the layer's SEQ at that bar), F6 PLAY SEQ.
+- **Transport** (17 Nov): STOP pauses, PLAY goes on from there, STOP when stopped goes back to the start. SHIFT + PLAY
+  is LOOP: the section or pattern goes round until pressed again (off by default; the PLAY light turns orange).
+- **Transitions** (17 Nov): into a drop or a chorus a riser over the last two bars, before a drop the beat and the bass
+  out for the last half bar, on the new section's 1 a crash and a sub hit. Not in the soft styles, not in AMBIENT.
+- **CHORD COLOUR is an amount** (17 Nov): OFF to 100 % on the FORM tab – how often a chord from outside the key, how
+  many ninths; from 70 % elevenths and thirteenths. In-key chords keep the key's scale; the lead keeps to chord tones
+  on chords from outside.
+- **Beyond 4/4** (17 Nov): a METER per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8, on the TEMPO tab and NEW SONG's TEMPO
+  step; a random groove is mostly 4/4, now and then another; the styles start on 4/4). A GRID per layer (the PLAYS tab:
+  1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32), each step its own note; a new groove puts some layers on triplets by itself
+  (jazz, big band and lo-fi percussion on 1/8T, latin percussion now and then, a drum & bass lead or pluck on 1/16T).
+  The composer still writes 4/4 sixteenths: they are moved onto the grid (each step to the nearest) and folded onto the
+  meter (3/4 and 7/8 the bar's start, 5/4 three beats and two again, 6/8 and 12/8 the beat's 16ths on 0 2 4 5 of six).
+  Not yet: beats, bass lines and fills written for a meter or in threes, audio loops and samples off 4/4, polymeter.

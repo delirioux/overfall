@@ -21,7 +21,7 @@ Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thr
 | CC 74 | brightness | ● |
 | CC 91 · 94 | reverb send · delay send | ● |
 | CC 93 | width (on the FM-1: the chorus) | ● |
-| CC 5 · 71 · 72 · 73 · 75 | glide · resonance · release · attack · decay: with the layer pages (0.4) | ● (FM-1: now) |
+| CC 5 · 71 · 72 · 73 · 75 | glide · resonance · release · attack · decay: not yet (the layer pages have them as knobs, MIDI learn reaches them) | ● (FM-1: now) |
 | CC 120 All Sound Off | the channel's layers silent at once | ● |
 | CC 121 Reset All Controllers | bend, mod wheel, aftertouch, expression and sustain back; the bend range is kept | ● |
 | CC 123 All Notes Off (and 124–127) | every held note let go, the sustain pedal too | ● |
@@ -76,4 +76,4 @@ keeps the place), TEMPO FOLLOWS (tight, normal, smooth). Falling-edge senders (a
 
 ## Not (yet)
 
-MIDI learn on the FEEL and SPACE pages · the engine CCs 5, 71, 72, 73, 75 (with the layer pages) · SysEx.
+MIDI learn on the FEEL and SPACE pages · the engine CCs 5, 71, 72, 73, 75 as a fixed map (MIDI learn binds them) · SysEx.
