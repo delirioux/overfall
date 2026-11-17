@@ -109,8 +109,7 @@ static void empty_groove(void)
   VIBE_RELEASE();
   uint64_t f = vibe_frames();
   cmd_send(C_TMPL, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
-  u_sel = 0;
-  toast("AN EMPTY GROOVE: F1 ON HOME ADDS A LAYER");
+  u_sel = 0; u_song = 1;                                 /* the GROOVE lane picked */
   go_home();
 }
 

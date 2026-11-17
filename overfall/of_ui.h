@@ -912,11 +912,9 @@ static void draw_frame(void)
   char buf[12];
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
-  if (!n) {                                              /* an empty band: where to begin */
-    vg_text("NO LAYERS YET", 178, 90, VG_BIG, FOAM, VG_CENTER);
-    vg_text("F1 ADD: A PART, YOUR OWN SYNTH,", 178, 132, VG_SMALL, TEXT2, VG_CENTER);
-    vg_text("A SAMPLE, A TAKE, THE INPUT", 178, 152, VG_SMALL, TEXT2, VG_CENTER);
-    vg_text("OR MENU > NEW SONG, STEP BY STEP", 178, 184, VG_SMALL, DIM, VG_CENTER);
+  if (!n) {                                              /* an empty band: the GROOVE lane, and just that */
+    u_song = 1;
+    vg_text("NO LAYERS", 178, 152, VG_BIG, DIM, VG_CENTER);
   } else {
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
   vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);

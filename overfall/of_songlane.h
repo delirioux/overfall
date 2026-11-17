@@ -61,7 +61,7 @@ static void draw_song_knobs(void)
 {
   static const char *const K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "FORM" };
   char v[4][48]; const char *Vv[4];
-  for (int i = 0; i < 4; i++) { menu_value(SL_KNOB[i], v[i]); Vv[i] = v[i]; }
+  for (int i = 0; i < 4; i++) { menu_value(SL_KNOB[i], v[i]); if (v[i][0] == 'N' && v[i][1] == 'O' && v[i][2] == ' ') { v[i][0] = '-'; v[i][1] = 0; } Vv[i] = v[i]; }   /* (no layers: just a dash) */
   knobs4(K, Vv, 0);
 }
 
