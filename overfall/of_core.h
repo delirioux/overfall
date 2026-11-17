@@ -248,6 +248,10 @@ enum { HT_POP = 1, HT_CINE = 2, HT_JPOP = 4, HT_JAZZ = 8, HT_HOUSE = 16, HT_LATI
 static const char *const CQ_NAME[CQ_COUNT] = { "AS THE KEY", "MAJOR", "MINOR", "DOMINANT", "DIMINISHED", "SUS4" };
 static const char *const CE_NAME[CE_COUNT] = { "AUTO", "TRIAD", "7TH", "9TH", "11TH", "13TH", "ADD9" };
 static const char *const HC_NAME[3] = { "DIATONIC", "A LITTLE", "RICH" };
+/* CHORD COLOUR is an amount, 0-100 %: kept as 0x80 | the percent (a session from before has 0, 1, 2: 0 %, 30 %, 80 %) */
+static int hc_pct(uint8_t v) { if (v & 0x80) { int p = v & 0x7F; return p > 100 ? 100 : p; } return v == 0 ? 0 : v == 1 ? 30 : 80; }
+static uint8_t hc_set(int pct) { return (uint8_t)(0x80 | (pct < 0 ? 0 : pct > 100 ? 100 : pct)); }
+static int hc_level(int pct) { return pct <= 0 ? 0 : pct < 70 ? 1 : 2; }   /* (which pools the chords come from) */
 static const char *const NOTE_NAME[12] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
 
 typedef struct {

@@ -338,7 +338,11 @@ static void prog_ext(uint32_t *r, const uint8_t *prog, uint8_t *ox, uint8_t *oq,
     if (!k) k = ox[i] ? CQ_MAJ : deg_kind(prog[i] % 7);
     if (lo && (e == CE_AUTO || e == CE_TRIAD || e < lo) && e != CE_ADD9) e = (k == CQ_MIN && of_rf(r) < 0.5f) ? CE_9 : CE_7;
     if (e != CE_AUTO && e > hi && !(hi == CE_ADD9 && e == CE_ADD9)) e = hi == CE_ADD9 ? CE_7 : hi;
-    if (S.hcolour < 2 && (e == CE_11 || e == CE_13 || e == CE_9)) e = of_rf(r) < 0.25f ? CE_9 : CE_7;   /* (below RICH: a ninth now and then) */
+    if (e == CE_9 || e == CE_11 || e == CE_13) {        /* the colour's amount: how often a ninth, and from 70 % the 11ths and 13ths */
+      float a = hc_pct(S.hcolour) / 100.0f;
+      if (e != CE_9 && of_rf(r) >= (a - 0.6f) * 2.5f) e = CE_9;
+      if (e == CE_9 && of_rf(r) >= (a > 0.0f ? 0.1f : 0.0f) + 0.6f * a) e = CE_7;
+    }
     oq[i] = (uint8_t)((oq[i] & 15) | e << 4);
   }
 }
@@ -351,12 +355,14 @@ static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid, uint8_t *
   (void)tx;
   memset(ox, 0, OF_BARS); memset(oq, 0, OF_BARS);
   uint8_t col = S.hcolour;
-  if (col == 1 && of_rf(r) >= 0.35f) S.hcolour = 0;     /* A LITTLE: most progressions the key's own */
+  float a = hc_pct(col) / 100.0f;                        /* CHORD COLOUR's amount: how many progressions get colour, how much */
+  int most = a < 0.5f ? 1 : a < 0.8f ? 2 : 4;            /* (chords from outside the key in one progression) */
+  S.hcolour = (uint8_t)(of_rf(r) < a ? hc_level(hc_pct(col)) : 0);   /* (the pools below go by 0 / 1 / 2) */
   for (int tries = 0; tries < 6; tries++) {
     memset(ox, 0, OF_BARS); memset(oq, 0, OF_BARS);
     if (!(of_rf(r) < 0.85f && prog_style(r, out, avoid, ox, oq))) prog_roll_gen(r, out, avoid, ox, oq);
     int outside = 0; for (int k = 0; k < OF_BARS; k++) if (ox[k]) outside++;
-    if (S.hcolour != 1 || outside <= 1) break;          /* (A LITTLE: one chord from outside, not more) */
+    if (!S.hcolour || outside <= most) break;
     if (tries == 4) S.hcolour = 0;
   }
   S.hcolour = col;
@@ -940,7 +946,7 @@ static void comp_new(uint32_t seed)
     static const uint8_t RB_[] = { S_HARMMAJOR, S_MELMINOR, S_LYDIAN }, RD_[] = { S_PHRYGDOM, S_HUNGMINOR, S_DBLHARM, S_LOCRIAN };
     S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
   }
-  { float c = of_rf(&r); S.hcolour = (uint8_t)(c < 0.6f ? 0 : 1); S.htags = 0xFF; }   /* a random groove: the key's own, or now and then a chord from outside */
+  { float c = of_rf(&r); S.hcolour = hc_set(c < 0.6f ? 0 : 15 + of_ri(&r, 4) * 5); S.htags = 0xFF; }   /* a random groove: the key's own, or now and then a chord from outside */
   S.style = ST_SURPRISE;                                   /* (a random groove: no style of its own) */
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;

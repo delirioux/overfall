@@ -850,7 +850,7 @@ static void apply_cmd(const of_cmdmsg *m)
     switch (m->a) {
     case PO2_SET: if (m->b < OF_MAXBARS) { S.h.prog[m->b] = (uint8_t)((int)m->f % 7); S.hx[m->b] = 0; S.hq[m->b] = (uint8_t)(S.hq[m->b] & 0xF0); S.h.user = 1; } break;   /* (a degree: the scale's chord, its extension kept) */
     case PO2_COL: if (m->b < OF_MAXBARS) { int v = (int)m->f; S.hx[m->b] = (uint8_t)(v & 255); S.hq[m->b] = (uint8_t)(v >> 8 & 255); if (S.hx[m->b]) S.h.prog[m->b] = (uint8_t)deg_near(S.hx[m->b] - 1); S.h.user = 1; } break;   /* a chord's root and kind (CHORDS) */
-    case PO2_COLOUR: S.hcolour = (uint8_t)((int)m->f % 3); harm = 0; break;
+    case PO2_COLOUR: S.hcolour = hc_set((int)(m->f + 0.5f)); harm = 0; break;
     case PO2_LEN: {
       int nl = (int)m->f; if (nl != 4 && nl != 8 && nl != 16) break;
       for (int b = L; b < nl; b++) { S.h.prog[b] = S.h.prog[b % L]; S.hx[b] = S.hx[b % L]; S.hq[b] = S.hq[b % L]; }   /* longer: what there is, again */

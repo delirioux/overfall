@@ -21,6 +21,15 @@ static float sl_mood(void)
   return k ? a / (float)k : 0.5f;
 }
 
+/* CHORD COLOUR as it shows: "OFF" or the percent */
+static const char *hc_text(void)
+{
+  static char b[8]; int p = hc_pct(PUB.hcolour);
+  if (!p) return "OFF";
+  vg_itoa(p, b); int n = (int)strlen(b); b[n++] = ' '; b[n++] = '%'; b[n] = 0;
+  return b;
+}
+
 /* the lane itself: small (a row) or picked (two rows) */
 static void draw_song_lane(int y, int tall, int step)
 {
@@ -103,8 +112,10 @@ static int songset_event(const vibe_event *e)
     if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_FORM && e->id == VE_1) menu_change(M_FORM, (float)d);
     if (ss_tab == SS_FORM && e->id == VE_2) menu_change(M_KEYCHG, (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_3) { int v = PUB.hcolour + d; if (v < 0) v = 0; if (v > 2) v = 2; cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = (uint8_t)v;
-      toast(v == 0 ? "THE SCALE'S OWN CHORDS ONLY" : v == 1 ? "NOW AND THEN A CHORD FROM OUTSIDE THE SCALE" : "BORROWED CHORDS, SEVENTHS, NINTHS, ELEVENTHS"); }
+    if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
+      int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
+      cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
+      toast(v == 0 ? "THE KEY'S OWN CHORDS ONLY" : v < 40 ? "NOW AND THEN A CHORD FROM OUTSIDE THE KEY" : v < 70 ? "MORE CHORDS FROM OUTSIDE, MORE NINTHS" : "RICH: BORROWED CHORDS, NINTHS, ELEVENTHS, THIRTEENTHS"); }
     if (ss_tab == SS_FORM && e->id == VE_4) { cmd_send(C_PROG, 0, PO2_SEV, 0, d > 0 ? 1.0f : 0.0f); PUB.seventh = (uint8_t)(d > 0); }
     return 1;
   }
@@ -152,7 +163,7 @@ static void draw_songset(void)
     menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
     wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
-    wz_knob(2, "CHORD COLOUR", HC_NAME[PUB.hcolour % 3], PUB.hcolour * 0.5f, 0);
+    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
     wz_knob(3, "SEVENTHS", PUB.seventh ? "ON" : "OFF", PUB.seventh ? 1.0f : 0.0f, 0);
     if (PUB.pt_mode == PT_SONG && sg_n()) {                /* the groove's sequence: its patterns, the one playing lit */
       VIBE_ACQUIRE();
@@ -178,7 +189,7 @@ static void draw_songset(void)
         of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
     } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
-    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", HC_NAME[PUB.hcolour % 3], PUB.seventh ? "ON" : "OFF" };
+    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", hc_text(), PUB.seventh ? "ON" : "OFF" };
     if (PUB.form) {                                       /* the section now: what it is for, who plays in it */
       vg_rect(4, 238, 472, 44, PANEL);
       char b[96]; int n = 0;

@@ -167,9 +167,9 @@ static void comp_tmpl(uint32_t seed)
   }
   /* the form: your sections, or a loop */
   S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
-  S.htags = ST_HTAGS[S.style % ST_COUNT]; S.hcolour = ST_HCOL[S.style % ST_COUNT];   /* CHORD COLOUR: the style's */
+  S.htags = ST_HTAGS[S.style % ST_COUNT]; S.hcolour = hc_set(hc_pct(ST_HCOL[S.style % ST_COUNT]));   /* CHORD COLOUR: the style's */
   if (!t.pmode && L == 4) prog_roll(&r, S.h.prog, 0, S.hx, S.hq);   /* EACH ITS OWN: the composer's, from the style's own chords */
-  else if (S.hcolour == 2) prog_rich(&r, S.h.prog, S.hq, OF_BARS);   /* RICH: your chords with their sevenths and ninths */
+  else if (hc_pct(S.hcolour) >= 70) prog_rich(&r, S.h.prog, S.hq, OF_BARS);   /* RICH: your chords with their sevenths and ninths */
   else prog_ext(&r, S.h.prog, S.hx, S.hq, L);           /* (the style's rule: lo-fi never a plain triad) */
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   prog_roll(&r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(&r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);   /* the chorus's, the bridge's */
