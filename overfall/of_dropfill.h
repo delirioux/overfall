@@ -147,6 +147,46 @@ static int df_fill_step(int li, int gstep, int32_t base, float sps)
   return 1;
 }
 
+/* ---- the groove's own transitions: into a drop or a chorus (from another kind of section) a riser over the last two
+ * bars, before a drop the beat and the bass out for the last half bar, and on the new section's 1 a crash and a sub
+ * hit. Not in the soft styles, not in AMBIENT. In a sequence: the next slot's pattern; free: the form's next section */
+static uint32_t tx_gap_bar = DF_OPEN; static int tx_gap_from = 16;
+static uint32_t df_imp_t = 0xFFFFFFFFu; static float df_imp_ph;
+static int tx_last = -1;
+
+/* the kind of section that comes next (-1: none, or the same goes on) and the bars left in this one, this bar too */
+static int tx_next(int *left)
+{
+  if (pt_mode == PT_SONG && SG.n && pt_cur >= 0) {
+    int sl = sg_slot % SG.n, reps = SG.s[sl].reps ? SG.s[sl].reps : 1, pb = pt_bars_of(pt_cur);
+    *left = (reps - sg_rep - 1) * pb + (pb - (pt_bar >= pb ? 0 : pt_bar));
+    int nx = sl + 1;
+    if (nx >= SG.n) { if (!SG.loop) return -1; nx = SG.n > 1 && PT[SG.s[0].pat % PT_N].sect == SC_INTRO ? 1 : 0; }
+    int q = sg_next_used(nx % SG.n);
+    return q < 0 ? -1 : PT[SG.s[q].pat % PT_N].sect;
+  }
+  if (pt_mode != PT_FREE || S.form == FORM_LOOP || !S.nsec || S.composer == CM_HOLDS) return -1;
+  *left = S.sec_len[S.sec % S.nsec] - S.sec_bar;
+  int nx = S.sec + 1;
+  if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;
+  return S.sec_type[nx % S.nsec];
+}
+
+static void tx_bar_line(int sec_new, float sps)
+{
+  int cur = S.form == FORM_LOOP || !S.nsec ? -1 : S.sec_type[S.sec % S.nsec];
+  int prev = tx_last; tx_last = cur;
+  if (!a_started || amb() || df_soft()) return;
+  if (sec_new && (cur == SC_DROP || cur == SC_CHORUS) && prev != cur && prev >= 0) {   /* the 1 of a drop or a chorus */
+    df_crash_bar = a_barno; df_imp_t = 0; df_imp_ph = 0.0f;
+  }
+  int left = 0, nx = tx_next(&left);
+  if (nx != SC_DROP && nx != SC_CHORUS) return;
+  if (nx == cur) return;
+  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * OF_STEPS * 2); }   /* (a build has its own roll) */
+  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; tx_gap_from = 8; }
+}
+
 /* once a sub-block: where each layer's gain is going (the drop, the break) */
 static void df_block(int m)
 {
@@ -177,6 +217,14 @@ static inline void df_frame(float *L, float *R)
     df_bp1 += g * (n - df_bp1 - 0.5f * df_bp2); df_bp2 += g * df_bp1;   /* (a state-variable band) */
     float a = t * t * 0.35f;
     l += df_bp1 * a; r += df_bp1 * a * 0.9f;
+  }
+  if (df_imp_t < (uint32_t)(SR * 1.2f)) {              /* the impact: a sub that drops in pitch and dies away */
+    float t = (float)df_imp_t / SR; df_imp_t++;
+    float f = 32.0f + 70.0f * vd_exp2(-t * 14.0f);
+    df_imp_ph += f / SR; if (df_imp_ph >= 1.0f) df_imp_ph -= 1.0f;
+    float a = vd_exp2(-t * 4.5f) * 0.45f * (t < 0.003f ? t / 0.003f : 1.0f);
+    float v = vd_sin(df_imp_ph) * a;
+    l += v; r += v;
   }
   float cut = 1.0f;
   if (df_swp) { float t = df_swp_len ? (float)df_swp_t / (float)df_swp_len : 1.0f; if (t > 1.0f) t = 1.0f; df_swp_t++; cut = vd_exp2(-t * 6.3f); }

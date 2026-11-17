@@ -45,11 +45,11 @@ typedef struct { uint8_t t, bars; } of_sec;
 static const of_sec FORMS[FORM_COUNT][FORM_MAX] = {
   { { 0, 0 } },
   { { 0, 0 } },                                                                                         /* AUTO: picked */
-  { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_PRE, 8 }, { SC_CHORUS, 16 }, { SC_VERSE, 16 }, { SC_PRE, 8 },
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_PRE, 8 }, { SC_CHORUS, 16 }, { SC_VERSE, 16 }, { SC_PRE, 8 },
     { SC_CHORUS, 16 }, { SC_BRIDGE, 8 }, { SC_CHORUS, 16 }, { SC_OUTRO, 8 } },
-  { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_BUILD, 8 }, { SC_DROP, 16 }, { SC_BREAK, 16 }, { SC_BUILD, 8 },
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_BUILD, 8 }, { SC_DROP, 16 }, { SC_BREAK, 16 }, { SC_BUILD, 8 },
     { SC_DROP, 16 }, { SC_OUTRO, 16 } },
-  { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_BRIDGE, 8 },
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_BRIDGE, 8 },
     { SC_CHORUS, 8 }, { SC_OUTRO, 8 } },
   { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_BREAK, 16 }, { SC_CHORUS, 16 }, { SC_BRIDGE, 16 }, { SC_OUTRO, 16 } },
   { { SC_VERSE, 8 }, { SC_CHORUS, 8 }, { SC_BREAK, 8 }, { SC_BUILD, 4 }, { SC_DROP, 8 }, { SC_BRIDGE, 8 } },
@@ -149,6 +149,14 @@ static uint16_t sect_roles(int t)
   return m;
 }
 
+/* who plays now: the section's roles, and in an intro's second half the bass comes in (it leads into what follows) */
+static uint16_t sect_roles_now(int t)
+{
+  uint16_t m = sect_roles(t);
+  if (t == SC_INTRO && S.nsec) { int len = S.sec_len[S.sec % S.nsec]; if (len >= 2 && S.sec_bar * 2 >= len) m |= (uint16_t)RB2(R_BASS); }
+  return m;
+}
+
 /* a layer in the current section: plays? and how (velocity factor; 0 = this step is left out) */
 static float song_step(int li, const of_layer *ly, int step, int note)
 {
@@ -156,10 +164,10 @@ static float song_step(int li, const of_layer *ly, int step, int note)
   if (t < 0 || ly->role >= R_TAKE || ly->once) return 1.0f;   /* (PLAYS ONCE: it is placed by hand, the section takes it as it is) */
   if (amb()) {                                           /* AMBIENT: the pads and the drone never stop, nothing pushes */
     if (ly->role == R_PAD || ly->role == R_BASS) return 0.9f;
-    if (!(sect_roles(t) & RB2(ly->role))) return 0.0f;
+    if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;
     (void)step; (void)note; return 0.85f;
   }
-  if (!(sect_roles(t) & RB2(ly->role))) return 0.0f;
+  if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;
   float keep = SECT_KEEP[t];
   if (keep < 1.0f && step % 4) {
     uint32_t h = (uint32_t)(step * 2654435761u) ^ (uint32_t)(li * 40503u) ^ (uint32_t)(S.sec * 97u);

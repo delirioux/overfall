@@ -92,7 +92,7 @@ static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS
 static void publish_song(void)
 {
   PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);   /* (the sequence plays the form: the form it came from) */
-  PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
+  PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles_now(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
     int nx = S.sec + 1; if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;
@@ -305,6 +305,7 @@ static void step_fire(int gstep, float sps, int any_solo)
       step = rel * OF_STEPS + gstep % OF_STEPS;
     }
     const of_step *st = &ly->part[step];
+    if (a_barno == tx_gap_bar && gstep % OF_STEPS >= tx_gap_from && (ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS)) continue;   /* the gap before a drop */
     if ((ly->role == R_DRUMS || ly->role == R_PERC) && df_fill_step(i, gstep, (int32_t)base, sps)) continue;   /* DROP / FILL: a fill */
     if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
       uint8_t nn[3], vv[3]; int k = song_drums(gstep % OF_STEPS, nn, vv);
@@ -1004,6 +1005,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           int sec_new = !a_started || a_pt_new;              /* (the first bar: the first section starts; another pattern: its section) */
           a_pt_new = 0;
           if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) { publish_session(); sec_new = 1; }   /* HOLDS: the section stays */
+          tx_bar_line(sec_new, sps);                         /* the way into a drop or a chorus: riser, gap, impact */
           for (int i = 0; i < OF_LAYERS; i++) {               /* PLAYS ONCE: a section of its kind starts, or FIRE */
             const of_layer *lo = &S.L[i];
             if (!lo->once || !lo->role) continue;
