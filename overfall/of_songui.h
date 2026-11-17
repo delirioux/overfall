@@ -98,8 +98,12 @@ static int song_event(const vibe_event *e)
     if (pad >= 16) return 1;
     if (!e->down) return 1;
     if (u_shift || !pt_used(pad)) { pt_save(pad); return 1; }    /* an empty pad (or SHIFT): the band as it is now */
+    int at = -1; for (int s = 0; s < n; s++) if (slot_pat(s) == pad) { at = s; break; }
+    if (PUB.pt_mode == PT_SONG && at >= 0) {             /* the sequence plays: it jumps there and goes on */
+      cmd_send(C_PAT, 0, PO_SONG, (uint8_t)at, 0.0f); u_slot = at;
+      pt_say("THE SEQUENCE: ON FROM PATTERN ", pad, ""); return 1; }
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)pad, 0.0f);       /* a saved one: into it (from the next bar line), to hear and change */
-    for (int s = 0; s < n; s++) if (slot_pat(s) == pad) { u_slot = s; break; }
+    if (at >= 0) u_slot = at;
     pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
     return 1;
   }
@@ -149,6 +153,7 @@ static int song_event(const vibe_event *e)
     return 1;
   case VB_F5: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
   case VB_F6: {                                          /* KEEP / NEXT: the band into the first empty pattern, in the sequence, and you're in it */
+    if (PUB.pt_mode == PT_SONG) { toast("THE SEQUENCE PLAYS: F4 STOP SEQ, THEN F6 NEXT"); return 1; }   /* (no copy, no hold, by accident) */
     int k = 0; while (k < PT_N && pt_used(k)) k++;
     if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (SHIFT + PAD: SAVE OVER)"); return 1; }
     int cur = PUB.pt_mode != PT_FREE ? PUB.pt_cur : -1, at = n ? u_slot + 1 : 0;
@@ -286,7 +291,7 @@ static void draw_song(void)
   knobs4(K, Vv, 0xF);
   static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "KEEP" };
   static const char *const F3[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "NEXT" };
-  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "NEXT" };
+  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "" };
   fkeys(mode == PT_SONG ? F2 : mode == PT_HOLD && cur >= 0 ? F3 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
 }
 
