@@ -183,6 +183,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.6 Sound (until 29 November)
 
+- [x] Every sound about as loud as the next: tools/mklevels.sh plays each made sound on its own (C2-C6, a kit's six
+  drums) and writes a trim per sound into overfall/of_levels.h – tonal sounds to -15 dB RMS (their three loudest notes),
+  no single note's peak past -3 dBFS, kits kick and snare to -9 dB; PHYS was about 10 dB hot (bells, mallets and
+  plucked strings peaked to +8.5 dBFS on one note), drones, soft pads and the tapes up to 9 dB quiet; your own sounds
+  take their engine's trim. Run it again after a sound changes
 - [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
   beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
 

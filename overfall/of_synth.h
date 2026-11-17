@@ -186,6 +186,31 @@ static const of_patch *snd_patch(int i)
   return &US[((i - SND_USER) % N_USOUND + N_USOUND) % N_USOUND].patch;
 }
 
+/* ---- every sound about as loud as the next (of_levels.h, measured by tools/mklevels.sh) ----------------------------- */
+#include "of_levels.h"
+static float snd_trim[SND_USER + N_GEN];     /* the built-in and the made sounds: a gain each (0: not looked up yet) */
+static float lvl_eng[E_COUNT];
+static void lvl_init(void)                   /* after lib_init: the made sounds have their names */
+{
+  for (int e = 0; e < E_COUNT; e++) lvl_eng[e] = vd_exp2(LVL_ENG[e] * 0.5f / 6.0206f);
+  for (int i = 0; i < SND_USER + N_GEN; i++) {
+    int s = i < SND_USER ? i : SND_GEN + (i - SND_USER);
+    snd_trim[i] = 0.0f;
+    if (!snd_ok(s)) continue;
+    const char *nm = snd_name(s);
+    for (int k = 0; k < LVL_N; k++) if (!strcmp(LVL[k].name, nm)) { snd_trim[i] = vd_exp2(LVL[k].half_db * 0.5f / 6.0206f); break; }
+  }
+}
+/* a layer's trim: its sound's, while it still is that sound's engine; else the engine's (your own sounds too) */
+static float lvl_gain(const of_layer *ly)
+{
+  int e = ly->patch.engine % E_COUNT, s = ly->preset;
+  if (e == E_SAMPLE || e == E_NONE) return 1.0f;
+  int i = s < SND_USER ? s : s >= SND_GEN ? SND_USER + (s - SND_GEN) : -1;
+  if (i >= 0 && i < SND_USER + N_GEN && snd_trim[i] > 0.0f && snd_ok(s) && snd_patch(s)->engine == e) return snd_trim[i];
+  return lvl_eng[e] > 0.0f ? lvl_eng[e] : 1.0f;
+}
+
 static void sm_kit_env(int kit, float *att, float *rel);   /* (of_samples.h) */
 
 /* ================================================================================================================

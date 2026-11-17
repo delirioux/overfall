@@ -1196,6 +1196,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       for (int k = 0; k < m && d->active; k++) b[k] += drum_tick(d, p);
       nd++;
     }
+    for (int i = 0; i < OF_LAYERS; i++) {                 /* each sound about as loud as the next (of_levels.h) */
+      const of_layer *ly = &S.L[i];
+      if (!ly->role || ly->role == R_AUDIO || ly->role == R_INPUT) continue;
+      float tg = lvl_gain(ly);
+      if (tg != 1.0f) for (int k = 0; k < m; k++) lbuf[i][k] *= tg;
+    }
 
     /* ARP: the grid's ticks in this sub-block (the band's position, or its own clock when stopped) */
     {
@@ -1413,6 +1419,7 @@ void vibe_on_init(float sample_rate)
   au_publish();
   wt_init();
   lib_init();                                            /* the library's made sounds (read-only from here) */
+  lvl_init();                                            /* their trims (of_levels.h) */
   gr_init();
   sp_init();
   { char p[VIBE_MEDIA_PATH]; int a, b, c; vibe_media_dropped(p, sizeof p, &a, &b, &c); }   /* drops are welcome */
