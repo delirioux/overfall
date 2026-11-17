@@ -10,11 +10,39 @@
 #include "of_synth.h"
 #include "of_space.h"
 
+/* scale degrees (0 = the key's chord), four bars; the scale makes them major or minor. The first ten are the old ones
+ * (the wizard's CHORDS and the songs refer to them by what they are, not by number) */
 static const uint8_t PROGS[][OF_BARS] = {
   { 0, 5, 3, 4 }, { 0, 3, 4, 0 }, { 0, 4, 5, 3 }, { 5, 3, 0, 4 }, { 0, 0, 3, 4 },
   { 0, 6, 5, 6 }, { 0, 3, 0, 4 }, { 0, 2, 3, 4 }, { 0, 5, 1, 4 }, { 3, 4, 0, 5 },
+  { 0, 4, 3, 4 }, { 0, 3, 5, 4 }, { 0, 5, 2, 3 }, { 0, 2, 5, 3 }, { 0, 1, 4, 0 }, { 0, 1, 2, 3 },
+  { 0, 3, 1, 4 }, { 0, 5, 3, 1 }, { 0, 6, 3, 0 }, { 0, 6, 5, 4 }, { 0, 4, 1, 5 }, { 0, 2, 1, 4 },
+  { 5, 4, 3, 4 }, { 5, 1, 4, 0 }, { 5, 3, 4, 4 }, { 5, 2, 3, 0 }, { 3, 0, 4, 5 }, { 3, 5, 4, 0 },
+  { 3, 2, 1, 0 }, { 3, 4, 2, 5 }, { 1, 4, 0, 0 }, { 1, 4, 0, 5 }, { 1, 3, 4, 0 }, { 2, 5, 1, 4 },
+  { 0, 0, 5, 5 }, { 0, 0, 3, 3 }, { 0, 6, 0, 6 }, { 0, 1, 0, 1 }, { 0, 3, 6, 2 }, { 4, 3, 0, 0 },
 };
 #define N_PROGS (int)(sizeof PROGS / sizeof PROGS[0])
+
+/* a progression: from the table, or written fresh – a walk where each chord goes where chords like to go (back home
+ * through IV or V more often than not); never the same as `avoid` (a section's other chords), never one chord only */
+static void prog_roll(uint32_t *r, uint8_t *out, const uint8_t *avoid)
+{
+  static const uint8_t NEXT[7][6] = {                   /* where a degree likes to go (repeats weigh more) */
+    { 3, 4, 5, 3, 1, 2 }, { 4, 4, 6, 3, 2, 5 }, { 5, 5, 3, 1, 3, 4 }, { 4, 0, 1, 4, 5, 2 },
+    { 0, 0, 5, 3, 2, 0 }, { 3, 1, 4, 3, 2, 6 }, { 0, 2, 0, 5, 3, 0 } };
+  for (int tries = 0; tries < 8; tries++) {
+    if (of_rf(r) < 0.5f) memcpy(out, PROGS[of_ri(r, N_PROGS)], OF_BARS);
+    else {
+      float st = of_rf(r);
+      out[0] = st < 0.65f ? 0 : st < 0.85f ? 5 : st < 0.95f ? 3 : 1;
+      for (int i = 1; i < OF_BARS; i++) out[i] = NEXT[out[i - 1] % 7][of_ri(r, 6)];
+      if (out[OF_BARS - 1] == 0 && of_rf(r) < 0.6f) out[OF_BARS - 1] = of_rf(r) < 0.6f ? 4 : 3;   /* end leaning home, not home */
+    }
+    int diff = 0; for (int i = 1; i < OF_BARS; i++) if (out[i] != out[0]) diff = 1;
+    int same = avoid != 0; if (avoid) for (int i = 0; i < OF_BARS; i++) if (out[i] != avoid[i]) same = 0;
+    if (diff && !same) return;
+  }
+}
 
 /* the MIDI note of a scale degree (any integer) in an octave (4 = middle C's) */
 static int sc_note(int deg, int oct)
@@ -530,7 +558,7 @@ static void comp_new(uint32_t seed)
     static const uint8_t RB_[] = { S_HARMMAJOR, S_MELMINOR, S_LYDIAN }, RD_[] = { S_PHRYGDOM, S_HUNGMINOR, S_DBLHARM, S_LOCRIAN };
     S.h.scale = base[F_MOOD] > 0.5f ? RB_[of_ri(&r, 3)] : RD_[of_ri(&r, 4)];
   }
-  memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS); S.h.plen = OF_BARS; S.h.user = 0;
+  prog_roll(&r, S.h.prog, 0); S.h.plen = OF_BARS; S.h.user = 0;
   S.h.sevenths = base[F_COMPLEX] > 0.45f;
   {
     int lo = SET.tempo_min, hi = SET.tempo_max;
@@ -561,7 +589,7 @@ static void comp_evolve(void)
   uint32_t r = S.seed ^ (S.cycles * 0x9E3779B9u);
   /* every 4 cycles, sometimes a new progression for the harmony */
   int new_prog = S.form == 0 && !S.h.user && (S.cycles % 4 == 0) && of_rf(&r) < 0.35f;   /* a song's chords are its sections'; yours stay */
-  if (new_prog) { memcpy(S.h.prog, PROGS[of_ri(&r, N_PROGS)], OF_BARS); S.h.plen = OF_BARS; }
+  if (new_prog) { uint8_t was[OF_BARS]; memcpy(was, S.h.prog, OF_BARS); prog_roll(&r, S.h.prog, was); S.h.plen = OF_BARS; }
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
     if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) continue;

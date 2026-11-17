@@ -52,7 +52,8 @@ static void wz_form(int form)
 static void wz_roll(void)
 {
   int L = WZ.plen == 8 || WZ.plen == 16 ? WZ.plen : 4;
-  for (int i = 0; i < L; i += 4) { const uint8_t *p = PROGS[wz_ri(N_PROGS)]; for (int k = 0; k < 4; k++) WZ.prog[i + k] = p[k]; }
+  uint32_t r = (uint32_t)vibe_frames() * 2654435761u ^ (uint32_t)wz_ri(1 << 30);
+  for (int i = 0; i < L; i += 4) prog_roll(&r, &WZ.prog[i], i ? &WZ.prog[i - 4] : 0);
 }
 
 /* the list's row -> the style: the styles in order, SURPRISE ME last (it keeps its number, 15, in sessions) */

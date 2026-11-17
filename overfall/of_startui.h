@@ -22,7 +22,7 @@ static void sp_go(int what)
   switch (what) {
   case SP_CONT: go_home(); break;
   case SP_CLEAN: empty_groove(); break;
-  case SP_RANDOM: if (ss_resumed) new_groove(); else toast("A RANDOM GROOVE: PLAY STARTS IT"); go_home(); break;
+  case SP_RANDOM: new_groove(); go_home(); break;            /* rolled now: when you press is the dice */
   case SP_SETUP: wz_open(); break;
   case SP_DEMO: go_home(); demo_start(); break;
   }

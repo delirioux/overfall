@@ -168,8 +168,7 @@ static void comp_tmpl(uint32_t seed)
   /* the form: your sections, or a loop */
   S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
   memcpy(S.progs[0], S.h.prog, OF_BARS);
-  int b = of_ri(&r, N_PROGS), c2 = (b + 1 + of_ri(&r, N_PROGS - 1)) % N_PROGS;
-  memcpy(S.progs[1], PROGS[b], OF_BARS); memcpy(S.progs[2], PROGS[c2], OF_BARS);
+  prog_roll(&r, S.progs[1], S.progs[0]); prog_roll(&r, S.progs[2], S.progs[1]);   /* the chorus's, the bridge's */
   if (amb() && !t.pmode) prog_slow(S.h.prog, S.progs[0]);   /* AMBIENT: every chord two bars */
   if (t.nsec) {
     S.form = FORM_CUSTOM; S.nsec = t.nsec > 16 ? 16 : t.nsec;

@@ -61,6 +61,7 @@ static int u_page = PG_MAIN;
 enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_COUNT };
 static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "START CLEAN", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP" };
 static uint8_t pw_mode = PW_ASK;
+static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
@@ -140,8 +141,9 @@ static void ui_init(void)
   if (u_playing) u_padmode = PM_MUTE;
   else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * 4.0f); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
-  if (pw_mode == PW_ASK) { u_page = PG_START; u_toast = 0; }
+  if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
   else if (pw_mode == PW_CLEAN) empty_groove();
+  else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
   else if (pw_mode == PW_NEWSONG) wz_open();
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
@@ -335,6 +337,8 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {
     if (u_page == PG_START) u_page = PG_MAIN;          /* PLAY on the start page: as it is */
+    if (u_roll_play && e->id == VB_PLAY && !u_playing) new_groove();   /* power-on's random groove: rolled when you press */
+    u_roll_play = 0;
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
     cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
     { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it */
@@ -376,6 +380,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; } }
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
+    else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
     else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_ADD || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }

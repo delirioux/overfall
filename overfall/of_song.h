@@ -89,11 +89,7 @@ static void song_plan(int form, uint32_t *r)
   for (int i = 0; i < FORM_MAX && FORMS[form][i].bars; i++) { S.sec_type[i] = FORMS[form][i].t; S.sec_len[i] = FORMS[form][i].bars; S.nsec++; }
   }
   /* the chorus and the bridge get chords of their own */
-  int a = 0, b, c;
-  for (int i = 0; i < N_PROGS; i++) { int same = 1; for (int k = 0; k < OF_BARS; k++) if (S.progs[0][k] != PROGS[i][k]) same = 0; if (same) a = i; }
-  b = (a + 1 + of_ri(r, N_PROGS - 1)) % N_PROGS;
-  c = (b + 1 + of_ri(r, N_PROGS - 1)) % N_PROGS; if (c == a) c = (c + 1) % N_PROGS;
-  memcpy(S.progs[1], PROGS[b], OF_BARS); memcpy(S.progs[2], PROGS[c], OF_BARS);
+  prog_roll(r, S.progs[1], S.progs[0]); prog_roll(r, S.progs[2], S.progs[1]);
 }
 
 /* a new groove's form: its chords become the verse's */
