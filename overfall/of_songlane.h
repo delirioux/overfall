@@ -9,7 +9,8 @@
 #ifndef OF_SONGLANE_H
 #define OF_SONGLANE_H
 
-#define SONG_COL 0xF2C14E                 /* the song's own colour: gold, never an instrument's */
+#define SONG_COL 0xFF8F1F                 /* the groove's own colour: orange */
+#define SONG_DK  0x4A2A0E                 /* (its dark shade: what is not playing now) */
 enum { SS_TEMPO, SS_FORM, SS_NEW, SS_N };
 static int ss_tab;
 
@@ -24,7 +25,7 @@ static float sl_mood(void)
 static void draw_song_lane(int y, int tall, int step)
 {
   char t[48];
-  if (tall) { vg_rect(4, y, 342, 58, PANEL2); vg_rect(4, y, 3, 58, SONG_COL); }
+  if (tall) { vg_rect(4, y, 342, 58, PANEL2); vg_rect(4, y, 342, 1, SONG_DK); vg_rect(4, y + 57, 342, 1, SONG_DK); vg_rect(4, y, 4, 58, SONG_COL); }
   else vg_rect(4, y + 6, 3, 16, (SONG_COL & 0xFEFEFE) >> 1);
   vg_text("GROOVE", 12, y + (tall ? 1 : 3), tall ? (VG_BIG | OF_UP) : VG_BIG, tall ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT);
   /* the key, the tempo */
@@ -33,22 +34,50 @@ static void draw_song_lane(int y, int tall, int step)
     vg_ftoa(PUB.bpm, 0, t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
   if (!tall) { of_text_fit(t, 342, y + 8, VG_BOLD, DIM, VG_RIGHT, 220); return; }
   of_text_fit(t, 342, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
-  /* the form: a strip of its sections, the one playing lit, with how far it is */
-  int x0 = 12, w = 170, sy = y + 38;
-  if (PUB.form && S.nsec) {
-    int tot = 0; for (int i = 0; i < S.nsec; i++) tot += S.sec_len[i] ? S.sec_len[i] : 1;
+  /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
+  int x0 = 12, w = 176, sy = y + 40;
+  int n = 0, cur = -1, lens[64], pass = 0, reps = 1; const char *what = 0; uint8_t typ[64];
+  if (PUB.pt_mode == PT_SONG && sg_n()) {
+    VIBE_ACQUIRE();
+    n = SG.n > 64 ? 64 : SG.n; cur = PUB.sg_slot;
+    for (int i = 0; i < n; i++) { const of_pat *p = &PT[SG.s[i].pat % PT_N]; lens[i] = (p->bars ? p->bars : OF_BARS) * (SG.s[i].reps ? SG.s[i].reps : 1); typ[i] = p->sect; }
+    if (cur >= 0 && cur < n) { reps = SG.s[cur].reps ? SG.s[cur].reps : 1; pass = PUB.sg_rep; }
+  } else if (PUB.form && S.nsec && PUB.pt_mode == PT_FREE) {
+    n = S.nsec > 64 ? 64 : S.nsec; cur = S.sec % S.nsec;
+    for (int i = 0; i < n; i++) { lens[i] = S.sec_len[i] ? S.sec_len[i] : 1; typ[i] = S.sec_type[i]; }
+  }
+  if (n) {
+    int tot = 0; for (int i = 0; i < n; i++) tot += lens[i];
     int x = x0;
-    for (int i = 0; i < S.nsec; i++) {
-      int sw = w * (S.sec_len[i] ? S.sec_len[i] : 1) / (tot ? tot : 1); if (sw < 3) sw = 3;
-      int cur = i == S.sec % S.nsec;
-      vg_rect(x, sy, sw - 1, 14, cur ? SONG_COL : LINE);
-      if (cur && PUB.sec_len) vg_rect(x, sy + 14, (sw - 1) * (PUB.sec_bar + 1) / PUB.sec_len, 2, FOAM);
+    for (int i = 0; i < n; i++) {
+      int sw = w * lens[i] / (tot ? tot : 1); if (sw < 3) sw = 3;
+      int on = i == cur, big = typ[i] == SC_CHORUS || typ[i] == SC_DROP;
+      int h = big ? 10 : 6, yy = sy + 10 - h;            /* the big sections stand taller */
+      vg_rect(x, yy, sw - 1, h, on ? SONG_COL : big ? 0x7A4512 : SONG_DK);
+      if (on) {                                          /* how far into it */
+        int done = PUB.sec_len ? (sw - 1) * ((pass * (lens[i] / reps)) + PUB.sec_bar + 1) / lens[i] : 0;
+        vg_rect(x, sy + 12, done, 2, FOAM);
+      }
       x += sw;
     }
-    int n = 0; for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' ';
-    vg_itoa(PUB.sec_bar + 1, t + n); n = (int)strlen(t); t[n++] = '/'; vg_itoa(PUB.sec_len, t + n);
-    vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);
-  } else vg_text("A LOOP: NO FORM", x0, sy, VG_SMALL, DIM, VG_LEFT);
+    what = PUB.pt_mode == PT_SONG && cur >= 0 && typ[cur] < SC_COUNT ? SECT_NAME[typ[cur]] : PUB.pt_mode == PT_SONG ? "LOOP" : SECT_NAME[PUB.sec_type % SC_COUNT];
+  }
+  {
+    int k = 0;
+    if (PUB.pt_mode == PT_HOLD && PUB.pt_cur >= 0) {     /* one pattern, looping */
+      for (const char *q = "PATTERN "; *q; q++) t[k++] = *q; vg_itoa(PUB.pt_cur + 1, t + k); k = (int)strlen(t);
+      for (const char *q = " LOOPS  "; *q; q++) t[k++] = *q;
+      vg_itoa(PUB.pt_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.pt_len, t + k); k = (int)strlen(t);
+      t[k] = 0;
+      vg_text(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT);
+    } else if (what) {
+      for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
+      vg_itoa(PUB.sec_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.sec_len, t + k); k = (int)strlen(t);
+      if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
+      t[k] = 0;
+      vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);
+    } else vg_text("A LOOP: NO FORM", x0, sy - 1, VG_SMALL, DIM, VG_LEFT);
+  }
   /* the chord now */
   bar_name(PUB.chord_bar, t);
   vg_text(t, 342, y + 30, VG_BIG, FOAM, VG_RIGHT);
