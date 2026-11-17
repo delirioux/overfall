@@ -35,6 +35,20 @@ static const of_preset PRESET[] = {
   { "BOOM KIT",   RB(R_DRUMS) | RB(R_PERC), DRK(-2.0f, 0.60f, 0.70f, 0.35f, 0.45f, 0.060f, 0.40f, 0.35f, KK_808, SK_808, HK_METAL) },
   { "CLUB KIT",   RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.42f, 0.80f, 0.55f, 0.70f, 0.035f, 0.70f, 0.25f, KK_909, SK_909, HK_METAL) },
   { "SOFT KIT",   RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.28f, 0.35f, 0.30f, 0.35f, 0.050f, 0.30f, 0.05f, KK_ACOUSTIC, SK_BRUSH, HK_DARK) },
+  /* AMBIENT: slow air, long tails */
+  { "HALO PAD",     RB(R_PAD) | RB(R_TEXTURE), AN(0, 0, 0.0f, 14.0f, 0.5f, 0.02f, 800.0f, 0.10f, 0.6f, 3.0f, 3.0f, 0.70f, 4.0f,
+                                2.5f, 2.0f, 0.90f, 4.5f, 0.0f, 0.0f) },
+  { "DEEP DRONE",   RB(R_BASS) | RB(R_TEXTURE) | RB(R_PAD), AN(3, 0, -12.0f, 6.0f, 0.30f, 0.05f, 500.0f, 0.15f, 0.4f, 3.0f, 3.0f, 0.80f, 5.0f,
+                                3.0f, 2.0f, 1.0f, 6.0f, 0.0f, 0.0f) },
+  { "STAR BELLS",   RB(R_PLUCK) | RB(R_TEXTURE) | RB(R_LEAD), PM(PM_BELL, 6.0f, 0.55f, 0.0f, 0.25f, 0.2f, 3.0f, 0.0f) },
+  /* COSMIC SYNTH: the 70s and 80s synth records – a brass lead that swells, a string machine, a sequencer, a rhythm box */
+  { "CS BRASS",     RB(R_LEAD) | RB(R_CHORDS), AN(0, 0, 0.0f, 10.0f, 0.5f, 0.0f, 700.0f, 0.25f, 2.6f, 0.35f, 1.2f, 0.55f, 1.2f,
+                                0.12f, 0.8f, 0.85f, 1.6f, 0.15f, 0.04f) },
+  { "STRING MACHINE", RB(R_PAD) | RB(R_CHORDS), AN(0, 0, 12.0f, 15.0f, 0.5f, 0.0f, 2600.0f, 0.05f, 0.3f, 0.3f, 1.0f, 0.80f, 1.5f,
+                                0.60f, 1.0f, 0.90f, 1.8f, 0.0f, 0.0f) },
+  { "SEQ SQUARE",   RB(R_BASS) | RB(R_PLUCK), AN(1, 0, -12.0f, 5.0f, 0.30f, 0.0f, 600.0f, 0.45f, 2.8f, 0.001f, 0.18f, 0.10f, 0.10f,
+                                0.002f, 0.25f, 0.40f, 0.12f, 0.20f, 0.0f) },
+  { "RHYTHM BOX",   RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(2.0f, 0.22f, 0.30f, 0.25f, 0.30f, 0.030f, 0.35f, 0.0f, KK_ROUND, SK_CLASSIC, HK_NOISE) },
   /* bass */
   { "SUB BASS",   RB(R_BASS), AN(3, 2, 0.0f, 0.0f, 0.25f, 0.0f, 900.0f, 0.10f, 0.5f, 0.001f, 0.20f, 0.0f, 0.10f,
                                 0.003f, 0.30f, 0.85f, 0.08f, 0.10f, 0.0f) },

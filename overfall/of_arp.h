@@ -18,6 +18,7 @@
 enum { AM_UP, AM_DOWN, AM_UPDOWN, AM_RANDOM, AM_PLAYED, AM_CHORD, AM_COUNT };
 static const char *const AM_NAME[AM_COUNT] = { "UP", "DOWN", "UP + DOWN", "RANDOM", "AS PLAYED", "CHORD" };
 enum { AR_4, AR_8, AR_8T, AR_16, AR_16T, AR_32, AR_COUNT };
+_Static_assert(AM_UPDOWN == 2 && AR_16 == 3, "of_style.h's COSMIC SYNTH sets these by number");
 static const char *const AR_NAME[AR_COUNT] = { "1/4", "1/8", "1/8 T", "1/16", "1/16 T", "1/32" };
 static const float AR_STEPS[AR_COUNT] = { 4.0f, 2.0f, 4.0f / 3.0f, 1.0f, 2.0f / 3.0f, 0.5f };
 enum { GR_8, GR_16, GR_32, GR_COUNT };

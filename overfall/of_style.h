@@ -113,6 +113,14 @@ static const of_sty STY[ST_COUNT] = {
   { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
     { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
       { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
+  /* AMBIENT: no beat, slow chords, long tails – air, a drone under it, bells far away */
+  { 68, 0.0f, S3(S_LYDIAN, S_IONIAN, S_DORIAN), FORM_AMBIENT, 0, DS_AUTO, BS_SUSTAIN, 1, 0.15f, 0.20f, 0.35f, 0.35f,
+    { { R_PAD, "HALO PAD", 0 }, { R_PAD, "CLOUD PAD", 0 }, { R_BASS, "DEEP DRONE", 0 },
+      { R_PLUCK, "STAR BELLS", 0 }, { R_TEXTURE, "AIR", 0 }, { R_PAD, "REEL CHOIR", 0 } } },
+  /* COSMIC SYNTH: a brass lead that swells, a string machine, the sequencer running, a rhythm box */
+  { 104, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_IONIAN), FORM_POP, 1, DS_FOUR, BS_ROLL, 0, 0.55f, 0.55f, 0.45f, 0.55f,
+    { { R_DRUMS, "RHYTHM BOX", 0 }, { R_BASS, "SEQ SQUARE", 0 }, { R_PAD, "STRING MACHINE", 0 },
+      { R_LEAD, "CS BRASS", 0 }, { R_PLUCK, "BRIGHT PLUCK SQUARE", 0 }, { R_CHORDS, "CS BRASS", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -144,6 +152,14 @@ static void comp_tmpl(uint32_t seed)
       S.L[i].preset = (uint16_t)c; S.L[i].patch = *snd_patch(c); S.L[i].engine = S.L[i].patch.engine;
     }                                                      /* (a pack sound: the control flow loads it onto the layer next) */
     if (role != R_DRUMS && role != R_PERC) S.L[i].feel[F_SWING] *= 0.6f;
+    if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;
+    }
+    if (t.style == ST_COSMIC) {                            /* COSMIC SYNTH: the sequencer on the pluck, the hall on the brass */
+      of_layer *ly = &S.L[i];
+      if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 3;   /* AM_UPDOWN, AR_16 (of_arp.h, after this: checked there) */ ly->arp_oct = 2; ly->arp_len = 0.5f; }
+      if (role == R_LEAD || role == R_PAD) { if (ly->rev < 0.45f) ly->rev = 0.45f; if (ly->dly < 0.20f) ly->dly = 0.20f; }
+    }
   }
   /* the form: your sections, or a loop */
   S.root0 = S.h.root; S.keychg = t.keychg ? 1 : 0;
