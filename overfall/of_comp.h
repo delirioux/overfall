@@ -849,7 +849,7 @@ static void gen_lead(of_layer *ly, uint32_t *r)
   ly->bars = (uint8_t)L;
 }
 
-static void gen_bar(int li, int bar, uint32_t *r)
+static void gen_bar16(int li, int bar, uint32_t *r)
 {
   of_layer *ly = &S.L[li];
   clear_bar(ly, bar);
@@ -867,7 +867,7 @@ static void gen_bar(int li, int bar, uint32_t *r)
   cs_end();
 }
 
-static void gen_layer(int li)
+static void gen_layer16(int li)
 {
   of_layer *ly = &S.L[li];
   uint32_t r = ly->seed * 2654435761u + S.seed + S.cycles * 97u + ly->var * 0x27D4EB2Fu;   /* VARIATION */
@@ -875,8 +875,49 @@ static void gen_layer(int li)
   if (ly->role == R_LEAD) { gen_lead(ly, &r); return; }
   /* the chords' layers as long as the progression (4, 8, 16 bars); the beat stays 4 */
   int L = ly->role == R_DRUMS || ly->role == R_PERC ? OF_BARS : prog_len(&S.h);
-  for (int bar = 0; bar < L; bar++) gen_bar(li, bar, &r);
+  for (int bar = 0; bar < L; bar++) gen_bar16(li, bar, &r);
   ly->bars = (uint8_t)L;
+}
+
+/* the composer writes on a grid of sixteenths: a layer on another grid (RATE) gets it moved onto its own, where its
+ * steps fall in time; what you set by hand on it, and the bars not written, stay as they were */
+static of_layer gr_keep;
+static void gr_begin(of_layer *ly) { gr_keep = *ly; rt_convert(ly, RT_16); }
+static void gr_end(of_layer *ly, int rt, int b0, int b1)
+{
+  rt_convert(ly, rt);
+  int spb = RT_SPB[rt % RT_COUNT], nb = ly->bars ? ly->bars : OF_BARS, ob = gr_keep.bars ? gr_keep.bars : OF_BARS;
+  for (int b = 0; b < nb && b * spb < RT_STEPS_MAX; b++) for (int j = 0; j < spb; j++) {
+    int s = b * spb + j;
+    const of_step *o = &gr_keep.part[s];
+    if (b < ob && (b < b0 || b >= b1 || (o->hand && o->n))) ly->part[s] = *o;
+  }
+}
+static void gen_bar(int li, int bar, uint32_t *r)
+{
+  of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
+  if (!rt) { gen_bar16(li, bar, r); return; }
+  gr_begin(ly); gen_bar16(li, bar, r); gr_end(ly, rt, bar, bar + 1);
+}
+static void gen_layer(int li)
+{
+  of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
+  if (!rt) { gen_layer16(li); return; }
+  gr_begin(ly); gen_layer16(li); gr_end(ly, rt, 0, OF_MAXBARS);
+}
+
+/* the styles that swing in threes now and then get a layer on triplets: the percussion of jazz, big band, lo-fi and
+ * latin on eighth triplets, a lead or pluck of drum'n'bass on sixteenth triplets */
+static void comp_grids(uint32_t *r)
+{
+  int t = S.style;
+  for (int i = 0; i < OF_LAYERS; i++) S.L[i].rate = RT_16;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int ro = S.L[i].role;
+    if (ro == R_PERC && (t == ST_JAZZ || t == ST_BIGBAND || t == ST_LOFI) && of_rf(r) < 0.5f) S.L[i].rate = RT_8T;
+    else if (ro == R_PERC && t == ST_LATIN && of_rf(r) < 0.3f) S.L[i].rate = RT_8T;
+    else if ((ro == R_PLUCK || ro == R_LEAD) && t == ST_DNB && of_rf(r) < 0.25f) S.L[i].rate = RT_16T;
+  }
 }
 
 /* ---- a fresh session ------------------------------------------------------------------------------------------ */
@@ -969,6 +1010,7 @@ static void comp_new(uint32_t seed)
   if (of_rf(&r) < 0.5f) roles[n++] = R_PERC;
   if (of_rf(&r) < 0.4f) roles[n++] = R_TEXTURE;
   for (int i = 0; i < n; i++) layer_setup(i, roles[i], &r, base);
+  comp_grids(&r);
   for (int i = 0; i < n; i++) gen_layer(i);
 }
 

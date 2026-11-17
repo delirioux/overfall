@@ -10,7 +10,7 @@
 typedef struct { float bits, rate, slide; int arp, pp, retrig, rev; } of_amui;
 static of_amui u_am[OF_LAYERS];
 static const char *const ARP_NAME[5] = { "OFF", "0 4 7", "0 3 7", "0 7 12", "0 12" };
-static const char *const RT_NAME[3] = { "OFF", "1/16", "1/32" };
+static const char *const RTG_NAME[3] = { "OFF", "1/16", "1/32" };
 
 static void am_ui_new(int l) { memset(&u_am[l], 0, sizeof u_am[l]); }
 static void am_send(int l, int what, float v) { cmd_send(C_TRACKER, (uint8_t)l, (uint8_t)what, 0, v); }
@@ -26,7 +26,7 @@ static void tk_work(void)
 static void tk_play(int l)
 {
   if (ul_for != l) return;
-  int L = (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+  int L = (UL.bars ? UL.bars : OF_BARS) * ly_spb(&UL);
   const of_step *st = &UL.part[tk_cur % L];
   tk_work(); tk_off_at = 0; tk_work();
   for (int k = 0; k < st->n && k < OF_POLY; k++) { cmd_send(C_NOTE_ON, (uint8_t)l, st->note[k], st->vel ? st->vel : 100, 0.0f); tk_off_note[k] = st->note[k]; }
@@ -36,17 +36,18 @@ static void draw_tk_steps(int l)
 {
   vg_rect(286, 50, 190, 184, WELL);
   if (ul_for != l) return;
-  int L = (UL.bars ? UL.bars : OF_BARS) * OF_STEPS;
+  int spb = ly_spb(&UL), L = (UL.bars ? UL.bars : OF_BARS) * spb;   /* (the layer's own grid) */
+  if (L > RT_STEPS_MAX) L = RT_STEPS_MAX;
   if (tk_cur >= L) tk_cur = L - 1;
-  int now = PUB.step >= 0 ? PUB.step % L : -1;
+  int now = PUB.step >= 0 ? (PUB.step * spb / OF_STEPS) % L : -1;
   for (int r = 0; r < 9; r++) {
     int i = tk_cur - 4 + r, y = 54 + r * 20;
     if (i < 0 || i >= L) continue;
     if (i == tk_cur) vg_rect(286, y - 2, 190, 19, SELBG);
     if (i == now) vg_rect(286, y - 2, 3, 19, FOAM);
     char b[40]; int n = 0;
-    b[n++] = (char)('0' + (i / 16 + 1) / 10); b[n++] = (char)('0' + (i / 16 + 1) % 10); b[n++] = '.'; b[n++] = (char)('0' + (i % 16 + 1) / 10); b[n++] = (char)('0' + (i % 16 + 1) % 10); b[n] = 0;
-    vg_text(b, 294, y, VG_SMALL, i % 4 ? FAINT : DIM, VG_LEFT);
+    b[n++] = (char)('0' + (i / spb + 1) / 10); b[n++] = (char)('0' + (i / spb + 1) % 10); b[n++] = '.'; b[n++] = (char)('0' + (i % spb + 1) / 10); b[n++] = (char)('0' + (i % spb + 1) % 10); b[n] = 0;
+    vg_text(b, 294, y, VG_SMALL, i % (spb / 4 ? spb / 4 : 1) ? FAINT : DIM, VG_LEFT);
     const of_step *st = &UL.part[i];
     if (!st->n) { vg_text("---", 340, y, VG_SMALL, FAINT, VG_LEFT); continue; }
     char nb[8]; tk_note_name(st->note[0], nb);
@@ -112,7 +113,7 @@ static void draw_tracker(void)
   if (a->arp) { xx += vg_text("ARP ", xx, y, VG_SMALL, DIM, VG_LEFT); xx += vg_text(ARP_NAME[a->arp], xx, y, VG_SMALL, TEAL, VG_LEFT) + 12; }
   if (a->pp) xx += vg_text("PING-PONG", xx, y, VG_SMALL, TEAL, VG_LEFT) + 12;
   if (a->rev) xx += vg_text("REVERSE", xx, y, VG_SMALL, TEAL, VG_LEFT) + 12;
-  if (a->retrig) { xx += vg_text("RETRIG ", xx, y, VG_SMALL, DIM, VG_LEFT); vg_text(RT_NAME[a->retrig], xx, y, VG_SMALL, TEAL, VG_LEFT); }
+  if (a->retrig) { xx += vg_text("RETRIG ", xx, y, VG_SMALL, DIM, VG_LEFT); vg_text(RTG_NAME[a->retrig], xx, y, VG_SMALL, TEAL, VG_LEFT); }
   draw_tk_steps(l);
   char v1[12], v2[12], v4[12];
   vg_itoa(16 - (int)(a->bits * 14.0f + 0.5f), v1); { int n = (int)strlen(v1); const char *q = " BIT"; while (*q) v1[n++] = *q++; v1[n] = 0; }

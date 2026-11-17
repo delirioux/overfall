@@ -156,6 +156,14 @@ typedef struct {
 } of_patch;
 
 /* ---- parts ---------------------------------------------------------------------------------------------------- */
+/* a part's grid (RATE): its own steps per 4/4 bar – each step its own note(s); the sequencer still counts sixteenths,
+ * a step off that grid sounds between them, where it falls */
+enum { RT_16, RT_8, RT_8T, RT_16T, RT_5, RT_32, RT_COUNT };
+static const uint8_t RT_SPB[RT_COUNT] = { 16, 8, 12, 24, 20, 32 };
+static const char *const RT_NAME[RT_COUNT] = { "1/16", "1/8", "1/8T", "1/16T", "QUINT", "1/32" };
+static const char *const RT_WHAT[RT_COUNT] = { "SIXTEENTHS: FOUR TO A BEAT", "EIGHTHS: TWO TO A BEAT", "EIGHTH TRIPLETS: THREE TO A BEAT",
+                                               "SIXTEENTH TRIPLETS: SIX TO A BEAT", "QUINTUPLETS: FIVE TO A BEAT", "THIRTY-SECONDS: EIGHT TO A BEAT" };
+#define RT_STEPS_MAX 256                 /* the part's steps (OF_STEPS * OF_MAXBARS): a finer grid, fewer bars */
 typedef struct {
   uint8_t n;                     /* notes this step (0 = rest) */
   uint8_t note[OF_POLY];
@@ -223,8 +231,36 @@ typedef struct {
                                     start; 0 = the end): the cut start falls on the downbeat */
   uint8_t once;                  /* PLAYS: 0 every pass; 1 once at every section's start; 2 + SC_*: once when that section
                                     starts; (FIRE: once from the next bar, any time) – its bars, then silent */
-  uint8_t spare[52];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t rate;                  /* RT_*: the part's grid – its steps per bar (0 = 1/16, sixteen) */
+  uint8_t spare[51];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
+static int ly_spb(const of_layer *ly) { return RT_SPB[ly->rate % RT_COUNT]; }
+/* the longest part on the layer's grid: 16 bars, on a grid finer than sixteenths 8 */
+static int ly_maxbars(const of_layer *ly) { return ly_spb(ly) <= OF_STEPS ? OF_MAXBARS : 8; }
+
+/* a part from one grid onto another (RATE): every step where it falls in time, the nearest step of the new grid (two
+ * on one: the first keeps it); lengths kept in time; the bars as many as fit */
+static void rt_convert(of_layer *ly, int to)
+{
+  static of_step tmp[RT_STEPS_MAX];
+  int from = ly->rate % RT_COUNT; to %= RT_COUNT;
+  if (from == to) return;
+  int fs = RT_SPB[from], ts = RT_SPB[to], bars = ly->bars ? ly->bars : OF_BARS;
+  int maxb = ts <= OF_STEPS ? OF_MAXBARS : 8; if (bars > maxb) bars = maxb;
+  memset(tmp, 0, sizeof tmp);
+  for (int b = 0; b < bars; b++) for (int j = 0; j < fs; j++) {
+    const of_step *src = &ly->part[(b * fs + j) % RT_STEPS_MAX];
+    int k = (j * ts * 2 + fs) / (fs * 2); if (k >= ts) continue;     /* (the nearest; past the bar's end: left out) */
+    of_step *dst = &tmp[b * ts + k];
+    if (dst->n) continue;
+    *dst = *src;
+    if (src->n) { int l = (src->len * ts + fs / 2) / fs; dst->len = (uint8_t)(l < 1 ? 1 : l > 255 ? 255 : l); }
+  }
+  for (int t = 0; t < bars * ts; t++) if (!tmp[t].n) tmp[t].hand = 0;
+  memcpy(ly->part, tmp, sizeof tmp);
+  ly->bars = (uint8_t)bars; ly->rate = (uint8_t)to;
+}
+
 
 /* ---- harmony -------------------------------------------------------------------------------------------------- */
 enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIAN, S_HARMMINOR,
@@ -315,7 +351,7 @@ enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_COUNT };
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS" };
 /* a layer's own: AUTO – the composer writes along as COMPOSER says; ON REQUEST – its notes stay until WRITE (SEQ's tab) */

@@ -89,7 +89,7 @@ static void publish_session(void)
   PUB.gen = PUB.gen + 1;
 }
 
-static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS; }
+static int layer_bars(const of_layer *ly) { int b = ly->bars ? ly->bars : OF_BARS, m = ly_maxbars(ly); return b > m ? m : b; }
 
 static void publish_song(void)
 {
@@ -110,7 +110,8 @@ static void publish_bar(int gbar)
     const of_layer *ly = &S.L[i];
     int bar = gbar % layer_bars(ly);
     uint16_t m = 0;
-    for (int s = 0; s < OF_STEPS; s++) if (ly->part[bar * OF_STEPS + s].n) m |= (uint16_t)(1u << s);
+    int spb = ly_spb(ly);                                /* (another grid: each step on the sixteenth it falls in) */
+    for (int s = 0; s < spb; s++) if (ly->part[(bar * spb + s) % RT_STEPS_MAX].n) m |= (uint16_t)(1u << (s * OF_STEPS / spb));
     PUB.bar_mask[i] = m;
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
@@ -172,7 +173,7 @@ static void rc_snapshot(void)
 
 static void rc_clear_part(of_layer *ly, int bars)
 {
-  for (int s = 0; s < bars * OF_STEPS && s < OF_STEPS * OF_MAXBARS; s++) { ly->part[s].n = 0; ly->part[s].hand = 1; }   /* kept empty */
+  for (int s = 0; s < bars * ly_spb(ly) && s < RT_STEPS_MAX; s++) { ly->part[s].n = 0; ly->part[s].hand = 1; }   /* kept empty */
 }
 
 /* the band's place in the pattern, in steps */
@@ -192,8 +193,10 @@ static void rc_start(int li)
   if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) return;
   int have = layer_bars(ly), want = RCS.len ? RCS.len : have;
   if (want != 1 && want != 2 && want != 4 && want != 8 && want != 16) want = have;
+  if (want > ly_maxbars(ly)) want = ly_maxbars(ly);
   if (want > have) {                                     /* a longer part: what there is, again */
-    for (int s = have * OF_STEPS; s < want * OF_STEPS; s++) ly->part[s] = ly->part[s % (have * OF_STEPS)];
+    int spb = ly_spb(ly);
+    for (int s = have * spb; s < want * spb && s < RT_STEPS_MAX; s++) ly->part[s] = ly->part[s % (have * spb)];
     ly->bars = (uint8_t)want;
   } else if (want < have) ly->bars = (uint8_t)want;      /* (the bars after it are kept, unheard) */
   rc_layer = (int8_t)li; rc_bars = (uint8_t)want; rc_pass = 0; rc_done = 0;
@@ -233,10 +236,10 @@ static void rc_note_on(int li, int note, int vel)
 {
   if (rc_state != RQ_REC || li != rc_layer || note < 0 || note > 127) return;
   of_layer *ly = &S.L[li];
-  int L = rc_bars * OF_STEPS;
-  double pos = rc_pos();
+  int spb = ly_spb(ly), L = rc_bars * spb;
+  double pos = rc_pos() * spb / OF_STEPS;                /* (in the layer's own steps) */
   static const int G[3] = { 1, 2, 4 };
-  int g = G[RCS.quant % 3];
+  int g = spb == OF_STEPS ? G[RCS.quant % 3] : 1;        /* (another grid: its own steps) */
   int q = (int)((pos + g * 0.5) / g) * g;
   int idx = ((q % L) + L) % L, now = (int)pos % L;
   of_step *st = &ly->part[idx];
@@ -257,7 +260,7 @@ static void rc_note_off(int li, int note)
 {
   if (li != rc_layer || note < 0 || note > 127 || rc_held_step[note] < 0) return;
   of_step *st = &S.L[li].part[rc_held_step[note]];
-  double d = rc_pos() - rc_held_t0[note]; if (d < 0) d += OF_CYCLE;
+  double d = rc_pos() * ly_spb(&S.L[li]) / OF_STEPS - rc_held_t0[note]; if (d < 0) d += (double)OF_CYCLE * ly_spb(&S.L[li]) / OF_STEPS;
   int lq = (int)(d * 4.0 + 0.5) - 1; if (lq < 1) lq = 1; if (lq > 255) lq = 255;
   if (lq > st->len || st->n <= 1) st->len = (uint8_t)lq;
   rc_held_step[note] = -1;
@@ -294,55 +297,66 @@ static void hand_bar_line(int bar)
 static void step_fire(int gstep, float sps, int any_solo)
 {
   float base = 0.012f * SR;                                   /* lets groove push ahead as well as lay back */
+  int s16 = gstep % OF_STEPS, gbar = gstep / OF_STEPS;
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
     if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
     if (a_barno < a_hand_end[i]) continue;                  /* played by hand: its part rests for the rest of the bar */
-    int step = gstep % (layer_bars(ly) * OF_STEPS);
+    int lb = layer_bars(ly), spb = ly_spb(ly), lbar = gbar % lb;
     if (ly->once) {                                         /* PLAYS ONCE: its bars from where it started, then silent */
       int rel = a_once_at[i] < 0 ? -1 : (int)a_barno - a_once_at[i];
       if (rel < 0) continue;
-      if (rel >= layer_bars(ly)) { a_once_at[i] = -1; continue; }
-      step = rel * OF_STEPS + gstep % OF_STEPS;
+      if (rel >= lb) { a_once_at[i] = -1; continue; }
+      lbar = rel;
     }
-    const of_step *st = &ly->part[step];
-    if (a_barno == tx_gap_bar && gstep % OF_STEPS >= tx_gap_from && (ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS)) continue;   /* the gap before a drop */
+    if (a_barno == tx_gap_bar && s16 >= tx_gap_from && (ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS)) continue;   /* the gap before a drop */
     if ((ly->role == R_DRUMS || ly->role == R_PERC) && df_fill_step(i, gstep, (int32_t)base, sps)) continue;   /* DROP / FILL: a fill */
     if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
-      uint8_t nn[3], vv[3]; int k = song_drums(gstep % OF_STEPS, nn, vv);
+      uint8_t nn[3], vv[3]; int k = song_drums(s16, nn, vv);
       for (int j = 0; j < k; j++) schedule(i, nn[j], vv[j], (int32_t)base, (int32_t)(sps * 0.5f));
     }
-    int nplay = st->n;
-    if (i == rc_layer && rc_new[step]) { nplay = rc_new[step] - 1; rc_new[step] = 0; }   /* REC: played live already */
-    if (!nplay) continue;
-    float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR;
-    if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
-    else if (ly->swing8 && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
-    float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
-    float sg = song_step(i, ly, step, st->note[0]);
-    if (sg <= 0.0f) continue;
-    vel *= sg;
-    if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * (step % OF_STEPS) / 16.0f;   /* back softly */
-    if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer]
-        && (ly->role == R_LEAD || ly->role == R_PLUCK || ly->role == S.L[a_hand_layer].role)) {   /* room for the hand */
-      if (HS.room == HR_REST) continue;
-      vel *= 0.5f;
+    /* the layer's own steps inside this sixteenth (on a grid of sixteenths: just the one) */
+    int j0 = (s16 * spb + OF_STEPS - 1) / OF_STEPS, j1 = ((s16 + 1) * spb + OF_STEPS - 1) / OF_STEPS;
+    float sx = (float)OF_STEPS / (float)spb;                /* a step of the layer, in sixteenths */
+    for (int jb = j0; jb < j1; jb++) {
+      int step = lbar * spb + jb;                           /* the step in the part */
+      const of_step *st = &ly->part[step % RT_STEPS_MAX];
+      int on16 = (jb * OF_STEPS) % spb == 0, p16 = lbar * OF_STEPS + (on16 ? jb * OF_STEPS / spb : s16 | 1);   /* (off the sixteenths: off the beat) */
+      int nplay = st->n;
+      if (i == rc_layer && rc_new[step % RT_STEPS_MAX]) { nplay = rc_new[step % RT_STEPS_MAX] - 1; rc_new[step % RT_STEPS_MAX] = 0; }   /* REC: played live already */
+      if (!nplay) continue;
+      float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR + (jb * sx - s16) * sps;   /* (where it falls in this sixteenth) */
+      if (spb == OF_STEPS) {
+        if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
+        else if (ly->swing8 && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
+      } else if (spb == 8 && (jb & 1)) d += ly->feel[F_SWING] * 1.33f * sps;   /* (a grid of eighths: its ands) */
+      float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
+      float sg = song_step(i, ly, p16, st->note[0]);
+      if (sg <= 0.0f) continue;
+      vel *= sg;
+      if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * (p16 % OF_STEPS) / 16.0f;   /* back softly */
+      if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer]
+          && (ly->role == R_LEAD || ly->role == R_PLUCK || ly->role == S.L[a_hand_layer].role)) {   /* room for the hand */
+        if (HS.room == HR_REST) continue;
+        vel *= 0.5f;
+      }
+      float hs = 0.0f, hg = 1.0f;                           /* HUMANIZE: the timing off the grid (less on the beat), the touch, the length */
+      if (ly->hum) {
+        static uint32_t hr = 0x2545F491u;
+        float h = ly->hum * 0.01f;
+        d += (of_rf(&hr) - 0.5f) * 2.0f * h * (p16 % 4 ? 0.015f : 0.008f) * SR;
+        vel *= 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.18f;
+        hg = 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.10f;
+        hs = h * 0.004f * SR;                               /* a chord's notes not quite together */
+      }
+      if (vel > 127.0f) vel = 127.0f;
+      if (vel < 1.0f) vel = 1.0f;
+      float len16 = st->len * 0.25f * sx;                   /* its length, in sixteenths */
+      int32_t gate = (int32_t)(len16 * sps * hg);
+      if (arp_active(ly)) { arp_part(i, st, (int)vel, len16 + d / sps); continue; }   /* ARP plays the chord */
+      for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
     }
-    float hs = 0.0f, hg = 1.0f;                           /* HUMANIZE: the timing off the grid (less on the beat), the touch, the length */
-    if (ly->hum) {
-      static uint32_t hr = 0x2545F491u;
-      float h = ly->hum * 0.01f;
-      d += (of_rf(&hr) - 0.5f) * 2.0f * h * (step % 4 ? 0.015f : 0.008f) * SR;
-      vel *= 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.18f;
-      hg = 1.0f + (of_rf(&hr) - 0.5f) * 2.0f * h * 0.10f;
-      hs = h * 0.004f * SR;                                 /* a chord's notes not quite together */
-    }
-    if (vel > 127.0f) vel = 127.0f;
-    if (vel < 1.0f) vel = 1.0f;
-    int32_t gate = (int32_t)(st->len * 0.25f * sps * hg);
-    if (arp_active(ly)) { arp_part(i, st, (int)vel, st->len * 0.25f + d / sps); continue; }   /* ARP plays the chord */
-    for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
   }
 }
 
@@ -537,6 +551,12 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_KEYCHG: S.keychg = m->a; break;
   case C_ONCE: ly->once = m->a; if (!ly->once) a_once_at[li] = -1; PUB.once[li] = ly->once; break;
+  case C_RATE:                                           /* PLAYS: the part's grid (RT_*), its steps moved onto it */
+    if (!ly->role || ly->role >= R_TAKE) break;
+    rt_convert(ly, m->a % RT_COUNT);
+    for (int k = 0; k < PT_N; k++) if (PT[k].used && PT[k].L[li].role == ly->role) rt_convert(&PT[k].L[li], m->a % RT_COUNT);   /* (the layer's grid in every pattern) */
+    memset(rc_new, 0, sizeof rc_new); publish_bar(0);
+    break;
   case C_FIRE: if (ly->role && ly->once) { a_once_pend[li] = 1; PUB.once_on[li] = 2; } break;   /* from the next bar */
   case C_TRIM: if (ly->role == R_AUDIO && !ly->smp_src) { uint32_t v = (uint32_t)(m->f > 0.0f ? m->f : 0.0f); memcpy(ly->trim + (m->a ? 4 : 0), &v, 4); } break;
   case C_LCOMP: if (ly->role && ly->role < R_TAKE) ly->comp = (uint8_t)(m->a % LC_COUNT); break;
@@ -546,21 +566,24 @@ static void apply_cmd(const of_cmdmsg *m)
     int drum = ly->role == R_DRUMS || ly->role == R_PERC, all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
     if (!all && bar >= layer_bars(ly)) break;
     { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
+    int wrt = ly->rate % RT_COUNT;                       /* (another grid: written on sixteenths, moved onto it) */
+    if (wrt) { gr_begin(ly); if (!keep) { int sp = RT_SPB[wrt]; for (int s = all ? 0 : bar * sp; s < (all ? RT_STEPS_MAX : (bar + 1) * sp) && s < RT_STEPS_MAX; s++) gr_keep.part[s].hand = 0; } }
     int s0 = all ? 0 : bar * OF_STEPS, s1 = all ? OF_STEPS * OF_MAXBARS : s0 + OF_STEPS;
     for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; }   /* yours stay (KEEP); a cleared step is free again */
     float d0 = ly->feel[F_DENSITY];
     if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
     { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }   /* a new take every time */
     uint32_t r = ly->seed * 2654435761u + S.seed;
-    if (all) gen_layer(li);
+    if (all) gen_layer16(li);
     else if (ly->role == R_LEAD) {                        /* the lead writes 4 bars at a time: the other three put back */
       int b0 = bar / 4 * 4; static of_step sv[OF_STEPS * 4];
       memcpy(sv, &ly->part[b0 * OF_STEPS], sizeof sv);
       gen_lead_block(ly, b0, &r);
       for (int k = 0; k < 4; k++) if (b0 + k != bar) memcpy(&ly->part[(b0 + k) * OF_STEPS], &sv[k * OF_STEPS], OF_STEPS * sizeof(of_step));
-    } else gen_bar(li, bar, &r);
+    } else gen_bar16(li, bar, &r);
     ly->feel[F_DENSITY] = d0;
     if (oct && !drum) { if (all) s1 = layer_bars(ly) * OF_STEPS; for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (st->hand) continue; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n = st->note[k] + oct * 12; st->note[k] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); } } }
+    if (wrt) gr_end(ly, wrt, all ? 0 : bar, all ? OF_MAXBARS : bar + 1);
     memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
     break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;

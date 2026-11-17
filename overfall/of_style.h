@@ -179,6 +179,7 @@ static void comp_tmpl(uint32_t seed)
     for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = t.sec_type[i] % SC_COUNT; S.sec_len[i] = t.sec_len[i] ? t.sec_len[i] : 8; }
     S.own_n = S.nsec; memcpy(S.own_type, S.sec_type, 16); memcpy(S.own_len, S.sec_len, 16);   /* FORM can come back to them */
   } else S.form = FORM_LOOP;
+  comp_grids(&r);
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) gen_layer(i);
   if (S.form != FORM_LOOP) song_harmony();
 }

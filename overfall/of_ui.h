@@ -755,7 +755,7 @@ static void draw_lane(int y, int li, int step)
   int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0, any = 0;
   if (sits_out) {                                       /* resting in this section: nothing plays, so nothing is drawn */
     for (int x = X0; x < X0 + 16 * SW - 4; x += 8) vg_rect(x, Y0 + H / 2, 4, 1, FAINT);   /* a dotted line: silence */
-  } else if (ul_for == li && role < R_TAKE) {
+  } else if (ul_for == li && role < R_TAKE && !UL.rate) {   /* (another grid: the steps that play, below) */
     const of_step *bp = &UL.part[(bar * OF_STEPS) % (OF_STEPS * OF_MAXBARS)];
     int lo = 127, hi = 0;
     if (!drums) for (int s = 0; s < 16; s++) for (int k = 0; k < bp[s].n && k < OF_POLY; k++) { if (bp[s].note[k] < lo) lo = bp[s].note[k]; if (bp[s].note[k] > hi) hi = bp[s].note[k]; }

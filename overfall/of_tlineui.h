@@ -75,8 +75,9 @@ static void tl_work(void)
         if (!ly->role || ly->role == R_INPUT) { tl_d[i][b] = 0; continue; }
         if (ly->mute || (ly->role < R_TAKE && !(roles & RB2(ly->role)))) { tl_d[i][b] = 255; continue; }
         if (ly->role >= R_TAKE) { tl_d[i][b] = 8; continue; }   /* (a take, a loop: it plays along) */
-        int lb = ly->bars >= 1 && ly->bars <= OF_MAXBARS ? ly->bars : OF_BARS, at = (bar % lb) * OF_STEPS, n = 0;
-        for (int st = 0; st < OF_STEPS; st++) n += ly->part[at + st].n ? 1 : 0;
+        int spb = ly_spb(ly), lb = ly->bars >= 1 && ly->bars <= ly_maxbars(ly) ? ly->bars : OF_BARS, at = (bar % lb) * spb, n = 0;
+        for (int st = 0; st < spb && at + st < RT_STEPS_MAX; st++) n += ly->part[at + st].n ? 1 : 0;
+        if (spb > OF_STEPS) n = n * OF_STEPS / spb;      /* (as busy as on sixteenths) */
         tl_d[i][b] = (uint8_t)n;
       }
   }
