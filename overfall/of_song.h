@@ -130,6 +130,20 @@ static int song_bar(int cycle_bar)
   return next;
 }
 
+/* who plays in a section, for this band: the section's roles – but never silence. When none of the band's parts is in
+ * them (an intro of pads for a band without pads), its harmony comes in (chords, a pad, a pluck, the lead, the bass –
+ * the first it has); and when there is still no beat in a section that has one, the drums or the percussion */
+static uint16_t sect_roles(int t)
+{
+  uint16_t m = SECT_ROLES[t], band = 0;
+  for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) band |= (uint16_t)RB2(S.L[i].role);
+  if (!(m & band)) {
+    static const uint8_t HARM[] = { R_CHORDS, R_PAD, R_PLUCK, R_LEAD, R_TEXTURE, R_BASS, R_DRUMS, R_PERC };
+    for (int k = 0; k < (int)sizeof HARM; k++) if (band & RB2(HARM[k])) { m |= (uint16_t)RB2(HARM[k]); break; }
+  }
+  return m;
+}
+
 /* a layer in the current section: plays? and how (velocity factor; 0 = this step is left out) */
 static float song_step(int li, const of_layer *ly, int step, int note)
 {
@@ -137,10 +151,10 @@ static float song_step(int li, const of_layer *ly, int step, int note)
   if (t < 0 || ly->role >= R_TAKE) return 1.0f;
   if (amb()) {                                           /* AMBIENT: the pads and the drone never stop, nothing pushes */
     if (ly->role == R_PAD || ly->role == R_BASS) return 0.9f;
-    if (!(SECT_ROLES[t] & RB2(ly->role))) return 0.0f;
+    if (!(sect_roles(t) & RB2(ly->role))) return 0.0f;
     (void)step; (void)note; return 0.85f;
   }
-  if (!(SECT_ROLES[t] & RB2(ly->role))) return 0.0f;
+  if (!(sect_roles(t) & RB2(ly->role))) return 0.0f;
   float keep = SECT_KEEP[t];
   if (keep < 1.0f && step % 4) {
     uint32_t h = (uint32_t)(step * 2654435761u) ^ (uint32_t)(li * 40503u) ^ (uint32_t)(S.sec * 97u);

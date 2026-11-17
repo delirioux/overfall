@@ -87,7 +87,7 @@ static int layer_bars(const of_layer *ly) { return ly->bars ? ly->bars : OF_BARS
 static void publish_song(void)
 {
   PUB.form = S.form; PUB.own_n = (uint8_t)(S.own_n || S.form == FORM_CUSTOM);
-  PUB.arr = (S.form != FORM_LOOP && S.nsec) ? SECT_ROLES[S.sec_type[S.sec % S.nsec]] | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
+  PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
     int nx = S.sec + 1; if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;
