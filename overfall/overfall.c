@@ -710,7 +710,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    pt_reset(1);                                         /* a new groove: the old one's patterns and sequence go */
+    pt_reset(TPL.nl == 0);                               /* START CLEAN (no parts): the patterns and the sequence go; NEW SONG keeps your own (a demo, a set built style by style) */
     rc_stop(); rc_undo_ok = 0;
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
