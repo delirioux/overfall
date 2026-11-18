@@ -488,12 +488,12 @@ static void apply_cmd(const of_cmdmsg *m)
     int off = m->a | ((m->b & 0x0F) << 8), ty = m->b >> 4;
     if (!ly->role || off < 0 || off + 4 > (int)sizeof(of_layer)) break;
     uint8_t *f = (uint8_t *)ly + off;
-    int was_oct = ly->oct, was_arp = ly->arp_on;
+    int was_oct = ly->oct, was_arp = ly->arp_on, was_gt = ly->gt_on;
     if (ty == 0) { float v = m->f; memcpy(f, &v, 4); }
     else if (ty == 1) *f = (uint8_t)(int)m->f;
     else if (ty == 2) *(int8_t *)f = (int8_t)(int)m->f;
     else if (ty == 3) { uint16_t v = (uint16_t)(int)m->f; memcpy(f, &v, 2); }
-    if ((ly->arp_on || ly->gt_on) && ly->arp_len <= 0.0f && ly->gt_len == 0) arp_layer_defaults(ly);   /* first time on */
+    if ((ly->arp_on && !was_arp) || (ly->gt_on && !was_gt)) arp_layer_defaults(ly);   /* switched on: what was never set gets a start */
     if (ly->oct != was_oct || ly->arp_on != was_arp) {    /* the held notes were the old ones: let them go */
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { V[i].held = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); V[i].gate = 0; }
       ARP[li].hn = 0; ARP[li].pn = 0;

@@ -73,10 +73,9 @@ static void lf_on(int l, int k, int on)
 {
   if (ul_for != l) return;
   of_lfo *o = &UL.lfo[k];
-  if (on && !o->dest && o->rate == 0.0f) {
-    lf_send(l, k, LF_SHAPE, LFS_SINE); lf_send(l, k, LF_SYNC, 1.0f); lf_send(l, k, LF_RATE, 4.0f);
-    lf_send(l, k, LF_DEPTH, 0.5f); lf_send(l, k, LF_DEST, LFD_LEVEL);
-  }
+  if (on && o->rate == 0.0f) { lf_send(l, k, LF_SHAPE, LFS_SINE); lf_send(l, k, LF_SYNC, 1.0f); lf_send(l, k, LF_RATE, 4.0f); }
+  if (on && o->depth == 0.0f) lf_send(l, k, LF_DEPTH, 0.5f);   /* (each part on its own: a RATE turned first still gets */
+  if (on && !o->dest) lf_send(l, k, LF_DEST, LFD_LEVEL);       /*  a depth and a target; a depth below 0 is meant) */
   lf_send(l, k, LF_ON, on ? 1.0f : 0.0f);
   toast(on ? (k ? "LFO 2 ON" : "LFO 1 ON") : (k ? "LFO 2 OFF" : "LFO 1 OFF"));
 }

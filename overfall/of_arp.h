@@ -46,10 +46,20 @@ static int arp_drum(const of_layer *ly)
 }
 static int arp_active(const of_layer *ly) { return ly->arp_on && !arp_drum(ly) && ly->role != R_AUDIO && ly->role != R_INPUT; }
 
+/* switched on: what was never set gets a start – ARP and GATE each on their own (a knob turned before, or the other one
+   set up already, must not leave this one empty: a GATE with no pattern and no depth does nothing) */
 static void arp_layer_defaults(of_layer *ly)
 {
-  ly->arp_mode = AM_UP; ly->arp_rate = AR_16; ly->arp_oct = 1; ly->arp_len = 0.6f;
-  ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = GT_PAT[2]; ly->gt_depth = 1.0f; ly->gt_smooth = 0.2f;
+  if (ly->arp_on && ly->arp_len <= 0.0f) {               /* ARP the first time */
+    if (ly->arp_rate == AR_4) ly->arp_rate = AR_16;
+    if (!ly->arp_oct) ly->arp_oct = 1;
+    ly->arp_len = 0.6f;
+  }
+  if (ly->gt_on) {                                       /* GATE: the parts still empty */
+    if (!ly->gt_len) { ly->gt_len = 16; if (ly->gt_rate == GR_8) ly->gt_rate = GR_16; if (ly->gt_smooth <= 0.0f) ly->gt_smooth = 0.2f; }
+    if (!ly->gt_pat) ly->gt_pat = GT_PAT[2];
+    if (ly->gt_depth <= 0.0f) ly->gt_depth = 1.0f;
+  }
 }
 
 static void arp_hand(int li, int note, int vel, int down)
