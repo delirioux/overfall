@@ -313,3 +313,6 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   one layer, or itself) and plays it back: ECHO, REVERSE, CONTINUE (your idea carried on: your rhythm, your intervals,
   in the key, on the chords) or CANON (a round, behind you), in turn (in the gap after you stop) or behind, moved within
   the key if asked. On a layer of its own by default (ADD › ANSWER): its own sound and place, never in your way.
+- **REELTAPE as the real one** (18 Nov): 35 keys from G2 to F5, as on the M400 (other notes are played an octave or two
+  in); each key's tape springs back when let go, so a key played again quickly starts where its tape got to; the sound
+  stops soon after the key is let go. The sound itself stays synthesised.

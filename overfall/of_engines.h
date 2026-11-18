@@ -388,15 +388,28 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
 /* ---- REELTAPE ----------------------------------------------------------------------------------------------------
    A tape per key: violins (three bowed saws), a flute (a soft wave and breath), a choir (the vowel table) and brass,
    read from the band-limited wavetables. The tape wobbles (wow and flutter), wears (hiss, duller, the level drifting)
-   and runs out after LENGTH seconds as a real one does after eight. */
+   and runs out after LENGTH seconds as a real one does after eight. As on the M400: 35 keys, G2 to F5 – a note below
+   or above is played an octave or two in, where a tape for it is; a released key's tape springs back (fast, not at
+   once), so a key pressed again before it is home starts where its tape has got to: no attack, less tape left. */
 static const char *const ME_NAME[ME_N] = { "STRINGS", "FLUTE", "CHOIR", "BRASS" };
+#define ME_LO 43                                 /* G2 */
+#define ME_HI 77                                 /* F5 */
+#define ME_REWIND 12.0f                          /* the spring: seconds of tape back per second (8 s home in about 0.7 s) */
+static float me_pos[OF_LAYERS][ME_HI - ME_LO + 1];      /* where each key's tape was let go, in seconds of tape */
+static double me_rel[OF_LAYERS][ME_HI - ME_LO + 1];     /* and when (me_clock) */
 
 static void me_on(of_voice *v, const me_patch *p)
 {
+  int key = v->note; while (key < ME_LO) key += 12; while (key > ME_HI) key -= 12;   /* the tape it has */
+  if (key != v->note) { float f = vd_mtof((float)key); v->freq = v->target = f; }
+  v->md[0][1] = (float)(key - ME_LO);                    /* (its key; as it is let go, its tape is noted) */
+  float back = (float)((me_clock - me_rel[v->layer % OF_LAYERS][key - ME_LO]) / SR) * ME_REWIND;
+  float pos = me_pos[v->layer % OF_LAYERS][key - ME_LO] - back; if (pos < 0.0f) pos = 0.0f;
   v->ph1 = 0.0f; v->ph2 = 0.31f; v->oph[0] = 0.67f; v->flt.ic1 = v->flt.ic2 = 0.0f;
-  vd_env_set(&v->amp, p->attack > 0.004f ? p->attack : 0.004f, 0.2f, 1.0f, p->release > 0.01f ? p->release : 0.01f, SR);
+  float att = pos > 0.05f ? 0.004f : p->attack;            /* (mid-tape: the recording's swell is past) */
+  vd_env_set(&v->amp, att > 0.004f ? att : 0.004f, 0.2f, 1.0f, p->release > 0.01f ? p->release : 0.01f, SR);
   vd_env_gate(&v->amp, 1);
-  v->pm_t = 0.0f;
+  v->pm_t = pos;
   v->pm_lp2 = 0.0f;
   /* each key's own tape: a little out of tune, a little louder or softer (more on a worn one) */
   uint32_t h = (uint32_t)v->note * 2654435761u ^ (uint32_t)(v->layer * 40503u);
@@ -425,6 +438,11 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
     v->pm_t += m / SR;
     if (p->length > 0.05f && v->pm_t > p->length && v->amp.stage && v->amp.stage != 3) {   /* the tape ran out */
       vd_env_set(&v->amp, 0.01f, 0.2f, 1.0f, 0.06f, SR); vd_env_gate(&v->amp, 0);
+    }
+    if (v->amp.stage == 3 && v->md[0][1] >= 0.0f) {      /* let go: where its tape is, from here it springs back */
+      int k = (int)v->md[0][1];
+      if (k >= 0 && k <= ME_HI - ME_LO) { me_pos[v->layer % OF_LAYERS][k] = p->length > 0.05f && v->pm_t > p->length ? p->length : v->pm_t; me_rel[v->layer % OF_LAYERS][k] = me_clock; }
+      v->md[0][1] = -1.0f;
     }
     /* wow: one motor for every tape (shared, slow); flutter: each tape its own (fast); the pinch roller grabbing:
        the note comes in a little flat and settles */

@@ -273,6 +273,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
   and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts
   them on the device; a song without one (the demo) leaves the device's as they are
+- [x] REELTAPE as the M400 behaves: 35 keys, G2 to F5 (a note outside is played an octave or two in, where a tape for it
+  is); a released key's tape springs back fast (8 s of tape home in about 0.7 s), so a key pressed again before it is
+  home starts where its tape got to – no attack, less tape left; the tapes' RELEASE short, as a real one stops when the
+  key lets the tape go
 - [x] COMPOSER ANSWERS (WRITE's knob 4, or ADD › ANSWER): a layer that listens to what you play by hand (on any other
   layer, one layer, or itself) and plays back, as call and response – ECHO, REVERSE (retrograde), CONTINUE (your rhythm,
   a walk on your own intervals, in the key, ending on the chord), CANON (behind you, a round); IN TURN (it waits until
