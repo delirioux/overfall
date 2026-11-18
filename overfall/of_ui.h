@@ -82,6 +82,7 @@ static inline int thg_text(const char *s, int x, int y, int font, uint32_t c, in
 #define vg_line thg_line
 #define vg_circle thg_circle
 #define vg_tri thg_tri
+#undef vg_text
 #define vg_text thg_text
 /* a theme with square corners draws every rounded box square */
 static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, th_col(c)); }
@@ -464,6 +465,10 @@ void vibe_on_event(const vibe_event *e)
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
   if (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
   /* the same on every page: the layer with < >, tempo on A, swing on B */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) {   /* SHIFT + < UNDO, SHIFT + > REDO */
+    ud_ask(e->id == VB_RIGHT);
+    return;
+  }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
@@ -1041,6 +1046,7 @@ static void draw_frame(void)
   xu_work();
   xi_work();
   ss_work();
+  ud_work();
   ss_autosave(xu_busy() || XI.on || PUB.rec_state || (CT.state != CT_IDLE && CT.state != CT_DONE));   /* (AUTOSAVE, of_session.h) */
   mi_follow_sel();                                       /* (ONE LAYER A CHANNEL: the selected one is its channel's) */
   tk_work();

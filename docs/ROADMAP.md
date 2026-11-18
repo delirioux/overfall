@@ -219,6 +219,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
+- [x] UNDO / REDO (18 Nov; SHIFT + < / SHIFT + >): 24 steps of everything that changes the session – sounds, steps,
+  the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, METER, pattern edits
+  (the patterns in use kept with them, a pool of 40); a knob turned is one step; the band plays on; a load starts
+  afresh. Not undone: playing, mutes and solos, scenes, drops, the transport, the live input, REC passes (SEQ's UNDO)
 - [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,
   not while recording, saving, exporting or importing); power-on comes back to it; samples and takes already on the
   card are not written again; a save keeps what a load keeps, so the same session saves the same

@@ -335,3 +335,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Reliability first** (18 Nov): what makes it a workstation is that it never lets you down. A stress test plays random
   hands on every control for hours (no crash, no NaN, no slow frame), a save test saves, switches on again and saves
   (the same bytes); AUTOSAVE keeps a changed session every 45 s in slot AUTO, quietly, writing only what changed.
+- **Undo everywhere** (18 Nov): the audio flow keeps the session before every command that changes it – a gesture is
+  one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, METER or pattern edit keeps the patterns
+  in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
+  copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.

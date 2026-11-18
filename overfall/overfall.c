@@ -407,6 +407,7 @@ static void mt_apply(int meter)
   memset(rc_new, 0, sizeof rc_new);
 }
 
+static void ud_init(void);                               /* (of_undo.h) */
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
 static void ss_audio_op(int op)
 {
@@ -454,16 +455,20 @@ static void ss_audio_op(int op)
   }
   au_publish();
   a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
+  ud_init();                                             /* (a loaded session: the steps before it are another's) */
   publish_session(); publish_bar(0);
 }
 
 #include "of_export.h"
+#include "of_undo.h"
 
 static void apply_cmd(const of_cmdmsg *m)
 {
   int li = m->layer % OF_LAYERS;
   of_layer *ly = &S.L[li];
+  ud_before(m);                                          /* UNDO: the session as it was, before this changes it */
   switch (m->type) {
+  case C_UNDO: ud_cmd(m->a); break;
   case C_NOTE_ON:
     if (ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) {
       int nt = tr_note(li, m->a);
@@ -1502,6 +1507,7 @@ void vibe_on_init(float sample_rate)
   ss_resume();                                             /* the last session, when there is one and it is asked for */
   publish_session();
   publish_bar(0);
+  ud_init();
   xmas_init();
   ui_init();
 }

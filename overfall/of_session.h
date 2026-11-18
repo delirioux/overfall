@@ -461,4 +461,50 @@ static void ss_autosave(int busy)
   ss_quiet = 1; ss_save(0);
 }
 
+/* ---- UNDO / REDO (SHIFT + LEFT / SHIFT + RIGHT; the audio flow's part: of_undo.h) ---------------------------------- */
+static uint32_t ud_seen;
+static int ud_dir;                      /* what was asked last: 0 UNDO, 1 REDO */
+static const char *ud_word(int c)
+{
+  switch (c) {
+  case C_LEVEL: return "LEVEL"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
+  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "METER"; case C_PAT: return "PATTERNS";
+  case C_SEED_KEY: return "KEY"; case C_SEED_PROG: case C_PROG: return "CHORDS"; case C_RESEED: return "NEW PARTS";
+  case C_TEMPO: return "TEMPO"; case C_SWING: return "SWING";
+  case C_BOARD_CLEAR: case C_PEDAL_PUT: case C_PEDAL_PARAM: case C_TB_CLEAR: case C_TB_PUT: case C_TB_PARAM: return "PEDALS";
+  case C_AUDIO_MAKE: case C_SAMPLE_MAKE: case C_TAKE_MAKE: case C_LAYER_ADD: case C_BYHAND: return "ADD";
+  case C_TAKE_KILL: return "DELETE"; case C_SEND: return "SEND"; case C_TAPE: return "TAPE"; case C_TRACKER: return "TRACKER";
+  case C_FORM: return "FORM"; case C_KEYCHG: return "KEY CHANGE"; case C_PRESET: case C_PARAM: return "SOUND";
+  case C_SPACE: return "SPACE"; case C_VAR: return "VARIATION"; case C_STEP: return "STEPS"; case C_LFO: return "LFO";
+  case C_KIT_SOUND: return "KIT"; case C_COMPOSER: case C_LCOMP: return "COMPOSER"; case C_WRITE: return "WRITE";
+  case C_TRIM: return "TRIM"; case C_ONCE: return "PLAYS ONCE"; case C_RATE: return "GRID"; case C_ANSWER: return "ANSWER";
+  case C_FOLLOW: return "FOLLOW";
+  default: return "A CHANGE";
+  }
+}
+static void ud_ask(int fwd)
+{
+  VIBE_ACQUIRE();
+  if (!fwd && !PUB.ud_back) { toast("NOTHING TO UNDO"); return; }
+  if (fwd && !PUB.ud_fwd) { toast("NOTHING TO REDO"); return; }
+  ud_dir = fwd;
+  cmd_send(C_UNDO, 0, (uint8_t)fwd, 0, 0.0f);
+}
+static void ud_work(void)
+{
+  uint32_t q = PUB.ud_seq;
+  if (q == ud_seen) return;
+  ud_seen = q;
+  VIBE_ACQUIRE();
+  ss_ui_layers(S.L);                                       /* the layers' settings this flow keeps: as they are now */
+  static char msg[48];
+  int n = 0;
+  for (const char *p = ud_dir ? "REDONE: " : "UNDONE: "; *p; p++) msg[n++] = *p;
+  for (const char *p = ud_word(PUB.ud_what); *p; p++) msg[n++] = *p;
+  int more = ud_dir ? PUB.ud_fwd : PUB.ud_back;
+  if (more) { for (const char *p = " ("; *p; p++) msg[n++] = *p; if (more >= 10) msg[n++] = (char)('0' + more / 10); msg[n++] = (char)('0' + more % 10); for (const char *p = " MORE)"; *p; p++) msg[n++] = *p; }
+  msg[n] = 0;
+  toast(msg);
+}
+
 #endif
