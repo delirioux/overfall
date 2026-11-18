@@ -83,7 +83,7 @@ static void ad_ok(void)
 static int add_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
-    if (e->id == VE_DATA) { ad_sel += e->value > 0 ? 1 : -1; if (ad_sel < 0) ad_sel = 0; if (ad_sel >= N_ADDROW) ad_sel = N_ADDROW - 1; }
+    if (e->id == VE_DATA) { ad_sel += wl(e->value > 0 ? 1 : -1); if (ad_sel < 0) ad_sel = 0; if (ad_sel >= N_ADDROW) ad_sel = N_ADDROW - 1; }
     return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) { ad_ok(); return 1; }

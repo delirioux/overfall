@@ -53,7 +53,7 @@ static int rec_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (e->id == VE_DATA) { rp_sel += d; if (rp_sel < 0) rp_sel = 0; if (rp_sel >= RP_N) rp_sel = RP_N - 1; return 1; }
+    if (e->id == VE_DATA) { rp_sel += wl(d); if (rp_sel < 0) rp_sel = 0; if (rp_sel >= RP_N) rp_sel = RP_N - 1; return 1; }
     if (e->id == VE_1) { rp_change(rp_sel, d, 0); return 1; }
     return 0;
   }

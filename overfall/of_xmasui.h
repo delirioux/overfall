@@ -16,6 +16,8 @@ static void xmas_save(void) { uint8_t v = (uint8_t)!u_xmas; vibe_store_write("xm
 static void xmas_init(void)
 {
   uint8_t v = 0;
+  if (vibe_store_read("wheel", &v, 1) == 1) u_wflip = v ? 1 : 0;   /* (MENU > SYSTEM > DATA IN LISTS, read with the look) */
+  v = 0;
   if (vibe_store_read("xmas", &v, 1) == 1) u_xmas = !v;
   if (!u_xmas) return;
   if (!u_theme_set) u_theme = th_xmas();

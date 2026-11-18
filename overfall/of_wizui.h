@@ -177,7 +177,7 @@ static int wiz_event(const vibe_event *e)
   switch (wz_step) {
   case WZ_STYLE:
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1) && d) {
-      int n = wz_style_n(), i = wz_style_sel + d; if (i < 0) i = 0; if (i >= n) i = n - 1;
+      int n = wz_style_n(), i = wz_style_sel + (e->id == VE_DATA ? wl(d) : d); if (i < 0) i = 0; if (i >= n) i = n - 1;
       wz_pick_style(i); return 1;
     }
     if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F4 && u_shift && wz_style_sel >= ST_COUNT) {   /* SHIFT + F4: delete a template */
@@ -226,7 +226,7 @@ static int wiz_event(const vibe_event *e)
     return 0;
   case WZ_LAYERS:
     if (e->type == VIBE_EV_ENCODER && d) {
-      if (e->id == VE_DATA) { if (WZ.nl) { wz_row += d; if (wz_row < 0) wz_row = 0; if (wz_row >= WZ.nl) wz_row = WZ.nl - 1; } return 1; }
+      if (e->id == VE_DATA) { if (WZ.nl) { wz_row += wl(d); if (wz_row < 0) wz_row = 0; if (wz_row >= WZ.nl) wz_row = WZ.nl - 1; } return 1; }
       if (e->id == VE_3) { WZ.dstyle = (uint8_t)((WZ.dstyle + d + DS_COUNT) % DS_COUNT); return 1; }   /* the beat */
       if (e->id == VE_4) { WZ.bstyle = (uint8_t)((WZ.bstyle + d + BS_COUNT) % BS_COUNT); return 1; }   /* the bass line */
       if (!WZ.nl) return 1;

@@ -35,7 +35,7 @@ static int feel_event(const vibe_event *e)
     if (e->id == VE_DATA) {
       int list[OF_LAYERS], n = active_list(list), at = 0;
       for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
-      at += e->value > 0 ? 1 : -1; if (at < 0) at = 0; if (at >= n) at = n - 1;
+      at += wl(e->value > 0 ? 1 : -1); if (at < 0) at = 0; if (at >= n) at = n - 1;
       if (n) u_sel = list[at];
       return 1;
     }

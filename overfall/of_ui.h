@@ -177,6 +177,9 @@ static void kv_text(const char *v, int x, uint32_t c)
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 static void cue_toggle(void);
 /* the wheel, faster on long lists: turned quickly in one direction, a detent goes further */
+/* MENU > SYSTEM > DATA IN LISTS: turned the other way, the wheel goes up a list instead of down ("wheel", 0 = as usual) */
+static uint8_t u_wflip;
+static inline int wl(int v) { return u_wflip ? -v : v; }
 static int u_accel(float v)
 {
   static uint64_t last; static int dir;
@@ -483,7 +486,7 @@ void vibe_on_event(const vibe_event *e)
     if (e->id == VE_DATA) {                              /* the lanes: SONG on top, then the layers */
       int list[OF_LAYERS], n = active_list(list), at = 0;
       for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
-      int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
+      int d = wl(t > 0 ? 1 : (t < 0 ? -1 : 0));
       if (u_song) { if (d > 0 && n) { u_song = 0; u_sel = list[0]; } }
       else if (d < 0 && at == 0) u_song = 1;
       else {

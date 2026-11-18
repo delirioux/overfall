@@ -44,6 +44,7 @@ static int start_event(const vibe_event *e)
   int it[SP_N], n = sp_items(it);
   if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    if (e->id == VE_DATA) d = wl(d);
     sp_sel += d; if (sp_sel < 0) sp_sel = 0; if (sp_sel >= n) sp_sel = n - 1;
     return 1;
   }

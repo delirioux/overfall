@@ -104,6 +104,7 @@ static int live_event(const vibe_event *e)
   if (u_pick >= 0) {                                    /* ADD's chooser */
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
       int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+      if (e->id == VE_DATA) d = wl(d);
       u_pick += d; if (u_pick < 0) u_pick = 0; if (u_pick >= PD_COUNT) u_pick = PD_COUNT - 1;
       return 1;
     }

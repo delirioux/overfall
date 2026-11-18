@@ -65,7 +65,7 @@ static int tracker_event(const vibe_event *e)
   if (PUB.engine[l] != E_SAMPLE) { u_page = PG_MAIN; return 0; }
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : (e->value < 0 ? -1 : 0);
-    if (e->id == VE_DATA) { tk_cur += u_accel(e->value); if (tk_cur < 0) tk_cur = 0; return 1; }   /* the steps */
+    if (e->id == VE_DATA) { tk_cur += wl(u_accel(e->value)); if (tk_cur < 0) tk_cur = 0; return 1; }   /* the steps */
     if (e->id == VE_1) { a->bits = vd_clamp(a->bits + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 0, a->bits); }
     else if (e->id == VE_2) { a->rate = vd_clamp(a->rate + e->value * 0.01f, 0.0f, 1.0f); am_send(l, 1, a->rate); }
     else if (e->id == VE_3 && d) { a->arp += d; if (a->arp < 0) a->arp = 0; if (a->arp > 4) a->arp = 4; am_send(l, 2, (float)a->arp); }

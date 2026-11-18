@@ -450,7 +450,7 @@ static int sound_event(const vibe_event *e)
   if (!R) { u_page = PG_LAYER; return 0; }
   if (pg_row >= n) pg_row = n - 1;
   if (e->type == VIBE_EV_ENCODER) {
-    if (e->id == VE_DATA) { pg_row += e->value > 0 ? 1 : -1; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; return 1; }
+    if (e->id == VE_DATA) { pg_row += wl(e->value > 0 ? 1 : -1); if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; return 1; }
     if (e->id <= VE_4) {
       const of_par *p = &R[pg_row].p[e->id];
       if (!par_shown(p, l)) return 1;
@@ -652,7 +652,7 @@ static int arp_event(const vibe_event *e)
     return 1;
   }
   if (e->type == VIBE_EV_ENCODER) {
-    if (e->id == VE_DATA) { arp_row = e->value > 0 ? 1 : 0; if (noarp) arp_row = 1; return 1; }
+    if (e->id == VE_DATA) { arp_row = wl(e->value > 0 ? 1 : -1) > 0 ? 1 : 0; if (noarp) arp_row = 1; return 1; }
     if (e->id <= VE_4) {
       const of_par *p = &PR_ARP[arp_row].p[e->id];
       if (ml_state == ML_PICK) { ml_pick_par(l, (PTAB_ARP << 8) | (arp_row << 2) | e->id); return 1; }
@@ -896,7 +896,7 @@ static int mixer_event(const vibe_event *e)
     if (mx_focus && PUB.role[l]) { set_level(l, u_level[l] + u_accel(t) * 0.01f); return 1; }
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
-    at += t > 0 ? 1 : -1; if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at];
+    at += wl(t > 0 ? 1 : -1); if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at];
     return 1;
   }
   if (!PUB.role[l]) return 1;

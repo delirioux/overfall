@@ -58,7 +58,7 @@ static int hand_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (e->id == VE_DATA) { hp_sel += d; if (hp_sel < 0) hp_sel = 0; if (hp_sel >= HP_COUNT) hp_sel = HP_COUNT - 1; return 1; }
+    if (e->id == VE_DATA) { hp_sel += wl(d); if (hp_sel < 0) hp_sel = 0; if (hp_sel >= HP_COUNT) hp_sel = HP_COUNT - 1; return 1; }
     if (e->id == VE_1) { hp_change(hp_sel, d, 0); return 1; }
     return 0;
   }

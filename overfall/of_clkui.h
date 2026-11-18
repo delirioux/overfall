@@ -55,7 +55,7 @@ static int clkin_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
-    if (e->id == VE_DATA) { ck_sel += d; if (ck_sel < 0) ck_sel = 0; if (ck_sel >= CK_R_COUNT) ck_sel = CK_R_COUNT - 1; return 1; }
+    if (e->id == VE_DATA) { ck_sel += wl(d); if (ck_sel < 0) ck_sel = 0; if (ck_sel >= CK_R_COUNT) ck_sel = CK_R_COUNT - 1; return 1; }
     if (e->id == VE_1) { ck_change(ck_sel, d); return 1; }
     return 0;
   }

@@ -125,7 +125,7 @@ static int browse_event(const vibe_event *e)
     if (!d) return 1;
     switch (e->id) {
     case VE_DATA: {
-      int n = br_sel + d * u_accel(e->value); if (n < 0) n = 0; if (n >= br_n) n = br_n - 1;
+      int n = br_sel + wl(u_accel(e->value));         /* (the direction once: d times it went forward both ways) */ if (n < 0) n = 0; if (n >= br_n) n = br_n - 1;
       if (n != br_sel && n >= 0) { br_sel = n; br_try(0); }
       return 1; }
     case VE_1: br_mood += d; if (br_mood < -1) br_mood = MD_COUNT - 1; if (br_mood >= MD_COUNT) br_mood = -1; br_dirty = 1; return 1;

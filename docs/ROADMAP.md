@@ -252,6 +252,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   BRUSHES, BIG BAND KIT, MARCHING KIT, LOUNGE KIT (a style's own: a rolled groove leaves them be); NEW SONG's styles
   BIG BAND, FANFARE and LOUNGE (SURPRISE ME keeps its number); JAZZ now swings, with brushes
 - [x] The picked row of every list a step larger (Overfall's own sizes baked a step up: 18, 18, 21, 29 px)
+- [x] DATA IN LISTS (18 Nov; MENU > SYSTEM, kept on the device): the wheel turned right goes down a list (as usual) or
+  up – values always go up to the right; the SOUNDS browser no longer goes forward both ways
 - [x] CHRISTMAS (18 Nov; MENU > SYSTEM > CHRISTMAS, on by default, kept on the device): Jingle Bells at power-on
   (Pierpont, 1857, public domain) on its own voices, beside the band – it bows out when the band starts; the CHRISTMAS
   theme unless another was picked; holly and two golden bells in the top bar (swinging to the beat, dancing to the
