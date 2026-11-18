@@ -89,10 +89,11 @@ static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_
 #define vg_round of_round
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
-enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE };
+enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
 /* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
- * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns); the same on the screen */
-static const uint32_t PM_COL[4] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF };
+ * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
+ * the same on the screen */
+static const uint32_t PM_COL[PMODE_N] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF, 0xE8F0F2 };
 enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE };
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
@@ -340,15 +341,20 @@ static void df_tick(void)
 static void pad_event(int pad, int down, float vel)
 {
   /* SHIFT held: the top row picks the pad mode */
-  if (u_shift && pad < 4) {
+  if (u_shift && pad < PMODE_N) {
     if (down) {
       u_padmode = pad;
+      if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
       if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
       if (pad == PM_DROP) toast("DROP / FILL: FILLS, DROPS, REPEATS, ONE-SHOTS");
     }
     return;
   }
   if (u_padmode == PM_SCENE) { scene_pad(pad, down); return; }
+  if (u_padmode == PM_SELECT) {                         /* SELECT: the lane on this pad, as ◀ ▶ would pick it */
+    if (down && pad < OF_LAYERS && PUB.role[pad]) { u_sel = pad; u_song = 0; }
+    return;
+  }
   if (u_padmode == PM_DROP) { df_pad(pad, down, vel); return; }
   if (u_padmode == PM_MUTE) {
     if (!PUB.role[pad]) return;
@@ -417,7 +423,7 @@ void vibe_on_event(const vibe_event *e)
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
     cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
     if (!u_playing) toast("PAUSED: PLAY GOES ON, STOP AGAIN: BACK TO THE START");
-    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it */
+    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY && PUB.style1 != 254) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it (BY HAND: they stay yours to play) */
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
@@ -987,13 +993,13 @@ static void draw_softkeys(void)
 
 static void draw_padmode(void)
 {
-  static const char *const M[4] = { "PLAY", "MUTE", "DROP / FILL", "SCENE" };
+  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "DROP/FILL", "SCENE", "SELECT" };
   vg_rect(4, 30, 342, 30, BG);
-  for (int i = 0; i < 4; i++) {
-    int x = 6 + i * 85, on = i == u_padmode;
-    vg_round(x, 32, 81, 22, 4, on ? PM_COL[i] : PANEL2);
-    vg_rect(x, 52, 81, 2, PM_COL[i]);
-    vg_text(M[i], x + 40, 35, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER);
+  for (int i = 0; i < PMODE_N; i++) {
+    int x = 6 + i * 68, on = i == u_padmode;
+    vg_round(x, 32, 65, 22, 4, on ? PM_COL[i] : PANEL2);
+    vg_rect(x, 52, 65, 2, PM_COL[i]);
+    of_text_fit(M[i], x + 32, 35, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER, 62);
   }
 }
 
@@ -1004,11 +1010,12 @@ static void update_leds(void)
   if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
-    if (u_shift) { if (p < 4) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
+    if (u_shift) { if (p < PMODE_N) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
     else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
+    else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f);

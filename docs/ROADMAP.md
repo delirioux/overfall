@@ -219,6 +219,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
+- [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; BY HAND keeps the pads in PLAY when the
+  band starts (they stay instruments)
 - [x] UNDO / REDO (18 Nov; SHIFT + < / SHIFT + >): 24 steps of everything that changes the session – sounds, steps,
   the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, METER, pattern edits
   (the patterns in use kept with them, a pool of 40); a knob turned is one step; the band plays on; a load starts

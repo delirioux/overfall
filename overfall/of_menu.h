@@ -110,6 +110,7 @@ static void by_hand(void)
 {
   empty_groove();
   cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
+  u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
   toast("BY HAND: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
 }
 /* LOAD A GIG: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
