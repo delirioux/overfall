@@ -28,6 +28,9 @@ static uint8_t pt_bar;                   /* bars played of this pass of the patt
 static uint8_t sg_slot, sg_rep, sg_start;
 static int32_t pt_off;                   /* the cycle's step the pattern's bar 1 began on */
 static uint8_t pt_stop_now;              /* the song is over: the sequencer stops the band */
+static double a_pos_now(void);           /* (overfall.c) */        /* the tempo the last pattern was made at: another one's brings its own */
+#define PT_GLIDE 0x40                    /* (_r) SEGUE's way out: the tempo glides to the next slot's */
+static float pt_glide_from;              /* the tempo it glides from: as it was when the way out began */
 
 /* the song form as it was before a pattern took over, back when the composer writes again */
 static struct {
@@ -112,10 +115,11 @@ static void pt_stick(void)
 {
   if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return;
   of_pat *p = &PT[pt_cur];
-  uint8_t r = p->_r & 0x80, sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS];
+  uint8_t r = p->_r & (0x80 | PT_GLIDE), sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS]; float bpm0 = p->h.bpm;
   for (int i = 0; i < OF_LAYERS; i++) { mu[i] = p->L[i].mute; so[i] = p->L[i].solo; }
   pt_capture(pt_cur, pt_bars_of(pt_cur));
   p->_r |= r; p->sect = sect;
+  if (r & PT_GLIDE) p->h.bpm = bpm0;                       /* (a glide's tempo is the way it went, not where it got) */
   if (pt_mode == PT_SONG) for (int i = 0; i < OF_LAYERS; i++) { p->L[i].mute = mu[i]; p->L[i].solo = so[i]; }
 }
 
@@ -169,7 +173,9 @@ static void pt_apply(int k)
     ly->pb = (uint8_t)pb_alloc();
   }
   float bpm = S.h.bpm;
-  S.h = p->h; S.h.bpm = bpm;                                 /* the tempo is the session's */
+  if (p->h.comp && S.h.comp && p->h.comp != S.h.comp && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* another composition's: its own tempo */
+  S.h = p->h; S.h.bpm = bpm;                                 /* the tempo is the session's (a composition of another tempo brings it) */
+  pt_glide_from = bpm;
   { int st = (p->_r & 3) == 2 ? 2 : 1;                     /* the chords' colour */
     memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
     for (int b = 0; b < OF_MAXBARS; b++) if (b / st < 4) { S.hx[b] = S.ptc[k][b / st]; S.hq[b] = S.ptc[k][4 + b / st]; } }
@@ -249,6 +255,50 @@ static int pt_bar_line(int step)
   return in >= 0;
 }
 
+/* SEGUE: from the composition in slot s to the one in slot s + 1, two patterns in between, as a band changes songs –
+ * OUT: s's pattern with its drums and bass at full, the rest fading out, the tempo gliding to the next one's;
+ * IN: the next pattern with its own drums and bass, the rest fading in. 2, 4 or 8 bars each. 1 = made */
+static int pt_segue(int s, int bars)
+{
+  if (bars != 2 && bars != 4 && bars != 8) bars = 4;
+  if (s < 0 || s + 1 >= SG.n || SG.n + 2 > SG_N) return 0;
+  int ka = SG.s[s].pat % PT_N, kb = SG.s[s + 1].pat % PT_N, f[2], nf = 0;
+  if (!PT[ka].used || !PT[kb].used) return 0;
+  for (int k = 0; k < PT_N && nf < 2; k++) if (!PT[k].used) f[nf++] = k;
+  if (nf < 2) return 0;
+  for (int w = 0; w < 2; w++) {
+    of_pat *p = &PT[f[w]];
+    const of_pat *src = &PT[w ? kb : ka];
+    *p = *src;
+    p->bars = (uint8_t)bars; p->_r = (uint8_t)((src->_r & 3) | (w ? 0 : PT_GLIDE));
+    p->sect = w ? SC_BUILD : SC_BREAK;
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *ly = &p->L[i];
+      ly->xfade = 0;
+      if (ly->role && ly->role != R_DRUMS && ly->role != R_PERC && ly->role != R_BASS) ly->xfade = (uint8_t)(w ? 2 : 1);
+    }
+    for (int i = 0; i < 8; i++) S.ptc[f[w]][i] = S.ptc[w ? kb : ka][i];
+  }
+  for (int q = SG.n - 1; q > s; q--) SG.s[q + 2] = SG.s[q];
+  SG.s[s + 1].pat = (uint8_t)f[0]; SG.s[s + 1].reps = 1;
+  SG.s[s + 2].pat = (uint8_t)f[1]; SG.s[s + 2].reps = 1;
+  SG.n = (uint8_t)(SG.n + 2);
+  return 1;
+}
+/* how far into the playing pattern (0..1), and a layer's SEGUE gain */
+static float pt_progress(void)
+{
+  if (pt_mode == PT_FREE || pt_cur < 0) return 0.0f;
+  double rp = a_pos_now() - pt_off; if (rp < 0) rp += OF_CYCLE;
+  float p = (float)(rp / (double)(pt_bars_of(pt_cur) * g_bl));
+  return p < 0.0f ? 0.0f : p > 1.0f ? 1.0f : p;
+}
+static float pt_xfade_gain(const of_layer *ly, float p)
+{
+  if (!ly->xfade || pt_mode == PT_FREE || pt_cur < 0) return 1.0f;
+  return ly->xfade == 1 ? vd_sin(0.25f * (1.0f - p)) : vd_sin(0.25f * p);   /* (equal power, a quarter turn) */
+}
+
 /* back to the composer: the layers stay as the pattern left them */
 static void pt_free(void)
 {
@@ -274,6 +324,7 @@ static int pt_cmd(int op, int b, float f, int playing)
   int k = b % PT_N;
   switch (op) {
   case PO_SAVE: pt_capture(k, (int)f); break;
+  case PO_SEGUE: PUB.segue_ok = (uint8_t)(pt_segue(b, (int)f) ? 1 : 2); break;   /* (b: the slot it starts from, f: bars each) */
   case PO_CLEAR:
     PT[k].used = 0;
     if (pt_cue == k) pt_cue = -1;

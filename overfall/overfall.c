@@ -42,6 +42,7 @@ static uint8_t a_playing = 1;          /* the audio flow's own transport state *
 static uint8_t a_paused;               /* stopped mid-way: PLAY goes on from there */
 static double a_pos;                    /* position in steps within the cycle, 0 .. OF_CYCLE */
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
+static double a_pos_now(void) { return a_pos; }
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
@@ -1019,6 +1020,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   int use_clk = !host && (src == CK_AUTO || src == CK_CLKIN) && clk_alive() && clk_bpm > 0.0f;
   if (src == CK_INTERNAL || src == CK_CLKIN) a_host_led = 0;
   if (host) a_host_led = 1;
+  float seg_p = pt_progress();                           /* SEGUE: how far into the pattern – its fades, its tempo's glide */
+  if (pt_mode == PT_SONG && pt_cur >= 0 && (PT[pt_cur]._r & PT_GLIDE) && SG.n && a_playing) {
+    float b0 = pt_glide_from, b1 = PT[SG.s[(sg_slot + 1) % SG.n].pat % PT_N].h.bpm;
+    if (b0 >= 40.0f && b1 >= 40.0f) S.h.bpm = b0 + (b1 - b0) * seg_p;
+  }
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
   xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
   int running = use_clk ? (MC.start == CS_PLAY ? (a_playing && !clk_arm) : 1) : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
@@ -1278,7 +1284,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] : 0.0f;   /* (an LFO on LEVEL; a DROP) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; a SEGUE) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;

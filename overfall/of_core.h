@@ -247,7 +247,8 @@ typedef struct {
   uint8_t once;                  /* PLAYS: 0 every pass; 1 once at every section's start; 2 + SC_*: once when that section
                                     starts; (FIRE: once from the next bar, any time) – its bars, then silent */
   uint8_t rate;                  /* RT_*: the part's grid – its steps per bar (0 = 1/16, sixteen) */
-  uint8_t spare[51];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t xfade;                 /* SEGUE: 1 fades out over its pattern, 2 fades in (only while patterns play) */
+  uint8_t spare[50];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
@@ -334,6 +335,7 @@ typedef struct {
   uint8_t sevenths;              /* 1 = the chords may carry sevenths */
   uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove; 254: BY HAND) – the GROOVE lane shows it
                                     (out of the padding before bpm: the size stays) */
+  uint8_t comp;                  /* which composition it is (1..255, 0: not known): a pattern of another one brings its tempo */
   float bpm;
 } of_harmony;
 static int prog_len(const of_harmony *h) { return h->plen == 8 || h->plen == 16 ? h->plen : 4; }
@@ -384,7 +386,7 @@ typedef struct { uint8_t n, loop, _r[2]; of_slot s[SG_N]; } of_songc;
 static of_pat PT[PT_N];
 static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
 enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
-enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE, PO_LOOPSEC };
+enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE, PO_LOOPSEC, PO_SEGUE };
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
@@ -454,6 +456,7 @@ typedef struct {
   volatile uint8_t mt, bl;                /* METER (MT_*), its bar in sixteenths */
   volatile uint8_t sec_loop;              /* LOOP: the section or pattern goes round */
   volatile uint8_t style1;                /* the groove's (or the pattern's) style + 1, as S.h.style1 */
+  volatile uint8_t segue_ok;              /* a SEGUE was made (1) or there was no room (2): the control flow says so */
   volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */

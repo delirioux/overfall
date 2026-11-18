@@ -303,3 +303,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Three ways to play** (18 Nov): the start page asks how you play today – GIG (a saved setup back, with its MIDI),
   LIVE SET (the band plays, you steer), BY HAND (every note yours: what you ADD starts empty, the composer only writes
   when asked). The cheat sheet opens with a workflow for each.
+- **SEGUE** (18 Nov): a live set of several compositions moves from one to the next as a band changes songs, with two
+  patterns made in between (GROOVE › SEGUE): OUT keeps the first one's drums and bass, fades the rest out and glides
+  the tempo to the next one's; IN brings the new drums and bass and fades the rest in. Each composition knows itself
+  (a number kept with its patterns), and a pattern of another composition brings its own tempo; within one composition
+  the tempo stays the session's, as you set it.
