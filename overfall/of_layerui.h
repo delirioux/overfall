@@ -486,8 +486,7 @@ static int sound_event(const vibe_event *e)
   case VB_F1: lpage_key(VB_K4); return 1;
   case VB_F2: open_fx(); return 1;
   case VB_F5: if (u_shift) sv_init_next(l); else sv_begin(l); return 1;   /* SAVE; SHIFT: a plain start (INIT) */
-  case VB_F3: if (pg_row > 0) pg_row--; return 1;                 /* the pages */
-  case VB_F4: if (pg_row < n - 1) pg_row++; return 1;
+  case VB_F3: case VB_F4: return 1;                               /* (the pages: DATA or < >) */
   default: return 0;
   }
 }
@@ -508,7 +507,7 @@ static void big_knob(int cx, int cy, int r, float v, uint32_t on)
   vg_circle(cx, cy, 5, PANEL2);
 }
 
-/* SOUND: one page of four settings at a time, big; DATA or F3 / F4 turn the pages */
+/* SOUND: one page of four settings at a time, big; DATA or < > turn the pages */
 
 /* ---- the envelope, drawn: ATTACK, DECAY / LENGTH / RING, SUSTAIN, RELEASE as one shape, VELOCITY as its softer
  * copies; each knob's part of the shape in the knob's colour (the sound pages whose knobs make a note's shape) ---- */
@@ -621,7 +620,7 @@ static void draw_sound(void)
     char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
     vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
   }
-  static const char *const F[6] = { "ARP/GATE", "FX", "< PAGE", "PAGE >", "SAVE", "LAYER" };
+  static const char *const F[6] = { "ARP/GATE", "FX", 0, 0, "SAVE", "LAYER" };
   fkeys(F, 0);
   if (sv_open) draw_save();
 }

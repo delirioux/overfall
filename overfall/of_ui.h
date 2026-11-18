@@ -338,6 +338,33 @@ static void df_tick(void)
   for (int l = 0; l < OF_LAYERS; l++) if (df_stab_note[l]) { cmd_send(C_NOTE_OFF, (uint8_t)l, df_stab_note[l], 0, 0.0f); df_stab_note[l] = 0; }
 }
 
+/* < > (see the global buttons): pages where there are; the lane only where the page is the lane's */
+static int nav_lane_page(void)
+{
+  if (u_page == PG_MAIN || u_page == PG_FEEL || u_page == PG_SPACE || u_page == PG_TRACKER) return 1;
+  if (u_page == PG_LIVE && u_bt < 0 && u_pick < 0) return 1;
+  if ((u_page == PG_LAYER || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) && !lt_ok(u_sel)) return 1;   /* (a sample layer's single pages) */
+  return 0;
+}
+static void sec_open(int h);
+static int wiz_event(const vibe_event *e);
+static void nav_pages(int d)
+{
+  if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
+  if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
+  if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
+    if (d > 0 && wz_step == WZ_DONE) return;
+    vibe_event f; memset(&f, 0, sizeof f); f.type = VIBE_EV_BUTTON; f.down = 1; f.id = d > 0 ? VB_F6 : VB_F1;
+    wiz_event(&f); return;
+  }
+  if (u_page == PG_MENU && !m_edit) {                    /* the MENU: the section before / after (in the list: the next one picked) */
+    int i = m_sec >= 0 ? m_sec : m_hsel;
+    do { i += d; } while (i >= 0 && i < M_COUNT && MENU_KIND[i] != MI_HEAD);
+    if (i < 0 || i >= M_COUNT) return;
+    if (m_sec >= 0 && i != M_CREDITS) sec_open(i); else m_hsel = i;
+  }
+}
+
 static void pad_event(int pad, int down, float vel)
 {
   /* SHIFT held: the top row picks the pad mode */
@@ -477,8 +504,11 @@ void vibe_on_event(const vibe_event *e)
     ud_ask(e->id == VB_RIGHT);
     return;
   }
-  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }   /* a lane's pages: < > the pages */
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }   /* TAPE: < > TAPE / STRETCH */
+  /* < > the same everywhere: the page before / after where there are pages (a lane's tabs, TAPE / STRETCH, a sample
+     layer's SOUND, the MENU's sections, NEW SONG's steps); the lane where the page is a lane's (HOME, FEEL, SPACE,
+     TRACKER, LIVE); nothing elsewhere – never a lane changed out of sight */
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !nav_lane_page()) { if (e->down) nav_pages(e->id == VB_RIGHT ? 1 : -1); return; }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;

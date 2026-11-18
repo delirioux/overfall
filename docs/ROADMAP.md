@@ -86,7 +86,7 @@ The road to the VIBE Box Challenge entry (submissions close 18 December 2026, 23
 
 - [x] The layer's page (DATA push): its sound alone as a scope and a spectrum; VOL, INSTR, TRANSPOSE (octaves),
   VARIATION (other notes from the same sound); links to SOUND, ARP/GATE, FX, SPACE, FEEL
-- [x] SOUND (K1): every engine's panel as pages of four big knobs (DATA or F3 / F4 the page, knobs 1-4 its settings,
+- [x] SOUND (K1): every engine's panel as pages of four big knobs (DATA or < > the page, knobs 1-4 its settings,
   DATA push the page as the sound had it); ENV (K2) is its envelope row; TAPE on an audio layer, TRACKER on a sample layer
 - [x] ARP / GATE (K4): an arpeggiator (up, down, up + down, random, as played, chord; 1/4 .. 1/32 and triplets; 1-4
   octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
@@ -219,8 +219,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
-- [x] Navigation (19 Nov): on a lane's pages < > go to the page before / after (held: the first / the last), as DATA
-  does; on HOME they pick the lane; TAPE: TAPE / STRETCH. ENTER gives the wheel to the page only where it has a job
+- [x] Navigation (19 Nov): < > the page before / after wherever there are pages – a lane's pages (held: the first /
+  the last), TAPE / STRETCH, the MENU's sections, NEW SONG's steps; the lane only on a lane's page (HOME, FEEL,
+  SPACE, TRACKER, LIVE), nothing elsewhere; SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job
   there (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), framed; elsewhere it says how to move on
 - [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; BY HAND keeps the pads in PLAY when the
   band starts (they stay instruments)

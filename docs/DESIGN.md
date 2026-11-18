@@ -114,7 +114,7 @@ The sample browser and the sample editor:
 ![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
 A layer's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ on K1–K6), their content per
-engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA (or F3 / F4) turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
+engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA (or < >) turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
 same pedals as LIVE. SEQ shows the part as a piano roll with the pads as the bar's 16 steps; hand edits are kept when the
 part evolves.
 
@@ -339,3 +339,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, METER or pattern edit keeps the patterns
   in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
   copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.
+- **One way to move** (19 Nov): DATA chooses on the page (a row, a lane, the tab row); < > go to the page before /
+  after wherever there are pages (a lane's tabs – held: the first / the last –, TAPE / STRETCH, the MENU's sections,
+  NEW SONG's steps) and pick the lane only where the page is a lane's (HOME, FEEL, SPACE, TRACKER, LIVE) – never a lane
+  changed out of sight; ENTER or a push opens or does what is chosen (on a lane's pages: hands the wheel to the page,
+  where it has a job there); RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
