@@ -91,7 +91,7 @@ static void pedal_switch(int down)
     }
     toast("TAP");
     break; }
-  case PS_PLAY: u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); break;
+  case PS_PLAY: u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); toast(u_playing ? "PEDAL: PLAY" : "PEDAL: PAUSED (AGAIN: PLAY GOES ON)"); break;
   default: break;
   }
 }
