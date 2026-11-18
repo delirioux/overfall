@@ -109,7 +109,7 @@ static int ss_write_patterns(int slot)
 /* the gig setup: what the device keeps for itself – MENU > MIDI, CLOCK & CV (each layer's channel, notes in and out,
  * clock, CV), the MIDI LEARN bindings, CLK IN, the PEDAL page – travels with the session ("gm", "gl", "gc", "gp", copies
  * of the device's own files) and with its song file. Loading a session that has them puts them on the device again;
- * one saved before (none) leaves the device's as they are. */
+ * a song without them (the demo) leaves the device's as they are. */
 static const char *const SS_GIG[4][2] = { { "midi", "gm" }, { "learn", "gl" }, { "clkin", "gc" }, { "pedal", "gp" } };
 static int ss_copy(const char *from, const char *to)
 {

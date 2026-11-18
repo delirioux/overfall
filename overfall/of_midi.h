@@ -26,7 +26,6 @@ typedef struct {
   uint8_t lay_ch[OF_LAYERS];            /* 0..15 */
   uint8_t act[16];                      /* MI_CH_ONE: the layer each channel plays now (255: its first) */
 } of_midiset;
-#define MS_OLD_SIZE 41                  /* (the device's file before act[]: read as it was) */
 static volatile of_midiset MS;
 
 static void ms_default(volatile of_midiset *m)

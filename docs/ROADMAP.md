@@ -272,7 +272,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   bar; a random groove mostly 4/4
 - [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
   and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts
-  them on the device; an older session leaves the device's as they are
+  them on the device; a song without one (the demo) leaves the device's as they are
 - [x] NOTES IN: BY CHANNEL, ALL ITS LAYERS (layered, as multitimbral synths; it was the first layer only), BY CHANNEL, ONE
   LAYER (a keyboard's channel plays one of its layers: Program Change or selecting it picks which, switching seamless –
   held notes ring on; HOME lights it; kept with the gig setup), OMNI

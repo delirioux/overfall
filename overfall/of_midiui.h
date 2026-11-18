@@ -37,9 +37,8 @@ static void ms_load(void)
 {
   ms_default(&MS);
   of_midiset c;
-  memset(&c, 0xFF, sizeof c);
   int got = vibe_store_read("midi", &c, sizeof c);
-  if (got != (int)sizeof c && got != MS_OLD_SIZE) { mc_load(); return; }   /* (an older file: no act[], each channel its first) */
+  if (got != (int)sizeof c) { mc_load(); return; }
   MS.clock_src = c.clock_src % 4; MS.clk_ppq = c.clk_ppq; MS.clock_out = c.clock_out & 1;
   MS.notes_out = c.notes_out & 1; MS.thru = c.thru & 1; MS.cc_out = c.cc_out & 1; MS.in_mode = c.in_mode % 3;
   MS.cv_layer = c.cv_layer < OF_LAYERS ? c.cv_layer : 255; MS.gate_mode = c.gate_mode % 4;

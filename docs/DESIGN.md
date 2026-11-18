@@ -294,8 +294,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **The gig setup travels with the session** (18 Nov): MIDI, CLOCK & CV (the channel of every layer, notes in and out,
   clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL stay the device's, but saving a session keeps a copy of them in
   it (and in its song file), and loading it – or the last session at power-on – puts them back. Someone playing Overfall
-  from external keyboards and controllers loads the song and the rig is set. A session without them (older ones, the
-  demo) leaves the device's as they are.
+  from external keyboards and controllers loads the song and the rig is set. A song without them (the demo) leaves the
+  device's as they are.
 - **One keyboard, a few sounds** (18 Nov): NOTES IN has three ways, as synths have them – BY CHANNEL, ALL ITS LAYERS
   (every layer on the channel plays: layered, like a multitimbral synth's parts), BY CHANNEL, ONE LAYER (of the layers
   on a channel one plays; Program Change, the stage keyboard's patch buttons, picks the n-th, or selecting it on HOME
