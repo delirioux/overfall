@@ -1405,6 +1405,7 @@ static void comp_new(uint32_t seed)
   { float c = of_rf(&r); S.hcolour = hc_set(c < 0.6f ? 0 : 15 + of_ri(&r, 4) * 5); S.htags = 0xFF; }   /* a random groove: the key's own, or now and then a chord from outside */
   S.style = ST_SURPRISE;                                   /* (a random groove: no style of its own) */
   S.h.style1 = 255; S.h.comp = (uint8_t)(1 + (seed >> 7) % 255u);
+  if (S.composer == CM_OFF) S.composer = CM_EVOLVES;      /* (BY HAND switched it off: a composed groove has it on again) */
   { float x = of_rf(&r); int mt = x < 0.80f ? MT_44 : x < 0.86f ? MT_34 : x < 0.91f ? MT_68 : x < 0.95f ? MT_128 : x < 0.98f ? MT_54 : MT_78;   /* METER: mostly 4/4 */
     S.meter = (uint8_t)mt; g_meter = mt; g_bl = MT_BL[mt]; }
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;

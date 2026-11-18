@@ -332,3 +332,6 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   small bells, each its own pitch, rung by pellets a dozen times in a shake), handbells (the fundamental and the twelfth
   above), a church bell (hum, prime, the minor third, nominal) and a celesta (a steel bar whose resonator keeps the
   fundamental). Their DECAY is the time to -60 dB, worked out exactly.
+- **Reliability first** (18 Nov): what makes it a workstation is that it never lets you down. A stress test plays random
+  hands on every control for hours (no crash, no NaN, no slow frame), a save test saves, switches on again and saves
+  (the same bytes); AUTOSAVE keeps a changed session every 45 s in slot AUTO, quietly, writing only what changed.

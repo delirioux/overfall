@@ -50,7 +50,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
   and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
   brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
-- **Sessions:** saved on the device with their samples and takes (8 slots), back at power-on, kept with your DAW project;
+- **Sessions:** saved on the device with their samples and takes (8 slots), AUTOSAVE every 45 s when something changed, back at power-on, kept with your DAW project;
   **EXPORT** the song as a `.overfall` file (IMPORT it on any VIBE FM), as a WAV mix and as WAV stems (a layer each, plus
   the room) – 32-bit float, 24-bit or 16-bit.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.

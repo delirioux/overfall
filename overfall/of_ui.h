@@ -1041,6 +1041,7 @@ static void draw_frame(void)
   xu_work();
   xi_work();
   ss_work();
+  ss_autosave(xu_busy() || XI.on || PUB.rec_state || (CT.state != CT_IDLE && CT.state != CT_DONE));   /* (AUTOSAVE, of_session.h) */
   mi_follow_sel();                                       /* (ONE LAYER A CHANNEL: the selected one is its channel's) */
   tk_work();
   sampling_work();

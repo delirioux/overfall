@@ -216,7 +216,14 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
 - [x] COMPOSER (the GROOVE lane's knob 4, its TEMPO tab, MENU > NOW PLAYING): EVOLVES (as ever), SONG ONLY (the
-  sections move on, the parts do not vary), HOLDS (nothing changes by itself); kept in the session
+  sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
+  on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
+  song turns it on again); kept in the session
+- [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,
+  not while recording, saving, exporting or importing); power-on comes back to it; samples and takes already on the
+  card are not written again; a save keeps what a load keeps, so the same session saves the same
+- [x] Stress test (tools/fuzz.py: random hands, crashes, NaN, slow frames) and save test (tools/roundtrip.py: save,
+  switch on again, save, compared byte for byte)
 - [x] WRITE (a layer's tab after SEQ): the composer writes on request – the bar on the wheel or the whole part, BUSY (as it is, 0..100 %), HEIGHT (octaves), your notes kept or replaced, F3 UNDO; per layer COMPOSER AUTO (writes along) / ON REQUEST (only WRITE and VARIATION change its notes)
 - [x] The envelope drawn: every sound page with ATTACK / DECAY / SUSTAIN / RELEASE / LENGTH / RING shows the note's shape, each knob's part in its own colour (the key-up or the tape's end marked), VELOCITY on as the softer copies
 - [x] Two more styles: AMBIENT (no beat, 68 BPM, lydian, HALO PAD, CLOUD PAD, a DEEP DRONE under it, STAR BELLS, AIR, REEL CHOIR, everything far away) and COSMIC SYNTH (the 70s/80s synth records: a RHYTHM BOX, a SEQ SQUARE bass rolling, a STRING MACHINE, CS BRASS lead and stabs, a square pluck on the arpeggiator); seven new sounds after the built-in ones

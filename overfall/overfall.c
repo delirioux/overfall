@@ -317,7 +317,7 @@ static void step_fire(int gstep, float sps, int any_solo)
     }
     int thin = 0;                                           /* REPEATS: a composer's pattern going round in a long section */
     { int bs, sb;
-      if (ly->comp == LC_AUTO && !ly->once && lb >= 4 && pt_rep_info(&bs, &sb)) {
+      if (ly->comp == LC_AUTO && !ly->once && lb >= 4 && S.composer != CM_OFF && pt_rep_info(&bs, &sb)) {
         int last = bs >= sb - lb, pass = bs / lb;
         if ((ly->role == R_DRUMS || ly->role == R_PERC) && lbar == lb - 1 && !last && (bs + 1) % 8) lbar = lb - 3;   /* no fill mid-phrase */
         if (pass > 0 && !last) thin = 1 + pass;             /* the passes in between: a few notes left out */
@@ -412,12 +412,7 @@ static void ss_audio_op(int op)
 {
   if (op == SS_OP_SNAP) {
     pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
-    for (int i = 0; i < OF_LAYERS; i++) {                /* (as a load leaves them: the pedals' state, the cue, the board; the live
-                                                            input is plugged in again by hand – the same session saves the same) */
-      of_layer *ly = &SSF.s.L[i];
-      if (ly->role == R_INPUT) memset(ly, 0, sizeof *ly);
-      ly->pb = 0; ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0;
-    }
+    ss_norm(&SSF.s);
     if (pt_form_kept) {                                  /* a pattern plays: the session keeps the groove's own form, not the pattern's one-section stand-in */
       of_session *o = &SSF.s;
       o->form = pt_form.form; o->nsec = pt_form.nsec; o->sec = pt_form.sec; o->sec_bar = pt_form.sec_bar;
@@ -991,7 +986,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
     publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
-  case C_BYHAND: S.h.style1 = 254; publish_session(); break;   /* BY HAND: what you ADD starts empty, written only when asked */
+  case C_BYHAND: S.h.style1 = 254; S.composer = CM_OFF; publish_session(); break;   /* BY HAND: what you ADD starts empty, written only when asked; the composer OFF */
   case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
     int role = m->a;
     if (ly->role || role < R_DRUMS || role > R_TEXTURE) break;
@@ -1139,7 +1134,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           rs_bar_line(bpm);
           int sec_new = !a_started || a_pt_new;              /* (the first bar: the first section starts; another pattern: its section) */
           a_pt_new = 0;
-          if (a_started && pt_mode == PT_FREE && S.composer != CM_HOLDS && song_bar(bar)) { publish_session(); sec_new = 1; }   /* HOLDS: the section stays */
+          if (a_started && pt_mode == PT_FREE && S.composer < CM_HOLDS && song_bar(bar)) { publish_session(); sec_new = 1; }   /* HOLDS: the section stays */
           tx_bar_line(sec_new, sps);                         /* the way into a drop or a chorus: riser, gap, impact */
           for (int i = 0; i < OF_LAYERS; i++) {               /* PLAYS ONCE: a section of its kind starts, or FIRE */
             const of_layer *lo = &S.L[i];

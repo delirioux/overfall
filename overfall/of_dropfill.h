@@ -169,7 +169,7 @@ static int tx_next(int *left)
     int q = sg_next_used(nx % SG.n);
     return q < 0 ? -1 : PT[SG.s[q].pat % PT_N].sect;
   }
-  if (pt_mode != PT_FREE || S.form == FORM_LOOP || !S.nsec || S.composer == CM_HOLDS) return -1;
+  if (pt_mode != PT_FREE || S.form == FORM_LOOP || !S.nsec || S.composer >= CM_HOLDS) return -1;
   *left = S.sec_len[S.sec % S.nsec] - S.sec_bar;
   int nx = S.sec + 1;
   if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;

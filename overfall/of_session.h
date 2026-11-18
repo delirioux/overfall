@@ -20,6 +20,9 @@ static of_ssinfo ss_info[SS_SLOTS];
 static uint8_t ss_info_ok;
 static struct { uint8_t on, slot; } ss_resume_set = { 1, 0 };   /* which slot was used last (on: the old AT POWER-ON) */
 static char ss_msg[48];
+static uint8_t ss_quiet;                /* AUTOSAVE's save: no toasts (but a failure) */
+static uint8_t ss_mark = 1;             /* AUTOSAVE: take the state as saved at the next look (after a load, at power-on) */
+static uint64_t ss_auto_at;             /* AUTOSAVE: when it looked last */
 static int ss_x_done;                   /* EXPORT: the session is in slot 9 (1), it failed (-1) */
 
 static void ss_name(char *o, int slot, const char *file, int k)
@@ -134,6 +137,27 @@ static void ss_gig_read(int slot)
 }
 
 /* SSF.s and SSF.au hold the session: keep only the samples and kits it uses (its patterns' too), numbered afresh */
+/* ---- what is on the card already: a sample's or a take's bytes are written again only when they changed ---------- */
+static uint32_t ss_fnvb(const void *p, uint32_t n, uint32_t step, uint32_t h)
+{
+  const uint8_t *b = (const uint8_t *)p;
+  for (uint32_t i = 0; i < n; i += step) { h ^= b[i]; h *= 16777619u; if (step > 1 && i + 1 < n) { h ^= b[i + 1]; h *= 16777619u; } }
+  return h;
+}
+static uint32_t sm_ch[SM_MAX], sm_ck[SM_MAX];            /* a sample's bytes' hash, and the place it was taken for (a sample is
+                                                            not changed once it is in: its place says it is the same one) */
+static uint32_t ss_smp_hash(int i)
+{
+  uint32_t key = SMP[i].off * 2654435761u ^ SMP[i].len ^ 0x5A5Au;
+  if (sm_ck[i] != key || !sm_ch[i]) { sm_ch[i] = ss_fnvb(sm_pool + SMP[i].off, SMP[i].len * 2u, 1, 2166136261u) | 1u; sm_ck[i] = key; }
+  return sm_ch[i];
+}
+static uint32_t ss_take_hash(int k)                      /* (a take changes when it is played in again: every 16th byte pair) */
+{
+  return ss_fnvb(au_pool[k], AU[k].len * 2u, 32, 2166136261u ^ AU[k].len) | 1u;
+}
+static uint32_t ss_old_h[SM_MAX > AU_SLOTS ? SM_MAX : AU_SLOTS], ss_new_h[SM_MAX > AU_SLOTS ? SM_MAX : AU_SLOTS];
+
 static int ss_write(int slot)
 {
   int ns = 0;
@@ -184,17 +208,32 @@ static int ss_write(int slot)
   h->root = s->h.root; h->scale = s->h.scale; h->form = s->form; h->bpm = s->h.bpm;
   h->saves = saves + 1;
   /* the sound first, the session last: a "song" is only there once all it needs is */
+  memset(ss_old_h, 0, sizeof ss_old_h); memset(ss_new_h, 0, sizeof ss_new_h);
+  ss_name(nm, slot, "sh", -1);
+  vibe_store_read(nm, ss_old_h, (int)(SM_MAX * sizeof(uint32_t)));
   for (int i = 0; i < nsm; i++) if (smap[i] >= 0) {
-    ss_name(nm, slot, "s", smap[i]);
+    int k = smap[i];
+    ss_name(nm, slot, "s", k);
+    ss_new_h[k] = ss_smp_hash(i);
+    if (ss_old_h[k] == ss_new_h[k] && vibe_store_size(nm) == (int)(SMP[i].len * 2u)) continue;   /* (on the card already) */
     if (vibe_store_write(nm, sm_pool + SMP[i].off, (int)(SMP[i].len * 2u)) != 0) return -1;
   }
+  ss_name(nm, slot, "sh", -1);
+  if (vibe_store_write(nm, ss_new_h, (int)(SM_MAX * sizeof(uint32_t))) != 0) return -1;
   for (int k = ns; k < SM_MAX; k++) { ss_name(nm, slot, "s", k); if (vibe_store_size(nm) < 0) break; vibe_store_delete(nm); }
+  memset(ss_old_h, 0, sizeof ss_old_h); memset(ss_new_h, 0, sizeof ss_new_h);
+  ss_name(nm, slot, "th", -1);
+  vibe_store_read(nm, ss_old_h, (int)(AU_SLOTS * sizeof(uint32_t)));
   for (int k = 0; k < AU_SLOTS; k++) {
     ss_name(nm, slot, "t", k);
     const of_au *a = &SSF.au[k];
     if (!a->used) { vibe_store_delete(nm); continue; }
+    ss_new_h[k] = ss_take_hash(k);
+    if (ss_old_h[k] == ss_new_h[k] && vibe_store_size(nm) == (int)(a->len * 2u)) continue;   /* (on the card already) */
     if (vibe_store_write(nm, au_pool[k], (int)(a->len * 2u)) != 0) return -1;
   }
+  ss_name(nm, slot, "th", -1);
+  if (vibe_store_write(nm, ss_new_h, (int)(AU_SLOTS * sizeof(uint32_t))) != 0) return -1;
   if (ss_write_patterns(slot) != 0) return -1;
   ss_gig_write(slot);                                      /* the gig setup: MIDI, learn, clock, pedals */
   ss_name(nm, slot, "song", -1);
@@ -226,14 +265,14 @@ static void ss_save(int slot)
   if (ss_state != SS_IDLE) return;
   ss_slot = slot; ss_state = SS_SAVE_WAIT;
   ss_cmd(SS_OP_SNAP);
-  toast("SAVING ...");
+  if (!ss_quiet) toast("SAVING ...");
 }
 
 /* the host keeps its state now (VIBE_EV_SAVE): no block runs during this call, so the session is read as it is */
 static void ss_host_save(void)
 {
   if (ss_state != SS_IDLE) return;
-  SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
+  ss_audio_op(SS_OP_SNAP);                                 /* (as a SAVE takes it: a pattern playing keeps the groove's own form) */
   ss_write(0);
 }
 
@@ -357,6 +396,7 @@ static void ss_resume(void)
   a_playing = play;                                        /* AT START decides, as for a new groove */
   ss_ui_from(&SSF.s);
   ss_resumed = 1;
+  ss_mark = 1;
 }
 
 /* every frame: the audio flow's answers */
@@ -364,7 +404,7 @@ static void ss_work(void)
 {
   if (ss_state == SS_IDLE) return;
   if (PUB.sess_ack != ss_want) {
-    if (vibe_frames() - ss_since > (uint64_t)(SR * 2.0f)) { ss_state = SS_IDLE; toast("THE AUDIO IS NOT RUNNING: TRY AGAIN"); }
+    if (vibe_frames() - ss_since > (uint64_t)(SR * 2.0f)) { ss_state = SS_IDLE; if (!ss_quiet) toast("THE AUDIO IS NOT RUNNING: TRY AGAIN"); ss_quiet = 0; }
     return;
   }
   VIBE_ACQUIRE();
@@ -372,7 +412,9 @@ static void ss_work(void)
     ss_state = SS_IDLE;
     int ok = ss_write(ss_slot) == 0;
     if (ss_slot == SS_XSLOT) ss_x_done = ok ? 1 : -1;      /* EXPORT's song file: it writes on from here */
-    else if (ok) ss_say("SAVED TO SLOT ", ss_slot); else toast("SAVING FAILED: THE CARD IS FULL?");
+    else if (ss_quiet) { if (!ok) toast("AUTOSAVE FAILED: THE CARD IS FULL?"); }
+    else if (ok) { ss_say("SAVED TO SLOT ", ss_slot); ss_mark = 1; ss_auto_at = 0; } else toast("SAVING FAILED: THE CARD IS FULL?");
+    ss_quiet = 0;
   } else if (ss_state == SS_LOAD_CLEAR) {
     ss_fill_pools(ss_slot);
     ss_ui_from(&SSF.s);
@@ -387,7 +429,36 @@ static void ss_work(void)
       else toast("THE SONG IS IN: PRESS PLAY");
     }
     else ss_say("LOADED SLOT ", ss_slot);
+    ss_mark = 1; ss_auto_at = vibe_frames();              /* AUTOSAVE: this is what is saved (looked at once the load is in) */
   }
+}
+
+/* ---- AUTOSAVE: every 45 s, if the session changed, it is kept in slot AUTO (0) – quietly; a crash or a pulled plug
+   costs at most that much. Not on the start page, not while recording, saving, exporting or importing. ---------------- */
+static of_session ss_tmp;
+static uint32_t ss_auto_h;
+static uint32_t ss_state_hash(void)
+{
+  VIBE_ACQUIRE();
+  ss_tmp = S; ss_norm(&ss_tmp); ss_tmp.cycles = 0; ss_tmp.sec = 0;   /* (playing on is no change; what is played is) */
+  uint32_t h = ss_fnvb(&ss_tmp, (uint32_t)sizeof ss_tmp, 1, 2166136261u);
+  h = ss_fnvb(PT, (uint32_t)sizeof PT, 1, h);
+  h = ss_fnvb(&SG, (uint32_t)sizeof SG, 1, h);
+  for (int k = 0; k < AU_SLOTS; k++) { h ^= AU[k].used * 977u + AU[k].len; h *= 16777619u; }
+  h ^= sm_n * 31u + kit_n; h *= 16777619u;
+  return h;
+}
+static void ss_autosave(int busy)
+{
+  uint64_t now = vibe_frames();
+  if (now - ss_auto_at < (uint64_t)(SR * (ss_mark ? 1.0f : 45.0f))) return;
+  if (ss_state != SS_IDLE || busy) return;
+  ss_auto_at = now;
+  uint32_t h = ss_state_hash();
+  if (ss_mark) { ss_mark = 0; ss_auto_h = h; return; }   /* (just loaded or saved: nothing new) */
+  if (h == ss_auto_h || u_page == PG_START) return;
+  ss_auto_h = h;
+  ss_quiet = 1; ss_save(0);
 }
 
 #endif

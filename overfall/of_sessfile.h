@@ -49,4 +49,18 @@ static of_ssfile SSF;                   /* one writer at a time: the state machi
 
 enum { SS_OP_SNAP, SS_OP_CLEAR, SS_OP_APPLY };
 
+/* a session as a load leaves it: the pedals' state, the cue, the board; the live input is plugged in again by hand –
+   so the same session always saves the same */
+static void ss_norm(of_session *s)
+{
+  s->sec_bar = 0;                                          /* (a load starts the section from its top) */
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &s->L[i];
+    if (ly->role == R_INPUT) memset(ly, 0, sizeof *ly);
+    ly->pb = 0; ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0;
+    for (int f = 0; f < F_COUNT; f++) if (ly->feel_pend & (1u << f)) ly->feel[f] = ly->feel_t[f];   /* a feel on its way: where it was going */
+    ly->feel_pend = 0;
+  }
+}
+
 #endif

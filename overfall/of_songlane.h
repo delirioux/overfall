@@ -223,7 +223,7 @@ static void draw_songset(void)
     (void)m;
     wz_knob(2, "METER", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
     char cm[24]; menu_value(M_COMPOSER, cm);
-    wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer == CM_HOLDS);
+    wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer >= CM_HOLDS);
     const char *K[4] = { "TEMPO", "SWING", "METER", "COMPOSER" }, *Vv[4] = { v[0], v[1], MT_NAME[PUB.mt % MT_COUNT], cm };
     (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };

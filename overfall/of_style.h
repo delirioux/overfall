@@ -150,6 +150,7 @@ static void comp_tmpl(uint32_t seed)
   S.dstyle = t.dstyle; S.bstyle = t.bstyle; S.style = t.style;
   int n = t.nl > TP_LAYERS ? TP_LAYERS : t.nl;
   S.h.style1 = (uint8_t)(n && t.style < ST_COUNT ? t.style + 1 : 0);   /* (an empty groove: no style to show) */
+  if (n && S.composer == CM_OFF) S.composer = CM_EVOLVES;   /* (BY HAND switched it off: a composed song has it on again) */
   S.h.comp = (uint8_t)(1 + (r >> 9) % 255u);              /* a composition of its own (patterns from another bring their tempo) */
   for (int i = 0; i < n && i < OF_LAYERS; i++) {
     int role = t.role[i];
