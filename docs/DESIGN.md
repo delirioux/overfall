@@ -250,7 +250,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   TIMELINE · NEW. SHIFT + F5 (CHORDS) and F6 (SONG) open its tabs.
 - **SHIFT shows what it does** (17 Nov): the pads light only where SHIFT gives them a job (PLAY green, MUTE amber,
   DROP / FILL red, SCENE blue), the main page's F keys read NEW, CHORDS, DELETE, LIVE's F4 reads REMOVE.
-- **Looks** (16 Nov): nine themes (MENU › SYSTEM › THEME); the picked row of a list a step larger; the menu's sections
+- **Looks** (16 Nov): ten themes (THEONE, all greens, 18 Nov) (MENU › SYSTEM › THEME); the picked row of a list a step larger; the menu's sections
   big. ADD on a pedalboard is a chooser of all ten pedals.
 - **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
   silenced on its own.

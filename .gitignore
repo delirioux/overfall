@@ -1,3 +1,4 @@
 /.sdk/
 /build/
 .sdk-shim/
+__pycache__/

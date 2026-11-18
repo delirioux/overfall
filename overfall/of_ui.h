@@ -13,6 +13,7 @@ typedef struct {
   uint32_t bg, panel, panel2, line, teal, teal_d, foam, dim, faint, warn, hot, text2;
   uint32_t well, selbg;                  /* a scope's or a list's sunken ground; a picked row on it */
   uint8_t square;                        /* corners square, not round */
+  uint8_t mono;                          /* every colour drawn becomes one of the theme's tints (THEONE: greens) */
 } of_theme;
 static const of_theme THEMES[] = {
   { "OVERFALL", 0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x1FB8C9, 0x0E5560, 0xE8F4F2, 0x6F8A96, 0x3A5260, 0xE8A33C, 0xE5484D, 0xB8C8CE, 0x0A1218, 0x12303A, 0 },
@@ -24,6 +25,8 @@ static const of_theme THEMES[] = {
   { "DISCOBALL", 0x0A0A0C, 0x15151A, 0x22222A, 0x3A3A46, 0xF5C542, 0x5C4A12, 0xF5F5FA, 0xA0A0B4, 0x50505E, 0xFF4FD8, 0xFF3B3B, 0xD8D8E4, 0x0E0E12, 0x3A3220, 0 },
   { "ROMANTIC",  0x14070C, 0x220C14, 0x32121E, 0x4E2232, 0xFF7A9C, 0x6A2238, 0xFFEFF2, 0xC08A98, 0x6A3A48, 0xF7C59F, 0xFF4060, 0xEAC9D2, 0x18080E, 0x4A1A2A, 0 },
   { "CHRISTMAS", 0x061008, 0x0C1B10, 0x142A19, 0x234329, 0xE53935, 0x5A1416, 0xFBF7EE, 0x8FAF95, 0x3E5E44, 0xF4C542, 0xFF8A65, 0xD9E6D5, 0x081409, 0x3A1416, 0 },
+  /* THEONE: every green there is, on black – the code rain's look, square like a terminal */
+  { "THEONE",    0x000000, 0x010A03, 0x03160A, 0x0A3A18, 0x00FF41, 0x00661C, 0xD0FFD8, 0x3FBF5F, 0x165C2A, 0xB6FF3C, 0xE8FFE8, 0x86E89A, 0x000502, 0x0B4A1E, 1, 1 },
 };
 #define N_THEME (int)(sizeof THEMES / sizeof THEMES[0])
 static int u_theme;                       /* kept on the device ("theme") */
@@ -45,8 +48,43 @@ static int u_theme;                       /* kept on the device ("theme") */
 static uint8_t u_theme_set;              /* a theme was picked (else CHRISTMAS, while it is on, is the look) */
 static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
 static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
+/* THEONE: any colour drawn – the theme's own, a lane's, a pad's, the bells' – turned into a green: its hue spread over
+   yellow-green .. blue-green (so colours that differed still differ), its brightness kept; greens stay as they are */
+static uint32_t th_col(uint32_t c)
+{
+  if (!TH->mono) return c;
+  float r = (float)(c >> 16 & 255) / 255.0f, g = (float)(c >> 8 & 255) / 255.0f, b = (float)(c & 255) / 255.0f;
+  float mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b), d = mx - mn;
+  if (g >= r && g >= b && d > 0.15f) return c;           /* (a green already) */
+  float h = 0.0f;                                         /* the hue, 0..6 */
+  if (d > 0.0001f) { if (mx == r) { h = (g - b) / d; if (h < 0.0f) h += 6.0f; } else if (mx == g) h = 2.0f + (b - r) / d; else h = 4.0f + (r - g) / d; }
+  float s = mx > 0.0f ? d / mx : 0.0f;
+  float th = 1.25f + h / 6.0f * 1.5f;                     /* 75° .. 165°, in sixths of the circle */
+  float sat = s < 0.45f ? 0.45f + s * 0.3f : s;           /* (greys become a quieter green) */
+  if (mx > 0.85f && s < 0.2f) sat = 0.18f;                /* (white: a pale green, still readable) */
+  int i = (int)th; float f = th - (float)i, p = mx * (1.0f - sat), q = mx * (1.0f - sat * f), t = mx * (1.0f - sat * (1.0f - f));
+  float R, G, B;
+  switch (i % 6) { case 1: R = q; G = mx; B = p; break; case 2: R = p; G = mx; B = t; break; default: R = mx; G = t; B = p; break; }
+  return (uint32_t)(R * 255.0f + 0.5f) << 16 | (uint32_t)(G * 255.0f + 0.5f) << 8 | (uint32_t)(B * 255.0f + 0.5f);
+}
+static inline void thg_clear(uint32_t c) { vg_clear(th_col(c)); }
+static inline void thg_rect(int x, int y, int w, int h, uint32_t c) { vg_rect(x, y, w, h, th_col(c)); }
+static inline void thg_rect_a(int x, int y, int w, int h, uint32_t c, float a) { vg_rect_a(x, y, w, h, th_col(c), a); }
+static inline void thg_frame(int x, int y, int w, int h, int t, uint32_t c) { vg_frame(x, y, w, h, t, th_col(c)); }
+static inline void thg_line(float x0, float y0, float x1, float y1, float w, uint32_t c) { vg_line(x0, y0, x1, y1, w, th_col(c)); }
+static inline void thg_circle(float x, float y, float r, uint32_t c) { vg_circle(x, y, r, th_col(c)); }
+static inline void thg_tri(float x0, float y0, float x1, float y1, float x2, float y2, uint32_t c) { vg_tri(x0, y0, x1, y1, x2, y2, th_col(c)); }
+static inline int thg_text(const char *s, int x, int y, int font, uint32_t c, int align) { return vg_text(s, x, y, font, th_col(c), align); }
+#define vg_clear thg_clear
+#define vg_rect thg_rect
+#define vg_rect_a thg_rect_a
+#define vg_frame thg_frame
+#define vg_line thg_line
+#define vg_circle thg_circle
+#define vg_tri thg_tri
+#define vg_text thg_text
 /* a theme with square corners draws every rounded box square */
-static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, c); }
+static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, th_col(c)); }
 #define vg_round of_round
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */

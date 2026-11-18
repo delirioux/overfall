@@ -10,7 +10,7 @@
 #ifndef OF_XMAS_H
 #define OF_XMAS_H
 
-static volatile uint8_t XM_REQ;         /* control flow: 1 play it, 2 stop it */
+static volatile uint8_t XM_REQ;         /* control flow: 1 play it, 2 stop it, 3 play it after a breath (power-on) */
 static volatile uint8_t XM_PLAYING;     /* audio flow: it is playing (the decorations dance) */
 
 enum { XK_HB, XK_CEL, XK_SLEIGH, XK_CHURCH, XK_BASS, XK_BRASS, XK_BLOCK };
@@ -21,6 +21,7 @@ static int xm_n, xm_cur;
 static uint32_t xm_t, xm_end;           /* samples since it began; where it is over */
 static float xm_fade = 1.0f, xm_fstep;
 static uint8_t xm_run;
+static int32_t xm_wait = -1;            /* power-on: samples before it begins (the device settles first) */
 
 /* the bells: modelled (PHYS), each with its own patch */
 #define XM_PV 28
@@ -106,7 +107,7 @@ static void xm_start(void)
 {
   memset(xm_pv, 0, sizeof xm_pv); memset(xm_s, 0, sizeof xm_s);
   for (int i = 0; i < XM_PV; i++) xm_pv[i].nz.s = 0x2545F491u + (uint32_t)i * 7919u;
-  xm_score();
+  if (!xm_n) xm_score();                                 /* (made once at power-on: vibe_on_init, not here in the audio) */
   xm_t = 0; xm_cur = 0; xm_fade = 1.0f; xm_fstep = 0.0f; xm_run = 1; XM_PLAYING = 1;
 }
 
@@ -135,7 +136,9 @@ static void xm_render(float *l, float *r, float *send, int m)
 {
   for (int k = 0; k < m; k++) l[k] = r[k] = send[k] = 0.0f;
   uint8_t q = XM_REQ;
-  if (q) { XM_REQ = 0; if (q == 1) xm_start(); else if (xm_run) xm_fstep = 1.0f / (SR * 0.6f); }
+  if (q == 3) { XM_REQ = 0; xm_wait = (int32_t)(SR * 1.2f); }   /* power-on: a breath first */
+  else if (q) { XM_REQ = 0; xm_wait = -1; if (q == 1) xm_start(); else if (xm_run) xm_fstep = 1.0f / (SR * 0.6f); }
+  if (xm_wait >= 0) { xm_wait -= m; if (xm_wait < 0) { if (!a_playing) xm_start(); } }
   if (!xm_run) return;
   if (a_playing && xm_fstep == 0.0f) xm_fstep = 1.0f / (SR * 1.5f);   /* the band starts: it bows out */
   while (xm_cur < xm_n && xm_e[xm_cur].at < xm_t + (uint32_t)m) xm_note(&xm_e[xm_cur++]);

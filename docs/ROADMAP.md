@@ -260,8 +260,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   jingle), a sprig and snow on the start page; PLAY JINGLE BELLS; four modelled instruments: SLEIGH BELLS, HANDBELLS,
   CHURCH BELL, CELESTA (ADD has them ready-made)
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
-  DISCOBALL, ROMANTIC, CHRISTMAS – every page and
-  the stage; AMBER and CONTRAST with square corners
+  DISCOBALL, ROMANTIC, CHRISTMAS, THEONE (every green, 18 Nov) – every page and
+  the stage; AMBER, CONTRAST and THEONE with square corners
 - [x] Drum kits with a character each: KICK TYPE (ROUND, 909, 808, ACOUSTIC, HARD, LO-FI), SNARE TYPE (CLASSIC,
   909, 808, BRUSH, CRACK, ACOUSTIC), HATS TYPE (NOISE, METAL, DARK, ACOUSTIC); five new kits (TECHNO, LO-FI, DISCO, TRAP,
   SESSION DRUMS – a pop kit); every style its

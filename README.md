@@ -42,7 +42,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
   tolls it in, sleigh bells, handbells, celesta, oom-pah bass, brass and the horse's hooves, the chorus twice and a
   HEY! – the CHRISTMAS look, and holly with two golden bells in the top bar that swing to the beat. Four new modelled
   instruments to play: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA.
-- **Looks:** nine themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS); the
+- **Looks:** ten themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.
 - **A start page** at power-on: continue, start clean, a random groove, NEW SONG, or **the demo** – fifteen styles as a

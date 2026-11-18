@@ -15,13 +15,14 @@ static void xmas_save(void) { uint8_t v = (uint8_t)!u_xmas; vibe_store_write("xm
 /* at power-on, before the first frame */
 static void xmas_init(void)
 {
+  xm_score();                                            /* the score, sorted, before the audio runs */
   uint8_t v = 0;
   if (vibe_store_read("wheel", &v, 1) == 1) u_wflip = v ? 1 : 0;   /* (MENU > SYSTEM > DATA IN LISTS, read with the look) */
   v = 0;
   if (vibe_store_read("xmas", &v, 1) == 1) u_xmas = !v;
   if (!u_xmas) return;
   if (!u_theme_set) u_theme = th_xmas();
-  if (!SET.autostart) XM_REQ = 1;
+  if (!SET.autostart) XM_REQ = 3;
 }
 static void xmas_set(int on)
 {

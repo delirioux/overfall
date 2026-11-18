@@ -412,6 +412,12 @@ static void ss_audio_op(int op)
 {
   if (op == SS_OP_SNAP) {
     pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
+    for (int i = 0; i < OF_LAYERS; i++) {                /* (as a load leaves them: the pedals' state, the cue, the board; the live
+                                                            input is plugged in again by hand – the same session saves the same) */
+      of_layer *ly = &SSF.s.L[i];
+      if (ly->role == R_INPUT) memset(ly, 0, sizeof *ly);
+      ly->pb = 0; ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0;
+    }
     if (pt_form_kept) {                                  /* a pattern plays: the session keeps the groove's own form, not the pattern's one-section stand-in */
       of_session *o = &SSF.s;
       o->form = pt_form.form; o->nsec = pt_form.nsec; o->sec = pt_form.sec; o->sec_bar = pt_form.sec_bar;
