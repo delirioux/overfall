@@ -273,6 +273,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
   and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts
   them on the device; an older session leaves the device's as they are
+- [x] NOTES IN: BY CHANNEL, ALL ITS LAYERS (layered, as multitimbral synths; it was the first layer only), BY CHANNEL, ONE
+  LAYER (a keyboard's channel plays one of its layers: Program Change or selecting it picks which, switching seamless –
+  held notes ring on; HOME lights it; kept with the gig setup), OMNI
 - [x] The GROOVE lane names the style (small, under GROOVE): NEW SONG's style, A RANDOM GROOVE, or the pattern's own in
   a sequence (patterns keep the style they were made in; the demo's fifteen are named)
 - [x] The composer in the meter and in threes (18 Nov): every part written on the bar's own frame of beats (two or three

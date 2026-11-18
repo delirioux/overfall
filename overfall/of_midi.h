@@ -13,7 +13,8 @@
 
 enum { CK_AUTO, CK_INTERNAL, CK_MIDI, CK_CLKIN };          /* clock source */
 enum { GT_NOTES, GT_16, GT_8, GT_4 };                       /* what GATE OUT does */
-enum { MI_CH_LAYER, MI_OMNI };                              /* what notes coming in play */
+enum { MI_CH_LAYER, MI_OMNI, MI_CH_ONE };                   /* what notes coming in play: every layer on the channel, the
+                                                               selected one, or one layer a channel (Program Change picks it) */
 
 typedef struct {
   uint8_t clock_src, clk_ppq, clock_out;
@@ -23,7 +24,9 @@ typedef struct {
   uint8_t gate_mode;
   uint8_t lay_out[OF_LAYERS];           /* notes out per layer */
   uint8_t lay_ch[OF_LAYERS];            /* 0..15 */
+  uint8_t act[16];                      /* MI_CH_ONE: the layer each channel plays now (255: its first) */
 } of_midiset;
+#define MS_OLD_SIZE 41                  /* (the device's file before act[]: read as it was) */
 static volatile of_midiset MS;
 
 static void ms_default(volatile of_midiset *m)
@@ -32,6 +35,7 @@ static void ms_default(volatile of_midiset *m)
   m->notes_out = 0; m->thru = 0; m->cc_out = 0;
   m->in_mode = MI_CH_LAYER; m->cv_layer = 255; m->gate_mode = GT_NOTES;
   for (int i = 0; i < OF_LAYERS; i++) { m->lay_out[i] = 1; m->lay_ch[i] = (uint8_t)i; }
+  for (int c = 0; c < 16; c++) m->act[c] = 255;
 }
 
 /* ---- notes out ---------------------------------------------------------------------------------------------------- */

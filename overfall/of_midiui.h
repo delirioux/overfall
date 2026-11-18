@@ -29,6 +29,7 @@ static void ms_save(void)
   c.notes_out = MS.notes_out; c.thru = MS.thru; c.cc_out = MS.cc_out; c.in_mode = MS.in_mode;
   c.cv_layer = MS.cv_layer; c.gate_mode = MS.gate_mode;
   for (int i = 0; i < OF_LAYERS; i++) { c.lay_out[i] = MS.lay_out[i]; c.lay_ch[i] = MS.lay_ch[i]; }
+  for (int k = 0; k < 16; k++) c.act[k] = MS.act[k];
   vibe_store_write("midi", &c, sizeof c);
 }
 
@@ -36,17 +37,54 @@ static void ms_load(void)
 {
   ms_default(&MS);
   of_midiset c;
-  if (vibe_store_read("midi", &c, sizeof c) != (int)sizeof c) { mc_load(); return; }
+  memset(&c, 0xFF, sizeof c);
+  int got = vibe_store_read("midi", &c, sizeof c);
+  if (got != (int)sizeof c && got != MS_OLD_SIZE) { mc_load(); return; }   /* (an older file: no act[], each channel its first) */
   MS.clock_src = c.clock_src % 4; MS.clk_ppq = c.clk_ppq; MS.clock_out = c.clock_out & 1;
-  MS.notes_out = c.notes_out & 1; MS.thru = c.thru & 1; MS.cc_out = c.cc_out & 1; MS.in_mode = c.in_mode & 1;
+  MS.notes_out = c.notes_out & 1; MS.thru = c.thru & 1; MS.cc_out = c.cc_out & 1; MS.in_mode = c.in_mode % 3;
   MS.cv_layer = c.cv_layer < OF_LAYERS ? c.cv_layer : 255; MS.gate_mode = c.gate_mode % 4;
   for (int i = 0; i < OF_LAYERS; i++) { MS.lay_out[i] = c.lay_out[i] & 1; MS.lay_ch[i] = c.lay_ch[i] & 15; }
+  for (int k = 0; k < 16; k++) MS.act[k] = c.act[k] < OF_LAYERS ? c.act[k] : 255;
   if (MS.clk_ppq != 1 && MS.clk_ppq != 2 && MS.clk_ppq != 4 && MS.clk_ppq != 24) MS.clk_ppq = 4;
   mc_load();                                               /* CLK IN's own page */
 }
 
 /* ---- what comes in -------------------------------------------------------------------------------------------- */
-static uint8_t mi_held[128];            /* the layer a held MIDI note went to, +1 */
+static uint16_t mi_held[16][128];       /* the layers a held MIDI note went to (bits), per channel */
+
+/* ONE LAYER A CHANNEL: a channel's layers in order; the one it plays now (picked by Program Change, or by selecting it) */
+static int mi_lane_n(int ch, int k)
+{
+  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (MS.lay_ch[i] & 15) == ch && k-- == 0) return i;
+  return -1;
+}
+static int mi_active(int ch)
+{
+  int a = MS.act[ch & 15];
+  if (a < OF_LAYERS && PUB.role[a] && (MS.lay_ch[a] & 15) == (ch & 15)) return a;
+  return mi_lane_n(ch & 15, 0);
+}
+static void mi_set_active(int ch, int l, int say)
+{
+  if (l < 0 || MS.act[ch & 15] == l) return;
+  MS.act[ch & 15] = (uint8_t)l; ms_save();
+  if (say) {
+    static char b[40]; int n = 0;
+    for (const char *q = "CH "; *q; q++) b[n++] = *q;
+    vg_itoa((ch & 15) + 1, b + n); n = (int)strlen(b);
+    for (const char *q = " PLAYS "; *q; q++) b[n++] = *q;
+    b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
+    for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && n < 38; q++) b[n++] = *q;
+    b[n] = 0; toast(b);
+  }
+}
+static void mi_follow_sel(void)                        /* selecting a layer makes it its channel's (ONE LAYER A CHANNEL) */
+{
+  static int last = -1;
+  if (MS.in_mode != MI_CH_ONE || u_song || u_sel == last) { last = u_sel; return; }
+  last = u_sel;
+  if (u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel] && PUB.role[u_sel] < R_INPUT) mi_set_active(MS.lay_ch[u_sel] & 15, u_sel, 0);
+}
 
 /* a note from outside (MIDI, the host); 1 = taken */
 static int midi_in_note(const vibe_event *e)
@@ -55,15 +93,21 @@ static int midi_in_note(const vibe_event *e)
   if (src != VIBE_NOTE_MIDI && src != VIBE_NOTE_HOST) return 0;
   if (MS.thru) cmd_send(C_MIDI_RAW, 0, (uint8_t)((e->down ? 0x90 : 0x80) | ch), (uint8_t)note, e->down ? vd_clamp(e->value * 127.0f, 1.0f, 127.0f) : 0.0f);
   if (MS.in_mode == MI_OMNI) return 0;                       /* the selected layer, as the keys */
-  if (!e->down) {
-    if (mi_held[note]) { cmd_send(C_NOTE_OFF, (uint8_t)(mi_held[note] - 1), (uint8_t)note, 0, 0.0f); mi_held[note] = 0; }
+  if (!e->down) {                                          /* off to where it went on: a sound switched meanwhile rings on (seamless) */
+    for (int i = 0; i < OF_LAYERS; i++) if ((mi_held[ch][note] >> i) & 1) cmd_send(C_NOTE_OFF, (uint8_t)i, (uint8_t)note, 0, 0.0f);
+    mi_held[ch][note] = 0;
     return 1;
   }
-  for (int i = 0; i < OF_LAYERS; i++) {
+  uint8_t v = (uint8_t)vd_clamp(e->value * 127.0f, 1.0f, 127.0f);
+  if (MS.in_mode == MI_CH_ONE) {                           /* one layer a channel: the one it plays now */
+    int i = mi_active(ch);
+    if (i >= 0) { cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, v, 1.0f); mi_held[ch][note] |= (uint16_t)(1u << i); }
+    return 1;
+  }
+  for (int i = 0; i < OF_LAYERS; i++) {                    /* every layer on the channel: layered, as a multitimbral synth does */
     if (!PUB.role[i] || (MS.lay_ch[i] & 15) != ch) continue;
-    cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, (uint8_t)vd_clamp(e->value * 127.0f, 1.0f, 127.0f), 1.0f);   /* (from MIDI) */
-    mi_held[note] = (uint8_t)(i + 1);
-    break;
+    cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, v, 1.0f);   /* (from MIDI) */
+    mi_held[ch][note] |= (uint16_t)(1u << i);
   }
   return 1;
 }
@@ -82,12 +126,16 @@ static void mi_one(int i, int kind, int a, float v)
 static void mi_to_layers(int ch, int kind, int a, float v)
 {
   if (MS.in_mode == MI_OMNI) { if (PUB.role[u_sel]) mi_one(u_sel, kind, a, v); return; }
+  if (MS.in_mode == MI_CH_ONE && kind != C_SUSTAIN && kind != C_SOUND_OFF && kind != C_CTL_RESET && kind != C_NOTES_OFF) {
+    int i = mi_active(ch); if (i >= 0) mi_one(i, kind, a, v); return;   /* (the pedal and the panic reach them all: nothing hangs) */
+  }
   for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (MS.lay_ch[i] & 15) == ch) mi_one(i, kind, a, v);
 }
 
 /* Program Change: the n-th sound that suits the layer's role (wrapping round) */
 static void mi_program(int ch, int prog)
 {
+  if (MS.in_mode == MI_CH_ONE) { mi_set_active(ch, mi_lane_n(ch, prog), 1); return; }   /* program n: the channel's n-th layer (none: ignored) */
   for (int i = 0; i < OF_LAYERS; i++) {
     int on = MS.in_mode == MI_OMNI ? i == u_sel : (PUB.role[i] && (MS.lay_ch[i] & 15) == ch);
     int role = PUB.role[i];
@@ -132,7 +180,7 @@ static void midi_in_raw(const vibe_event *e)
     case 121: mi_to_layers(ch, C_CTL_RESET, 0, 0.0f); mi_ch[ch].rpn_msb = mi_ch[ch].rpn_lsb = 127; break;
     case 123: case 124: case 125: case 126: case 127:   /* all notes off (and the mode messages, which imply it) */
       mi_to_layers(ch, C_NOTES_OFF, 0, 0.0f);
-      for (int n = 0; n < 128; n++) mi_held[n] = 0;
+      for (int n = 0; n < 128; n++) mi_held[ch][n] = 0;
       break;
     default: break;
     }
@@ -162,7 +210,7 @@ static void md_change(int i, int knob, float t)
   case MD_NOTES: MS.notes_out = d > 0; break;
   case MD_CC: MS.cc_out = d > 0; break;
   case MD_THRU: MS.thru = d > 0; break;
-  case MD_IN: MS.in_mode = (uint8_t)(d > 0 ? MI_OMNI : MI_CH_LAYER); break;
+  case MD_IN: { static const uint8_t ORD[3] = { MI_CH_LAYER, MI_CH_ONE, MI_OMNI }; int k = MS.in_mode == MI_CH_ONE ? 1 : MS.in_mode == MI_OMNI ? 2 : 0; k += d > 0 ? 1 : -1; if (k < 0) k = 0; if (k > 2) k = 2; MS.in_mode = ORD[k]; break; }
   case MD_CVL: { int v = MS.cv_layer == 255 ? -1 : MS.cv_layer; v += d; if (v < -1) v = -1; if (v >= OF_LAYERS) v = OF_LAYERS - 1; MS.cv_layer = (uint8_t)(v < 0 ? 255 : v); break; }
   case MD_GATE: { int v = MS.gate_mode + d; if (v < 0) v = 0; if (v > 3) v = 3; MS.gate_mode = (uint8_t)v; break; }
   default:
@@ -258,7 +306,7 @@ static void md_value(int i, char *o)
   case MD_NOTES: md_cpy(o, MS.notes_out ? "ON" : "OFF"); break;
   case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 16 ENERGY 17 PUMP" : "OFF"); break;
   case MD_THRU: md_cpy(o, MS.thru ? "ON" : "OFF"); break;
-  case MD_IN: md_cpy(o, MS.in_mode == MI_OMNI ? "OMNI: THE SELECTED LAYER" : "CHANNEL = LAYER"); break;
+  case MD_IN: md_cpy(o, MS.in_mode == MI_OMNI ? "OMNI: THE SELECTED LAYER" : MS.in_mode == MI_CH_ONE ? "BY CHANNEL, ONE LAYER (PROGRAM CHANGE)" : "BY CHANNEL, ALL ITS LAYERS"); break;
   case MD_CVL: if (MS.cv_layer == 255) md_cpy(o, "OFF"); else { md_label(MD_L0 + MS.cv_layer, o); int n = (int)strlen(o); md_cpy(o + n, "  1 V/OCT, C2 = 0 V"); } break;
   case MD_GATE: { static const char *const G[4] = { "THE LAYER'S NOTES", "CLOCK 1/16", "CLOCK 1/8", "CLOCK 1/4" }; md_cpy(o, G[MS.gate_mode % 4]); break; }
   default:

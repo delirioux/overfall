@@ -13,7 +13,7 @@ session saved before 18 Nov 2026 has none and leaves the device's as they are.
 
 | Message | What it does | |
 |---|---|---|
-| Note on / off | plays the layer on that channel (NOTES IN = CHANNEL = LAYER: a layer's channel is set on the MIDI page, 1–16 by default) or the selected layer (OMNI); velocity counts. The layer's own part rests for the rest of the bar while you play it | ● ◆ |
+| Note on / off | NOTES IN (MENU › MIDI, CLOCK & CV) – BY CHANNEL, ALL ITS LAYERS (default): every layer set to that channel plays it, layered, as a multitimbral synth's parts do (a layer's channel is set on the MIDI page, 1–16 by default); BY CHANNEL, ONE LAYER: of the layers on that channel only the one picked plays (below); OMNI: the selected layer, whatever the channel. Velocity counts. A layer's own part rests for the rest of the bar while you play it | ● ◆ |
 | Pitch bend | ±2 semitones until the controller sets another range (RPN 0); smoothed (about 6 ms), landing exactly; drums don't bend | ● |
 | RPN 0 (CC 101 = 0, CC 100 = 0, then CC 6 / CC 38) | the bend range per channel: 0–24 semitones (CC 6) and 0–99 cents (CC 38). An NRPN (CC 99 / 98) ends RPN data entry | ● |
 | CC 1 mod wheel | vibrato on the layer | ● (FM-1: through its mod matrix) |
@@ -28,10 +28,22 @@ session saved before 18 Nov 2026 has none and leaves the device's as they are.
 | CC 120 All Sound Off | the channel's layers silent at once | ● |
 | CC 121 Reset All Controllers | bend, mod wheel, aftertouch, expression and sustain back; the bend range is kept | ● |
 | CC 123 All Notes Off (and 124–127) | every held note let go, the sustain pedal too | ● |
-| Program Change | the layer takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
+| Program Change | BY CHANNEL, ONE LAYER: program n picks the channel's n-th layer (1 the first; a number with no layer is ignored). Otherwise: the layer takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
 | MIDI clock, start / stop / continue, song position | Overfall follows (CLOCK SOURCE AUTO or MIDI / DAW) | ● |
 | A learned CC (MIDI learn) | the control you bound it to; on any channel, and it no longer does what the map above says | ● |
 | Anything else on a channel | passed on to MIDI out when MIDI THRU is on (notes as notes; clock is never passed, one master only) | ◆ |
+
+## One keyboard, a few sounds (BY CHANNEL, ONE LAYER)
+
+For a player with a keyboard on one channel and a few layers set up as its sounds: give those layers the keyboard's
+channel on the MIDI page and set NOTES IN to BY CHANNEL, ONE LAYER. The keyboard then plays one of them at a time:
+its patch buttons (Program Change) pick the 1st, 2nd, 3rd layer on that channel, or selecting the layer on HOME does.
+Switching is seamless, as on stage keyboards: notes still held ring on in the sound they started in, only the next
+notes take the new one; the sustain pedal and All Notes / Sound Off reach every layer of the channel, the other
+controllers (bend, mod wheel, volume, expression, …) the one playing. HOME lights the number of the layer each such
+channel plays now. Several keyboards on several channels each pick their own. Which layer each channel plays is kept
+with the rest of the MIDI setup, in the device and in every saved session. The composer still plays a layer's own
+part: for a keyboard sound, ADD › YOUR OWN SYNTH (no part) or set the layer's COMPOSER to ON REQUEST.
 
 ## MIDI learn
 

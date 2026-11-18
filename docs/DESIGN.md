@@ -296,3 +296,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   it (and in its song file), and loading it – or the last session at power-on – puts them back. Someone playing Overfall
   from external keyboards and controllers loads the song and the rig is set. A session without them (older ones, the
   demo) leaves the device's as they are.
+- **One keyboard, a few sounds** (18 Nov): NOTES IN has three ways, as synths have them – BY CHANNEL, ALL ITS LAYERS
+  (every layer on the channel plays: layered, like a multitimbral synth's parts), BY CHANNEL, ONE LAYER (of the layers
+  on a channel one plays; Program Change, the stage keyboard's patch buttons, picks the n-th, or selecting it on HOME
+  does; switching is seamless – held notes ring on in their sound), and OMNI (the selected layer).

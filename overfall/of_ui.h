@@ -732,6 +732,14 @@ static int lane_plays(int li, int role, int pstep)
   }
   return 1;
 }
+/* ONE LAYER A CHANNEL (MENU > MIDI): this layer is the one its channel's keyboard plays now – only where the channel
+ * has more than one layer to pick from */
+static int lane_keys(int li)
+{
+  if (MS.in_mode != MI_CH_ONE || !PUB.role[li]) return 0;
+  int ch = MS.lay_ch[li] & 15;
+  return mi_lane_n(ch, 1) >= 0 && mi_active(ch) == li;
+}
 static void draw_lane(int y, int li, int step)
 {
   int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
@@ -741,7 +749,9 @@ static void draw_lane(int y, int li, int step)
   vg_rect(4, y, 3, LANE_H - 2, rc);
   char t[24];
   t[0] = (char)('0' + (li + 1) / 10); t[1] = (char)('0' + (li + 1) % 10); t[2] = 0;
-  vg_text(t, 12, y + 6, VG_MED, TEAL, VG_LEFT);
+  int kb = lane_keys(li);                                /* the layer a keyboard's channel plays now: its number lit */
+  if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
+  vg_text(t, 12, y + 6, VG_MED, kb ? 0x070D12 : TEAL, VG_LEFT);
   /* what it is: the role, the instrument under it */
   vg_text(ROLE_NAME[role], 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   of_text_fit(lane_sound(li), 36, y + 35, VG_BOLD, TEXT2, VG_LEFT, 118);
@@ -815,7 +825,9 @@ static void draw_row(int y, int li, int sel, int step)
   if (sel) vg_rect(4, y, 342, ROW_H - 2, PANEL2);
   vg_rect(4, y + (sel ? 0 : 6), 3, sel ? ROW_H - 2 : 16, role ? (sel ? ROLE_COLOUR[role % R_COUNT] : (ROLE_COLOUR[role % R_COUNT] & 0xFEFEFE) >> 1) : LINE);   /* the role's colour */
   num[0] = (char)('0' + (li + 1) / 10); num[1] = (char)('0' + (li + 1) % 10); num[2] = 0;
-  vg_text(num, 12, y + 6, OF_SEL(VG_MED, sel), sel ? TEAL : FAINT, VG_LEFT);
+  int kb = lane_keys(li);                                /* the layer a keyboard's channel plays now: its number lit */
+  if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
+  vg_text(num, 12, y + 6, OF_SEL(VG_MED, sel), kb ? 0x070D12 : sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
   vg_text(ROLE_NAME[role], 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   if (PUB.hand[li]) {                                    /* HAND PLAY: yours for so many bars */
@@ -980,6 +992,7 @@ static void draw_frame(void)
   xu_work();
   xi_work();
   ss_work();
+  mi_follow_sel();                                       /* (ONE LAYER A CHANNEL: the selected one is its channel's) */
   tk_work();
   sampling_work();
   pt_ui_work();
