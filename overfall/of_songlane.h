@@ -157,23 +157,33 @@ static int songset_event(const vibe_event *e)
 }
 
 /* SEGUE: a composition's slot and the next one's, as two cards; between them what the two patterns in between do */
-static void sq_card(int x, int slot, const char *what)
+/* a composition in the SEGUE, as a big card filling half the page: where it is, its style, key and tempo, and how it
+   goes – OUT: its drums and bass on (the bar), the rest fading (the wedge); IN: the same, the other way */
+static void sq_card(int x, int slot, const char *what, int in)
 {
   char b[40]; int n = 0;
-  vg_round(x, 54, 200, 96, 6, PANEL2);
-  vg_text(what, x + 8, 56, VG_SMALL, DIM, VG_LEFT);
+  uint32_t col = in ? TEAL : SONG_COL;
+  vg_round(x, 54, 216, 180, 6, PANEL2);
+  vg_text(what, x + 10, 58, VG_SMALL, DIM, VG_LEFT);
   VIBE_ACQUIRE();
   int k = SG.s[slot].pat % PT_N; const of_pat *p = &PT[k];
   for (const char *q = "SLOT "; *q; q++) b[n++] = *q; vg_itoa(slot + 1, b + n); n = (int)strlen(b);
   for (const char *q = "  P"; *q; q++) b[n++] = *q; two(b + n, k + 1); n += 2; b[n] = 0;
-  vg_text(b, x + 8, 74, VG_BOLD, FOAM, VG_LEFT);
+  vg_text(b, x + 206, 58, VG_SMALL, DIM, VG_RIGHT);
   int s1 = p->h.style1;
-  const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 == 254 ? "BY HAND" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
-  of_text_fit(st, x + 8, 98, VG_BOLD, SONG_COL, VG_LEFT, 184);
+  const char *st = s1 == 255 ? "RANDOM" : s1 == 254 ? "BY HAND" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
+  of_text_fit(st, x + 108, 80, VG_BIG, col, VG_CENTER, 200);
   n = 0; for (const char *q = NOTE_NAME[p->h.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' ';
-  for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n++] = ' '; b[n++] = ' ';
-  vg_ftoa(p->h.bpm, 0, b + n); n = (int)strlen(b); for (const char *q = " BPM"; *q; q++) b[n++] = *q; b[n] = 0;
-  of_text_fit(b, x + 8, 122, VG_SMALL, TEXT2, VG_LEFT, 184);
+  for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;
+  of_text_fit(b, x + 108, 120, VG_MED, FOAM, VG_CENTER, 200);
+  vg_ftoa(p->h.bpm, 0, b); n = (int)strlen(b); for (const char *q = " BPM"; *q; q++) b[n++] = *q; b[n] = 0;
+  of_text_fit(b, x + 108, 144, VG_MED, FOAM, VG_CENTER, 200);
+  n = 0; for (const char *q = in ? "IN  " : "OUT  "; *q; q++) b[n++] = *q; vg_itoa(sg_bars_each, b + n); n = (int)strlen(b);
+  for (const char *q = " BARS"; *q; q++) b[n++] = *q; b[n] = 0;
+  vg_text(b, x + 108, 172, VG_BOLD, col, VG_CENTER);
+  vg_round(x + 12, 196, 192, 12, 3, col);                              /* drums and bass: on */
+  if (in) vg_tri((float)(x + 12), 228.0f, (float)(x + 204), 212.0f, (float)(x + 204), 228.0f, col);   /* the rest: in */
+  else vg_tri((float)(x + 12), 212.0f, (float)(x + 12), 228.0f, (float)(x + 204), 228.0f, col);       /* the rest: out */
 }
 static void sq_draw(void)
 {
@@ -192,15 +202,11 @@ static void sq_draw(void)
         if ((a->_r | c->_r) & PT_GLIDE) continue;   /* (a SEGUE is there already) */
         if (a->h.comp != c->h.comp || a->h.style1 != c->h.style1 || vd_absf(a->h.bpm - c->h.bpm) > 0.05f) { sg_from = s; break; } }
     }
-    sq_card(12, sg_from, "FROM");
-    sq_card(268, sg_from + 1, "TO");
-    vg_text(">", 240, 86, VG_BIG, SONG_COL, VG_CENTER);
-    char b[96]; int k = 0; for (const char *q = "OUT, "; *q; q++) b[k++] = *q; vg_itoa(sg_bars_each, b + k); k = (int)strlen(b);
-    for (const char *q = " BARS: DRUMS AND BASS STAY, THE REST FADES OUT, THE TEMPO GLIDES"; *q && k < 94; q++) b[k++] = *q; b[k] = 0;
-    of_text_fit(b, 12, 160, VG_SMALL, TEXT2, VG_LEFT, 456);
-    k = 0; for (const char *q = "IN, "; *q; q++) b[k++] = *q; vg_itoa(sg_bars_each, b + k); k = (int)strlen(b);
-    for (const char *q = " BARS: THE NEW DRUMS AND BASS, THE REST FADES IN"; *q && k < 94; q++) b[k++] = *q; b[k] = 0;
-    of_text_fit(b, 12, 180, VG_SMALL, TEXT2, VG_LEFT, 456);
+    sq_card(8, sg_from, "FROM", 0);
+    sq_card(256, sg_from + 1, "TO", 1);
+    vg_text(">", 240, 128, VG_BIG, SONG_COL, VG_CENTER);
+    { float b0, b1; VIBE_ACQUIRE(); b0 = PT[SG.s[sg_from].pat % PT_N].h.bpm; b1 = PT[SG.s[sg_from + 1].pat % PT_N].h.bpm;
+      if (vd_absf(b0 - b1) > 0.05f) vg_text("~", 240, 152, VG_BOLD, DIM, VG_CENTER); }   /* (the tempo glides) */
   }
   char v1[12], v2[12]; if (n >= 2) vg_itoa(sg_from + 1, v1); else { v1[0] = '-'; v1[1] = 0; }
   vg_itoa(sg_bars_each, v2); { int k = (int)strlen(v2); const char *q = " BARS"; while (*q) v2[k++] = *q++; v2[k] = 0; }
@@ -245,6 +251,7 @@ static void draw_songset(void)
         char b[24]; int m = 0;
         for (const char *q = p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP"; *q; q++) b[m++] = *q;
         if (w >= 70) { b[m++] = ' '; vg_itoa(pt_bars_of(k) * (SG.s[i].reps ? SG.s[i].reps : 1), b + m); } else b[m] = 0;
+        if (of_text_width(b, VG_SMALL) > w - 4) { b[0] = 'P'; b[1] = (char)('0' + (k + 1) / 10); b[2] = (char)('0' + (k + 1) % 10); b[3] = 0; }   /* (no room for the name: the pattern's number, as the top bar has it) */
         of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
     } else if (PUB.form && S.nsec) {                       /* the sections, the one playing lit */
@@ -255,6 +262,7 @@ static void draw_songset(void)
         vg_round(x0 + i * w + 1, 54, w - 2, 20, 4, cur ? SONG_COL : PANEL2);
         char b[24]; int k = 0; for (const char *q = SECT_NAME[S.sec_type[i] % SC_COUNT]; *q; q++) b[k++] = *q;
         if (w >= 70) { b[k++] = ' '; vg_itoa(S.sec_len[i], b + k); } else b[k] = 0;
+        if (of_text_width(b, VG_SMALL) > w - 4) b[w >= 34 ? 3 : 2] = 0;   /* (no room: the name's first letters, VER, CHO, BRI) */
         of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
     } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);

@@ -464,9 +464,8 @@ static void draw_catch_rec(int st)
   }
   if (st == CT_IDLE || st == CT_WAIT || st == CT_COUNT) {
     if (st == CT_IDLE) {
-      vg_text("Sing or play a phrase. REC starts a one-bar count-in on the next bar line,", 240, 108, VG_SMALL, DIM, VG_CENTER);
-      vg_text("then the take runs for the bars set with knob 1. REC again stops it early.", 240, 126, VG_SMALL, DIM, VG_CENTER);
-      vg_text("Overfall finds the notes, the key and the chords.", 240, 150, VG_SMALL, FAINT, VG_CENTER);
+      vg_text("SING OR PLAY", 240, 104, VG_BIG, FOAM, VG_CENTER);   /* (what to do, big; how it goes is on the cheat sheet) */
+      vg_text("REC", 240, 150, VG_BOLD, HOT, VG_CENTER);
     }
   } else {
     /* the waveform so far, and the notes heard live */
