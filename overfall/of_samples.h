@@ -31,49 +31,82 @@ static volatile uint32_t kit_n;
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
 static inline uint32_t tp_hash(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 
-/* L = the source's length in steps; the layer's TAPE settings (speed, reverse, chop) change where it reads */
+/* STRETCH's factors (of_layer st_x + 2) */
+static const float ST_X[9] = { 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f };
+static float st_factor(const of_layer *ly) { int i = ly->st_x + 2; return i < 0 || i > 8 ? 1.0f : ST_X[i]; }
+
+/* one read of the source at q (its steps, 0 .. L): chop, reverse, the fades at the pieces' edges, TRIM */
+typedef struct { const int16_t *p; uint32_t avail; double L, L0; float rsps, fade; int32_t lat; uint32_t ts, te; } of_lread;
+static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
+{
+  double L = r->L;
+  q -= L * (double)(int64_t)(q / L); if (q < 0.0) q += L;
+  double edge = q;                                        /* for the fades: where in a piece we are */
+  double piece = L;
+  if (ly->tp_chop) {                                      /* slices of an eighth (2 steps) */
+    int n = (int)(q / 2.0), ns = (int)(L / 2.0); if (ns < 1) ns = 1;
+    double in = q - n * 2.0;
+    uint32_t h = tp_hash((uint32_t)n * 2654435761u + ly->seed);
+    int src = n;
+    if (ly->tp_chop == 1) src = (int)(h % (uint32_t)ns);
+    else if (ly->tp_chop == 2) { if ((h & 3) == 0 && n > 0) src = n - 1; if ((h & 7) == 1) { in *= 2.0; if (in >= 2.0) in -= 2.0; } }
+    else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
+    q = src * 2.0 + in; edge = in; piece = 2.0;
+  }
+  if (ly->tp_rev) q = L - q;
+  if (q < 0.0) q = 0.0;
+  q += r->L0;
+  float fi = r->lat + (float)r->ts + (float)q * r->rsps;
+  if (fi < 0.0f) return 0.0f;
+  uint32_t i = (uint32_t)fi;
+  if (i + 1 >= r->avail) return 0.0f;
+  float tail = 1.0f;
+  if (r->te) { float left = (float)(r->lat + (int32_t)r->te) - fi; if (left <= 0.0f) return 0.0f; tail = left / r->fade; if (tail > 1.0f) tail = 1.0f; }
+  float fr = fi - (float)i;
+  float y = (r->p[i] + (r->p[i + 1] - r->p[i]) * fr) * (1.0f / 32768.0f);
+  float e1 = (float)edge * r->rsps / r->fade, e2 = (float)(piece - edge) * r->rsps / r->fade;
+  float g = e1 < e2 ? e1 : e2; if (g > 1.0f) g = 1.0f;
+  return y * g * tail;
+}
+
+/* L = the source's length in steps; the layer's TAPE settings (speed, reverse, chop, stretch) change where it reads */
 static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm, int32_t lat, double L, int bar0,
                         float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
-  uint32_t ts = 0, te = 0;                                /* TRIM (a CATCH take): the cut start on the downbeat, silence after the end */
-  if (ly->role == R_AUDIO && !ly->smp_src) { memcpy(&ts, ly->trim, 4); memcpy(&te, ly->trim + 4, 4); }
-  double L0 = 0.0;                                        /* the loop points (TAPE's wheel): a part of the loop */
-  if (ly->tp_llen && ly->tp_llen < L) { L0 = ly->tp_lstart; if (L0 + ly->tp_llen > L) L0 = L - ly->tp_llen; L = ly->tp_llen; }
-  float rsps = rate * 60.0f / bpm / 4.0f;                 /* the source's samples per step */
-  float fade = rate * 0.003f;                             /* 3 ms at the loop's edges */
+  of_lread r = { p, avail, L, 0.0, rate * 60.0f / bpm / 4.0f, rate * 0.003f, lat, 0, 0 };   /* rsps: the source's samples per step; 3 ms fades */
+  if (ly->role == R_AUDIO && !ly->smp_src) { memcpy(&r.ts, ly->trim, 4); memcpy(&r.te, ly->trim + 4, 4); }   /* TRIM: the cut start on the downbeat */
+  if (ly->tp_llen && ly->tp_llen < L) { r.L0 = ly->tp_lstart; if (r.L0 + ly->tp_llen > L) r.L0 = L - ly->tp_llen; L = r.L = ly->tp_llen; }   /* the loop points */
   double spd = ly->tp_speed < 0 ? 0.5 : ly->tp_speed > 0 ? 2.0 : 1.0;
   if (L / spd > OF_CYCLE) spd = 1.0;
-  double Lp = L / spd;                                    /* the loop's length in the band's steps */
-  for (int k = 0; k < m; k++) {
-    double q = pos + k / sps - bar0 * g_bl;
-    q -= Lp * (double)(int64_t)(q / Lp); if (q < 0.0) q += Lp;
-    q *= spd;                                             /* now in the source's steps, 0 .. L */
-    double edge = q;                                      /* for the fades: where in a piece we are */
-    double piece = L;
-    if (ly->tp_chop) {                                    /* slices of an eighth (2 steps) */
-      int n = (int)(q / 2.0), ns = (int)(L / 2.0); if (ns < 1) ns = 1;
-      double in = q - n * 2.0;
-      uint32_t h = tp_hash((uint32_t)n * 2654435761u + ly->seed);
-      int src = n;
-      if (ly->tp_chop == 1) src = (int)(h % (uint32_t)ns);
-      else if (ly->tp_chop == 2) { if ((h & 3) == 0 && n > 0) src = n - 1; if ((h & 7) == 1) { in *= 2.0; if (in >= 2.0) in -= 2.0; } }
-      else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
-      q = src * 2.0 + in; edge = in; piece = 2.0;
+  double S = st_factor(ly);                               /* STRETCH: the loop S times longer, its pitch where it was */
+  double Lp = L * S / spd;                                /* the loop's length in the band's steps */
+  if (Lp > OF_CYCLE) Lp = OF_CYCLE;                       /* (longer than the cycle: its start, over the cycle) */
+  if (S == 1.0) {
+    for (int k = 0; k < m; k++) {
+      double q = pos + k / sps - bar0 * g_bl;
+      q -= Lp * (double)(int64_t)(q / Lp); if (q < 0.0) q += Lp;
+      b[k] += lr_tap(&r, ly, q * spd);
     }
-    if (ly->tp_rev) q = L - q;
-    if (q < 0.0) q = 0.0;
-    q += L0;
-    float fi = lat + (float)ts + (float)q * rsps;
-    uint32_t i = (uint32_t)fi;
-    if (i + 1 >= avail) continue;
-    float tail = 1.0f;
-    if (te) { float left = (float)(lat + (int32_t)te) - fi; if (left <= 0.0f) continue; tail = left / fade; if (tail > 1.0f) tail = 1.0f; }
-    float fr = fi - (float)i;
-    float y = (p[i] + (p[i + 1] - p[i]) * fr) * (1.0f / 32768.0f);
-    float e1 = (float)edge * rsps / fade, e2 = (float)(piece - edge) * rsps / fade;
-    float g = e1 < e2 ? e1 : e2; if (g > 1.0f) g = 1.0f;
-    b[k] += y * g * tail;
+    return;
+  }
+  /* the slices: each G samples long, read at the tape's own speed from where the stretched loop is when it starts – the
+     cut between them is the 90s buzz; SMOOTH crossfades a second row of slices, half a slice behind */
+  double G = (ly->st_grain ? ly->st_grain : 30) * 0.001 * SR;
+  float sm = ly->st_smooth * 0.01f;
+  double perS = spd / sps;                                /* source steps per output sample, at the tape's speed */
+  for (int k = 0; k < m; k++) {
+    double qb = pos + k / sps - bar0 * g_bl;
+    qb -= Lp * (double)(int64_t)(qb / Lp); if (qb < 0.0) qb += Lp;
+    double t = qb * sps;                                  /* output samples into the loop */
+    double n = (double)(int64_t)(t / G), t0 = n * G;
+    float ph = (float)((t - t0) / G);
+    double qa = t0 * perS / S + (t - t0) * perS;
+    if (sm < 0.01f) { b[k] += lr_tap(&r, ly, qa); continue; }
+    float w = (0.5f - vd_absf(ph - 0.5f)) / (0.5f * sm); if (w > 1.0f) w = 1.0f;
+    double t1 = t0 + (ph < 0.5f ? -0.5 : 0.5) * G;       /* the other row's slice start */
+    double qo = t1 * perS / S + (t - t1) * perS;
+    b[k] += lr_tap(&r, ly, qa) * w + lr_tap(&r, ly, qo) * (1.0f - w);
   }
 }
 

@@ -119,7 +119,7 @@ static int lpage_key(int id)
   int n, env;
   switch (id) {
   case VB_K1: case VB_K2:
-    if (PUB.role[l] == R_AUDIO) { u_page = PG_TAPE; return 1; }
+    if (PUB.role[l] == R_AUDIO) { u_tp_view = id == VB_K2; u_page = PG_TAPE; return 1; }
     if (PUB.engine[l] == E_SAMPLE) { u_page = PG_TRACKER; return 1; }
     if (PUB.role[l] == R_INPUT) { toast("THE INPUT'S SOUND IS ON LIVE (F3)"); return 1; }
     ptab(PUB.engine[l], &n, &env);

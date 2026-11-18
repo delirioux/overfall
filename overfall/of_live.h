@@ -73,6 +73,7 @@ typedef struct {
   vd_svf vc_m_[VC_B], vc_c_[VC_B][2];
   float vc_env_[VC_B], vc_ph_[4];
   float cr_hold_[2], cr_ph_[2];
+  float st_hold_; int st_n_;            /* STRETCH's BITS (an audio layer's board) */
 } of_pbs;
 #define PB_N 12                         /* LIVE, and the layers with pedals (FX): eleven at once */
 static of_pbs pbs[PB_N];

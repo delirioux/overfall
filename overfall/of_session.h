@@ -305,6 +305,7 @@ static void ss_ui_layers(const of_layer *L)
     of_tapeui *t = &u_tp[l];
     t->pitch = ly->tp_pitch; t->keep = ly->tp_keep; t->speed = ly->tp_speed; t->rev = ly->tp_rev; t->chop = ly->tp_chop;
     t->cut = ly->tp_cut; t->res = ly->tp_res;
+    t->sx = ly->st_x; t->grain = ly->st_grain ? ly->st_grain : 30; t->smooth = ly->st_smooth; t->bits = ly->st_bits;
     of_amui *a = &u_am[l];
     a->bits = ly->am_bits; a->rate = ly->am_rate; a->slide = ly->am_slide; a->arp = ly->am_arp; a->pp = ly->am_pp; a->retrig = ly->am_retrig; a->rev = ly->engine == E_SAMPLE && ly->tp_rev;
     u_lboard_n[l] = ly->board_n > OF_PEDALS ? OF_PEDALS : ly->board_n;

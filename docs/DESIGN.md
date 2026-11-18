@@ -44,7 +44,8 @@ it.
   notes play as a layer of their own, never rewritten by the composer), **SEED** (the band takes the take's key and
   chords) or **BOTH**.
 - **Audio layer:** a take kept as audio and played as a layer, following the tempo. Change its sound: pitch and speed,
-  chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE.
+  chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE. STRETCH
+  (K2) makes it longer or shorter with its pitch kept, the way the 90s samplers did it: in slices.
 - **Input channel (LIVE):** the audio input as a channel in the mixer, like any layer – a synth, guitar, drum machine,
   phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
   Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
@@ -320,3 +321,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   composer's pattern keeps its fill for the end of each 8-bar phrase and of the section, and the passes in between
   breathe – a few notes off the beat rest (not the kick or the snare, not a note set by hand). Your own patterns, and a
   pattern on LOOP, play exactly as saved.
+- **STRETCH, the 90s way** (18 Nov): an audio layer or a sample loop made 1/2x to 8x as long with its pitch kept, as an
+  Akai or an ASR did it: the sound cut into slices of a few milliseconds, each read at its own speed, repeated or skipped.
+  The cut between slices is the sound – short slices buzz (the "modem" voice of jungle and hardcore), longer ones
+  stutter; SMOOTH crossfades them for a cleaner stretch; BITS adds the sampler's 12 or 8 bits at a lower rate. Not on the
+  live input, which can't be read ahead.

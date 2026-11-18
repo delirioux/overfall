@@ -516,6 +516,10 @@ static void apply_cmd(const of_cmdmsg *m)
     case 4: ly->tp_chop = (uint8_t)vd_clamp(m->f, 0.0f, 3.0f); break;
     case 5: ly->tp_cut = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 6: ly->tp_res = vd_clamp(m->f, 0.0f, 1.0f); break;
+    case 7: ly->st_x = (int8_t)vd_clamp(m->f, -2.0f, 6.0f); break;
+    case 8: ly->st_grain = (uint8_t)vd_clamp(m->f, 5.0f, 80.0f); break;
+    case 9: ly->st_smooth = (uint8_t)vd_clamp(m->f, 0.0f, 100.0f); break;
+    case 10: ly->st_bits = (uint8_t)vd_clamp(m->f, 0.0f, 2.0f); break;
     default: break;
     }
     break;

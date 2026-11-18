@@ -7,11 +7,14 @@
 #ifndef OF_TAPEUI_H
 #define OF_TAPEUI_H
 
-typedef struct { int pitch, keep, speed, rev, chop; float cut, res; } of_tapeui;
+typedef struct { int pitch, keep, speed, rev, chop; float cut, res; int sx, grain, smooth, bits; } of_tapeui;
+static int u_tp_view;                   /* 0 TAPE (K1), 1 STRETCH (K2) */
+static const char *const ST_NAME[9] = { "1/2 X", "3/4 X", "AS RECORDED", "1.5 X", "2 X", "3 X", "4 X", "6 X", "8 X" };
+static const char *const BITS_NAME[3] = { "FULL", "12-BIT", "8-BIT" };
 static of_tapeui u_tp[OF_LAYERS];
 static const char *const CHOP_NAME[4] = { "OFF", "SHUFFLE", "STUTTER", "REV SLICES" };
 
-static void tape_reset_ui(int l) { memset(&u_tp[l], 0, sizeof u_tp[l]); u_tp[l].cut = 0.5f; u_tp[l].res = 0.15f; u_lboard_n[l] = 0; }
+static void tape_reset_ui(int l) { memset(&u_tp[l], 0, sizeof u_tp[l]); u_tp[l].cut = 0.5f; u_tp[l].res = 0.15f; u_tp[l].grain = 30; u_lboard_n[l] = 0; }
 static void am_ui_new(int l);
 static void trim_open(int l);   /* (of_trimui.h) */
 static void tape_ui_new(int l) { tape_reset_ui(l); am_ui_new(l); }
@@ -52,6 +55,15 @@ static int tape_event(const vibe_event *e)
       par_set(&P_LSTART, l, (float)st);
       return 1;
     }
+    if (u_tp_view) {                                    /* STRETCH */
+      if (!t->grain) t->grain = 30;
+      if (e->id == VE_1 && d) { t->sx += d; if (t->sx < -2) t->sx = -2; if (t->sx > 6) t->sx = 6; tp_send(l, 7, (float)t->sx); }
+      else if (e->id == VE_2 && d) { t->grain += d; if (t->grain < 5) t->grain = 5; if (t->grain > 80) t->grain = 80; tp_send(l, 8, (float)t->grain); }
+      else if (e->id == VE_3 && d) { t->smooth += e->value * 2; if (t->smooth < 0) t->smooth = 0; if (t->smooth > 100) t->smooth = 100; tp_send(l, 9, (float)t->smooth); }
+      else if (e->id == VE_4 && d) { t->bits += d; if (t->bits < 0) t->bits = 0; if (t->bits > 2) t->bits = 2; tp_send(l, 10, (float)t->bits); }
+      else return 0;
+      return 1;
+    }
     if (e->id == VE_1 && d) { t->pitch += d; if (t->pitch < -24) t->pitch = -24; if (t->pitch > 24) t->pitch = 24; tp_send(l, 0, (float)t->pitch); }
     else if (e->id == VE_2 && d) { t->speed += d; if (t->speed < -1) t->speed = -1; if (t->speed > 1) t->speed = 1; tp_send(l, 2, (float)t->speed); }
     else if (e->id == VE_3) {                           /* stops at OPEN on the way across */
@@ -72,7 +84,7 @@ static int tape_event(const vibe_event *e)
   case VB_F5: trim_open(l); return 1;
   case VB_F6:
     tape_reset_ui(l); u_lboard_n[l] = 0;
-    for (int k = 0; k <= 6; k++) tp_send(l, k, k == 5 ? 0.5f : k == 6 ? 0.15f : 0.0f);
+    for (int k = 0; k <= 10; k++) tp_send(l, k, k == 5 ? 0.5f : k == 6 ? 0.15f : k == 8 ? 30.0f : 0.0f);
     cmd_send(C_TB_CLEAR, (uint8_t)l, 0, 0, 0.0f);
     toast("TAPE RESET");
     return 1;
@@ -97,14 +109,15 @@ static void draw_tape(void)
   int l = u_sel;
   const of_tapeui *t = &u_tp[l];
   char b[32];
-  int tx = 12 + vg_text("TAPE", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
+  int tx = 12 + vg_text(u_tp_view ? "STRETCH" : "TAPE", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
+  vg_text(u_tp_view ? "K1 TAPE" : "K2 STRETCH", 470, 31, VG_SMALL, DIM, VG_RIGHT);
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; const char *nm = PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "AUDIO TAKE"; for (const char *q = nm; *q && n < 28; q++) b[n++] = *q; b[n] = 0; }
   vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT);
   /* the reels turn with the band; backwards when reversed, at the speed it reads */
   vg_rect(0, 50, 480, 184, WELL);
   float spd = t->speed < 0 ? 0.5f : t->speed > 0 ? 2.0f : 1.0f;
-  float ang = (PUB.step >= 0 ? PUB.step : 0) / 16.0f * spd * (t->rev ? -1.0f : 1.0f);
+  float ang = (PUB.step >= 0 ? PUB.step : 0) / 16.0f * spd * (t->rev ? -1.0f : 1.0f) / ST_X[t->sx + 2];
   ang -= (float)(int)ang; if (ang < 0) ang += 1.0f;
   tape_reel(150, 128, 56, ang, PUB.playing);
   tape_reel(330, 128, 56, ang * 0.8f, PUB.playing);
@@ -130,6 +143,8 @@ static void draw_tape(void)
   if (t->keep) { vg_text("PITCH KEPT", 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
   if (t->rev) { vg_text("REVERSE", 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
   if (t->chop) { vg_text(CHOP_NAME[t->chop], 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
+  if (t->sx) { char sb[24] = "STRETCH "; int n = 8; for (const char *q = ST_NAME[t->sx + 2]; *q; q++) sb[n++] = *q; sb[n] = 0; vg_text(sb, 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
+  if (t->bits) { vg_text(BITS_NAME[t->bits], 470, y, VG_SMALL, TEAL, VG_RIGHT); y += 16; }
   if (u_lboard_n[l]) { vg_itoa(u_lboard_n[l], b); int n = (int)strlen(b); const char *q = " PEDALS"; while (*q) b[n++] = *q++; b[n] = 0; vg_text(b, 470, y, VG_SMALL, TEAL, VG_RIGHT); }
   /* encoders */
   char v1[12], v3[16], v4[12];
@@ -140,6 +155,14 @@ static void draw_tape(void)
   vg_itoa((int)(t->res * 100.0f + 0.5f), v4); { int n = (int)strlen(v4); v4[n++] = ' '; v4[n++] = '%'; v4[n] = 0; }
   const char *K[4] = { "PITCH", "SPEED", "FILTER", "RES" };
   const char *Vv[4] = { v1, t->speed < 0 ? "HALF" : t->speed > 0 ? "DOUBLE" : "AS RECORDED", v3, v4 };
+  if (u_tp_view) {
+    static char g2[12], s3[12];
+    vg_itoa(t->grain ? t->grain : 30, g2); { int n = (int)strlen(g2); const char *q = " MS"; while (*q) g2[n++] = *q++; g2[n] = 0; }
+    if (!t->smooth) { const char *q = "HARD CUT"; int n = 0; while (*q) s3[n++] = *q++; s3[n] = 0; }
+    else { vg_itoa(t->smooth, s3); int n = (int)strlen(s3); s3[n++] = ' '; s3[n++] = '%'; s3[n] = 0; }
+    K[0] = "STRETCH"; K[1] = "GRAIN"; K[2] = "SMOOTH"; K[3] = "BITS";
+    Vv[0] = ST_NAME[t->sx + 2]; Vv[1] = g2; Vv[2] = s3; Vv[3] = BITS_NAME[t->bits];
+  }
   c_encoders(K, Vv);
   static const char *const F[6] = { "KEEP PITCH", "REVERSE", "CHOP", "PEDALS", "TRIM", "RESET" };
   for (int i = 0; i < 6; i++) {

@@ -14,7 +14,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 15 December 2026). Version 0.4 has:
+In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET). Version 0.4 has:
 
 - **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
   break, bridge, outro), 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
@@ -50,6 +50,20 @@ In development, for the VIBE Box Challenge (submissions close 15 December 2026).
   **EXPORT** the song as a `.overfall` file (IMPORT it on any VIBE FM), as a WAV mix and as WAV stems (a layer each, plus
   the room) – 32-bit float, 24-bit or 16-bit.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
+
+## What of the VIBE it uses
+
+All seven things the FM-1 can't do:
+
+- **Audio inputs:** LIVE (the input as a channel through ten pedals), CATCH (a phrase sung or played becomes notes, chords
+  or an audio layer), FOLLOW, GRAB and RESAMPLE.
+- **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, TAPE and STRETCH, Siren Space; and a 1280 x 720 stage in the
+  plugin and the browser.
+- **Pads:** mutes and solos, scenes, patterns, DROP / FILL, the keys.
+- **Four knobs:** every tab is a set of four.
+- **CV:** CV and gate out per layer, clock in and out.
+- **DAW song position:** in the plugin Overfall follows the host's tempo and position, bar for bar.
+- **Extra memory:** 16 MB of samples, audio takes and 16 layers of 16 bars each.
 
 The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in
 [overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**).

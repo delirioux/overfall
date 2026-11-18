@@ -251,7 +251,12 @@ typedef struct {
   uint8_t ans_src, ans_mode, ans_when, ans_len;   /* COMPOSER ANSWERS (of_answer.h): what it listens to (255: what you play
                                     on any other layer), AM2_*, 0 in turn / 1 behind, 1-2-4 bars */
   int8_t ans_shift;              /* its notes moved within the key, in scale steps (0, 2 a third, 4 a fifth, 7 an octave, -7) */
-  uint8_t spare[45];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  /* TAPE's STRETCH (K2): the 90s sampler's time-stretch – slices read at their own speed, so the pitch stays */
+  int8_t st_x;                   /* -2..6: 1/2x, 3/4x, as recorded (0), 1.5x, 2x, 3x, 4x, 6x, 8x longer */
+  uint8_t st_grain;              /* a slice, ms (0 = 30) */
+  uint8_t st_smooth;             /* 0 a hard cut (the buzz) .. 100 slices crossfaded */
+  uint8_t st_bits;               /* 0 full, 1 12-bit at half the rate, 2 8-bit at a quarter */
+  uint8_t spare[41];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }

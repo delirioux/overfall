@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# A version tag (v0.5.0, v1.0.0 ...) builds Overfall with the pinned SDK, runs vibe-check and makes a GitHub release
+# with the .wasm and the .zip: the release the VIBE Box Challenge asks for. Add the screenshot to the release by hand.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Zig 0.13.0
+        run: pip install --break-system-packages ziglang==0.13.0
+      - name: Build and vibe-check
+        run: sh tools/build.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/overfall.wasm build/overfall.zip overfall/icon.png \
+            --title "Overfall $GITHUB_REF_NAME" --notes "Overfall $GITHUB_REF_NAME for the VIBE FM. Drop overfall.wasm onto the device in the VIBE FM Playground, or load overfall.zip in the plugin."

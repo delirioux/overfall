@@ -1,6 +1,6 @@
 # Overfall roadmap
 
-The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23:59 CET). The design is in
+The road to the VIBE Box Challenge entry (submissions close 18 December 2026, 23:59 CET; voting 19 to 26 December, the winners on 27 December). The design is in
 [DESIGN.md](DESIGN.md).
 
 ## 0.0 Skeleton (done)
@@ -26,6 +26,9 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 - [x] TAPE page (K1 on an audio layer or a sample loop): pitch -24..+24 with or without the speed (KEEP PITCH), half or
   double speed, reverse, chop (shuffle, stutter, reversed slices), filter low-pass .. open .. high-pass, and PEDALS:
   the layer's own pedalboard with every LIVE pedal
+- [x] STRETCH (K2 on an audio layer or a sample loop, 18 Nov): the 90s sampler's time-stretch – 1/2x to 8x longer, the
+  pitch kept; GRAIN 5-80 ms (short slices buzz, the "modem" sound), SMOOTH from a hard cut to crossfaded slices, BITS
+  full / 12-bit / 8-bit with the rate lowered
 - [x] Input channel (LIVE): IN 1, IN 2 or IN 1 + 2 stereo as a layer; pedalboard with filter, drive, fuzz, chorus,
   flanger, tape (add, remove, reorder, bypass); MONITOR (dry or through the pedals)
 - [x] LIVE pedals for voices: autotune (snaps to the band's scale), harmoniser (third + fifth in key), vocoder (14 bands on the band's chord)
@@ -309,9 +312,12 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)
 - [ ] The repository public
-- [ ] A GitHub release with the `.wasm` and a screenshot
+- [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
+- [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
+- [x] README names the VIBE features it uses, in the rules' words (audio inputs, screen, pads, four knobs, CV, DAW song
+  position, extra memory)
 
-## 1.0 The entry (by 15 December 2026, 23:59 CET)
+## 1.0 The entry (by 18 December 2026, 23:59 CET)
 
 - [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
 
