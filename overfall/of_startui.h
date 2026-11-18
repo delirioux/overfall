@@ -60,6 +60,7 @@ static void draw_start(void)
   vg_text("HOW DO YOU PLAY TODAY?", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_text("AT POWER-ON", 468, 31, VG_SMALL, FAINT, VG_RIGHT);
   vg_rect(4, 48, 472, 232, PANEL);
+  xmas_snow();
   int y = 51, last = -1;
   for (int r = 0; r < n; r++) {
     int g = SP_GROUP[it[r]], sel = r == sp_sel, rh = sel ? 44 : 28;
@@ -72,6 +73,7 @@ static void draw_start(void)
     vg_text(">", 466, y + (sel ? 10 : 3), VG_MED, sel ? GC[g] : LINE, VG_RIGHT);
     y += rh;
   }
+  xmas_start(y);
   of_text_fit("DATA: CHOOSE   ENTER: GO   PLAY: AS IT IS   (MENU > SESSIONS > AT POWER-ON)", 240, 292, VG_SMALL, FAINT, VG_CENTER, 470);
 }
 

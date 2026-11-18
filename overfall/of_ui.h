@@ -42,8 +42,9 @@ static int u_theme;                       /* kept on the device ("theme") */
 #define TEXT2   (TH->text2)
 #define WELL    (TH->well)
 #define SELBG   (TH->selbg)
-static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) u_theme = t; }
-static void theme_save(void) { uint8_t t = (uint8_t)u_theme; vibe_store_write("theme", &t, 1); }
+static uint8_t u_theme_set;              /* a theme was picked (else CHRISTMAS, while it is on, is the look) */
+static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
+static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
 /* a theme with square corners draws every rounded box square */
 static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, c); }
 #define vg_round of_round
@@ -202,6 +203,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_pedalui.h"
 #include "of_feelui.h"
 #include "of_tapeui.h"
+#include "of_xmasui.h"
 #include "of_samplingui.h"
 #include "of_trackerui.h"
 #include "of_spaceui.h"
@@ -703,7 +705,9 @@ static void draw_topbar(void)
     x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
     buf[0] = (char)('1' + (step < 0 ? 0 : (step / g_bl) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
     if (x + 24 < xr) vg_text(buf, x, Y, VG_BOLD, FOAM, VG_LEFT);
+    x += 24;
   }
+  xmas_topbar(x + 4, xr);                                /* CHRISTMAS: holly and bells, where there is room */
   draw_stepline(21);
 }
 

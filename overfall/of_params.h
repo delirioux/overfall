@@ -28,7 +28,8 @@ static const char *const KICK_N[KK_N] = { "ROUND", "909", "808", "ACOUSTIC", "HA
 static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK", "ACOUSTIC", "MARCHING" };
 static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK", "ACOUSTIC" };
 static const char *const ALGO_N[4] = { "4>3>2>1", "2>1 + 4>3", "2+3+4>1", "4>1,2,3" };
-static const char *const PMT_N[PM_COUNT] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA", "RAIN", "DROPS", "WATERFALL", "THUNDER" };
+static const char *const PMT_N[PM_COUNT] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA", "RAIN", "DROPS", "WATERFALL", "THUNDER",
+                                                   "SLEIGH", "HANDBELL", "CHURCH", "CELESTA" };
 static const char *const GSRC_N[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
 static const char *const ONOFF_N[2] = { "OFF", "ON" };
 
@@ -135,9 +136,9 @@ static int par_shown(const of_par *p, int l)
 {
   if (!p->name) return 0;
   if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS) return 1;
-  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && m < PM_NATURE;
+  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && !pm_nature(m);
   size_t o = p->off;
-  if (m >= PM_NATURE) {                                  /* nature: SPREAD for the drops, DROP / ROLL for drops and thunder */
+  if (pm_nature(m)) {                                    /* nature: SPREAD for the drops, DROP / ROLL for drops and thunder */
     if (o == LO(patch.p.pm.vib)) return 0;
     if (o == LO(patch.p.pm.detune)) return m == PM_DROPS;
     if (o == LO(patch.p.pm.decay)) return m == PM_DROPS || m == PM_THUNDER;
@@ -153,7 +154,7 @@ static int par_shown(const of_par *p, int l)
 /* a setting's name on the page: nature's models call theirs what they do there */
 static const char *par_label(const of_par *p, int l)
 {
-  if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS || UL.patch.p.pm.type < PM_NATURE) return p->name;
+  if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS || !pm_nature(UL.patch.p.pm.type)) return p->name;
   int m = UL.patch.p.pm.type; size_t o = p->off;
   if (o == LO(patch.p.pm.hard)) return m == PM_THUNDER ? "OFTEN" : m == PM_DROPS ? "HOW MANY" : "AMOUNT";
   if (o == LO(patch.p.pm.body)) return m == PM_DROPS ? "ECHO" : m == PM_THUNDER ? "SUB" : "DEPTH";
@@ -221,7 +222,7 @@ static void par_text(const of_par *p, float v, char *o)
 {
   char b[16]; int n = 0;
   o[0] = 0;
-  if (p->off == LO(patch.p.pm.detune) && UL.engine == E_PHYS && UL.patch.p.pm.type >= PM_NATURE) {   /* the drops' SPREAD: octaves */
+  if (p->off == LO(patch.p.pm.detune) && UL.engine == E_PHYS && pm_nature(UL.patch.p.pm.type)) {   /* the drops' SPREAD: octaves */
     int t10 = (int)(v * 2.0f + 0.5f); vg_itoa(t10 / 10, o); n = (int)strlen(o); o[n++] = '.'; o[n++] = (char)('0' + t10 % 10);
     const char *q = " OCT"; while (*q) o[n++] = *q++; o[n] = 0; return;
   }

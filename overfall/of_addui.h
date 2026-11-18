@@ -35,6 +35,10 @@ static const of_addrow ADDROW[] = {
   { "WATERFALL",       "FALLING WATER, CHURNING ON ITS OWN",                  AK_READY, R_TEXTURE, "WATERFALL", AS_SPARSE },
   { "DROPLETS",        "DRIPS IN A CAVE, ON THE KEY'S PITCH",                 AK_READY, R_TEXTURE, "DROPLETS", AS_SPARSE },
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
+  { "SLEIGH BELLS",    "A STRAP OF BELLS SHAKEN AROUND THE BEAT",             AK_READY, R_PERC, "SLEIGH BELLS", AS_BUSY },
+  { "HANDBELLS",       "A TUNE ON HANDBELLS, ON TOP",                         AK_READY, R_LEAD, "HANDBELLS", AS_AUTO },
+  { "CELESTA",         "STEEL BARS, A TWINKLING FIGURE",                      AK_READY, R_PLUCK, "CELESTA", AS_AUTO },
+  { "CHURCH BELL",     "A BIG BELL TOLLING NOW AND THEN",                     AK_READY, R_TEXTURE, "CHURCH BELL", AS_SPARSE },
   /* a role: the composer picks the sound */
   { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
   { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },

@@ -14,14 +14,22 @@
 #define PM_N 2048                       /* delay per voice: the bore 0..1535, the jet 1536.. (blown) */
 static float pm_buf[OF_VOICES][PM_N];
 
-static const float MODE_RATIO[4][4] = {
+#define MODE_ROWS 8
+static const float MODE_RATIO[MODE_ROWS][4] = {
   { 1.0f, 3.93f, 9.54f, 16.0f },        /* marimba (bars tuned to near harmonics) */
   { 1.0f, 4.0f, 10.0f, 17.0f },         /* vibraphone */
   { 1.0f, 2.756f, 5.404f, 8.933f },     /* bell (a free bar's inharmonic modes) */
   { 1.0f, 5.95f, 9.8f, 16.4f },         /* kalimba (a tine) */
+  { 1.0f, 1.31f, 1.73f, 2.27f },        /* sleigh bells: a strap of small bells, each its own pitch (an octave and a half up) */
+  { 1.0f, 3.01f, 4.95f, 7.62f },        /* handbell: tuned for the fundamental and the twelfth above it */
+  { 0.5f, 1.0f, 1.19f, 2.0f },          /* church bell: hum, prime, the minor third (tierce), nominal */
+  { 1.0f, 2.756f, 5.404f, 8.933f },     /* celesta: a steel bar over a wooden resonator that keeps only the fundamental */
 };
-static const float MODE_GAIN[4][4] = { { 1.0f, 0.35f, 0.12f, 0.05f }, { 1.0f, 0.4f, 0.15f, 0.06f }, { 1.0f, 0.7f, 0.5f, 0.35f }, { 1.0f, 0.25f, 0.1f, 0.04f } };
-static const float MODE_DECAY[4][4] = { { 1.0f, 0.35f, 0.15f, 0.08f }, { 1.0f, 0.6f, 0.3f, 0.15f }, { 1.0f, 0.75f, 0.55f, 0.4f }, { 1.0f, 0.2f, 0.1f, 0.05f } };
+static const float MODE_GAIN[MODE_ROWS][4] = { { 1.0f, 0.35f, 0.12f, 0.05f }, { 1.0f, 0.4f, 0.15f, 0.06f }, { 1.0f, 0.7f, 0.5f, 0.35f }, { 1.0f, 0.25f, 0.1f, 0.04f },
+  { 1.0f, 0.9f, 0.8f, 0.7f }, { 1.0f, 0.45f, 0.15f, 0.07f }, { 0.55f, 1.0f, 0.75f, 0.6f }, { 1.0f, 0.12f, 0.05f, 0.02f } };
+static const float MODE_DECAY[MODE_ROWS][4] = { { 1.0f, 0.35f, 0.15f, 0.08f }, { 1.0f, 0.6f, 0.3f, 0.15f }, { 1.0f, 0.75f, 0.55f, 0.4f }, { 1.0f, 0.2f, 0.1f, 0.05f },
+  { 1.0f, 0.85f, 0.75f, 0.6f }, { 1.0f, 0.45f, 0.25f, 0.15f }, { 1.3f, 0.75f, 0.6f, 0.4f }, { 1.0f, 0.22f, 0.08f, 0.04f } };
+static inline int pm_row(int t) { return t >= PM_SLEIGH && t <= PM_CELESTA ? 4 + t - PM_SLEIGH : (t >= PM_MARIMBA && t <= PM_KALIMBA ? t - PM_MARIMBA : 0); }
 
 /* ---- NATURE (the SFX models): rain, droplets, a waterfall, rolling thunder ----------------------------------------
  * Modelled as nature makes them: a drop of water is a small bubble ringing as it closes (a sine that rises in pitch and
@@ -169,7 +177,7 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
 {
   float f = v->freq;
   v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f; v->pm_type = p->type;
-  if (p->type >= PM_NATURE) {                            /* nature: rain and the waterfall fade in, drops and thunder at once */
+  if (pm_nature(p->type)) {                              /* nature: rain and the waterfall fade in, drops and thunder at once */
     vd_env_set(&v->amp, p->type == PM_RAIN || p->type == PM_FALLS ? 0.8f : 0.002f, 0.1f, 1.0f, p->release, SR);
     vd_env_gate(&v->amp, 1); nt_on(v, vi, p, 1); return;
   }
@@ -190,14 +198,25 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
     float *buf = pm_buf[vi];
     for (int i = 0; i < PM_N; i++) buf[i] = 0.0f;
   } else {
-    int t = p->type - PM_MARIMBA; if (t < 0 || t > 3) t = 0;
+    int t = pm_row(p->type);
+    if (p->type == PM_SLEIGH) {                          /* the strap shaken: up an octave and a half; each shake a little apart */
+      if (!v->nz.s) v->nz.s = 0x9E3779B9u;
+      f = 2960.0f * vd_exp2(((float)v->note - 84.0f) / 48.0f) * (1.0f + vd_noise_next(&v->nz) * 0.03f);   /* (any note: a strap of bells; the pitch only leans) */
+      v->pm_lp = 0.0f; v->pm_lp2 = 0.0f;                 /* (the pellets: when the next one hits, how loud the hit is now) */
+    }
     for (int k = 0; k < 4; k++) {
       float fk = f * MODE_RATIO[t][k] * (k ? 1.0f + p->detune * 0.01f * k : 1.0f);
       v->md[k][0] = v->md[k][1] = 0.0f;
       if (fk > SR * 0.45f) { v->mc[k][0] = v->mc[k][1] = 0.0f; v->mg[k] = 0.0f; continue; }
       float hi = 1.4f - 0.4f * f / 2000.0f; if (hi < 0.2f) hi = 0.2f;   /* high notes ring shorter – never longer than forever */
       float dk = p->decay * MODE_DECAY[t][k] * hi; if (dk < 0.001f) dk = 0.001f;
-      float r = vd_exp2(-1.0f / (dk * SR * 0.6931f));
+      float r;
+      if (p->type >= PM_SLEIGH) {                        /* (the Christmas models: DECAY is the time to -60 dB; worked out exactly –
+                                                            vd_exp2 is off by 1e-4 so near 1, and a pole needs better) */
+        if (p->type == PM_SLEIGH) dk = p->decay * MODE_DECAY[t][k];
+        float x = -6.9078f / (dk * SR);
+        r = 1.0f + x * (1.0f + x * (0.5f + x * 0.16666667f));
+      } else r = vd_exp2(-1.0f / (dk * SR * 0.6931f));
       float w = 6.2831853f * fk / SR;
       v->mc[k][0] = 2.0f * r * vd_sin(0.25f + fk / SR); v->mc[k][1] = -r * r;   /* 2r cos w, -r^2 */
       v->mg[k] = MODE_GAIN[t][k] * (k ? (0.4f + 0.6f * p->bright * v->vel) : 1.0f) * w * 0.5f;
@@ -208,7 +227,7 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
 static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel, float *out, int n)
 {
   if (v->pm_type != p->type) { v->active = 0; return; }   /* the sound became another model (INSTR, a pattern): this voice ends */
-  if (p->type >= PM_NATURE) { nt_render(v, vi, p, feel, out, n); return; }
+  if (pm_nature(p->type)) { nt_render(v, vi, p, feel, out, n); return; }
   float *buf = pm_buf[vi];
   float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
   float pf = v->freq * lay_pmul[v->layer];
@@ -263,8 +282,19 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
       a = 1.0f;                                          /* the breath is the envelope */
       if (v->amp.stage == 0) { v->active = 0; return; }
     } else {
-      float x = v->pm_t == 0.0f ? 1.0f : 0.0f;           /* the strike */
-      if (v->pm_t < 0.002f) x += vd_noise_next(&v->nz) * p->hard * 0.3f;
+      float x;
+      if (p->type == PM_SLEIGH) {                        /* a shake: the pellets hit the bells' shells, a dozen times in 60 ms */
+        if (v->pm_t >= v->pm_lp && v->pm_t < 0.02f + 0.08f * p->hard) {
+          v->pm_lp2 = 0.4f + 0.6f * nt_u(v);
+          v->pm_lp = v->pm_t + 0.002f + 0.009f * nt_u(v);
+        }
+        x = vd_noise_next(&v->nz) * v->pm_lp2 * 0.12f;
+        v->pm_lp2 *= 0.985f;
+        y += x * (0.15f + 0.25f * bright);              /* the rattle itself */
+      } else {
+        x = v->pm_t == 0.0f ? 1.0f : 0.0f;               /* the strike */
+        if (v->pm_t < 0.002f) x += vd_noise_next(&v->nz) * p->hard * 0.3f;
+      }
       v->pm_t += 1.0f / SR;
       for (int k = 0; k < 4; k++) {
         float s = v->mc[k][0] * v->md[k][0] + v->mc[k][1] * v->md[k][1] + x;

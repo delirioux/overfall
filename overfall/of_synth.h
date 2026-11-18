@@ -149,6 +149,11 @@ static const of_preset PRESET[] = {
   { "DROPLETS",        RB_STYLE | RB(R_TEXTURE) | RB(R_PLUCK), PM(PM_DROPS, 2.0f, 0.50f, 0.50f, 0.30f, 4.0f, 1.5f, 0.0f) },
   { "WATERFALL",       RB_STYLE | RB(R_TEXTURE), PM(PM_FALLS, 1.0f, 0.50f, 0.60f, 0.50f, 0.0f, 3.0f, 0.0f) },
   { "ROLLING THUNDER", RB_STYLE | RB(R_TEXTURE), PM(PM_THUNDER, 7.0f, 0.40f, 0.60f, 0.40f, 0.0f, 5.0f, 0.0f) },
+  /* Christmas (1.0: appended; RB_STYLE: you pick them, or the Christmas jingle does) */
+  { "SLEIGH BELLS",    RB_STYLE | RB(R_PERC) | RB(R_TEXTURE), PM(PM_SLEIGH, 0.35f, 0.70f, 0.0f, 0.55f, 0.0f, 0.30f, 0.0f) },
+  { "HANDBELLS",       RB_STYLE | RB(R_LEAD) | RB(R_PLUCK), PM(PM_HANDBELL, 3.5f, 0.60f, 0.0f, 0.30f, 0.0f, 2.00f, 0.0f) },
+  { "CHURCH BELL",     RB_STYLE | RB(R_TEXTURE), PM(PM_CHURCH, 7.0f, 0.60f, 0.0f, 0.50f, 0.0f, 6.00f, 0.0f) },
+  { "CELESTA",         RB_STYLE | RB(R_PLUCK) | RB(R_LEAD) | RB(R_CHORDS), PM(PM_CELESTA, 1.6f, 0.60f, 0.0f, 0.40f, 0.0f, 0.60f, 0.0f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 
@@ -297,7 +302,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
 {
   of_layer *ly = &S.L[layer];
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
-  if (ly->patch.engine == E_PHYS && ly->patch.p.pm.type >= PM_NATURE) {   /* nature: one voice a layer, the next note takes it over */
+  if (ly->patch.engine == E_PHYS && pm_nature(ly->patch.p.pm.type)) {   /* nature: one voice a layer, the next note takes it over */
     for (int i = 0; i < OF_VOICES; i++) {
       of_voice *v = &V[i];
       if (!v->active || v->layer != layer || v->pm_type != ly->patch.p.pm.type) continue;

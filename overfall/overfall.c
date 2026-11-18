@@ -296,6 +296,7 @@ static void hand_bar_line(int bar)
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
 #include "of_dropfill.h"
 #include "of_answer.h"
+#include "of_xmas.h"
 
 static void step_fire(int gstep, float sps, int any_solo)
 {
@@ -1350,8 +1351,10 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     lfo_restore();
     for (int i = 0; i < OF_LAYERS; i++) { PUB.lfo_v[i][0] = lf_out[i][0]; PUB.lfo_v[i][1] = lf_out[i][1]; }
     float dl_len = vd_clamp(SR * 60.0f / bpm * 0.75f, 64.0f, (float)(DL_N - 4));
+    float xml[OF_SUB], xmr[OF_SUB], xms[OF_SUB];
+    xm_render(xml, xmr, xms, m);                          /* CHRISTMAS: the jingle, beside the band */
     for (int k = 0; k < m; k++) {
-      float L = 0.0f, R = 0.0f, send = 0.0f, dsend = 0.0f;
+      float L = xml[k], R = xmr[k], send = xms[k], dsend = 0.0f;
       float pe = pump_env * pump_env;
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
@@ -1456,6 +1459,7 @@ static void pd_load(void);
 static void ss_resume(void);
 static void st_init(void);                                /* (of_stage.h) */
 static void theme_load(void);                             /* (of_ui.h) */
+static void xmas_init(void);                              /* (of_xmasui.h) */
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
@@ -1497,6 +1501,7 @@ void vibe_on_init(float sample_rate)
   ss_resume();                                             /* the last session, when there is one and it is asked for */
   publish_session();
   publish_bar(0);
+  xmas_init();
   ui_init();
 }
 

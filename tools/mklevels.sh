@@ -20,7 +20,7 @@ import sys
 p = sys.argv[1]; t = open(p, encoding='utf-8').read()
 a = 'void vibe_on_init(float sample_rate)\n{'; b = '  ui_init();\n}\n'
 assert a in t and b in t, 'overfall.c: vibe_on_init not found as expected'
-t = t.replace(a, '#include "lvtest.h"\n' + a, 1).replace(b, '  ui_init();\n  lv_run();\n}\n', 1)
+t = t.replace(a, '#include "lvtest.h"\n' + a, 1).replace(b, '  ui_init();\n  XM_REQ = 0;\n  lv_run();\n}\n', 1)
 open(p, 'w', encoding='utf-8').write(t)
 PY
 (cd "$SDK" && sh tools/build.sh oflevels >/dev/null)

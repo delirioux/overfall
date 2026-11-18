@@ -93,8 +93,10 @@ enum { HK_NOISE, HK_METAL, HK_DARK, HK_ACOUSTIC, HK_N };
 
 /* PHYSICAL: a modelled instrument */
 enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA,
-       PM_RAIN, PM_DROPS, PM_FALLS, PM_THUNDER, PM_COUNT };   /* nature (SFX): rain, droplets, a waterfall, rolling thunder */
-#define PM_NATURE PM_RAIN                 /* the models from here are nature's: one voice a layer, it goes on while held */
+       PM_RAIN, PM_DROPS, PM_FALLS, PM_THUNDER,   /* nature (SFX): rain, droplets, a waterfall, rolling thunder */
+       PM_SLEIGH, PM_HANDBELL, PM_CHURCH, PM_CELESTA, PM_COUNT };   /* Christmas: struck metal, as the bars and bells */
+#define PM_NATURE PM_RAIN                 /* nature's models: one voice a layer, it goes on while held */
+static inline int pm_nature(int t) { return t >= PM_RAIN && t <= PM_THUNDER; }
 typedef struct {
   uint8_t type;
   float decay;                   /* s: how long it rings */

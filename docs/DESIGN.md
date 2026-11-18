@@ -326,3 +326,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   The cut between slices is the sound – short slices buzz (the "modem" voice of jungle and hardcore), longer ones
   stutter; SMOOTH crossfades them for a cleaner stretch; BITS adds the sampler's 12 or 8 bits at a lower rate. Not on the
   live input, which can't be read ahead.
+- **Christmas** (18 Nov): the voting runs 19 to 26 December, so Overfall dresses for it – on by default, one switch
+  off. Jingle Bells at power-on plays on voices of its own, never in the session: nothing to undo, and the band
+  starting is enough to end it. The instruments are new and modelled like the bars and bells: sleigh bells (a strap of
+  small bells, each its own pitch, rung by pellets a dozen times in a shake), handbells (the fundamental and the twelfth
+  above), a church bell (hum, prime, the minor third, nominal) and a celesta (a steel bar whose resonator keeps the
+  fundamental). Their DECAY is the time to -60 dB, worked out exactly.
