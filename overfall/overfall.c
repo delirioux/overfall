@@ -295,6 +295,7 @@ static void hand_bar_line(int bar)
 
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
 #include "of_dropfill.h"
+#include "of_answer.h"
 
 static void step_fire(int gstep, float sps, int any_solo)
 {
@@ -304,8 +305,9 @@ static void step_fire(int gstep, float sps, int any_solo)
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
     if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
-    if (a_barno < a_hand_end[i]) continue;                  /* played by hand: its part rests for the rest of the bar */
+    if (ly->comp != LC_ANSWER && a_barno < a_hand_end[i]) continue;   /* played by hand: its part rests for the rest of the bar */
     int lb = layer_bars(ly), spb = ly_spb(ly), lbar = gbar % lb;
+    if (ly->comp == LC_ANSWER) { lbar = an_lbar(ly, i); if (lbar < 0) continue; }   /* ANSWERS: its answer, or silent */
     if (ly->once) {                                         /* PLAYS ONCE: its bars from where it started, then silent */
       int rel = a_once_at[i] < 0 ? -1 : (int)a_barno - a_once_at[i];
       if (rel < 0) continue;
@@ -338,7 +340,7 @@ static void step_fire(int gstep, float sps, int any_solo)
       if (sg <= 0.0f) continue;
       vel *= sg;
       if (HS.fade && a_hand_end[i] && a_barno == a_hand_end[i]) vel *= 0.3f + 0.7f * s16 / (float)g_bl;   /* back softly */
-      if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer]
+      if (HS.room && i != a_hand_layer && a_hand_layer >= 0 && a_barno < a_hand_end[a_hand_layer] && ly->comp != LC_ANSWER
           && (ly->role == R_LEAD || ly->role == R_PLUCK || ly->role == S.L[a_hand_layer].role)) {   /* room for the hand */
         if (HS.room == HR_REST) continue;
         vel *= 0.5f;
@@ -453,6 +455,7 @@ static void apply_cmd(const of_cmdmsg *m)
       if (arp_active(ly)) arp_hand(li, nt, m->b, 1);         /* ARP: the held keys are its chord */
       else { voice_on(li, nt, m->b / 127.0f, -1, 1); midi_note_on(li, nt, m->b / 127.0f, -1, 0); }
       rc_note_on(li, m->a, m->b);                            /* REC */
+      an_hear_on(li, nt, m->b);                              /* COMPOSER ANSWERS: heard */
       if (hand_takes(li, m->f > 0.5f)) {                     /* HAND PLAY: the hand takes over (the rest of this bar + HS.rest) */
         a_hand_end[li] = a_barno + 1 + HS.rest; a_hand_layer = li; PUB.hand[li] = (uint8_t)(1 + HS.rest);
         for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }   /* and what was due goes */
@@ -460,7 +463,7 @@ static void apply_cmd(const of_cmdmsg *m)
       }
     }
     break;
-  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); rc_note_off(li, m->a); break; }
+  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); rc_note_off(li, m->a); an_hear_off(li, nt); break; }
   case C_PARAM: {                                        /* a field of the layer: a | b<<8 = offset | type<<12 */
     int off = m->a | ((m->b & 0x0F) << 8), ty = m->b >> 4;
     if (!ly->role || off < 0 || off + 4 > (int)sizeof(of_layer)) break;
@@ -532,7 +535,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }
     song_plan(m->a % FORM_COUNT, &r);
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
-    if (S.form == FORM_LOOP) { if (!S.h.user) prog_take(0); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i); sec_bright = 0.0f; }
+    if (S.form == FORM_LOOP) { if (!S.h.user) prog_take(0); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp == LC_AUTO) gen_layer(i); sec_bright = 0.0f; }
     else { song_harmony(); pt_from_form(a_playing); }    /* the form as the composer's patterns in a sequence */
     publish_session(); publish_song();
     break; }
@@ -570,7 +573,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_METER: {                                        /* METER: a = MT_*; the composer's parts written again on it */
     all_off(); pend_n = 0; midi_all_off(); rc_stop();
     mt_apply(m->a);
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp != LC_REQUEST) gen_layer(i);
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp == LC_AUTO) gen_layer(i);
     { int mode = pt_mode;
       if (mode != PT_FREE) pt_free();                    /* (the groove's own form back, not a pattern's stand-in) */
       if (S.form != FORM_LOOP && S.nsec) { pt_reset(0); song_harmony(); pt_from_form(a_playing); }   /* the composer's sequence, written again on the METER */
@@ -587,7 +590,26 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_FIRE: if (ly->role && ly->once) { a_once_pend[li] = 1; PUB.once_on[li] = 2; } break;   /* from the next bar */
   case C_TRIM: if (ly->role == R_AUDIO && !ly->smp_src) { uint32_t v = (uint32_t)(m->f > 0.0f ? m->f : 0.0f); memcpy(ly->trim + (m->a ? 4 : 0), &v, 4); } break;
-  case C_LCOMP: if (ly->role && ly->role < R_TAKE) ly->comp = (uint8_t)(m->a % LC_COUNT); break;
+  case C_LCOMP:
+    if (!ly->role || ly->role >= R_TAKE) break;
+    ly->comp = (uint8_t)(m->a % LC_COUNT);
+    if (ly->comp == LC_ANSWER) {                         /* it waits for you: its part empty, set to listen */
+      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 0; }
+      ly->bars = 16; an_from[li] = -1; an_call0[li] = -1;
+      if (!ly->ans_len) { ly->ans_len = 2; ly->ans_src = 255; }
+    }
+    break;
+  case C_ANSWER:                                          /* a = which (0 source, 1 mode, 2 when, 3 length, 4 shift), f = the value */
+    if (!ly->role) break;
+    switch (m->a) {
+    case 0: ly->ans_src = (uint8_t)(int)m->f; break;
+    case 1: ly->ans_mode = (uint8_t)((int)m->f % AM2_COUNT); break;
+    case 2: ly->ans_when = (uint8_t)((int)m->f & 1); break;
+    case 3: ly->ans_len = (uint8_t)(int)m->f; break;
+    default: ly->ans_shift = (int8_t)(int)m->f; break;
+    }
+    an_from[li] = -1; an_call0[li] = -1;
+    break;
   case C_WRITE: {                                        /* WRITE (SEQ): the layer; a = the bar (255 all), b = 0, f = busy 0..10 (11 as it is) | height+2 << 4 | keep yours << 8 */
     if (!ly->role || ly->role >= R_TAKE) break;
     int pk = (int)m->f, busy = pk & 15, oct = ((pk >> 4) & 7) - 2, keep = (pk >> 8) & 1;
@@ -965,11 +987,13 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
       case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
       case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
+      case AS_ANSWER: ly->comp = LC_ANSWER; ly->ans_src = 255; ly->ans_mode = AM2_ECHO; ly->ans_when = 0; ly->ans_len = 2; ly->ans_shift = 0; an_from[li] = -1; an_call0[li] = -1; break;
       default: break;
       }
-      if (S.h.style1 == 254) {                           /* BY HAND: its sound and its way of playing, no notes; WRITE when you want them */
+      if (S.h.style1 == 254 || ly->comp == LC_ANSWER) {  /* BY HAND (and ANSWERS): its sound and its way of playing, no notes; WRITE when you want them */
         for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
-        ly->comp = LC_REQUEST;
+        if (ly->comp != LC_ANSWER) ly->comp = LC_REQUEST;
+        if (ly->comp == LC_ANSWER) ly->bars = 16;
       } else gen_layer(li);                              /* the composer writes its part, to the chords there are */
     }
     publish_session();
@@ -1084,6 +1108,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           int bar = step / g_bl;
           a_barno++;
           xp_bar_line();
+          an_bar_line();                                     /* COMPOSER ANSWERS: a call over? its answer */
           /* a key still held: the hand keeps the layer for this bar too */
           for (int v = 0; v < OF_VOICES; v++) if (V[v].active && V[v].held && HS.rest && a_hand_end[V[v].layer] >= a_barno && a_hand_end[V[v].layer] < a_barno + 1 + HS.rest) a_hand_end[V[v].layer] = a_barno + 1 + HS.rest;   /* a key still held: the hand keeps it */
           ct_bar_line(bpm, bar);
@@ -1101,7 +1126,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           }
           if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */
             comp_evolve();
-            if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp != LC_REQUEST) gen_layer(i); publish_session(); }
+            if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp == LC_AUTO) gen_layer(i); publish_session(); }
           }
           fw_cur = bar;
           for (int i = 0; i < OF_LAYERS; i++) {
@@ -1111,7 +1136,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
               l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); a_dirty[i] = 1;
             }
           }
-          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { if (pt_mode == PT_FREE && (a_dirty[i] == 2 || S.L[i].comp != LC_REQUEST)) gen_layer(i); a_dirty[i] = 0; }   /* (ON REQUEST: VARIATION only) */   /* a pattern's notes stay */
+          for (int i = 0; i < OF_LAYERS; i++) if (a_dirty[i]) { if (pt_mode == PT_FREE && (a_dirty[i] == 2 || S.L[i].comp == LC_AUTO)) gen_layer(i); a_dirty[i] = 0; }   /* (ON REQUEST: VARIATION only) */   /* a pattern's notes stay */
           rc_bar_line(bar);
           hand_bar_line(bar);
           publish_bar(bar);

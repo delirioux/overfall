@@ -248,7 +248,10 @@ typedef struct {
                                     starts; (FIRE: once from the next bar, any time) – its bars, then silent */
   uint8_t rate;                  /* RT_*: the part's grid – its steps per bar (0 = 1/16, sixteen) */
   uint8_t xfade;                 /* SEGUE: 1 fades out over its pattern, 2 fades in (only while patterns play) */
-  uint8_t spare[50];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t ans_src, ans_mode, ans_when, ans_len;   /* COMPOSER ANSWERS (of_answer.h): what it listens to (255: what you play
+                                    on any other layer), AM2_*, 0 in turn / 1 behind, 1-2-4 bars */
+  int8_t ans_shift;              /* its notes moved within the key, in scale steps (0, 2 a third, 4 a fifth, 7 an octave, -7) */
+  uint8_t spare[45];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
@@ -387,19 +390,20 @@ static of_pat PT[PT_N];
 static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
 enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
 enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE, PO_LOOPSEC, PO_SEGUE };
+enum { AM2_ECHO, AM2_REVERSE, AM2_CONTINUE, AM2_CANON, AM2_COUNT };   /* COMPOSER ANSWERS: how it answers */
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_COUNT };
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS" };
 /* a layer's own: AUTO – the composer writes along as COMPOSER says; ON REQUEST – its notes stay until WRITE (SEQ's tab) */
-enum { LC_AUTO, LC_REQUEST, LC_COUNT };
-static const char *const LC_NAME[LC_COUNT] = { "AUTO", "ON REQUEST" };
+enum { LC_AUTO, LC_REQUEST, LC_ANSWER, LC_COUNT };
+static const char *const LC_NAME[LC_COUNT] = { "AUTO", "ON REQUEST", "ANSWERS" };
 enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
 enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY, PO2_COL, PO2_COLOUR };   /* C_PROG: a = which; b = the bar; f = the value */
-enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY };   /* C_LAYER_ADD: how the new layer plays */
+enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER };   /* C_LAYER_ADD: how the new layer plays */
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -456,6 +460,7 @@ typedef struct {
   volatile uint8_t mt, bl;                /* METER (MT_*), its bar in sixteenths */
   volatile uint8_t sec_loop;              /* LOOP: the section or pattern goes round */
   volatile uint8_t style1;                /* the groove's (or the pattern's) style + 1, as S.h.style1 */
+  volatile uint8_t an_bars[OF_LAYERS];   /* COMPOSER ANSWERS: how long the answer playing now is */
   volatile uint8_t segue_ok;              /* a SEGUE was made (1) or there was no room (2): the control flow says so */
   volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */

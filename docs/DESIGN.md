@@ -308,3 +308,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the tempo to the next one's; IN brings the new drums and bass and fades the rest in. Each composition knows itself
   (a number kept with its patterns), and a pattern of another composition brings its own tempo; within one composition
   the tempo stays the session's, as you set it.
+- **COMPOSER ANSWERS** (18 Nov): besides AUTO and ON REQUEST, a layer's composer can answer – a partner for the one who
+  plays by hand, as in call and response, the Continuator and the canon. It listens to what you play (any other layer,
+  one layer, or itself) and plays it back: ECHO, REVERSE, CONTINUE (your idea carried on: your rhythm, your intervals,
+  in the key, on the chords) or CANON (a round, behind you), in turn (in the gap after you stop) or behind, moved within
+  the key if asked. On a layer of its own by default (ADD › ANSWER): its own sound and place, never in your way.

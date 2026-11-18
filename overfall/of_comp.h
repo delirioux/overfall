@@ -1302,6 +1302,7 @@ static void gen_bar(int li, int bar, uint32_t *r)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
+  if (ly->comp == LC_ANSWER) return;                     /* (ANSWERS: its notes are what it heard) */
   if (gr_classic(ly)) { gen_bar16(li, bar, r); return; }
   if (fr_make(rt, &f)) { fg_bar(li, bar, r, &f); return; }
   gr_begin(ly);
@@ -1312,7 +1313,7 @@ static void gen_layer(int li)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
-  if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) return;
+  if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO || ly->comp == LC_ANSWER) return;   /* (ANSWERS: what it heard) */
   if (gr_classic(ly)) { gen_layer16(li); return; }
   if (fr_make(rt, &f)) { fg_layer(li, &f); return; }
   gr_begin(ly);
@@ -1442,7 +1443,7 @@ static void comp_evolve(void)
   for (int li = 0; li < OF_LAYERS; li++) {
     of_layer *ly = &S.L[li];
     if (ly->role == R_NONE || ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO) continue;
-    if (ly->comp == LC_REQUEST) continue;                 /* ON REQUEST: only WRITE writes it */
+    if (ly->comp != LC_AUTO) continue;                    /* ON REQUEST: only WRITE writes it; ANSWERS: what it hears */
     if (new_prog && ly->role != R_DRUMS && ly->role != R_PERC) { gen_layer(li); continue; }
     if (of_rf(&r) < 0.3f) {
       if (ly->role == R_LEAD) { ly->seed = of_rng(&r); gen_layer(li); }

@@ -106,14 +106,45 @@ static int seq_event(const vibe_event *e)
     cmd_send(C_FIRE, (uint8_t)l, 0, 0, 0.0f); toast("ONCE, FROM THE NEXT BAR"); return 1;
   }
   if (sq_tab == 2 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F2 || e->id == VB_F3 || e->id == VB_F4 || e->id == VB_F5)) return 1;
+  if (sq_tab == 1 && ul_for == l && UL.comp == LC_ANSWER && e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_3) {   /* ANSWERS */
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    if (!d) return 1;
+    if (e->id == VE_1) {                                 /* what it listens to: what you play, or one layer (itself too) */
+      int v = UL.ans_src == 255 ? -1 : UL.ans_src, k = 0;
+      do { v += d; if (v < -1) v = -1; if (v >= OF_LAYERS) { v = OF_LAYERS - 1; break; } if (++k > 20) break; } while (v >= 0 && !PUB.role[v]);
+      if (v >= 0 && !PUB.role[v]) v = UL.ans_src == 255 ? -1 : UL.ans_src;
+      UL.ans_src = (uint8_t)(v < 0 ? 255 : v); cmd_send(C_ANSWER, (uint8_t)l, 0, 0, (float)UL.ans_src);
+    } else if (e->id == VE_2) {
+      int v = UL.ans_mode + d; if (v < 0) v = 0; if (v >= AM2_COUNT) v = AM2_COUNT - 1;
+      if (v == AM2_CANON && UL.ans_src == l) v = AM2_CONTINUE;   /* (on itself: no round over your own notes) */
+      UL.ans_mode = (uint8_t)v; cmd_send(C_ANSWER, (uint8_t)l, 1, 0, (float)v);
+      static const char *const W[AM2_COUNT] = { "ECHO: YOUR PHRASE AGAIN", "REVERSE: YOUR PHRASE BACKWARDS", "CONTINUE: IT GOES ON WITH YOUR IDEA", "CANON: YOUR PHRASE BEHIND YOU, A ROUND" };
+      toast(W[v]);
+    } else {
+      static const int8_t SH[7] = { -7, -2, 0, 2, 4, 5, 7 };
+      int k = 2; for (int j = 0; j < 7; j++) if (SH[j] == UL.ans_shift) k = j;
+      k += d; if (k < 0) k = 0; if (k > 6) k = 6;
+      UL.ans_shift = SH[k]; cmd_send(C_ANSWER, (uint8_t)l, 4, 0, (float)SH[k]);
+    }
+    return 1;
+  }
+  if (sq_tab == 1 && ul_for == l && UL.comp == LC_ANSWER && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F1 || e->id == VB_F2)) {
+    if (e->id == VB_F1) { if (UL.ans_mode == AM2_CANON) { toast("A CANON IS ALWAYS BEHIND YOU"); return 1; }
+      UL.ans_when = !UL.ans_when; cmd_send(C_ANSWER, (uint8_t)l, 2, 0, (float)UL.ans_when);
+      toast(UL.ans_when ? "BEHIND: EVERY LENGTH BARS, WHAT YOU PLAYED BEFORE" : "IN TURN: IT WAITS UNTIL YOU STOP, THEN ANSWERS"); }
+    else { int v = UL.ans_len == 1 ? 2 : UL.ans_len == 2 ? 4 : 1; UL.ans_len = (uint8_t)v; cmd_send(C_ANSWER, (uint8_t)l, 3, 0, (float)v); }
+    return 1;
+  }
   if (sq_tab == 1 && e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
     if (e->id == VE_1) wr_all = d > 0;
     else if (e->id == VE_2) { wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
     else if (e->id == VE_3) { wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
-    else { int v = d > 0 ? LC_REQUEST : LC_AUTO; cmd_send(C_LCOMP, (uint8_t)l, (uint8_t)v, 0, 0.0f); if (ul_for == l) UL.comp = (uint8_t)v;
-           toast(v ? "ON REQUEST: ONLY WRITE CHANGES ITS NOTES" : "AUTO: THE COMPOSER WRITES ALONG"); }
+    else { int v = (ul_for == l ? UL.comp : 0) + d; if (v < 0) v = 0; if (v >= LC_COUNT) v = LC_COUNT - 1;
+           if (sq_drum(l) && v == LC_ANSWER) v = LC_REQUEST;   /* (a kit does not answer) */
+           cmd_send(C_LCOMP, (uint8_t)l, (uint8_t)v, 0, 0.0f); if (ul_for == l) UL.comp = (uint8_t)v;
+           toast(v == LC_ANSWER ? "ANSWERS: IT LISTENS AND PLAYS BACK (KNOBS 1-3, F1, F2)" : v ? "ON REQUEST: ONLY WRITE CHANGES ITS NOTES" : "AUTO: THE COMPOSER WRITES ALONG"); }
     return 1;
   }
   if (sq_tab == 1 && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F1 || e->id == VB_F2 || e->id == VB_F4 || e->id == VB_F5)) {
@@ -254,6 +285,22 @@ static void draw_seq(void)
     if (wr_busy > 10) md_cpy(kv[1], "AS IT IS"); else { vg_itoa(wr_busy * 10, kv[1]); int n = (int)strlen(kv[1]); kv[1][n++] = ' '; kv[1][n++] = '%'; kv[1][n] = 0; }
     if (sq_drum(l)) md_cpy(kv[2], "-"); else if (!wr_oct) md_cpy(kv[2], "AS IT IS"); else { int n = 0; kv[2][n++] = wr_oct > 0 ? '+' : '-'; kv[2][n++] = (char)('0' + (wr_oct > 0 ? wr_oct : -wr_oct)); md_cpy(kv[2] + n, " OCT"); }
     md_cpy(kv[3], LC_NAME[(ul_for == l ? UL.comp : 0) % LC_COUNT]);
+    if (ul_for == l && UL.comp == LC_ANSWER) {           /* ANSWERS: what it listens to, how it answers, moved by, when, how long */
+      static char s1[24], s3[16], f1[16], f2[16];
+      if (UL.ans_src == 255) md_cpy(s1, "WHAT YOU PLAY"); else if (UL.ans_src == l) md_cpy(s1, "ITSELF"); else {
+        int n = 0; s1[n++] = 'L'; s1[n++] = (char)('0' + (UL.ans_src + 1) / 10); s1[n++] = (char)('0' + (UL.ans_src + 1) % 10); s1[n++] = ' ';
+        md_cpy(s1 + n, ROLE_NAME[PUB.role[UL.ans_src % OF_LAYERS] % R_COUNT]); }
+      static const char *const MN[AM2_COUNT] = { "ECHO", "REVERSE", "CONTINUE", "CANON" };
+      int sh = UL.ans_shift; md_cpy(s3, sh == 0 ? "AS PLAYED" : sh == 2 ? "A THIRD UP" : sh == 4 ? "A FIFTH UP" : sh == 5 ? "A SIXTH UP" : sh == 7 ? "AN OCTAVE UP" : sh == -2 ? "A THIRD DOWN" : "AN OCTAVE DOWN");
+      md_cpy(f1, UL.ans_mode == AM2_CANON || UL.ans_when ? "BEHIND" : "IN TURN");
+      { int n = 0; f2[n++] = (char)('0' + (UL.ans_len ? UL.ans_len : 2)); md_cpy(f2 + n, UL.ans_len == 1 ? " BAR" : " BARS"); }
+      const char *K[4] = { "LISTENS TO", "ANSWERS", "MOVED", "COMPOSER" };
+      const char *Vv[4] = { s1, MN[UL.ans_mode % AM2_COUNT], s3, kv[3] };
+      knobs4(K, Vv, 0xF);
+      const char *F[6] = { f1, f2, "", "", "", "LAYER" };
+      fkeys(F, 0);
+      return;
+    }
     const char *K[4] = { "WRITE", "BUSY", "HEIGHT", "COMPOSER" };
     const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
     knobs4(K, Vv, 0xF);

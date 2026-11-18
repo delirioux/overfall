@@ -70,7 +70,7 @@ static void song_harmony(void)
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
   for (int i = 0; i < OF_LAYERS; i++) {
     int r = S.L[i].role;
-    if (r && r != R_DRUMS && r != R_PERC && S.L[i].comp != LC_REQUEST) gen_layer(i);
+    if (r && r != R_DRUMS && r != R_PERC && S.L[i].comp == LC_AUTO) gen_layer(i);
   }
 }
 
@@ -163,7 +163,7 @@ static uint16_t sect_roles_now(int t)
 static float song_step(int li, const of_layer *ly, int step, int note)
 {
   int t = sec_type();
-  if (t < 0 || ly->role >= R_TAKE || ly->once) return 1.0f;   /* (PLAYS ONCE: it is placed by hand, the section takes it as it is) */
+  if (t < 0 || ly->role >= R_TAKE || ly->once || ly->comp == LC_ANSWER) return 1.0f;   /* (PLAYS ONCE, ANSWERS: placed by hand, the section takes it as it is) */
   if (amb()) {                                           /* AMBIENT: the pads and the drone never stop, nothing pushes */
     if (ly->role == R_PAD || ly->role == R_BASS) return 0.9f;
     if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;

@@ -273,6 +273,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
   and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts
   them on the device; a song without one (the demo) leaves the device's as they are
+- [x] COMPOSER ANSWERS (WRITE's knob 4, or ADD › ANSWER): a layer that listens to what you play by hand (on any other
+  layer, one layer, or itself) and plays back, as call and response – ECHO, REVERSE (retrograde), CONTINUE (your rhythm,
+  a walk on your own intervals, in the key, ending on the chord), CANON (behind you, a round); IN TURN (it waits until
+  you stop, a bar without you, and answers in the gap) or BEHIND (every 1, 2 or 4 bars what you played before); MOVED
+  within the key (a third, a fifth, a sixth, an octave). Its answer is written into its own part (seen on SEQ)
 - [x] SEGUE (the GROOVE lane's tab after TIMELINE): from one composition to the next in the sequence, two patterns made
   in between (2, 4 or 8 bars each) – OUT: the drums and bass play on, the rest fades out, the tempo glides to the next
   one's; IN: the new drums and bass, the rest fades in. A pattern of another composition brings its own tempo

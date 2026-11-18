@@ -30,6 +30,7 @@ static const of_addrow ADDROW[] = {
   { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
   { "DRONE",           "A SLOW BED THAT HARDLY MOVES",                        AK_READY, R_TEXTURE, "DRIFT", AS_SPARSE },
   { "CHOIR CLOUD",     "GRAINS OF VOICES, FLOATING",                          AK_READY, R_TEXTURE, "CLOUD PAD", AS_SPARSE },
+  { "ANSWER",          "IT LISTENS TO THE LAYER YOU'RE ON AND PLAYS BACK",    AK_READY, R_LEAD, "SOFT LEAD", AS_ANSWER },
   { "RAIN",            "RAIN ON THE ROOF: AMOUNT, DEPTH, BRIGHT",             AK_READY, R_TEXTURE, "RAIN", AS_SPARSE },
   { "WATERFALL",       "FALLING WATER, CHURNING ON ITS OWN",                  AK_READY, R_TEXTURE, "WATERFALL", AS_SPARSE },
   { "DROPLETS",        "DRIPS IN A CAVE, ON THE KEY'S PITCH",                 AK_READY, R_TEXTURE, "DROPLETS", AS_SPARSE },
@@ -62,12 +63,17 @@ static void ad_ok(void)
   if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
-  int pr = -1;
+  int pr = -1, from = u_sel;
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
   u_sel = slot;
+  if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
+    int src = from >= 0 && from < OF_LAYERS && PUB.role[from] && from != slot ? from : 255;
+    cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
+    if (src != 255) u_sel = src;
+  }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast(PUB.style1 == 254 ? "EMPTY, YOURS TO PLAY (WRITE ON SEQ: THE COMPOSER)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
+  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? "IT LISTENS: PLAY A PHRASE, STOP, IT ANSWERS (SEQ > WRITE)" : PUB.style1 == 254 ? "EMPTY, YOURS TO PLAY (WRITE ON SEQ: THE COMPOSER)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
 }
 
 static int add_event(const vibe_event *e)
