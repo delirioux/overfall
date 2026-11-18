@@ -101,6 +101,22 @@ static void menu_change(int i, float t)
 }
 
 /* an empty band in the key, the scale, the tempo and the chords that play now: yours to build up with ADD */
+static void empty_groove(void);
+/* BY HAND: an empty band, and what you ADD starts empty too (its sound, its way of playing; WRITE when you want notes) */
+static void by_hand(void)
+{
+  empty_groove();
+  cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
+  toast("BY HAND: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
+}
+/* LOAD A GIG: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
+static void gig_open(void)
+{
+  sec_open(M_H_SES); m_sel = M_LOAD; m_edit = 1; m_confirm = -1;
+  u_page = PG_MENU;
+  toast("LOAD A GIG: DATA THE SLOT, PUSH TO LOAD (OR A SONG FILE BELOW)");
+}
+
 static void empty_groove(void)
 {
   of_tmpl t; memset(&t, 0, sizeof t);

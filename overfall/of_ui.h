@@ -58,8 +58,8 @@ static int u_song;                         /* the SONG lane is picked (u_sel kee
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
-enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_COUNT };
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "START CLEAN", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP" };
+enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "START CLEAN", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP", "LOAD A GIG", "BY HAND" };
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
@@ -74,6 +74,8 @@ static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6
 static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
+static void by_hand(void);                 /* (of_menu.h) */
+static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
 static int lt_ok(int l);                   /* (of_tabs.h) */
 static int u_push_home;                  /* the layer's pages were opened with DATA push from home: the last one's push goes home */
@@ -145,6 +147,8 @@ static void ui_init(void)
   else if (pw_mode == PW_CLEAN) empty_groove();
   else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
   else if (pw_mode == PW_NEWSONG) wz_open();
+  else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
+  else if (pw_mode == PW_HAND) by_hand();
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }

@@ -944,6 +944,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
     publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
+  case C_BYHAND: S.h.style1 = 254; publish_session(); break;   /* BY HAND: what you ADD starts empty, written only when asked */
   case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
     int role = m->a;
     if (ly->role || role < R_DRUMS || role > R_TEXTURE) break;
@@ -965,7 +966,10 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
       default: break;
       }
-      gen_layer(li);                                     /* the composer writes its part, to the chords there are */
+      if (S.h.style1 == 254) {                           /* BY HAND: its sound and its way of playing, no notes; WRITE when you want them */
+        for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
+        ly->comp = LC_REQUEST;
+      } else gen_layer(li);                              /* the composer writes its part, to the chords there are */
     }
     publish_session();
     break; }

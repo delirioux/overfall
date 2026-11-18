@@ -300,3 +300,6 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   (every layer on the channel plays: layered, like a multitimbral synth's parts), BY CHANNEL, ONE LAYER (of the layers
   on a channel one plays; Program Change, the stage keyboard's patch buttons, picks the n-th, or selecting it on HOME
   does; switching is seamless – held notes ring on in their sound), and OMNI (the selected layer).
+- **Three ways to play** (18 Nov): the start page asks how you play today – GIG (a saved setup back, with its MIDI),
+  LIVE SET (the band plays, you steer), BY HAND (every note yours: what you ADD starts empty, the composer only writes
+  when asked). The cheat sheet opens with a workflow for each.

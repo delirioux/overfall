@@ -44,7 +44,7 @@ static void draw_song_lane(int y, int tall, int step)
   if (!tall) { of_text_fit(t, 342, y + 8, VG_BOLD, DIM, VG_RIGHT, 220); return; }
   of_text_fit(t, 342, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
   { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
-    const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
+    const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 == 254 ? "BY HAND" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
     if (st) of_text_fit(st, 12, y + 24, VG_SMALL, TEXT2, VG_LEFT, 176); }
   /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
   int x0 = 12, w = 176, sy = y + 40;
