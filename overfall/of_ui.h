@@ -344,6 +344,8 @@ static void pad_event(int pad, int down, float vel)
   if (u_shift && pad < PMODE_N) {
     if (down) {
       u_padmode = pad;
+      if (pad == PM_PLAY) toast("PLAY: THE PADS PLAY THE SELECTED LANE");
+      if (pad == PM_MUTE) toast("MUTE: TAP MUTES A LANE, HOLD SOLOS IT");
       if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
       if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
       if (pad == PM_DROP) toast("DROP / FILL: FILLS, DROPS, REPEATS, ONE-SHOTS");
