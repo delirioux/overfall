@@ -314,6 +314,13 @@ static void step_fire(int gstep, float sps, int any_solo)
       if (rel >= lb) { a_once_at[i] = -1; continue; }
       lbar = rel;
     }
+    int thin = 0;                                           /* REPEATS: a composer's pattern going round in a long section */
+    { int bs, sb;
+      if (ly->comp == LC_AUTO && !ly->once && lb >= 4 && pt_rep_info(&bs, &sb)) {
+        int last = bs >= sb - lb, pass = bs / lb;
+        if ((ly->role == R_DRUMS || ly->role == R_PERC) && lbar == lb - 1 && !last && (bs + 1) % 8) lbar = lb - 3;   /* no fill mid-phrase */
+        if (pass > 0 && !last) thin = 1 + pass;             /* the passes in between: a few notes left out */
+      } }
     if (a_barno == tx_gap_bar && s16 >= tx_gap_from && (ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS)) continue;   /* the gap before a drop */
     if ((ly->role == R_DRUMS || ly->role == R_PERC) && df_fill_step(i, gstep, (int32_t)base, sps)) continue;   /* DROP / FILL: a fill */
     if (ly->role == R_DRUMS) {                              /* the song's fills and the build's roll */
@@ -330,6 +337,12 @@ static void step_fire(int gstep, float sps, int any_solo)
       int nplay = st->n;
       if (i == rc_layer && rc_new[step % RT_STEPS_MAX]) { nplay = rc_new[step % RT_STEPS_MAX] - 1; rc_new[step % RT_STEPS_MAX] = 0; }   /* REC: played live already */
       if (!nplay) continue;
+      if (thin && !st->hand && p16 % 4) {                   /* REPEATS: off the beat, now and then a note rests (never a kick or snare, never yours) */
+        int core = 0; for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] == 36 || st->note[k] == 38 || st->note[k] == 39) core = 1;
+        uint32_t x = (uint32_t)thin * 73856093u ^ (uint32_t)step * 19349663u ^ (uint32_t)i * 83492791u ^ S.seed;
+        x ^= x >> 13; x *= 0x5bd1e995u; x ^= x >> 15;
+        if (!(core && ly->role == R_DRUMS) && x % 100u < 15u) continue;
+      }
       float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR + (jb * sx - s16) * sps;   /* (where it falls in this sixteenth) */
       if (spb == g_bl && g_bl % 4 == 0 && g_meter != MT_68 && g_meter != MT_128) {   /* (a compound METER swings by itself) */
         if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;

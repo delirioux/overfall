@@ -316,3 +316,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **REELTAPE as the real one** (18 Nov): 35 keys from G2 to F5, as on the M400 (other notes are played an octave or two
   in); each key's tape springs back when let go, so a key played again quickly starts where its tape got to; the sound
   stops soon after the key is let go. The sound itself stays synthesised.
+- **Repeats that vary** (18 Nov): a section of 16 bars is a 4-bar pattern going round four times; on its repeats the
+  composer's pattern keeps its fill for the end of each 8-bar phrase and of the section, and the passes in between
+  breathe – a few notes off the beat rest (not the kick or the snare, not a note set by hand). Your own patterns, and a
+  pattern on LOOP, play exactly as saved.

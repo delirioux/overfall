@@ -285,6 +285,17 @@ static int pt_segue(int s, int bars)
   SG.n = (uint8_t)(SG.n + 2);
   return 1;
 }
+/* REPEATS: a composer's pattern playing in the sequence – which bar of its slot this is, of how many. A pattern
+ * plays its 4 bars over and over in a long section; on its repeats the drum fill keeps to the end of each 8-bar
+ * phrase and of the slot, and the passes in between leave a few notes out. Yours (and LOOP) play as saved. 1 = yes */
+static int pt_rep_info(int *bar_in_slot, int *slot_bars)
+{
+  if (pt_mode != PT_SONG || pt_cur < 0 || !SG.n || sec_loop || !(PT[pt_cur]._r & 0x80)) return 0;
+  int pb = pt_bars_of(pt_cur), reps = SG.s[sg_slot % SG.n].reps ? SG.s[sg_slot % SG.n].reps : 1;
+  *slot_bars = pb * reps; *bar_in_slot = sg_rep * pb + pt_bar;
+  return 1;
+}
+
 /* how far into the playing pattern (0..1), and a layer's SEGUE gain */
 static float pt_progress(void)
 {
