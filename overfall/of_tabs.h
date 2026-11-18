@@ -3,8 +3,10 @@
  *
  * Overfall – a layer's tabs. Everything about a layer (a synth or a kit) is one row of tabs, each one set of four knobs:
  * LAYER, the sound's pages (TONE, OSCILLATORS ... KICK, SNARE ...), LFO 1, LFO 2, ARP, GATE, a tab per pedal on its FX
- * board, SEQ. DATA turns through them – nothing to go into, nothing to get out of; knobs 1-4 the values; the F keys the
- * tab's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX, SEQ.
+ * board, SEQ. DATA or < > turn through them (< > held: the first / the last); knobs 1-4 the values; the F keys the
+ * tab's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX, SEQ. Where the wheel has
+ * a job of its own (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal) ENTER hands it the wheel, framed, and ENTER takes it back.
+ * Another lane on the same tab: the pads in SELECT (SHIFT + pad 5).
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
 #ifndef OF_TABS_H
@@ -98,6 +100,17 @@ static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
   if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
+    static uint64_t at; static int dir;
+    lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
+    if (e->down) { dir = e->id == VB_RIGHT ? 1 : -1; at = vibe_frames(); c += dir; }
+    else { if (!at || vibe_frames() - at < (uint64_t)(SR * 0.5f)) { at = 0; return 1; } c = dir > 0 ? n - 1 : 0; at = 0; }
+    if (c < 0) c = 0;
+    if (c >= n) c = n - 1;
+    lt_edit = -1;
+    lt_go(l, t[c]);
+    return 1;
+  }
   if (lt_edit >= 0) {                                    /* in the tab: the wheel rests, a push goes back to the tabs */
     if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA)      /* the wheel: the page's own where it has one (a bar, a slot, a pedal) */
       return !(u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE);
@@ -106,7 +119,11 @@ static int lt_event(const vibe_event *e)
     return 0;
   }
 
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = 0; return 1; }   /* into the tab (DATA push or ENTER) */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) {   /* the wheel to the tab (DATA push or ENTER) – where it has a job there */
+    if (u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE) lt_edit = 0;
+    else toast("KNOBS 1-4 CHANGE THIS PAGE   DATA OR < >: THE NEXT");
+    return 1;
+  }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
     if (c < 0) c = 0;

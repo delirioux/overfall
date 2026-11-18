@@ -472,11 +472,13 @@ void vibe_on_event(const vibe_event *e)
   }
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
   if (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
-  /* the same on every page: the layer with < >, tempo on A, swing on B */
+  /* the same on every page: the layer with < > (a lane's pages: the pages; TAPE: TAPE / STRETCH), tempo on A, swing on B */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) {   /* SHIFT + < UNDO, SHIFT + > REDO */
     ud_ask(e->id == VB_RIGHT);
     return;
   }
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }   /* a lane's pages: < > the pages */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }   /* TAPE: < > TAPE / STRETCH */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
