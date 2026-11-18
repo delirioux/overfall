@@ -291,3 +291,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   rumble from further along the bolt). A nature layer is one continuous voice: the composer's notes keep it going and
   move its pitch, a key played by hand brings a drop or a roll at once. ADD has them ready-made; a rolled groove leaves
   them be.
+- **The gig setup travels with the session** (18 Nov): MIDI, CLOCK & CV (the channel of every layer, notes in and out,
+  clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL stay the device's, but saving a session keeps a copy of them in
+  it (and in its song file), and loading it – or the last session at power-on – puts them back. Someone playing Overfall
+  from external keyboards and controllers loads the song and the rig is set. A session without them (older ones, the
+  demo) leaves the device's as they are.

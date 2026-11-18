@@ -5,6 +5,9 @@ Daurade, Sill, Sardine, Manta, Snapper on the FM-1): the same messages, the same
 marked ●, what only Overfall does ◆.
 
 Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thru, notes in), **MENU › CLK IN** and **MENU › PEDAL**.
+They are the device's, and they are saved with every session (and its `.overfall` song file) as its gig setup – with the
+MIDI LEARN bindings: loading the session puts them back, so a rig of keyboards and controllers is ready with the song. A
+session saved before 18 Nov 2026 has none and leaves the device's as they are.
 
 ## Coming in
 

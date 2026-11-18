@@ -430,6 +430,8 @@ static void xi_work(void)
       const char *m = "OVFSONG1"; int ok = r > 0; for (int i = 0; i < 8 && ok; i++) if (hd[i] != (uint8_t)m[i]) ok = 0;
       if (!ok) { XI.on = 0; toast("NOT AN OVERFALL SONG FILE"); return; }
       XI.n = (int)(hd[8] | hd[9] << 8 | hd[10] << 16 | (uint32_t)hd[11] << 24); XI.i = 0; XI.stage = 1;
+      { static const char *const G[4] = { "sessions/9/gm", "sessions/9/gl", "sessions/9/gc", "sessions/9/gp" };   /* (an earlier song's gig setup: gone – this one brings its own, or none) */
+        for (int k = 0; k < 4; k++) vibe_store_delete(G[k]); }
     } else if (XI.stage == 1) {                            /* an entry's name and size */
       if (XI.i >= XI.n) { XI.on = 0; ss_load(SS_XSLOT); return; }
       uint8_t l; int r = xi_read(&l, 1); if (r == 0) return;

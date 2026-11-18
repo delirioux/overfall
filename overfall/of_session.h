@@ -106,6 +106,33 @@ static int ss_write_patterns(int slot)
   return vibe_store_write(nm, &hd, sizeof hd);
 }
 
+/* the gig setup: what the device keeps for itself – MENU > MIDI, CLOCK & CV (each layer's channel, notes in and out,
+ * clock, CV), the MIDI LEARN bindings, CLK IN, the PEDAL page – travels with the session ("gm", "gl", "gc", "gp", copies
+ * of the device's own files) and with its song file. Loading a session that has them puts them on the device again;
+ * one saved before (none) leaves the device's as they are. */
+static const char *const SS_GIG[4][2] = { { "midi", "gm" }, { "learn", "gl" }, { "clkin", "gc" }, { "pedal", "gp" } };
+static int ss_copy(const char *from, const char *to)
+{
+  static uint8_t b[2048];
+  int n = vibe_store_size(from);
+  if (n <= 0 || n > (int)sizeof b) return -1;
+  if (vibe_store_read(from, b, n) != n) return -1;
+  return vibe_store_write(to, b, n);
+}
+static void ss_gig_write(int slot)
+{
+  char nm[48];
+  ms_save(); ml_save(); mc_save(); pd_save();              /* (the device's files as they are now) */
+  for (int k = 0; k < 4; k++) { ss_name(nm, slot, SS_GIG[k][1], -1); if (ss_copy(SS_GIG[k][0], nm) != 0) vibe_store_delete(nm); }
+}
+static void ss_gig_read(int slot)
+{
+  char nm[48]; int any = 0;
+  for (int k = 0; k < 4; k++) { ss_name(nm, slot, SS_GIG[k][1], -1); if (ss_copy(nm, SS_GIG[k][0]) == 0) any = 1; }
+  if (!any) return;
+  ms_load(); ml_load(); pd_load();                         /* (ms_load reads CLK IN too) */
+}
+
 /* SSF.s and SSF.au hold the session: keep only the samples and kits it uses (its patterns' too), numbered afresh */
 static int ss_write(int slot)
 {
@@ -169,6 +196,7 @@ static int ss_write(int slot)
     if (vibe_store_write(nm, au_pool[k], (int)(a->len * 2u)) != 0) return -1;
   }
   if (ss_write_patterns(slot) != 0) return -1;
+  ss_gig_write(slot);                                      /* the gig setup: MIDI, learn, clock, pedals */
   ss_name(nm, slot, "song", -1);
   if (vibe_store_write(nm, &SSF, sizeof SSF) != 0) return -1;
   if (slot != SS_XSLOT) { ss_resume_set.slot = (uint8_t)slot; ss_resume_save(); }
@@ -246,6 +274,7 @@ static void ss_fill_pools(int slot)
     if ((uint32_t)got < a->len * 2u) memset((uint8_t *)au_pool[k] + got, 0, a->len * 2u - (uint32_t)got);
   }
   ss_read_patterns(slot);
+  ss_gig_read(slot);                                       /* the gig setup, when the session has one */
 }
 
 /* the patterns and the song of slot `slot` into PT and SG (the audio flow has cleared them: none plays now) */
