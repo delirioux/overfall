@@ -270,6 +270,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   the last half bar), on the 1 a crash and a sub hit; not in the soft styles or AMBIENT
 - [x] METER per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the parts relaid bar by
   bar; a random groove mostly 4/4
+- [x] The GROOVE lane names the style (small, under GROOVE): NEW SONG's style, A RANDOM GROOVE, or the pattern's own in
+  a sequence (patterns keep the style they were made in; the demo's fifteen are named)
 - [x] The composer in the meter and in threes (18 Nov): every part written on the bar's own frame of beats (two or three
   pulses each, the groups of 5/4 and 7/8, the kick and backbeat where the meter puts them) – every beat and bass style,
   comping, arpeggios, the lead; the fills, the build's roll, DROP / FILL and the gap before a drop on the last beat or

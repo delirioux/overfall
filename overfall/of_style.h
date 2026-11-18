@@ -149,6 +149,7 @@ static void comp_tmpl(uint32_t seed)
   S.meter = (uint8_t)(t.meter % MT_COUNT); g_meter = S.meter; g_bl = MT_BL[g_meter];   /* METER */
   S.dstyle = t.dstyle; S.bstyle = t.bstyle; S.style = t.style;
   int n = t.nl > TP_LAYERS ? TP_LAYERS : t.nl;
+  S.h.style1 = (uint8_t)(n && t.style < ST_COUNT ? t.style + 1 : 0);   /* (an empty groove: no style to show) */
   for (int i = 0; i < n && i < OF_LAYERS; i++) {
     int role = t.role[i];
     if (!role || role >= R_TAKE) continue;

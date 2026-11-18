@@ -332,6 +332,8 @@ typedef struct {
   uint8_t plen;                  /* the progression's bars: 4, 8 or 16 (0 = 4) */
   uint8_t user;                  /* 1: the progression is the player's (CHORDS): nothing rewrites it */
   uint8_t sevenths;              /* 1 = the chords may carry sevenths */
+  uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove) – the GROOVE lane shows it
+                                    (out of the padding before bpm: the size stays) */
   float bpm;
 } of_harmony;
 static int prog_len(const of_harmony *h) { return h->plen == 8 || h->plen == 16 ? h->plen : 4; }
@@ -451,6 +453,7 @@ typedef struct {
   volatile uint8_t pt_mode;               /* PT_FREE, PT_HOLD, PT_SONG */
   volatile uint8_t mt, bl;                /* METER (MT_*), its bar in sixteenths */
   volatile uint8_t sec_loop;              /* LOOP: the section or pattern goes round */
+  volatile uint8_t style1;                /* the groove's (or the pattern's) style + 1, as S.h.style1 */
   volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */

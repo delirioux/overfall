@@ -83,7 +83,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer; PUB.style1 = S.h.style1;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -121,7 +121,7 @@ static void publish_bar(int gbar)
   }
   publish_song();
   { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
-    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour;
+    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour; PUB.style1 = S.h.style1;
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);   /* the bar's scale and chord, for the pedals */
       int b = gbar % L, d = S.h.prog[b] % 7; cs_begin(b);
       for (int k = 0; k < 7; k++) bar_sc[k] = (int8_t)(((sc_note(k, 0) - S.h.root) % 12 + 12) % 12);
