@@ -47,7 +47,7 @@ static void xm_add(float beat8, float len8, int kind, int note, float vel, float
  * a celesta, each note answered by a faint echo, under it a soft pad on borrowed chords (Em9, Cmaj7, Am7, Cmaj7 – the last
  * note the major seventh, left hanging); a church bell far off, a sleigh passing in the distance, gone before the tune
  * and once more at the very end. It slows as it goes (ritardando) and does not resolve. */
-static float xm_at(float beat) { return beat + beat * beat * 0.022f; }   /* seconds: 60 to the quarter, slowing */
+static float xm_at(float beat) { return beat * 0.85f + beat * beat * 0.016f; }   /* seconds: about 70 to the quarter, slowing */
 static void xm_ev_s(float sec, float len, int kind, int note, float vel)
 {
   if (xm_n >= XM_EV) return;
@@ -56,30 +56,30 @@ static void xm_ev_s(float sec, float len, int kind, int note, float vel)
 static void xm_score(void)
 {
   xm_n = 0;
-  float in = 3.0f;                                       /* seconds before the tune */
+  float in = 2.0f;                                       /* seconds before the tune */
   xm_ev_s(0.2f, 6.0f, XK_CHURCH, 40, 0.25f);             /* a bell, far off */
-  for (int k = 0; k < 6; k++) xm_ev_s(0.6f + k * 0.42f, 0.3f, XK_SLEIGH, 84 + (k & 1), 0.30f - k * 0.045f);   /* a sleigh, passing away */
+  for (int k = 0; k < 5; k++) xm_ev_s(0.4f + k * 0.36f, 0.3f, XK_SLEIGH, 84 + (k & 1), 0.30f - k * 0.05f);   /* a sleigh, passing away */
   /* the melody: beats from the start of the phrase */
   static const float MB[11] = { 0, 1, 2, 4, 5, 6, 8, 9, 10, 11.5f, 12 };
-  static const float ML[11] = { 1, 1, 2, 1, 1, 2, 1, 1, 1.5f, 0.5f, 6 };
+  static const float ML[11] = { 1, 1, 2, 1, 1, 2, 1, 1, 1.5f, 0.5f, 5 };
   static const uint8_t MN[11] = { 83, 83, 83, 83, 83, 83, 83, 86, 79, 81, 83 };
   for (int i = 0; i < 11; i++) {
     float t = in + xm_at(MB[i]), len = xm_at(MB[i] + ML[i]) - xm_at(MB[i]);
     float v = i == 10 ? 0.75f : 0.62f - 0.03f * (i % 3);
     xm_ev_s(t, len, XK_CEL, MN[i], v);
-    xm_ev_s(t + 0.55f + 0.1f * (i & 1), len, XK_CEL, MN[i], v * 0.28f);   /* its echo */
+    xm_ev_s(t + 0.45f + 0.08f * (i & 1), len, XK_CEL, MN[i], v * 0.28f);   /* its echo */
   }
   /* the pad: four chords, one a bar; the bass under it */
   static const uint8_t CH[4][4] = { { 40, 55, 59, 66 }, { 36, 55, 59, 64 }, { 33, 55, 60, 64 }, { 36, 55, 59, 64 } };
   for (int b = 0; b < 4; b++) {
-    float t = in + xm_at(b * 4.0f), len = (b == 3 ? xm_at(18.0f) : xm_at(b * 4.0f + 4.0f)) - xm_at(b * 4.0f);
+    float t = in + xm_at(b * 4.0f), len = (b == 3 ? xm_at(17.0f) : xm_at(b * 4.0f + 4.0f)) - xm_at(b * 4.0f);
     xm_ev_s(t, len, XK_BASS, CH[b][0], 0.30f);
     for (int n = 1; n < 4; n++) xm_ev_s(t + 0.04f * n, len, XK_PAD, CH[b][n], 0.5f);
   }
   /* the end: the sleigh once more, further still */
-  float end = in + xm_at(16.0f);
-  for (int k = 0; k < 4; k++) xm_ev_s(end + 0.5f + k * 0.5f, 0.3f, XK_SLEIGH, 85, 0.13f - k * 0.025f);
-  xm_end = (uint32_t)((in + xm_at(18.0f) + 5.0f) * SR);
+  float end = in + xm_at(14.5f);
+  for (int k = 0; k < 4; k++) xm_ev_s(end + 0.4f + k * 0.4f, 0.3f, XK_SLEIGH, 85, 0.13f - k * 0.025f);
+  xm_end = (uint32_t)((in + xm_at(17.0f) + 3.0f) * SR);
   for (int i = 1; i < xm_n; i++) { xm_ev e = xm_e[i]; int j = i - 1; while (j >= 0 && xm_e[j].at > e.at) { xm_e[j + 1] = xm_e[j]; j--; } xm_e[j + 1] = e; }
 }
 
