@@ -889,14 +889,10 @@ static void draw_mixer(void)
 static int mixer_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH) {   /* snap onto the lane, and back */
-    if (PUB.role[l]) mx_focus = !mx_focus;
-    return 1;
-  }
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH)) return 1;   /* (no push: DATA picks the lane, knobs 1-4 its VOL, PUMP, ENERGY, WIDTH) */
   if (e->type != VIBE_EV_ENCODER) return 0;
   float t = e->value;
   if (e->id == VE_DATA) {
-    if (mx_focus && PUB.role[l]) { set_level(l, u_level[l] + u_accel(t) * 0.01f); return 1; }
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
     at += wl(t > 0 ? 1 : -1); if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at];
