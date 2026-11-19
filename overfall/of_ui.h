@@ -342,7 +342,6 @@ static void df_tick(void)
 static int nav_lane_page(void)
 {
   if (u_page == PG_MAIN || u_page == PG_FEEL || u_page == PG_SPACE || u_page == PG_TRACKER) return 1;
-  if (u_page == PG_LIVE && u_bt < 0 && u_pick < 0) return 1;
   if ((u_page == PG_LAYER || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) && !lt_ok(u_sel)) return 1;   /* (a sample layer's single pages) */
   return 0;
 }
@@ -351,6 +350,13 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
+  if (u_page == PG_LIVE && u_bt < 0 && u_pick < 0) {     /* LIVE: LIVE 1 / LIVE 2 (its lane picked, when it is on) */
+    u_lc = !u_lc; u_pedal_sel = 0;
+    const of_livepub *c = u_lc ? &LV2 : &LV;
+    if (c->on && PUB.role[c->slot] == R_INPUT) u_sel = c->slot;
+    if (u_lc && !u_board2_init) { board_default(u_board2, &u_board2_n); u_board2_init = 1; }
+    return;
+  }
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
@@ -504,9 +510,9 @@ void vibe_on_event(const vibe_event *e)
     ud_ask(e->id == VB_RIGHT);
     return;
   }
-  /* < > the same everywhere: the page before / after where there are pages (a lane's tabs, TAPE / STRETCH, a sample
-     layer's SOUND, the MENU's sections, NEW SONG's steps); the lane where the page is a lane's (HOME, FEEL, SPACE,
-     TRACKER, LIVE); nothing elsewhere – never a lane changed out of sight */
+  /* < > the same everywhere: the page before / after where there are pages (a lane's tabs, TAPE / STRETCH, LIVE 1 /
+     LIVE 2, a sample layer's SOUND, the MENU's sections, NEW SONG's steps); the lane where the page is a lane's (HOME,
+     FEEL, SPACE, TRACKER); nothing elsewhere – never a lane changed out of sight */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !nav_lane_page()) { if (e->down) nav_pages(e->id == VB_RIGHT ? 1 : -1); return; }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
@@ -617,7 +623,7 @@ void vibe_on_event(const vibe_event *e)
         int l = u_sel;
         if (!PUB.role[l]) break;
         if (armed_for == l && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) {
-          if (PUB.role[l] == R_INPUT) u_live_mode = -1;
+          if (PUB.role[l] == R_INPUT) { if (LV2.on && LV2.slot == l) u_live_mode2 = -1; else u_live_mode = -1; }
           cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f); ml_drop_sound(l, -1);
           u_mute[l] = 0; u_solo[l] = 0; u_lboard_n[l] = 0;
           armed_for = -1;
@@ -804,11 +810,25 @@ static void draw_topbar(void)
 /* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
  * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
  * playhead, the note or chord under the playhead, and its state (PLAYS, RESTS, MUTED, SOLO, HAND) */
+/* an input lane's name: which LIVE and which jack (LIVE 1 IN 1, LIVE 2 IN 2) */
+static const char *live_lane_name(int l)
+{
+  static char b[2][16];
+  int two = LV2.on && LV2.slot == l;
+  const of_livepub *c = two ? &LV2 : &LV;
+  if (!c->on || c->slot != l) return "AUDIO IN";
+  char *o = b[two]; int n = 0;
+  for (const char *q = two ? "LIVE 2  " : "LIVE 1  "; *q; q++) o[n++] = *q;
+  for (const char *q = c->mode == 0 ? "IN 1" : c->mode == 1 ? "IN 2" : "IN 1+2"; *q; q++) o[n++] = *q;
+  o[n] = 0;
+  return o;
+}
+static const char *live_lane_short(int l) { return LV2.on && LV2.slot == l ? "LIVE 2" : LV.on && LV.slot == l ? "LIVE 1" : "AUDIO IN"; }
 static const char *lane_sound(int l)
 {
   int role = PUB.role[l];
   if (role == R_AUDIO) return "AUDIO TAKE";
-  if (role == R_INPUT) return "AUDIO IN";
+  if (role == R_INPUT) return live_lane_name(l);
   if (PUB.kit[l] < KIT_MAX) return kit_name[PUB.kit[l]];
   if (PUB.smp[l] < SM_MAX) return sm_name[PUB.smp[l]];
   return snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
@@ -928,7 +948,7 @@ static void draw_row(int y, int li, int sel, int step)
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
     vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);
   } else {
-    const char *el = ENGINE_LABEL(role, PUB.engine[li]);
+    const char *el = role == R_INPUT ? live_lane_short(li) : ENGINE_LABEL(role, PUB.engine[li]);
     vg_text(el, 140, y + (vg_text_width(el, VG_MED) <= 60 ? 7 : 8), vg_text_width(el, VG_MED) <= 60 ? VG_MED : VG_SMALL, DIM, VG_LEFT);
   }
   uint16_t mask = sits_out ? 0 : PUB.bar_mask[li];       /* (resting in this section: no notes shown) */
@@ -1132,7 +1152,7 @@ static void draw_frame(void)
     vg_text("NO LAYERS", 178, 152, VG_BIG, DIM, VG_CENTER);
   } else {
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? "AUDIO IN" : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? live_lane_name(u_sel) : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   }
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);

@@ -219,6 +219,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
+- [x] LIVE 2 (19 Nov): a second input channel – mono, IN 1 or IN 2, its own lane, board, DRY and meters (a guitar on
+  one, a mic on the other, each through its own pedals); < > on the LIVE page switch LIVE 1 / LIVE 2; FOLLOW and the
+  stereo pair stay LIVE 1's; the lanes say LIVE 1 / LIVE 2 and the jack
 - [x] Heavy pedals (19 Nov): two VOCODERs and two HARMONYs in a session at most – ADD refuses a third; a loaded session,
   song file or its patterns with more: the rest on bypass, visible on their boards; the audio plays any excess dry. The
   pedals lighter: pitch detection staggered per board and on every other sample, HARMONY's intervals per pitch,

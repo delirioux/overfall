@@ -41,10 +41,14 @@ typedef struct {
   volatile float in_l, in_r, out_l, out_r;   /* meters */
 } of_livepub;
 static of_livepub LV;
+static of_livepub LV2;                  /* LIVE 2: a second input channel – mono, IN 1 or IN 2, its own board (a guitar on one,
+                                           a mic on the other); FOLLOW listens to LIVE 1 only */
 
 /* the audio flow's own */
 static of_pedal board[BOARD_N];
 static int board_n;
+static of_pedal board2[BOARD_N];        /* LIVE 2's board */
+static int board2_n;
 static float lv_r[OF_SUB];              /* the right side of a stereo input, beside lbuf[slot] */
 
 /* pedal state, per side */
@@ -79,7 +83,8 @@ typedef struct {
   float pk_[BOARD_N][4]; vd_svf_c pkc_[BOARD_N];   /* each pedal's numbers that follow its knobs only: once a block (pb_scan) */
 } of_pbs;
 #define PB_N 12                         /* LIVE, and the layers with pedals (FX): eleven at once */
-static of_pbs pbs[PB_N];
+#define PB_L2 PB_N                      /* LIVE 2's board state: beside them, never handed to a layer */
+static of_pbs pbs[PB_N + 1];
 static of_pbs *P = &pbs[0];
 #define pf_svf (P->pf_svf_)
 #define pd_lp (P->pd_lp_)
@@ -460,15 +465,20 @@ static inline void pb_advance(const of_pbscan *c)
 /* the heavy voice pedals: two VOCODERs and two HARMONYs in the whole session at most (LIVE's board first, then the lanes
    in order) – more would crackle on the device; the ones beyond play dry. pd_heavy_ok: once a block, the slots allowed */
 #define PD_HEAVY_MAX 2
-static uint16_t pd_ok_live = 0xFFFF, pd_ok_lane[OF_LAYERS];
+static uint16_t pd_ok_live = 0xFFFF, pd_ok_live2 = 0xFFFF, pd_ok_lane[OF_LAYERS];
 static void pd_heavy_ok(const of_pedal *live, int live_n, int live_on, const of_layer *L)
 {
   int nv = 0, nh = 0;
-  pd_ok_live = 0xFFFF;
+  pd_ok_live = 0xFFFF; pd_ok_live2 = 0xFFFF;
   if (live_on) for (int i = 0; i < live_n; i++) {
     if (!live[i].on) continue;
     if (live[i].type == PD_VOCODER && ++nv > PD_HEAVY_MAX) pd_ok_live &= (uint16_t)~(1u << i);
     if (live[i].type == PD_HARMONY && ++nh > PD_HEAVY_MAX) pd_ok_live &= (uint16_t)~(1u << i);
+  }
+  if (LV2.on) for (int i = 0; i < board2_n; i++) {
+    if (!board2[i].on) continue;
+    if (board2[i].type == PD_VOCODER && ++nv > PD_HEAVY_MAX) pd_ok_live2 &= (uint16_t)~(1u << i);
+    if (board2[i].type == PD_HARMONY && ++nh > PD_HEAVY_MAX) pd_ok_live2 &= (uint16_t)~(1u << i);
   }
   for (int l = 0; l < OF_LAYERS; l++) {
     pd_ok_lane[l] = 0xFFFF;
@@ -529,6 +539,26 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
   }
   if (!st) pkr = pkl;
   LV.in_l = pkl; LV.in_r = pkr; LV.out_l = pol; LV.out_r = por;
+}
+
+/* LIVE 2: mono, IN 1 or IN 2, its own board (pbs[PB_L2]) */
+static void live2_tick(const float *in1, const float *in2, int s0, int m, float *out)
+{
+  P = &pbs[PB_L2];
+  of_pbscan c; pb_scan(board2, board2_n, &c);
+  float pk = LV2.in_l, po = LV2.out_l;
+  for (int k = 0; k < m; k++) {
+    float a = LV2.mode == 1 ? (in2 ? in2[s0 + k] : 0.0f) : (in1 ? in1[s0 + k] : 0.0f);
+    if (vd_absf(a) > pk) pk = vd_absf(a);
+    if (c.voice) pb_voice(&c, a);
+    if (!LV2.dry) for (int i = 0; i < board2_n; i++) if (board2[i].on && (pd_ok_live2 >> i & 1)) a = pedal_tick(&board2[i], i, a, 0);
+    pb_advance(&c);
+    a = vd_clamp(a, -2.0f, 2.0f);
+    out[k] = a;
+    if (vd_absf(a) > po) po = vd_absf(a);
+  }
+  LV2.in_l = LV2.in_r = pk; LV2.out_l = LV2.out_r = po;
+  P = &pbs[0];
 }
 
 #endif

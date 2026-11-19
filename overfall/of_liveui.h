@@ -8,18 +8,21 @@
 #define OF_LIVEUI_H
 #include "of_live.h"
 
-static of_pedal u_board[BOARD_N];
-static int u_board_n, u_pedal_sel, u_live_mode = -1;   /* -1: the input channel is off */
-static int u_live_asked, u_board_init;
+static of_pedal u_board[BOARD_N], u_board2[BOARD_N];   /* LIVE 1's board, LIVE 2's */
+static int u_board_n, u_board2_n, u_pedal_sel, u_live_mode = -1, u_live_mode2 = -1;   /* -1: the input channel is off */
+static int u_live_asked, u_board_init, u_board2_init;
+static int u_lc;                                       /* the LIVE page shows LIVE 1 (0) or LIVE 2 (1): < > switch */
 
-/* the board being edited: LIVE's (u_bt < 0) or an audio layer's own (u_bt = the layer, the TAPE page's PEDALS) */
+/* the board being edited: LIVE's (u_bt < 0: LIVE 1 or 2) or an audio layer's own (u_bt = the layer, the TAPE page's PEDALS) */
 static int u_bt = -1;
-#define UB  (u_bt < 0 ? u_board : u_lboard[u_bt])
-#define UBN (*(u_bt < 0 ? &u_board_n : &u_lboard_n[u_bt]))
+#define UB  (u_bt < 0 ? (u_lc ? u_board2 : u_board) : u_lboard[u_bt])
+#define UBN (*(u_bt < 0 ? (u_lc ? &u_board2_n : &u_board_n) : &u_lboard_n[u_bt]))
+#define LVC (u_lc ? &LV2 : &LV)                        /* the channel shown */
+#define LM (*(u_lc ? &u_live_mode2 : &u_live_mode))    /* its input: -1 off, 0 IN 1, 1 IN 2, 2 IN 1 + 2 (LIVE 1 only) */
 
 static void ub_param(int i, int k, float v)
 {
-  if (u_bt < 0) cmd_send(C_PEDAL_PARAM, 0, (uint8_t)i, (uint8_t)k, v);
+  if (u_bt < 0) cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, (uint8_t)k, v);
   else cmd_send(C_TB_PARAM, (uint8_t)u_bt, (uint8_t)i, (uint8_t)k, v);
 }
 
@@ -34,11 +37,11 @@ static void board_send(void)
     }
     return;
   }
-  cmd_send(C_BOARD_CLEAR, 0, 0, 0, 0.0f);
+  cmd_send(C_BOARD_CLEAR, (uint8_t)u_lc, 0, 0, 0.0f);
   for (int i = 0; i < UBN; i++) {
     const of_pedal *p = &UB[i];
-    cmd_send(C_PEDAL_PUT, 0, (uint8_t)i, (uint8_t)(p->type | (p->on ? 0x80 : 0)), 0.0f);
-    for (int k = 0; k < 4; k++) cmd_send(C_PEDAL_PARAM, 0, (uint8_t)i, (uint8_t)k, p->p[k]);
+    cmd_send(C_PEDAL_PUT, (uint8_t)u_lc, (uint8_t)i, (uint8_t)(p->type | (p->on ? 0x80 : 0)), 0.0f);
+    for (int k = 0; k < 4; k++) cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, (uint8_t)k, p->p[k]);
   }
 }
 
@@ -54,15 +57,17 @@ static void inputs_load(void) { if (vibe_store_read("inputs", u_in_type, 2) != 2
 
 static void live_open(void)
 {
-  if (!u_board_init) { board_default(UB, &UBN); u_board_init = 1; }
+  if (u_bt < 0 && PUB.role[u_sel] == R_INPUT) u_lc = LV2.on && LV2.slot == u_sel ? 1 : 0;   /* (the input lane picked: its channel) */
+  if (u_bt < 0 && !u_lc && !u_board_init) { board_default(UB, &UBN); u_board_init = 1; }
+  if (u_bt < 0 && u_lc && !u_board2_init) { board_default(UB, &UBN); u_board2_init = 1; }
   if (!u_live_asked) { vibe_request(VIBE_REQ_AUDIO_INPUT); u_live_asked = 1; inputs_load(); inputs_apply(); }
 }
 
 static void live_set_mode(int mode)
 {
-  u_live_mode = mode;
+  LM = mode;
   inputs_apply();
-  cmd_send(C_LIVE, 0, (uint8_t)(mode < 0 ? 255 : mode), 0, 0.0f);
+  cmd_send(C_LIVE, (uint8_t)u_lc, (uint8_t)(mode < 0 ? 255 : mode), 0, 0.0f);
   if (mode >= 0) board_send();
 }
 
@@ -78,6 +83,7 @@ static void pd_add(int t)
   if (t == PD_VOCODER || t == PD_HARMONY) {              /* the heavy ones: two of each in the session, so nothing crackles */
     int n = 0;
     for (int i = 0; i < u_board_n; i++) n += u_board[i].type == t;
+    for (int i = 0; i < u_board2_n; i++) n += u_board2[i].type == t;
     for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l]) for (int i = 0; i < u_lboard_n[l] && i < OF_PEDALS; i++) n += u_lboard[l][i].type == t;
     if (n >= PD_HEAVY_MAX) { toast(t == PD_VOCODER ? "TWO VOCODERS AT MOST: MORE WOULD CRACKLE" : "TWO HARMONYS AT MOST: MORE WOULD CRACKLE"); return; }
   }
@@ -140,17 +146,17 @@ static int live_event(const vibe_event *e)
   switch (e->id) {
   case VB_F1: {                                         /* INPUT: off, IN 1, IN 2, IN 1 + 2 stereo; SHIFT: its type */
     if (u_shift) {
-      if (u_live_mode < 0) { toast("PICK AN INPUT FIRST"); return 1; }
-      int a = u_live_mode == 1 ? 1 : 0;
+      if (LM < 0) { toast("PICK AN INPUT FIRST"); return 1; }
+      int a = LM == 1 ? 1 : 0;
       u_in_type[a] = (uint8_t)((u_in_type[a] + 1) % 3);
-      if (u_live_mode == 2) u_in_type[1] = u_in_type[0];
+      if (LM == 2) u_in_type[1] = u_in_type[0];
       vibe_store_write("inputs", u_in_type, 2);
       inputs_apply();
       toast(IN_TYPE[u_in_type[a]]);
       return 1;
     }
-    int m = u_live_mode + 1; if (m > 2) m = -1;
-    if (m >= 0 && u_live_mode < 0) {
+    int m = LM + 1; if (m > (u_lc ? 1 : 2)) m = -1;    /* (LIVE 2: mono – IN 1 or IN 2) */
+    if (m >= 0 && LM < 0) {
       int free = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) free = 1;
       if (!free) { toast("ALL 16 LAYERS ARE IN USE"); return 1; }
     }
@@ -158,11 +164,12 @@ static int live_event(const vibe_event *e)
     toast(m < 0 ? "INPUT CHANNEL OFF" : m == 0 ? "IN 1" : m == 1 ? "IN 2" : "IN 1 + 2 STEREO");
     return 1; }
   case VB_F2:
+    if (u_lc) { toast("FOLLOW LISTENS TO LIVE 1"); return 1; }
     if (!LV.on) { toast("PICK AN INPUT FIRST (F1)"); return 1; }
     cmd_send(C_FOLLOW, 0, (uint8_t)!LV.follow, 0, 0.0f);
     toast(LV.follow ? "FOLLOW OFF" : "FOLLOW: THE BAND LISTENS");
     return 1;
-  case VB_F3: cmd_send(C_MONITOR, 0, (uint8_t)!LV.dry, 0, 0.0f); toast(LV.dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED"); return 1;
+  case VB_F3: cmd_send(C_MONITOR, (uint8_t)u_lc, (uint8_t)!LVC->dry, 0, 0.0f); toast(LVC->dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED"); return 1;
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
     remove:                                              /* the selected pedal off the board */
@@ -231,26 +238,27 @@ static void draw_live(void)
     tx += vg_text(buf, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
     of_text_fit(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   } else {
-  int tx = 12 + vg_text("LIVE", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
-  const char *mode = u_live_mode < 0 ? "INPUT OFF" : u_live_mode == 0 ? "IN 1" : u_live_mode == 1 ? "IN 2" : "IN 1+2";
-  tx += vg_text(mode, tx, 31, VG_BOLD, u_live_mode < 0 ? DIM : TEAL, VG_LEFT) + 8;
-  if (u_live_mode >= 0) tx += vg_text(IN_TYPE[u_in_type[u_live_mode == 1] % 3], tx, 31, VG_SMALL, DIM, VG_LEFT) + 8;
-  tx += vg_text("MONITOR", tx, 31, VG_SMALL, DIM, VG_LEFT) + 5;
-  tx += vg_text(LV.dry ? "DRY" : "FX", tx, 31, VG_BOLD, FOAM, VG_LEFT) + 10;
-  if (LV.on && LV.heard > 0) {                          /* the note the tracker hears (FOLLOW, the voice pedals) */
+  int tx = 12 + vg_text(u_lc ? "LIVE 2" : "LIVE 1", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
+  const char *mode = LM < 0 ? "INPUT OFF" : LM == 0 ? "IN 1" : LM == 1 ? "IN 2" : "IN 1+2";
+  tx += vg_text(mode, tx, 31, VG_BOLD, LM < 0 ? DIM : TEAL, VG_LEFT) + 8;
+  if (LM >= 0) tx += vg_text(IN_TYPE[u_in_type[LM == 1] % 3], tx, 31, VG_SMALL, DIM, VG_LEFT) + 8;
+  tx += vg_text(LVC->dry ? "DRY" : "FX", tx, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
+  tx += vg_text(u_lc ? "< LIVE 1" : "LIVE 2 >", tx, 31, VG_SMALL, FAINT, VG_LEFT) + 8;
+  if (!u_lc && LV.on && LV.heard > 0) {                          /* the note the tracker hears (FOLLOW, the voice pedals) */
     char nb[8]; int n = 0;
     for (const char *p = NOTE_NAME[LV.heard % 12]; *p; p++) nb[n++] = *p;
     nb[n++] = (char)('0' + (LV.heard / 12 - 1) % 10); nb[n] = 0;
     vg_text(nb, tx, 31, VG_BOLD, LV.follow ? TEAL : FOAM, VG_LEFT);
   }
   vg_text("IN", 330, 31, VG_SMALL, DIM, VG_LEFT);
-  float il = vd_clamp((of_db(LV.in_l) + 48.0f) / 48.0f, 0.0f, 1.0f), ir = vd_clamp((of_db(LV.in_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
-  float ol = vd_clamp((of_db(LV.out_l) + 48.0f) / 48.0f, 0.0f, 1.0f), orr = vd_clamp((of_db(LV.out_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
-  hbar(348, 32, 56, 4, il, LV.in_l > 0.9f ? HOT : TEAL, LINE);
-  hbar(348, 39, 56, 4, ir, LV.in_r > 0.9f ? HOT : TEAL, LINE);
+  const of_livepub *lc = LVC;
+  float il = vd_clamp((of_db(lc->in_l) + 48.0f) / 48.0f, 0.0f, 1.0f), ir = vd_clamp((of_db(lc->in_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
+  float ol = vd_clamp((of_db(lc->out_l) + 48.0f) / 48.0f, 0.0f, 1.0f), orr = vd_clamp((of_db(lc->out_r) + 48.0f) / 48.0f, 0.0f, 1.0f);
+  hbar(348, 32, 56, 4, il, lc->in_l > 0.9f ? HOT : TEAL, LINE);
+  hbar(348, 39, 56, 4, ir, lc->in_r > 0.9f ? HOT : TEAL, LINE);
   vg_text("OUT", 412, 31, VG_SMALL, DIM, VG_LEFT);
-  hbar(440, 32, 32, 4, ol, LV.out_l > 0.9f ? HOT : TEAL, LINE);
-  hbar(440, 39, 32, 4, orr, LV.out_r > 0.9f ? HOT : TEAL, LINE);
+  hbar(440, 32, 32, 4, ol, lc->out_l > 0.9f ? HOT : TEAL, LINE);
+  hbar(440, 39, 32, 4, orr, lc->out_r > 0.9f ? HOT : TEAL, LINE);
   }
 
   if (u_pick >= 0) draw_pick(); else {
@@ -258,14 +266,14 @@ static void draw_live(void)
   vg_line(4, 140, 476, 140, 2, LINE);
   int first = u_pedal_sel > 4 ? u_pedal_sel - 4 : 0;
   for (int i = 0; i < 5 && first + i < UBN; i++)
-    draw_pedal(8 + i * 94, 64, &UB[first + i], first + i == u_pedal_sel, !lb && (u_live_mode < 0 || LV.dry));
+    draw_pedal(8 + i * 94, 64, &UB[first + i], first + i == u_pedal_sel, !lb && (LM < 0 || LVC->dry));
   if (lb && !UBN) vg_text("ADD (F4) puts a pedal on", 240, 132, VG_BOLD, DIM, VG_CENTER);
-  if (!lb && u_live_mode < 0) {
+  if (!lb && LM < 0) {
     vg_round(100, 120, 280, 40, 6, TEAL_D);
     vg_text("INPUT (F1) switches the input channel on", 240, 132, VG_BOLD, FOAM, VG_CENTER);
   }
-  if (!lb && u_live_mode >= 0 && PUB.role[LV.slot] == R_INPUT) {
-    buf[0] = (char)('0' + (LV.slot + 1) / 10); buf[1] = (char)('0' + (LV.slot + 1) % 10); buf[2] = 0;
+  if (!lb && LM >= 0 && PUB.role[LVC->slot] == R_INPUT) {
+    buf[0] = (char)('0' + (LVC->slot + 1) / 10); buf[1] = (char)('0' + (LVC->slot + 1) % 10); buf[2] = 0;
     int x = vg_text("LAYER", 8, 222, VG_SMALL, DIM, VG_LEFT) + 12;
     vg_text(buf, x, 222, VG_SMALL, TEAL, VG_LEFT);
   }
@@ -296,7 +304,7 @@ static void draw_live(void)
   static const char *const F[6] = { "INPUT", "FOLLOW", "DRY", "ADD", "MOVE", "BYPASS" };
   static const char *const FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };
   for (int i = 0; i < 6; i++) {
-    int x = i * 80, lit = !lb && ((i == 2 && LV.dry) || (i == 0 && u_live_mode >= 0) || (i == 1 && LV.follow));
+    int x = i * 80, lit = !lb && ((i == 2 && LVC->dry) || (i == 0 && LM >= 0) || (i == 1 && !u_lc && LV.follow));
     if (lb) { vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); continue; }
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
     vg_text(i == 3 && u_shift ? "REMOVE" : F[i], x + 40, 293, VG_BOLD, lit ? FOAM : i == 3 && u_shift ? WARN : DIM, VG_CENTER);   /* SHIFT + F4: REMOVE */

@@ -426,7 +426,7 @@ static void ss_audio_op(int op)
   /* CLEAR, and before APPLY: nothing sounds, nothing reads a sample or a take */
   all_off(); pend_n = 0; midi_all_off();
   a_playing = 0;
-  LV.on = 0; PV.on = 0;
+  LV.on = 0; LV2.on = 0; PV.on = 0;
   if (RS.state == RS_WAIT || RS.state == RS_REC) RS.state = RS_IDLE;
   for (int i = 0; i < OF_LAYERS; i++) {
     a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
@@ -748,6 +748,7 @@ static void apply_cmd(const of_cmdmsg *m)
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
+    if (LV2.on) { int sl = input_layer(LV2.slot); if (sl >= 0) LV2.slot = (uint8_t)sl; else LV2.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
@@ -762,7 +763,7 @@ static void apply_cmd(const of_cmdmsg *m)
     comp_tmpl(seed);
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     au_gc();
-    LV.on = 0;
+    LV.on = 0; LV2.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
@@ -803,6 +804,15 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.sess_ack = (uint32_t)m->b + (uint32_t)m->a * 256u;
     break;
   case C_LIVE:
+    if (m->layer == 1) {                                 /* LIVE 2: 255 off, 0 IN 1, 1 IN 2 */
+      if (m->a == 255) { if (LV2.on && S.L[LV2.slot].role == R_INPUT) memset(&S.L[LV2.slot], 0, sizeof S.L[0]); LV2.on = 0; }
+      else {
+        LV2.mode = (uint8_t)(m->a % 2);
+        if (!LV2.on) { int sl = input_layer(-1); if (sl >= 0) { LV2.slot = (uint8_t)sl; pb_reset(&pbs[PB_L2]); VIBE_RELEASE(); LV2.on = 1; } }
+      }
+      publish_session();
+      break;
+    }
     if (m->a == 255) {
       if (LV.on && S.L[LV.slot].role == R_INPUT) memset(&S.L[LV.slot], 0, sizeof S.L[0]);
       LV.on = 0;
@@ -815,20 +825,21 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break;
-  case C_MONITOR: LV.dry = m->a; break;
+  case C_MONITOR: if (m->layer == 1) LV2.dry = m->a; else LV.dry = m->a; break;
   case C_FOLLOW: LV.follow = m->a; fw_reset(); break;
-  case C_BOARD_CLEAR: board_n = 0; break;
+  case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:
     if (m->a < BOARD_N) {
-      of_pedal *pd = &board[m->a];
+      of_pedal *pd = m->layer == 1 ? &board2[m->a] : &board[m->a]; int *bn = m->layer == 1 ? &board2_n : &board_n;
       pd->type = (uint8_t)((m->b & 0x7F) % PD_COUNT); pd->on = (uint8_t)(m->b >> 7);
-      if (m->a >= board_n) board_n = m->a + 1;
+      if (m->a >= *bn) *bn = m->a + 1;
     }
     break;
-  case C_PEDAL_PARAM:
-    if (m->a < BOARD_N && m->b < 4) board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
-    else if (m->a < BOARD_N && m->b == 10) board[m->a].on = m->f > 0.5f;
-    break;
+  case C_PEDAL_PARAM: {
+    of_pedal *bd = m->layer == 1 ? board2 : board;
+    if (m->a < BOARD_N && m->b < 4) bd[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
+    else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
+    break; }
   case C_TEMPO: S.h.bpm = vd_clamp(m->f, 40.0f, 240.0f); break;
   case C_SWING:
     for (int i = 0; i < OF_LAYERS; i++) {
@@ -870,6 +881,7 @@ static void apply_cmd(const of_cmdmsg *m)
       for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }
       for (int i = 0; i < mo_n; ) { if (mo[i].layer == li) midi_off_now(i, 0); else i++; }
       if (ly->role == R_INPUT && LV.on && LV.slot == li) LV.on = 0;
+      if (ly->role == R_INPUT && LV2.on && LV2.slot == li) LV2.on = 0;
       if (RS.layer == li && (RS.state == RS_WAIT || RS.state == RS_REC)) RS.state = RS_IDLE;
       memset(ly, 0, sizeof *ly);
       a_hand_end[li] = 0; a_mute_g[li] = 0.0f;
@@ -1222,6 +1234,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
     if (lv_on) live_tick(in, in2, s0, m, lbuf[lv_slot]);
+    if (LV2.on && S.L[LV2.slot].role == R_INPUT && !(lv_on && LV2.slot == lv_slot)) live2_tick(in, in2, s0, m, lbuf[LV2.slot]);   /* LIVE 2 */
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
       if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, lbuf[i], m, rp, sps); }
@@ -1451,6 +1464,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   PUB.peak_l = m_pl; PUB.peak_r = m_pr; m_pl *= dec; m_pr *= dec;
   CT.peak *= dec;
   LV.in_l *= dec; LV.in_r *= dec; LV.out_l *= dec; LV.out_r *= dec;
+  LV2.in_l *= dec; LV2.in_r *= dec; LV2.out_l *= dec; LV2.out_r *= dec;
   float den = vd_sqrt(c_ll * c_rr);
   PUB.corr = den > 1e-9f ? c_lr / den : 1.0f;
 }
@@ -1478,6 +1492,7 @@ void vibe_on_init(float sample_rate)
   reverb_init();
   fx_init();
   board_default(board, &board_n);
+  board_default(board2, &board2_n);
   au_publish();
   wt_init();
   lib_init();                                            /* the library's made sounds (read-only from here) */
