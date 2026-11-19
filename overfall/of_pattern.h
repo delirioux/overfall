@@ -12,7 +12,7 @@
  *   SONG  the slots one after the other, each pattern from its first bar; at the end the band stops, or LOOP
  *
  * A pattern comes in on a bar line and starts at its own bar 1: the sequencer counts from pt_off. The tempo and the
- * live input stay as they are (the input's mix and pedals do follow the pattern). Only this flow writes PT and SG.
+ * live input stay as they are (the input's mix and pedals, as every lane's sound, are one throughout the composition). Only this flow writes PT and SG.
  */
 #ifndef OF_PATTERN_H
 #define OF_PATTERN_H
@@ -136,7 +136,7 @@ static void pt_sound_sync(void)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       of_layer *d = &p->L[i];
-      if (!ly->role || ly->role == R_INPUT || d->role != ly->role) continue;
+      if (!ly->role || d->role != ly->role) continue;            /* (the live input too: its mix and pedals hold) */
       if (ly->role == R_AUDIO && (d->au != ly->au || d->smp_src != ly->smp_src || d->smp != ly->smp)) continue;   /* another take */
       pt_sound_to(d, ly);
     }

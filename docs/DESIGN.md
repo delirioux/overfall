@@ -222,7 +222,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   section it was caught in (its fills and push replay too). 16 patterns, one per pad. The **song** is a list of slots,
   each a pattern and how many times it plays; F6 opens SONG to build it, the SCENE pads launch patterns live. While a
   pattern holds or the song runs, the composer writes nothing (FREE hands the band back). The tempo stays the session's,
-  the live input stays plugged in (its mix and pedals follow the pattern). Patterns and the song are saved with the
+  the live input stays plugged in (its mix and pedals are one throughout the composition, as every lane's sound). Patterns and the song are saved with the
   session. Edits to a playing pattern are heard at once and kept by saving it again (SHIFT + its pad).
   A lane's **sound is one throughout the composition** (19 Nov): its instrument and sound, mix, Siren Space, pedals,
   GATE, LFOs, TAPE / TRACKER / STRETCH settings are the same in every pattern of that composition, so a knob turned
