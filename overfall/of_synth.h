@@ -128,11 +128,11 @@ static const of_preset PRESET[] = {
   { "INIT GRAIN",  RB_INIT | RB_MELODY, GR(0, 0.080f, 20.0f, 0.20f, 0.3f, 0.02f, 5.0f, 0.3f, 1.0f) },
   { "INIT DRUMS",  RB_INIT | RB(R_DRUMS) | RB(R_PERC), DR(0.0f, 0.40f, 0.60f, 0.40f, 0.50f, 0.050f, 0.50f, 0.0f) },
   /* reeltape: tapes of strings, flute, choir, brass (added after the INIT sounds: the numbers before stay) */
-  { "REEL STRINGS", RB(R_PAD) | RB(R_CHORDS), ME(ME_STRINGS, 0.45f, 0.35f, 0.25f, 0.12f, 8.0f, 0.15f) },
-  { "REEL FLUTE",   RB(R_LEAD) | RB(R_PAD), ME(ME_FLUTE, 0.40f, 0.40f, 0.30f, 0.06f, 8.0f, 0.10f) },
-  { "REEL CHOIR",   RB(R_PAD) | RB(R_TEXTURE), ME(ME_CHOIR, 0.40f, 0.30f, 0.30f, 0.18f, 8.0f, 0.20f) },
-  { "REEL BRASS",   RB(R_CHORDS) | RB(R_LEAD), ME(ME_BRASS, 0.50f, 0.25f, 0.20f, 0.08f, 8.0f, 0.10f) },
-  { "INIT REELTAPE",    RB_INIT | RB_MELODY, ME(ME_STRINGS, 0.50f, 0.30f, 0.20f, 0.08f, 8.0f, 0.12f) },
+  { "REEL STRINGS", RB(R_PAD) | RB(R_CHORDS), ME(ME_STRINGS, 0.45f, 0.35f, 0.25f, 0.12f, 0.0f, 0.15f) },
+  { "REEL FLUTE",   RB(R_LEAD) | RB(R_PAD), ME(ME_FLUTE, 0.40f, 0.40f, 0.30f, 0.06f, 0.0f, 0.10f) },
+  { "REEL CHOIR",   RB(R_PAD) | RB(R_TEXTURE), ME(ME_CHOIR, 0.40f, 0.30f, 0.30f, 0.18f, 0.0f, 0.20f) },
+  { "REEL BRASS",   RB(R_CHORDS) | RB(R_LEAD), ME(ME_BRASS, 0.50f, 0.25f, 0.20f, 0.08f, 0.0f, 0.10f) },
+  { "INIT REELTAPE",    RB_INIT | RB_MELODY, ME(ME_STRINGS, 0.50f, 0.30f, 0.20f, 0.08f, 0.0f, 0.12f) },
   /* more kits (1.0: appended – the sound numbers before them stay) */
   { "TECHNO KIT", RB(R_DRUMS) | RB(R_PERC), DRK(-1.0f, 0.50f, 0.85f, 0.50f, 0.80f, 0.030f, 0.80f, 0.45f, KK_HARD, SK_CRACK, HK_METAL) },
   { "LO-FI KIT",  RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.35f, 0.50f, 0.60f, 0.40f, 0.055f, 0.25f, 0.30f, KK_LOFI, SK_909, HK_DARK) },

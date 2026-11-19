@@ -222,6 +222,7 @@ static void par_text(const of_par *p, float v, char *o)
 {
   char b[16]; int n = 0;
   o[0] = 0;
+  if (p->off == LO(patch.p.me.length) && v <= 0.05f) { const char *q = "AS HELD"; while (*q) o[n++] = *q++; o[n] = 0; return; }   /* REEL: no tape end */
   if (p->off == LO(patch.p.pm.detune) && UL.engine == E_PHYS && pm_nature(UL.patch.p.pm.type)) {   /* the drops' SPREAD: octaves */
     int t10 = (int)(v * 2.0f + 0.5f); vg_itoa(t10 / 10, o); n = (int)strlen(o); o[n++] = '.'; o[n++] = (char)('0' + t10 % 10);
     const char *q = " OCT"; while (*q) o[n++] = *q++; o[n] = 0; return;
