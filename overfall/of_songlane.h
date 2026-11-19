@@ -33,23 +33,21 @@ static const char *hc_text(void)
 
 static void master_db(char *a);   /* (of_ui.h) */
 /* the lane itself: small (a row) or picked (two rows) */
-static void draw_song_lane(int y, int tall, int step)
+static void draw_song_lane(int y, int sel, int step)
 {
   char t[48];
-  if (tall) { vg_rect(4, y, 472, 58, PANEL2); vg_rect(4, y, 472, 1, SONG_DK); vg_rect(4, y + 57, 472, 1, SONG_DK); vg_rect(4, y, 4, 58, SONG_COL); }
-  else vg_rect(4, y + 6, 3, 16, (SONG_COL & 0xFEFEFE) >> 1);
-  vg_text("GROOVE", 12, y + (tall ? 1 : 3), tall ? (VG_BIG | OF_UP) : VG_BIG, tall ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT);
-  /* the key, the tempo */
+  uint32_t fg = sel ? FOAM : DIM;                         /* always two rows, the text always large: dimmed when not picked */
+  vg_rect(4, y, 472, 58, sel ? PANEL2 : PANEL); vg_rect(4, y, 4, 58, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1);
+  /* the key, the tempo (no name: it is the groove) */
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
     for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
     vg_ftoa(PUB.bpm, 0, t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
-  { char mv[16]; master_db(mv);                         /* its knob 1 on HOME: the master volume, at the lane's end, as a lane's */
-    vg_text(mv, 470, y + (tall ? 18 : 7), VG_BOLD, tall ? FOAM : DIM, VG_RIGHT); }
-  if (!tall) { of_text_fit(t, 400, y + 6, VG_MED, DIM, VG_RIGHT, 240); return; }
-  of_text_fit(t, 400, y + 3, VG_MED, FOAM, VG_RIGHT, 220);
+  of_text_fit(t, 14, y + 1, VG_BIG, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT, 370);
+  { char mv[16]; master_db(mv);                         /* its knob 1 on HOME: the mix's volume, at the lane's end, as a lane's */
+    vg_text(mv, 470, y + 18, VG_BOLD, fg, VG_RIGHT); }
   { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
     const char *st = s1 == 255 ? "A COMPOSED GROOVE" : s1 == 254 ? "PLAY FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
-    if (st) of_text_fit(st, 12, y + 24, VG_SMALL, TEXT2, VG_LEFT, 176); }
+    if (st) of_text_fit(st, 14, y + 26, VG_SMALL, sel ? TEXT2 : FAINT, VG_LEFT, 176); }
   /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
   int x0 = 12, w = 220, sy = y + 40;
   int n = 0, cur = -1, lens[64], pass = 0, reps = 1; const char *what = 0; uint8_t typ[64];
@@ -97,7 +95,7 @@ static void draw_song_lane(int y, int tall, int step)
   }
   /* the chord now */
   bar_name(PUB.chord_bar, t);
-  vg_text(t, 400, y + 27, VG_BIG | OF_UP, FOAM, VG_RIGHT);   /* the chord now, big */
+  vg_text(t, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT);   /* the chord now, big */
   (void)step;
 }
 

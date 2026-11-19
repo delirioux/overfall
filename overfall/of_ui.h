@@ -815,7 +815,7 @@ static void draw_topbar(void)
 
 /* a layer's row on the home screen: 30 px, the role big, six rows in view (DATA scrolls) */
 #define ROW_H 30
-#define ROWS_SHOWN 6                      /* layers in view under the SONG lane: the picked one two rows tall */
+#define ROWS_SHOWN (u_song ? 6 : 5)                      /* layers in view under the SONG lane: the picked one two rows tall */
 #define LANE_H (2 * ROW_H)
 /* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
  * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
@@ -1172,13 +1172,13 @@ static void draw_frame(void)
     }
   } else
   { int y = 30;
-    draw_song_lane(y, u_song, step); y += u_song ? LANE_H : ROW_H;   /* the SONG lane, always on top */
+    draw_song_lane(y, u_song, step); y += LANE_H;        /* the GROOVE lane, always on top, always two rows */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
       int l = list[u_top + r];
       if (l == u_sel && !u_song) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
     } }
   if (n > ROWS_SHOWN) {                                  /* the scroll bar, beside the layers */
-    int Y = 30 + (u_song ? LANE_H : ROW_H), H = 30 + LANE_H + ROWS_SHOWN * ROW_H - Y - 2;
+    int Y = 30 + LANE_H, H = ROWS_SHOWN * ROW_H + (u_song ? 0 : ROW_H) - 2;
     vg_rect(477, Y, 2, H, LINE);
     vg_rect(477, Y + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
   }
