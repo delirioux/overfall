@@ -49,7 +49,7 @@ static void nt_drop(of_voice *v, float *b, float f, float tau, float amp, float 
   float *d = b + NT_DROPS + k * 8;
   if (f > SR * 0.42f) f = SR * 0.42f;
   if (tau < 0.0008f) tau = 0.0008f;
-  d[0] = 1.0f; d[1] = 0.0f; d[2] = f; d[3] = vd_exp2(vd_log2(rise) / (tau * 3.0f * SR)); d[4] = amp; d[5] = vd_exp2(-1.4427f / (tau * SR));
+  d[0] = 1.0f; d[1] = 0.0f; d[2] = f; d[3] = vd_exp2(vd_log2(rise) / (tau * 3.0f * SR)); d[4] = amp; d[5] = of_pole(-1.0f / (tau * SR));
   (void)v;
 }
 static void nt_roll(of_voice *v, float *s, const pm_patch *p)   /* a roll of thunder: when its rumbles come, how strong */
@@ -210,13 +210,8 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
       if (fk > SR * 0.45f) { v->mc[k][0] = v->mc[k][1] = 0.0f; v->mg[k] = 0.0f; continue; }
       float hi = 1.4f - 0.4f * f / 2000.0f; if (hi < 0.2f) hi = 0.2f;   /* high notes ring shorter – never longer than forever */
       float dk = p->decay * MODE_DECAY[t][k] * hi; if (dk < 0.001f) dk = 0.001f;
-      float r;
-      if (p->type >= PM_SLEIGH) {                        /* (the Christmas models: DECAY is the time to -60 dB; worked out exactly –
-                                                            vd_exp2 is off by 1e-4 so near 1, and a pole needs better) */
-        if (p->type == PM_SLEIGH) dk = p->decay * MODE_DECAY[t][k];
-        float x = -6.9078f / (dk * SR);
-        r = 1.0f + x * (1.0f + x * (0.5f + x * 0.16666667f));
-      } else r = vd_exp2(-1.0f / (dk * SR * 0.6931f));
+      if (p->type == PM_SLEIGH) dk = p->decay * MODE_DECAY[t][k];
+      float r = of_pole(-6.9078f / (dk * SR));            /* DECAY: the time to -60 dB, every model alike */
       float w = 6.2831853f * fk / SR;
       v->mc[k][0] = 2.0f * r * vd_sin(0.25f + fk / SR); v->mc[k][1] = -r * r;   /* 2r cos w, -r^2 */
       v->mg[k] = MODE_GAIN[t][k] * (k ? (0.4f + 0.6f * p->bright * v->vel) : 1.0f) * w * 0.5f;
@@ -235,7 +230,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
   if (p->type == PM_STRING) {
     float len = SR / pf - 0.5f; if (len > PM_N - 4) len = PM_N - 4; if (len < 2) len = 2;
     v->pm_len = len;
-    g = vd_exp2(-6.9f / (p->decay * pf) * 1.4427f);      /* the loop's loss: -60 dB in `decay` s */
+    g = of_pole(-6.9078f / (p->decay * pf));      /* the loop's loss: -60 dB in `decay` s */
   }
   float lpk = 0.2f + 0.75f * bright;
   float vib = p->vib > 0.0f ? p->vib : 0.0f;

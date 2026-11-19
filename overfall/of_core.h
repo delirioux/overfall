@@ -550,6 +550,9 @@ static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u;
 static inline float of_rf(uint32_t *s) { return (of_rng(s) >> 8) * (1.0f / 16777216.0f); }            /* 0..1 */
 static inline int of_ri(uint32_t *s, int n) { return (int)(of_rf(s) * n) % (n > 0 ? n : 1); }          /* 0..n-1 */
 static inline float of_lerp(float a, float b, float t) { return a + (b - a) * t; }
+/* e^x, exact where a decay's coefficient lives (x just below 0): vd_exp2 is off by about 1e-4 there, and a coefficient
+   used every sample turns that into a decay of its own (the bars and bells died in 1.6 s whatever DECAY said) */
+static inline float of_pole(float x) { return x > -0.02f ? 1.0f + x * (1.0f + x * (0.5f + x * 0.16666667f)) : vd_exp2(x * 1.4426950f); }
 static inline float of_db(float g) { return g <= 0.00001f ? -99.0f : 6.0206f * vd_log2(g); }
 
 #endif

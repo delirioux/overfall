@@ -5,9 +5,12 @@
 ## The whole machine
 
 The VIBE FM is a quad-core ARM Cortex-A53 with 1 GB of RAM, running Linux (the SDK's README, "Brain"). Linux, the VIBE's
-own host and the firmware share it; the host compiles the firmware to native ARM code ahead of time (WAMR AOT). A firmware is a WebAssembly module, and the SDK's build caps its memory at 64 MB
-(`--max-memory=67108864` in `.sdk/tools/build.sh`). That cap is the wall Overfall works against, not the 1 GB: a firmware
-cannot ask for more, whatever is free on the device.
+own host and the firmware share it; the host compiles the firmware to native ARM code ahead of time (WAMR AOT).
+
+A firmware is a WebAssembly module, and the SDK's build gives it 64 MB at most (`--max-memory=67108864` in
+`.sdk/tools/build.sh`). WebAssembly itself could go to 4 GB, and the SDK documents no reason for 64; it is the SDK's
+choice, and Overfall follows the SDK: a firmware built any other way is not one the VIBE, the plugin and the hub are
+known to take. So 64 MB is the wall Overfall works against, not the 1 GB.
 
 ## How Overfall uses its 64 MB
 

@@ -1312,7 +1312,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         double iv = GR_STEPS[ly->gt_rate % GR_COUNT];
         int len = ly->gt_len < 4 ? 16 : ly->gt_len > 16 ? 16 : ly->gt_len;
         float lo = 1.0f - vd_clamp(ly->gt_depth, 0.0f, 1.0f);
-        float c = 1.0f - vd_exp2(-1.0f / ((0.0008f + ly->gt_smooth * ly->gt_smooth * 0.03f) * SR) * 1.4427f);
+        float c = 1.0f - of_pole(-1.0f / ((0.0008f + ly->gt_smooth * ly->gt_smooth * 0.03f) * SR));
         float g = a->gt_g;
         int stereo = i == lv_slot && lv_on && lv_st;
         for (int k = 0; k < m; k++) {
