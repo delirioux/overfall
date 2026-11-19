@@ -35,20 +35,24 @@ static const char *hc_text(void)
 static void draw_song_lane(int y, int tall, int step)
 {
   char t[48];
-  if (tall) { vg_rect(4, y, 342, 58, PANEL2); vg_rect(4, y, 342, 1, SONG_DK); vg_rect(4, y + 57, 342, 1, SONG_DK); vg_rect(4, y, 4, 58, SONG_COL); }
+  if (tall) { vg_rect(4, y, 472, 58, PANEL2); vg_rect(4, y, 472, 1, SONG_DK); vg_rect(4, y + 57, 472, 1, SONG_DK); vg_rect(4, y, 4, 58, SONG_COL); }
   else vg_rect(4, y + 6, 3, 16, (SONG_COL & 0xFEFEFE) >> 1);
   vg_text("GROOVE", 12, y + (tall ? 1 : 3), tall ? (VG_BIG | OF_UP) : VG_BIG, tall ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT);
   /* the key, the tempo */
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
     for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
     vg_ftoa(PUB.bpm, 0, t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
-  if (!tall) { of_text_fit(t, 342, y + 8, VG_BOLD, DIM, VG_RIGHT, 220); return; }
-  of_text_fit(t, 342, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
+  int kr = 400;                                          /* the key and tempo end where the MOOD begins */
+  { char mo[24]; menu_value(M_BMOOD, mo);                /* its knob 1 on HOME: the band's MOOD, at the lane's end */
+    int mw = vg_text(mo, 470, y + (tall ? 18 : 7), VG_BOLD, tall ? FOAM : DIM, VG_RIGHT);
+    if (!tall) kr = 470 - mw - 14; }
+  if (!tall) { of_text_fit(t, kr, y + 8, VG_BOLD, DIM, VG_RIGHT, kr - 140); return; }
+  of_text_fit(t, 400, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
   { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
-    const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 == 254 ? "BY HAND" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
+    const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 == 254 ? "MANUAL" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
     if (st) of_text_fit(st, 12, y + 24, VG_SMALL, TEXT2, VG_LEFT, 176); }
   /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
-  int x0 = 12, w = 176, sy = y + 40;
+  int x0 = 12, w = 220, sy = y + 40;
   int n = 0, cur = -1, lens[64], pass = 0, reps = 1; const char *what = 0; uint8_t typ[64];
   if (PUB.pt_mode == PT_SONG && sg_n()) {
     VIBE_ACQUIRE();
@@ -94,19 +98,12 @@ static void draw_song_lane(int y, int tall, int step)
   }
   /* the chord now */
   bar_name(PUB.chord_bar, t);
-  vg_text(t, 342, y + 30, VG_BIG, FOAM, VG_RIGHT);
+  vg_text(t, 400, y + 30, VG_BIG, FOAM, VG_RIGHT);
   (void)step;
 }
 
-/* the main page's knobs with the SONG lane picked */
+/* the GROOVE's TEMPO tab: the knobs */
 static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_BMOOD, M_COMPOSER };
-static void draw_song_knobs(void)
-{
-  static const char *const K[4] = { "TEMPO", "SWING", "MOOD (ALL)", "COMPOSER" };
-  char v[4][48]; const char *Vv[4];
-  for (int i = 0; i < 4; i++) { menu_value(SL_KNOB[i], v[i]); if (v[i][0] == 'N' && v[i][1] == 'O' && v[i][2] == ' ') { v[i][0] = '-'; v[i][1] = 0; } Vv[i] = v[i]; }   /* (no layers: just a dash) */
-  knobs4(K, Vv, 0);
-}
 
 /* the SONG lane's own page: TEMPO, FORM and NEW (CHORDS and PATTERNS are their own pages, as tabs) */
 static int songset_event(const vibe_event *e)
@@ -174,7 +171,7 @@ static void sq_card(int x, int slot, const char *what, int in)
   for (const char *q = "  P"; *q; q++) b[n++] = *q; two(b + n, k + 1); n += 2; b[n] = 0;
   vg_text(b, x + 206, 58, VG_SMALL, DIM, VG_RIGHT);
   int s1 = p->h.style1;
-  const char *st = s1 == 255 ? "RANDOM" : s1 == 254 ? "BY HAND" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
+  const char *st = s1 == 255 ? "RANDOM" : s1 == 254 ? "MANUAL" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
   of_text_fit(st, x + 108, 80, VG_BIG, col, VG_CENTER, 200);
   n = 0; for (const char *q = NOTE_NAME[p->h.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' ';
   for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;
@@ -219,11 +216,13 @@ static void sq_draw(void)
   fkeys(F, 0);
 }
 
+static void draw_meters_at(int x0, int y0);   /* (of_ui.h) */
 static void draw_songset(void)
 {
-  vg_round(4, 50, 472, 186, 6, PANEL);
+  vg_round(4, 50, ss_tab == SS_TEMPO ? 346 : 472, 186, 6, PANEL);
   char v[4][48];
   if (ss_tab == SS_TEMPO) {
+    wz_kw = 88; draw_meters_at(354, 50);                /* the band as it sounds: the stereo picture and the meters */
     menu_value(M_TEMPO, v[0]); menu_value(M_SWING, v[1]); menu_value(M_BMOOD, v[2]);
     { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) v[3][n++] = *q; v[3][n++] = ' '; for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) v[3][n++] = *q; v[3][n] = 0; }
     float m = sl_mood();
@@ -235,6 +234,7 @@ static void draw_songset(void)
     wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer >= CM_HOLDS);
     const char *K[4] = { "TEMPO", "SWING", "METER", "COMPOSER" }, *Vv[4] = { v[0], v[1], MT_NAME[PUB.mt % MT_COUNT], cm };
     (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
+    wz_kw = 120;
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {

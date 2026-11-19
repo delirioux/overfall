@@ -273,13 +273,14 @@ static int wiz_event(const vibe_event *e)
 }
 
 /* ---- drawing ---------------------------------------------------------------------------------------------------- */
+static int wz_kw = 120;                  /* a knob's column (the GROOVE's TEMPO tab: narrower, the meters beside) */
 static void wz_knob(int k, const char *name, const char *val, float v, int hl)
 {
-  int cx = k * 120 + 60;
-  if (k) vg_rect(k * 120, 84, 1, 186, LINE);
-  vg_text(name, cx, 82, VG_MED, TEXT2, VG_CENTER);
+  int cx = k * wz_kw + wz_kw / 2;
+  if (k) vg_rect(k * wz_kw, 84, 1, 186, LINE);
+  of_text_fit(name, cx, 82, VG_MED, TEXT2, VG_CENTER, wz_kw - 6);
   big_knob(cx, 150, 36, v, hl ? WARN : TEAL);
-  of_text_fit(val, cx, 200, VG_BIG, FOAM, VG_CENTER, 114);
+  of_text_fit(val, cx, 200, VG_BIG, FOAM, VG_CENTER, wz_kw - 6);
   char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
   vg_text(kn, cx, 246, VG_SMALL, FAINT, VG_CENTER);
 }

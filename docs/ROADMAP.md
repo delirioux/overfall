@@ -225,7 +225,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
 - [x] COMPOSER (the GROOVE lane's knob 4, its TEMPO tab, MENU > NOW PLAYING): EVOLVES (as ever), SONG ONLY (the
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
-  on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
+  on repeats, no fills – only what you play and a WRITE you ask for; MANUAL starts with it, a new composed groove or
   song turns it on again); kept in the session
 - [x] PEDAL WORKS ON (19 Nov; MENU > PEDAL, F2): the selected lane, LIVE 1 or LIVE 2 – pinned to a channel the feet
   stay there whatever the hands pick; BYPASS, WAH and CATCH work on that channel's own board and jack
@@ -240,7 +240,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   the last), TAPE / STRETCH, LIVE 1 / LIVE 2, NEW SONG's steps; the lane on a lane's page (HOME, FEEL, SPACE,
   TRACKER); elsewhere a step through the list, as DATA (the MENU's items, the start page, ADD, the browsers); SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job
   there (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), framed; elsewhere it says how to move on
-- [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; BY HAND keeps the pads in PLAY when the
+- [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; MANUAL keeps the pads in PLAY when the
   band starts (they stay instruments)
 - [x] UNDO / REDO (18 Nov; SHIFT + < / SHIFT + >): 24 steps of everything that changes the session – sounds, steps,
   the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, METER, pattern edits
@@ -334,8 +334,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   in between (2, 4 or 8 bars each) – OUT: the drums and bass play on, the rest fades out, the tempo glides to the next
   one's; IN: the new drums and bass, the rest fades in. A pattern of another composition brings its own tempo
 - [x] The start page asks how you play today: GIG (CONTINUE, LOAD A GIG: the sessions with LOAD picked), LIVE SET (A
-  RANDOM GROOVE, NEW SONG, START CLEAN, THE DEMO), BY HAND (an empty band, and what you ADD starts empty with its
-  COMPOSER ON REQUEST; the GROOVE lane says BY HAND); AT POWER-ON can start on LOAD A GIG or BY HAND; the cheat sheet's
+  RANDOM GROOVE, NEW SONG, START CLEAN, THE DEMO), MANUAL (an empty band, and what you ADD starts empty with its
+  COMPOSER ON REQUEST; the GROOVE lane says MANUAL); AT POWER-ON can start on LOAD A GIG or MANUAL; the cheat sheet's
   WORKFLOWS card walks each of the three
 - [x] NOTES IN: BY CHANNEL, ALL ITS LAYERS (layered, as multitimbral synths; it was the first layer only), BY CHANNEL, ONE
   LAYER (a keyboard's channel plays one of its layers: Program Change or selecting it picks which, switching seamless –

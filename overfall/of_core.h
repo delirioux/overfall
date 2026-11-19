@@ -360,7 +360,7 @@ typedef struct {
   uint8_t plen;                  /* the progression's bars: 4, 8 or 16 (0 = 4) */
   uint8_t user;                  /* 1: the progression is the player's (CHORDS): nothing rewrites it */
   uint8_t sevenths;              /* the CHORDS knob: 0 triads, 1 sevenths, 2 ninths, 3 elevenths, 4 thirteenths (CH_LV_*) */
-  uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove; 254: BY HAND) – the GROOVE lane shows it
+  uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove; 254: MANUAL) – the GROOVE lane shows it
                                     (out of the padding before bpm: the size stays) */
   uint8_t comp;                  /* which composition it is (1..255, 0: not known): a pattern of another one brings its tempo */
   float bpm;
@@ -420,7 +420,7 @@ enum { AM2_ECHO, AM2_REVERSE, AM2_CONTINUE, AM2_CANON, AM2_COUNT };   /* COMPOSE
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
               C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO };
-enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_OFF, CM_COUNT };   /* OFF (BY HAND's): nothing by itself – no sections, no variation,
+enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_OFF, CM_COUNT };   /* OFF (MANUAL's): nothing by itself – no sections, no variation,
                                                                no fills; only what you play, and a WRITE you ask for */
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS", "OFF" };
 /* a layer's own: AUTO – the composer writes along as COMPOSER says; ON REQUEST – its notes stay until WRITE (SEQ's tab) */

@@ -6,14 +6,14 @@
  *             session or a song file, with its MIDI setup: MENU > SESSIONS, LOAD picked)
  *   LIVE SET  A RANDOM GROOVE (Overfall rolls one), NEW SONG, STEP BY STEP, START CLEAN (an empty band, ADD's parts
  *             written by the composer), PLAY THE DEMO
- *   BY HAND   an empty band, and what you ADD starts empty too, its composer ON REQUEST
+ *   MANUAL   an empty band, and what you ADD starts empty too, its composer ON REQUEST
  * DATA picks, ENTER or a push goes; PLAY, HOME or RETURN leave it as it is.
  */
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
 
 enum { SP_CONT, SP_GIG, SP_RANDOM, SP_SETUP, SP_CLEAN, SP_DEMO, SP_HAND, SP_N };
-static const char *const SP_NAME[SP_N] = { "CONTINUE", "LOAD A GIG", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP", "START CLEAN", "PLAY THE DEMO", "BY HAND" };
+static const char *const SP_NAME[SP_N] = { "CONTINUE", "LOAD A GIG", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP", "START CLEAN", "PLAY THE DEMO", "MANUAL" };
 static const char *const SP_WHAT[SP_N] = { "THE LAST SESSION, AS YOU LEFT IT – ITS MIDI SETUP TOO",
                                            "A SAVED SESSION OR A SONG FILE: ITS LAYERS, CHANNELS, LEARNED KNOBS",
                                            "OVERFALL ROLLS A BAND FOR YOU", "STYLE, TEMPO, KEY, FORM, PARTS, BEAT - OR A TEMPLATE",
@@ -22,7 +22,7 @@ static const char *const SP_WHAT[SP_N] = { "THE LAST SESSION, AS YOU LEFT IT –
                                            "AN EMPTY BAND, AND ALL YOU ADD STARTS EMPTY: YOUR SYNTHS, YOUR NOTES" };
 enum { SG_GIG, SG_LIVE, SG_HAND };                       /* how you play today: the page's three groups */
 static const uint8_t SP_GROUP[SP_N] = { SG_GIG, SG_GIG, SG_LIVE, SG_LIVE, SG_LIVE, SG_LIVE, SG_HAND };
-static const char *const SG_NAME[3] = { "GIG", "LIVE SET", "BY HAND" };
+static const char *const SG_NAME[3] = { "GIG", "LIVE SET", "MANUAL" };
 static int sp_sel;
 static int sp_items(int *it) { int n = 0; if (ss_resumed) it[n++] = SP_CONT; for (int i = SP_GIG; i < SP_N; i++) it[n++] = i; return n; }
 

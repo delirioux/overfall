@@ -105,13 +105,13 @@ static void menu_change(int i, float t)
 
 /* an empty band in the key, the scale, the tempo and the chords that play now: yours to build up with ADD */
 static void empty_groove(void);
-/* BY HAND: an empty band, and what you ADD starts empty too (its sound, its way of playing; WRITE when you want notes) */
+/* MANUAL: an empty band, and what you ADD starts empty too (its sound, its way of playing; WRITE when you want notes) */
 static void by_hand(void)
 {
   empty_groove();
   cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
-  toast("BY HAND: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
+  toast("MANUAL: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
 }
 /* LOAD A GIG: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
 static void gig_open(void)

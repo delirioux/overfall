@@ -86,8 +86,8 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
   head shadow, distance (level, dulled highs, reverb) and movement, with the bass kept centred. The composer moves layers
   with the music; the player can take over any layer by hand.
 - Per layer: level, mute, solo, pump, reverb and delay sends. A master section.
-- **Meters, always on the main screen:** a vinyl-style stereo meter (phase scope, correlation from −1 to +1, VU for L and
-  R) and a **LOAD** meter (the firmware's estimated processing load).
+- **Meters:** a vinyl-style stereo meter (phase scope, correlation from −1 to +1, VU for L and R) on the GROOVE's TEMPO
+  tab (since 19 Nov; it was on the main screen), and a **LOAD** meter in the top bar.
 
 ## 5. Perform and keep
 
@@ -105,8 +105,9 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 ## The main screen
 
 Studio-hardware look in sea teal and foam on deep blue-black. Top bar: key, chord and the next chord, song section,
-tempo, play state, LOAD and sample memory (MEM). The active layers as a list (name, engine, this bar's steps, level, place in Siren Space, mute
-and solo). The stereo meter always on the right. Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
+tempo, play state, LOAD and sample memory (MEM). **HOME is the overview, where you take a direction, not fiddle** (19 Nov): the active layers as
+a list across the whole width (name, engine, this bar's steps, mute and solo, the volume at the lane's end); knob 1 alone
+(a lane's volume; on the GROOVE lane the band's MOOD), everything else in the lane (ENTER). Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
 FX · SEQ) open from the list.
 
 ![Main screen](mockups/main.png)
@@ -313,7 +314,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   on a channel one plays; Program Change, the stage keyboard's patch buttons, picks the n-th, or selecting it on HOME
   does; switching is seamless – held notes ring on in their sound), and OMNI (the selected layer).
 - **Three ways to play** (18 Nov): the start page asks how you play today – GIG (a saved setup back, with its MIDI),
-  LIVE SET (the band plays, you steer), BY HAND (every note yours: what you ADD starts empty, the composer only writes
+  LIVE SET (the band plays, you steer), MANUAL (every note yours: what you ADD starts empty, the composer only writes
   when asked). The cheat sheet opens with a workflow for each.
 - **SEGUE** (18 Nov): a live set of several compositions moves from one to the next as a band changes songs, with two
   patterns made in between (GROOVE › SEGUE): OUT keeps the first one's drums and bass, fades the rest out and glides

@@ -11,6 +11,10 @@ know; "cut" takes away a second way to the same place. Mark what you disagree wi
 - **THE GROOVE** – the song: tempo, form, chords, patterns.
 - **MENU** – sessions (save, load, export), the look, the connections; the rest under MORE.
 
+**Done** (19 Nov): HOME – the knob strip and the meters gone (the meters on the GROOVE's TEMPO tab), the lanes the whole
+width with each lane's volume at its end, knob 1 alone (a lane's volume, the GROOVE's MOOD), F4 / F5 empty; BY HAND is
+MANUAL.
+
 Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / SHIFT) · **CUT** (a second way in, gone)
 
 ## The F keys
@@ -24,7 +28,7 @@ Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / 
 
 | Page | What it is | How you get there | Proposal |
 |---|---|---|---|
-| START | the power-on choices (7) | power-on | **KEEP**, four choices: PLAY THE DEMO · NEW SONG · LOAD · BY HAND (A RANDOM GROOVE becomes NEW SONG's first style, "SURPRISE ME"; START CLEAN is BY HAND) |
+| START | the power-on choices (7) | power-on | **KEEP**, four choices: PLAY THE DEMO · NEW SONG · LOAD · MANUAL (A RANDOM GROOVE becomes NEW SONG's first style, "SURPRISE ME"; START CLEAN is MANUAL) |
 | NEW SONG (wizard) | 6 steps: STYLE, TEMPO, FORM, LAYERS, CHORDS, DONE | START, MENU, GROOVE | **KEEP**, two steps: STYLE, then DONE (tempo with knob 1 there); FORM, LAYERS, CHORDS behind SHIFT + ▶ |
 | HOME | the lanes | HOME | **KEEP** |
 | A LANE | one lane | ENTER on a lane | **KEEP** |

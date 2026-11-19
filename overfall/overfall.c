@@ -1011,7 +1011,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (harm) for (int i = 0; i < OF_LAYERS; i++) { int r = S.L[i].role; if (r && r < R_TAKE && r != R_DRUMS && r != R_PERC) a_dirty[i] = 1; }   /* written again at the bar line */
     publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
-  case C_BYHAND: S.h.style1 = 254; S.composer = CM_OFF; publish_session(); break;   /* BY HAND: what you ADD starts empty, written only when asked; the composer OFF */
+  case C_BYHAND: S.h.style1 = 254; S.composer = CM_OFF; publish_session(); break;   /* MANUAL: what you ADD starts empty, written only when asked; the composer OFF */
   case C_LAYER_ADD: {                                   /* ADD: a played layer in this free slot; a = its role, b = 1: INIT and an empty part */
     int role = m->a;
     if (ly->role || role < R_DRUMS || role > R_TEXTURE) break;
@@ -1034,7 +1034,7 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_ANSWER: ly->comp = LC_ANSWER; ly->ans_src = 255; ly->ans_mode = AM2_ECHO; ly->ans_when = 0; ly->ans_len = 2; ly->ans_shift = 0; an_from[li] = -1; an_call0[li] = -1; break;
       default: break;
       }
-      if (S.h.style1 == 254 || ly->comp == LC_ANSWER) {  /* BY HAND (and ANSWERS): its sound and its way of playing, no notes; WRITE when you want them */
+      if (S.h.style1 == 254 || ly->comp == LC_ANSWER) {  /* MANUAL (and ANSWERS): its sound and its way of playing, no notes; WRITE when you want them */
         for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
         if (ly->comp != LC_ANSWER) ly->comp = LC_REQUEST;
         if (ly->comp == LC_ANSWER) ly->bars = 16;
