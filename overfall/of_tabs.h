@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – a layer's tabs. Everything about a layer (a synth or a kit) is one row of tabs, each one set of four knobs:
+ * Overfall – a layer's pages (once tabs). Everything about a layer (a synth or a kit) is one row of pages, each one set of four knobs:
  * LAYER, the sound's pages (TONE, OSCILLATORS ... KICK, SNARE ...), LFO 1, LFO 2, ARP, GATE, a tab per pedal on its FX
- * board, SEQ. DATA or < > turn through them (< > held: the first / the last); knobs 1-4 the values; the F keys the
- * tab's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX, SEQ. Where the wheel has
- * a job of its own (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal) ENTER hands it the wheel, framed, and ENTER takes it back.
+ * board, SEQ. < > page through them (held: the first / the last); the header says which page, n / N; knobs 1-4 the
+ * values; the F keys the page's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX,
+ * SEQ. DATA is the page's own where it has a job (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), else it pages too.
  * Another lane on the same tab: the pads in SELECT (SHIFT + pad 5).
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
@@ -13,14 +13,16 @@
 #define OF_TABS_H
 
 typedef struct { uint8_t page, sub; } lt_tab;
-static int lt_edit = -1;                  /* 0: a push went into the tab – the wheel rests, knobs 1-4 change, a push goes back to the tabs */
 #define LT_MAX 40
 
-static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r < R_TAKE && PUB.engine[l] != E_SAMPLE); }
+/* every lane but the live input (its own page, LIVE) has its pages; a synth's are the most */
+static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r != R_INPUT); }
+static int lt_synth(int l) { int r = PUB.role[l]; return r && r < R_TAKE && PUB.engine[l] != E_SAMPLE; }
 static int lt_page(int pg)
 {
-  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE;   /* the SONG lane's tabs */
-  return pg == PG_LAYER || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || (pg == PG_LIVE && u_bt >= 0); }
+  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE;   /* the GROOVE lane's pages */
+  return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
+      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && u_bt >= 0); }
 
 static int lt_build(int l, lt_tab *t)
 {
@@ -30,16 +32,25 @@ static int lt_build(int l, lt_tab *t)
     t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE }; t[n++] = (lt_tab){ PG_SONGSET, SS_NEW };
     return n;
   }
+  int audio = PUB.role[l] == R_AUDIO;
   t[n++] = (lt_tab){ PG_LAYER, 0 };
-  const of_prow *R = ptab(PUB.engine[l], &rows, &env);
-  if (R) for (int r = 0; r < rows && n < LT_MAX - 16; r++) t[n++] = (lt_tab){ PG_SOUND, (uint8_t)r };
-  t[n++] = (lt_tab){ PG_LFO, 0 }; t[n++] = (lt_tab){ PG_LFO, 1 };
-  if (!arp_drum_ui(l)) t[n++] = (lt_tab){ PG_ARP, 0 };
-  t[n++] = (lt_tab){ PG_ARP, 1 };
+  if (audio) { t[n++] = (lt_tab){ PG_TAPE, 0 }; t[n++] = (lt_tab){ PG_TAPE, 1 }; }   /* a take or a loop: TAPE, STRETCH */
+  else if (!lt_synth(l)) t[n++] = (lt_tab){ PG_TRACKER, 0 };                       /* a sample layer: TRACKER */
+  else {
+    const of_prow *R = ptab(PUB.engine[l], &rows, &env);
+    if (R) for (int r = 0; r < rows && n < LT_MAX - 20; r++) t[n++] = (lt_tab){ PG_SOUND, (uint8_t)r };
+    t[n++] = (lt_tab){ PG_LFO, 0 }; t[n++] = (lt_tab){ PG_LFO, 1 };
+    if (!arp_drum_ui(l)) t[n++] = (lt_tab){ PG_ARP, 0 };
+    t[n++] = (lt_tab){ PG_ARP, 1 };
+  }
   int pn = u_lboard_n[l]; if (pn > BOARD_N) pn = BOARD_N;
-  if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };            /* an empty board: one FX tab (ADD) */
+  if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };            /* an empty board: one FX page (ADD) */
   for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
-  t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 }; t[n++] = (lt_tab){ PG_SEQ, 2 };   /* SEQ, WRITE, PLAYS */
+  t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
+  if (!audio) {
+    t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };
+    t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 }; t[n++] = (lt_tab){ PG_SEQ, 2 };   /* SEQ, WRITE, PLAYS */
+  }
   return n;
 }
 static int lt_cur(int l, const lt_tab *t, int n)
@@ -53,6 +64,8 @@ static int lt_cur(int l, const lt_tab *t, int n)
     case PG_LIVE: if (t[i].sub == 255 || t[i].sub == u_pedal_sel) return i; break;
     case PG_SONGSET: if (t[i].sub == ss_tab) return i; break;
     case PG_SEQ: if (t[i].sub == sq_tab) return i; break;
+    case PG_FEEL: if (t[i].sub == fl_bank) return i; break;
+    case PG_TAPE: if (t[i].sub == u_tp_view) return i; break;
     default: return i;
     }
   }
@@ -70,6 +83,9 @@ static void lt_go(int l, lt_tab t)
   case PG_SONGSET: ss_tab = t.sub; break;
   case PG_SEQ: sq_tab = t.sub; break;
   case PG_CHORDS: ch_from_menu = 0; break;
+  case PG_FEEL: fl_bank = t.sub; break;
+  case PG_SPACE: sp_room = 0; break;
+  case PG_TAPE: u_tp_view = t.sub; break;
   default: break;
   }
   u_page = t.page;
@@ -87,6 +103,11 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_CHORDS: s = "CHORDS"; break;
   case PG_SONG: s = "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
+  case PG_MIX: s = "LEVELS"; break;
+  case PG_SPACE: s = "SPACE"; break;
+  case PG_FEEL: s = t.sub ? "FEEL 5-8" : "FEEL 1-4"; break;
+  case PG_TAPE: s = t.sub ? "STRETCH" : "TAPE"; break;
+  case PG_TRACKER: s = "TRACKER"; break;
   default: break;
   }
   while (*s && n < 22) o[n++] = *s++;
@@ -95,11 +116,11 @@ static void lt_name(int l, lt_tab t, char *o)
 
 /* DATA's turn on a layer's tab: the next or the one before (taken before the page sees it) */
 /* (the wheel inside a tab: nothing to hand on) */
-static const vibe_event *lt_rewrite(const vibe_event *e) { if (lt_edit >= 0 && (!lt_page(u_page) || !lt_ok(u_sel))) lt_edit = -1; return e; }
+static const vibe_event *lt_rewrite(const vibe_event *e) { return e; }
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) { lt_edit = -1; return 0; }
+  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) return 0;
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
     static uint64_t at; static int dir;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
@@ -107,24 +128,13 @@ static int lt_event(const vibe_event *e)
     else { if (!at || vibe_frames() - at < (uint64_t)(SR * 0.5f)) { at = 0; return 1; } c = dir > 0 ? n - 1 : 0; at = 0; }
     if (c < 0) c = 0;
     if (c >= n) c = n - 1;
-    lt_edit = -1;
     lt_go(l, t[c]);
     return 1;
   }
-  if (lt_edit >= 0) {                                    /* in the tab: the wheel rests, a push goes back to the tabs */
-    if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA)      /* the wheel: the page's own where it has one (a bar, a slot, a pedal) */
-      return !(u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE);
-    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { lt_edit = -1; return 1; }
-    if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) return 1;
-    return 0;
-  }
-
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) {   /* the wheel to the tab (DATA push or ENTER) – where it has a job there */
-    if (u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE) lt_edit = 0;
-    else toast("KNOBS 1-4 CHANGE THIS PAGE   DATA OR < >: THE NEXT");
-    return 1;
-  }
+  /* pages, not tabs: < > page to page; DATA is the page's own where it has a job (a bar, a slot, a pedal), else it
+     turns the pages too; ENTER and a DATA push are the page's */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
+    if (u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE) return 0;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
     if (c < 0) c = 0;
     if (c >= n) c = n - 1;
@@ -148,7 +158,41 @@ static uint32_t lt_col(int l, lt_tab t)
   }
 }
 
-/* the tabs, over the page's title line: the layer, then the tabs around the one in view */
+static void lane_db(int li, char *a);   /* (of_ui.h) */
+/* LEVELS: the lane in the band – how loud, how it pumps, how hard it plays, how wide */
+static void draw_mix(void)
+{
+  int l = u_sel;
+  lp_title("LEVELS", l);
+  vg_round(4, 50, 472, 186, 6, PANEL);
+  char a[16], c[16], d[16], w[16];
+  lane_db(l, a);
+  vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); { int k = (int)strlen(c); c[k] = ' '; c[k + 1] = '%'; c[k + 2] = 0; }
+  vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d);
+  vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), w); { int k = (int)strlen(w); w[k] = ' '; w[k + 1] = '%'; w[k + 2] = 0; }
+  wz_kw = 120;
+  float lv = vd_clamp((of_db(u_level[l] * u_level[l] * 1.4f) + 40.0f) / 46.0f, 0.0f, 1.0f);
+  wz_knob(0, "VOLUME", a, u_level[l] <= 0.001f ? 0.0f : lv, 0);
+  wz_knob(1, "PUMP", c, u_pump[l], 0);
+  wz_knob(2, "ENERGY", d, u_energy[l], 0);
+  wz_knob(3, "WIDTH", w, PUB.width[l], 0);
+  static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
+  fkeys(F, 0);
+}
+static int mix_event(const vibe_event *e)
+{
+  int l = u_sel;
+  if (e->type != VIBE_EV_ENCODER || !PUB.role[l]) return 0;
+  float t = e->value;
+  if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
+  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
+  else if (e->id == VE_4) u_width_set(l, t);
+  else return 0;
+  return 1;
+}
+
+/* the page's header, over its title line: the lane, the page's name, where it is in the row (< n / N >) */
 static void draw_ltabs(void)
 {
   int l = u_sel;
@@ -160,34 +204,15 @@ static void draw_ltabs(void)
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
   { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
   if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
-  int x0 = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 14;
-  int w[LT_MAX];
-  for (int i = 0; i < n; i++) { char s[24]; lt_name(l, t[i], s); w[i] = of_text_width(s, i == c ? (VG_MED | OF_UP) : VG_MED) + 18; }
-  /* the one in view in the middle, its neighbours either side as far as they fit */
-  int cx = (x0 + right) / 2, L = cx - w[c] / 2, R = L + w[c];
-  if (L < x0) { L = x0; R = L + w[c]; }
-  int a = c, z = c, xl = L, xr = R;
-  while (a > 0 && xl - w[a - 1] >= x0 + 8) xl -= w[--a];
-  while (z < n - 1 && xr + w[z + 1] <= right - 8) xr += w[++z];
-  if (a > 0) vg_text("<", x0 - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
-  for (int i = a, x = xl; i <= z; x += w[i], i++) {
-    char s[24]; lt_name(l, t[i], s);
-    uint32_t col = lt_col(l, t[i]);
-    if (i == c) { vg_round(x + 1, 27, w[i] - 2, 21, 4, TEAL); vg_text(s, x + w[i] / 2, 28, VG_MED | OF_UP, BG, VG_CENTER); }
-    else vg_text(s, x + w[i] / 2, 29, VG_MED, col, VG_CENTER);
-  }
-  if (z < n - 1) vg_text(">", right - 2, 29, VG_BOLD, FAINT, VG_RIGHT);
-  if (lt_edit >= 0) {                                    /* in the tab: the knobs framed, the tab row says so */
-    if (u_page == PG_SONGSET) vg_frame(1, 74, 478, 206, 2, WARN);   /* (the big knobs: framed whole) */
-    else vg_frame(1, 238, 478, 42, 2, WARN);
-    vg_rect(0, 26, right, 22, BG);
-    char h[48]; lt_name(l, t[c], h);
-    int x = 10 + vg_text(h, 10, 28, VG_MED | OF_UP, WARN, VG_LEFT) + 12;
-    const char *w = u_page == PG_CHORDS ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_SONG ? "DATA: THE SLOT   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_TLINE ? "DATA: THE CURSOR   KNOBS 1-3   PUSH: THE TABS"
-                  : u_page == PG_SEQ ? "DATA: THE BAR   KNOBS 1-4   PUSH: THE TABS" : u_page == PG_LIVE ? "DATA: THE PEDAL   KNOBS 1-4   PUSH: THE TABS"
-                  : "KNOBS 1-4 CHANGE IT   PUSH: BACK TO THE TABS";
-    of_text_fit(w, x, 29, VG_BOLD, FOAM, VG_LEFT, right - x - 4);
-  }
+  int x = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 12;
+  char s[24]; lt_name(l, t[c], s);
+  vg_text(s, x, 28, VG_MED | OF_UP, lt_col(l, t[c]) == FAINT ? FAINT : FOAM, VG_LEFT);
+  char pn[16]; int k = 0;
+  if (c > 0) { pn[k++] = '<'; pn[k++] = ' '; }
+  vg_itoa(c + 1, pn + k); k = (int)strlen(pn); pn[k++] = ' '; pn[k++] = '/'; pn[k++] = ' '; vg_itoa(n, pn + k); k = (int)strlen(pn);
+  if (c < n - 1) { pn[k++] = ' '; pn[k++] = '>'; }
+  pn[k] = 0;
+  vg_text(pn, right - 4, 30, VG_SMALL, DIM, VG_RIGHT);
 }
 
 #endif

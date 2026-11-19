@@ -351,11 +351,14 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, METER or pattern edit keeps the patterns
   in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
   copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.
-- **One way to move** (19 Nov): DATA chooses on the page (a row, a lane, the tab row); < > go to the page before /
-  after wherever there are pages (a lane's tabs – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
+- **Pages, not tabs** (19 Nov): every lane but the live input, and the GROOVE, is a row of pages – LAYER, the sound's
+  pages (or TAPE / STRETCH, TRACKER), LFOs, ARP, GATE, a page per pedal, LEVELS, SPACE, FEEL 1-4 / 5-8, SEQ, WRITE,
+  PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, SEGUE, NEW. No tab row: a header names the lane, the page
+  and n / N; < > page; DATA is the page's own where it has a job, else it pages; no push into a page any more.
+- **One way to move** (19 Nov): DATA chooses on the page (a row, a lane); < > go to the page before /
+  after wherever there are pages (a lane's pages – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
   SONG's steps), pick the lane where the page is a lane's (HOME, FEEL, SPACE, TRACKER), and elsewhere step through the
-  list as DATA does (the MENU, the start page, ADD, the browsers) – never a lane changed out of sight; ENTER or a push opens or does what is chosen (on a lane's pages: hands the wheel to the page,
-  where it has a job there); RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
+  list as DATA does (the MENU, the start page, ADD, the browsers) – never a lane changed out of sight; ENTER or a push opens or does what is chosen; RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
 - **The jingle, lonely** (19 Nov): not the whole song but its first phrase, remembered rather than played – a celesta
   with a faint echo, slowing as it goes, over borrowed chords (Em9, Cmaj7, Am7, Cmaj7) that end on the major seventh,
   unresolved; a bell and a sleigh far off, once at the start and once more at the end. Quiet on purpose (about -24 dB).

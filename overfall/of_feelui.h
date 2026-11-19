@@ -6,6 +6,7 @@
  * next bar line, what shapes the sound and the timing (bright, groove, swing) glides there. Control flow only.
  */
 #ifndef OF_FEELUI_H
+static int lt_ok(int l);                 /* (of_tabs.h) */
 #define OF_FEELUI_H
 
 static const char *const FEEL_NAME[F_COUNT + 1] = { "ENERGY", "DENSITY", "SWING", "GROOVE", "BRIGHT", "MOOD", "COMPLEX", "HUMANIZE" };
@@ -86,8 +87,8 @@ static void draw_feel(void)
   int tx = 12 + vg_text_width("FEEL", VG_BOLD) + 8;
   tx += vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
   of_text_fit("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
-  /* the layers as tabs */
-  int list[OF_LAYERS], n = active_list(list), at = 0;
+  /* the layers as tabs – not on a lane's own pages (the header names the lane) */
+  int list[OF_LAYERS], n = lt_ok(u_sel) ? 0 : active_list(list), at = 0;
   for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
   int first = at - 3; if (first > n - 8) first = n - 8; if (first < 0) first = 0;
   for (int t = 0; t < 8 && first + t < n; t++) {

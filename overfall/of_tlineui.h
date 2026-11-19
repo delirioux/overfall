@@ -128,7 +128,7 @@ static int tline_event(const vibe_event *e)
     if (k < 0) return 1;
     int pb, lb; { VIBE_ACQUIRE(); pb = PT[k].bars ? PT[k].bars : OF_BARS; lb = PT[k].L[tl_layer].bars ? PT[k].L[tl_layer].bars : OF_BARS; }
     tl_locate(tl_cur, 1);
-    u_sel = tl_layer; u_song = 0; sq_tab = 0; sq_bar = (off % pb) % lb; lt_edit = 0;
+    u_sel = tl_layer; u_song = 0; sq_tab = 0; sq_bar = (off % pb) % lb;
     u_page = PG_SEQ;
     pt_say("PATTERN ", k, ": CHANGE IT, IT STICKS");
     return 1; }
