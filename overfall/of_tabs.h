@@ -5,7 +5,7 @@
  * LAYER, the sound's pages (TONE, OSCILLATORS ... KICK, SNARE ...), LFO 1, LFO 2, ARP, GATE, a tab per pedal on its FX
  * board, SEQ. < > page through them (held: the first / the last); the header says which page, n / N; knobs 1-4 the
  * values; the F keys the page's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX,
- * SEQ. DATA is the page's own where it has a job (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), else it pages too.
+ * SEQ. DATA pages too, always: a page's bars, slots and cursor are on its knobs.
  * Another lane on the same tab: the pads in SELECT (SHIFT + pad 5).
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
@@ -29,7 +29,7 @@ static int lt_build(int l, lt_tab *t)
   int n = 0, rows, env;
   if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW */
     t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
-    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE }; t[n++] = (lt_tab){ PG_SONGSET, SS_NEW };
+    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
     return n;
   }
   int audio = PUB.role[l] == R_AUDIO;
@@ -131,10 +131,9 @@ static int lt_event(const vibe_event *e)
     lt_go(l, t[c]);
     return 1;
   }
-  /* pages, not tabs: < > page to page; DATA is the page's own where it has a job (a bar, a slot, a pedal), else it
-     turns the pages too; ENTER and a DATA push are the page's */
+  /* pages, not tabs: DATA and < > page to page, always – a page's bars, slots and cursor are its knobs'; ENTER and a
+     DATA push are the page's */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
-    if (u_page == PG_CHORDS || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_SEQ || u_page == PG_LIVE) return 0;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
     if (c < 0) c = 0;
     if (c >= n) c = n - 1;

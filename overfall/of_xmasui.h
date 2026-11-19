@@ -18,6 +18,7 @@ static void xmas_init(void)
   xm_score();                                            /* the score, sorted, before the audio runs */
   uint8_t v = 0;
   if (vibe_store_read("wheel", &v, 1) == 1) u_wflip = v ? 1 : 0;   /* (MENU > SYSTEM > DATA IN LISTS, read with the look) */
+  if (vibe_store_read("toast", &v, 1) == 1 && v < TS_N) u_toast_s = v;   /* (MENU > SYSTEM > MESSAGES) */
   v = 0;
   if (vibe_store_read("xmas", &v, 1) == 1) u_xmas = !v;
   if (!u_xmas) return;

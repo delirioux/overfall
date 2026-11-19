@@ -14,7 +14,8 @@ know; "cut" takes away a second way to the same place. Mark what you disagree wi
 **Done** (19 Nov): HOME – the knob strip and the meters gone (the meters on the GROOVE's TEMPO tab), the lanes the whole
 width with each lane's volume at its end, knob 1 alone (a lane's volume, the GROOVE's MOOD), F4 / F5 empty; BY HAND is
 MANUAL. Pages, not tabs: a lane and the GROOVE are a row of pages (< > page, the header says n / N), LEVELS (volume,
-pump, energy, width), SPACE and FEEL in the lane's row, takes and samples too.
+pump, energy, width), SPACE and FEEL in the lane's row, takes and samples too. The start page quiet (big group names, no explanations, no key or song in the top bar), and in
+the menu (THE START PAGE); the GROOVE's NEW page gone. MESSAGES: how long a message stays.
 
 Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / SHIFT) · **CUT** (a second way in, gone)
 

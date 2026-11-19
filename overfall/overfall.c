@@ -34,6 +34,7 @@ VIBE_PARALLEL_AUDIO
  * the audio flow
  * ================================================================================================================ */
 typedef struct { uint8_t layer, note, vel; int32_t delay, gate; } of_pending;
+#define PEND_PUMP 254                     /* (layer) not a note: a muted kick's pump */
 #define PEND_N 512
 static of_pending pend[PEND_N];
 static int pend_n;
@@ -145,7 +146,7 @@ static int arp_active(const of_layer *ly);
 static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
 {
   if (pend_n >= PEND_N) return;
-  if (layer == ct_lane && ct_band_muted() && !arp_active(&S.L[layer])) return;   /* CATCH, band off: the lane played sounds, its part does not */
+  if (layer < OF_LAYERS && layer == ct_lane && ct_band_muted() && !arp_active(&S.L[layer])) return;   /* CATCH, band off: the lane played sounds, its part does not */
   of_pending *p = &pend[pend_n++];
   p->layer = (uint8_t)layer; p->note = (uint8_t)note; p->vel = (uint8_t)vel; p->delay = delay; p->gate = gate;
 }
@@ -307,7 +308,16 @@ static void step_fire(int gstep, float sps, int any_solo)
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];
     if (!ly->role) continue;
-    if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) continue;   /* a cued layer plays on, for the phones */
+    if ((ly->mute || (any_solo && !ly->solo)) && !(ly->cue && a_cue_ok)) {   /* a cued layer plays on, for the phones */
+      if (ly->role == R_DRUMS && !ly->once) {               /* a muted drum lane: its kick still pumps the band (a breakdown breathes) */
+        int lb = layer_bars(ly), spb = ly_spb(ly);
+        if ((s16 * spb) % g_bl == 0) {
+          const of_step *st = &ly->part[((gbar % lb) * spb + s16 * spb / g_bl) % RT_STEPS_MAX];
+          for (int k = 0; k < st->n && k < OF_POLY; k++) if (drum_type(st->note[k]) == D_KICK) { schedule(PEND_PUMP, 36, 0, (int32_t)base, 0); break; }
+        }
+      }
+      continue;
+    }
     if (ly->comp != LC_ANSWER && a_barno < a_hand_end[i]) continue;   /* played by hand: its part rests for the rest of the bar */
     int lb = layer_bars(ly), spb = ly_spb(ly), lbar = gbar % lb;
     if (ly->comp == LC_ANSWER) { lbar = an_lbar(ly, i); if (lbar < 0) continue; }   /* ANSWERS: its answer, or silent */
@@ -1120,7 +1130,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     a_pos = p;
   }
   a_host_prev = (uint8_t)host;
-  float pump_c = vd_coef(60.0f / bpm * 0.16f, SR);
+  float pump_c = 1.0f / (0.45f * 60.0f / bpm * SR);       /* PUMP: back up over 0.45 of a beat (a sidechain's release, in time) */
   const float *in2 = vibe_input(1);
   PUB.cue_host = (uint8_t)(vibe_cue_host() == 1);
   a_cue_ok = (uint8_t)(PUB.cue_host && PH_PRIVATE);
@@ -1198,6 +1208,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
 
     /* pending notes whose time has come */
     for (int i = 0; i < pend_n; ) {
+      if (pend[i].delay < m && pend[i].layer == PEND_PUMP) { pump_env = 1.0f; pend[i] = pend[--pend_n]; continue; }   /* a muted kick: the pump alone */
       if (pend[i].delay < m) {
         voice_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, 0);
         if (!S.L[pend[i].layer].mute) midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);
@@ -1423,7 +1434,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       }
       if (++en_pos >= EN_N) en_pos = 0;
       if (++sp_w >= SP_D) sp_w = 0;
-      pump_env *= pump_c;
+      pump_env = pump_env > pump_c ? pump_env - pump_c : 0.0f;
       float dlo_l, dlo_r;
       delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
       float rl, rr;

@@ -296,11 +296,12 @@ static int drum_type(int note)
 
 /* ---- note on / off -------------------------------------------------------------------------------------------- */
 static void drum_on(int layer, int note, float vel);
-static float pump_env;                 /* kick-triggered ducking, 1 at a kick, falls to 0 */
+static float pump_env;                 /* PUMP: 1 at a kick, falls straight to 0 over 0.45 of a beat; the duck is its square */
 
 static void voice_on(int layer, int note, float vel, int32_t gate_samples, int held)
 {
   of_layer *ly = &S.L[layer];
+  if ((ly->role == R_DRUMS || ly->patch.engine == E_DRUM) && drum_type(note) == D_KICK) pump_env = 1.0f;   /* PUMP: any kick – the drum synth's or a sample kit's */
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
   if (ly->patch.engine == E_PHYS && pm_nature(ly->patch.p.pm.type)) {   /* nature: one voice a layer, the next note takes it over */
     for (int i = 0; i < OF_VOICES; i++) {
@@ -407,7 +408,7 @@ static void drum_on(int layer, int note, float vel)
     d->f0 = F0[k] * tune; d->c1 = vd_coef(p->kick_decay * DM[k], SR); d->c2 = vd_coef(CL[k], SR); d->cp = vd_coef(PA[k] + PB[k] * pu, SR);
     if (k == KK_ACOUSTIC) vd_svf_set(&d->fc, 2800.0f, 0.7f, SR);   /* the beater */
     if (k == KK_CONCERT) vd_svf_set(&d->fc, 900.0f, 0.6f, SR);     /* a felt beater */
-    d->gain = k == KK_HARD ? 1.0f : 1.15f; pump_env = 1.0f;
+    d->gain = k == KK_HARD ? 1.0f : 1.15f;
     break; }
   case D_SNARE: {
     int k = d->kind = (uint8_t)(p->snare_kind % SK_N); float to = p->snare_tone, sn = p->snare_snap;

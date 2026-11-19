@@ -151,10 +151,15 @@ static void u_sync(void)
   if (!PUB.role[u_sel]) u_sel = 0;
 }
 
+/* MENU > SYSTEM > MESSAGES: how long an on-screen message stays ("toast", the step; 1.6 s as before) */
+#define TS_N 6
+static const float TS_SEC[TS_N] = { 1.0f, 1.6f, 2.5f, 4.0f, 6.0f, 10.0f };
+static uint8_t u_toast_s = 1;
+static float toast_secs(float base) { return base * TS_SEC[u_toast_s % TS_N] / 1.6f; }   /* (a longer one stays longer in step) */
 static void toast(const char *t)
 {
   u_toast = t;
-  u_toast_until = vibe_frames() + (uint64_t)(SR * 1.6f);
+  u_toast_until = vibe_frames() + (uint64_t)(SR * toast_secs(1.6f));
 }
 
 /* the active layers in order; returns the count */
@@ -182,7 +187,7 @@ static void ui_init(void)
   { static const uint8_t PREF[] = { R_CHORDS, R_PLUCK, R_LEAD, R_PAD, R_BASS };
     for (int k = 0, done = 0; k < 5 && !done; k++) for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] == PREF[k]) { u_sel = i; done = 1; break; } }
   if (u_playing) u_padmode = PM_MUTE;
-  else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * 4.0f); }
+  else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
   if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
   else if (pw_mode == PW_CLEAN) empty_groove();
@@ -743,6 +748,7 @@ static void draw_topbar(void)
   char buf[24];
   vg_rect(0, 0, 480, 26, PANEL);
   const int Y = 3;
+  if (u_page == PG_START) { vg_text("OVERFALL", 8, Y, VG_BOLD, TEAL, VG_LEFT); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
   /* from the right: the samples' memory, the load, the beat, the tempo */
   int xr = 476;
   float ld = PUB.load;                                     /* two small bars, one over the other: the load (amber when */
@@ -1090,7 +1096,7 @@ static void draw_frame(void)
       for (const char *q = SECT_NAME[now % SC_COUNT]; *q; q++) sb[n++] = *q;
       sb[n++] = ':'; sb[n++] = ' ';
       for (const char *q = SECT_DESC[now % SC_COUNT]; *q && n < 70; q++) sb[n++] = *q;
-      sb[n] = 0; toast(sb); u_toast_until = vibe_frames() + (uint64_t)(SR * 3.0f);   /* (a little longer: it is read while playing) */
+      sb[n] = 0; toast(sb); u_toast_until = vibe_frames() + (uint64_t)(SR * toast_secs(3.0f));   /* (a little longer: it is read while playing) */
     }
     last_sec = now; last_form = PUB.form; }
   update_leds();

@@ -351,10 +351,18 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, METER or pattern edit keeps the patterns
   in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
   copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.
+- **PUMP, a real sidechain** (19 Nov): measured, it was a 10-60 ms blip (the duck fell away exponentially, squared) and
+  only the drum synth's kick set it off. Now any kick on the drum lane starts it (the synth's or a sample kit's), also
+  while the drum lane is muted (a breakdown still breathes), and the lane comes back up over 0.45 of a beat in time
+  with the tempo (the duck: the PUMP amount times the square of a straight fall).
+- **The start page, quiet** (19 Nov): no key, chord, section or tempo in the top bar before anything is set up; GIG,
+  LIVE SET and MANUAL big in their colours; no explanations. MENU › THE START PAGE opens it any time (the GROOVE's NEW
+  page is gone). MENU › SYSTEM › MESSAGES: how long a message stays on screen, 1 to 10 s (1.6 s as before).
 - **Pages, not tabs** (19 Nov): every lane but the live input, and the GROOVE, is a row of pages – LAYER, the sound's
   pages (or TAPE / STRETCH, TRACKER), LFOs, ARP, GATE, a page per pedal, LEVELS, SPACE, FEEL 1-4 / 5-8, SEQ, WRITE,
-  PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, SEGUE, NEW. No tab row: a header names the lane, the page
-  and n / N; < > page; DATA is the page's own where it has a job, else it pages; no push into a page any more.
+  PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, SEGUE. No tab row: a header names the lane, the page
+  and n / N; DATA and < > page, always – a page's bar, slot or cursor is on its knobs (CHORDS: knob 1 the bar, 2-4 the
+  chord, kind, extension; SHIFT + knob 4 the save / load slot); no push into a page any more.
 - **One way to move** (19 Nov): DATA chooses on the page (a row, a lane); < > go to the page before /
   after wherever there are pages (a lane's pages – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
   SONG's steps), pick the lane where the page is a lane's (HOME, FEEL, SPACE, TRACKER), and elsewhere step through the
