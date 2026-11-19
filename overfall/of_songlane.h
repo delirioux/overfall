@@ -94,8 +94,7 @@ static void draw_song_lane(int y, int sel, int step)
     }                                                    /* (a loop, no form: nothing to say) */
   }
   /* the chord now */
-  bar_name(PUB.chord_bar, t);
-  vg_text(t, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT);   /* the chord now, big */
+  if (PUB.composer != CM_OFF) { bar_name(PUB.chord_bar, t); vg_text(t, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT); }   /* the chord now, big (the composer off: none) */
   (void)step;
 }
 

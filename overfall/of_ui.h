@@ -778,8 +778,8 @@ static void draw_topbar(void)
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   x += vg_text(NOTE_NAME[PUB.root % 12], x, Y, VG_BOLD, FOAM, VG_LEFT) + 4;
   x += vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, Y, VG_BOLD, FOAM, VG_LEFT) + 8;
-  bar_name(PUB.chord_bar, buf);
-  x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
+  int chords_on = PUB.composer != CM_OFF;                  /* (the composer off: no chord of its own to show) */
+  if (chords_on) { bar_name(PUB.chord_bar, buf); x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT) + 6; }
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   int psect = 255; if (PUB.pt_mode == PT_SONG && PUB.pt_cur >= 0) { VIBE_ACQUIRE(); psect = PT[PUB.pt_cur % PT_N].sect; }
   if (psect < SC_COUNT) {
@@ -807,9 +807,11 @@ static void draw_topbar(void)
     if (x + vg_text_width(b2, VG_SMALL) < xr - 4) x += vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT) + 6;
     if (PUB.sec_loop && x + 34 < xr) vg_text("LOOP", x, Y, VG_BOLD, WARN, VG_LEFT);
   } else {
-    bar_name(PUB.next_bar, buf);
-    x += vg_text(">", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
-    x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
+    if (chords_on) {
+      bar_name(PUB.next_bar, buf);
+      x += vg_text(">", x, Y, VG_SMALL, DIM, VG_LEFT) + 3;
+      x += vg_text(buf, x, Y, VG_SMALL, DIM, VG_LEFT) + 8;
+    }
     buf[0] = (char)('1' + (step < 0 ? 0 : (step / g_bl) % OF_BARS)); buf[1] = '/'; buf[2] = (char)('0' + OF_BARS); buf[3] = 0;
     if (x + 24 < xr) vg_text(buf, x, Y, VG_BOLD, FOAM, VG_LEFT);
     x += 24;
@@ -955,7 +957,7 @@ static void draw_lane(int y, int li, int step)
   const char *state = PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
   vg_text(state, 400, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
-  if (role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) bar_name(PUB.chord_bar, t);
+  if ((role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) && PUB.composer != CM_OFF) bar_name(PUB.chord_bar, t);   /* (composer off: the note played) */
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
   if (t[0] && !mute && !sits_out && any) of_text_fit(t, 400, y + 20, VG_BOLD, FOAM, VG_RIGHT, 30);
   { char db[16]; lane_db(li, db); vg_text(db, 470, y + 18, VG_BOLD, mute ? FAINT : FOAM, VG_RIGHT); }   /* its volume: knob 1 */
