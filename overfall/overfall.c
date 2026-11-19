@@ -85,7 +85,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.composer = S.composer; PUB.style1 = S.h.style1;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -672,6 +672,7 @@ static void apply_cmd(const of_cmdmsg *m)
     memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
     break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;
+  case C_MASTER: S.mvol = (uint8_t)(m->a > 200 ? 200 : m->a); PUB.mvol = S.mvol; break;   /* the GROOVE's volume: the whole mix */
   case C_RESAMPLE:
     if (m->a == 0) { RS.state = RS_IDLE; break; }
     rs_arm(m->a, m->b);
@@ -1446,6 +1447,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float click = ct_tick(in, in2, s0 + k);
       df_frame(&L, &R);                                   /* DROP / FILL: riser, sweep, beat repeat, tape stop */
       master_tick(&L, &R);
+      { static float mg = 1.0f; float f = 1.0f - S.mvol * 0.005f, t = f * f; mg += (t - mg) * 0.002f; L *= mg; R *= mg; }   /* the master volume, after the bus (glides: no zipper) */
       if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
       { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) gr_tick(gsrc[s0 + k]); }

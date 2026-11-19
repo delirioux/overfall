@@ -107,7 +107,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 Studio-hardware look in sea teal and foam on deep blue-black. Top bar: key, chord and the next chord, song section,
 tempo, play state, LOAD and sample memory (MEM). **HOME is the overview, where you take a direction, not fiddle** (19 Nov): the active layers as
 a list across the whole width (name, engine, this bar's steps, mute and solo, the volume at the lane's end); knob 1 alone
-(a lane's volume; on the GROOVE lane the band's MOOD), everything else in the lane (ENTER). Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
+(a lane's volume; on the GROOVE lane the master volume, after the bus, saved with the session), everything else in the lane (ENTER). Encoders 1–4 above F1–F6. A layer's own pages (SOUND · ENV · LFO · ARP ·
 FX · SEQ) open from the list.
 
 ![Main screen](mockups/main.png)
@@ -355,6 +355,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   only the drum synth's kick set it off. Now any kick on the drum lane starts it (the synth's or a sample kit's), also
   while the drum lane is muted (a breakdown still breathes), and the lane comes back up over 0.45 of a beat in time
   with the tempo (the duck: the PUMP amount times the square of a straight fall).
+- **The GROOVE lane, plainer** (19 Nov): no header line over it any more (LAYERS, the sound, n / 16), no "A LOOP: NO
+  FORM"; the key, scale and tempo bigger, the chord now big; at its end the master volume (knob 1), as a lane has its
+  volume. The band's MOOD left it: MENU > NOW PLAYING > MOOD (EVERY LAYER), and each lane's FEEL.
 - **The start page, one list** (19 Nov): PLAY FREELY (once MANUAL / BY HAND) · LOAD A GROOVE > · COMPOSE START CLEAN
   (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (PLAY, HOME or RETURN keep the last session); '>' where a page

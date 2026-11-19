@@ -493,7 +493,7 @@ static int ud_dir;                      /* what was asked last: 0 UNDO, 1 REDO *
 static const char *ud_word(int c)
 {
   switch (c) {
-  case C_LEVEL: return "LEVEL"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
+  case C_LEVEL: return "LEVEL"; case C_MASTER: return "MASTER VOLUME"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
   case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "METER"; case C_PAT: return "PATTERNS";
   case C_SEED_KEY: return "KEY"; case C_SEED_PROG: case C_PROG: return "CHORDS"; case C_RESEED: return "NEW PARTS";
   case C_TEMPO: return "TEMPO"; case C_SWING: return "SWING";

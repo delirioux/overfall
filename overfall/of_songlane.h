@@ -31,6 +31,7 @@ static const char *hc_text(void)
   return b;
 }
 
+static void master_db(char *a);   /* (of_ui.h) */
 /* the lane itself: small (a row) or picked (two rows) */
 static void draw_song_lane(int y, int tall, int step)
 {
@@ -42,12 +43,10 @@ static void draw_song_lane(int y, int tall, int step)
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
     for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
     vg_ftoa(PUB.bpm, 0, t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
-  int kr = 400;                                          /* the key and tempo end where the MOOD begins */
-  { char mo[24]; menu_value(M_BMOOD, mo);                /* its knob 1 on HOME: the band's MOOD, at the lane's end */
-    int mw = vg_text(mo, 470, y + (tall ? 18 : 7), VG_BOLD, tall ? FOAM : DIM, VG_RIGHT);
-    if (!tall) kr = 470 - mw - 14; }
-  if (!tall) { of_text_fit(t, kr, y + 8, VG_BOLD, DIM, VG_RIGHT, kr - 140); return; }
-  of_text_fit(t, 400, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
+  { char mv[16]; master_db(mv);                         /* its knob 1 on HOME: the master volume, at the lane's end, as a lane's */
+    vg_text(mv, 470, y + (tall ? 18 : 7), VG_BOLD, tall ? FOAM : DIM, VG_RIGHT); }
+  if (!tall) { of_text_fit(t, 400, y + 6, VG_MED, DIM, VG_RIGHT, 240); return; }
+  of_text_fit(t, 400, y + 3, VG_MED, FOAM, VG_RIGHT, 220);
   { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
     const char *st = s1 == 255 ? "A COMPOSED GROOVE" : s1 == 254 ? "PLAY FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
     if (st) of_text_fit(st, 12, y + 24, VG_SMALL, TEXT2, VG_LEFT, 176); }
@@ -94,11 +93,11 @@ static void draw_song_lane(int y, int tall, int step)
       if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
       t[k] = 0;
       vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);
-    } else vg_text("A LOOP: NO FORM", x0, sy - 1, VG_SMALL, DIM, VG_LEFT);
+    }                                                    /* (a loop, no form: nothing to say) */
   }
   /* the chord now */
   bar_name(PUB.chord_bar, t);
-  vg_text(t, 400, y + 30, VG_BIG, FOAM, VG_RIGHT);
+  vg_text(t, 400, y + 27, VG_BIG | OF_UP, FOAM, VG_RIGHT);   /* the chord now, big */
   (void)step;
 }
 

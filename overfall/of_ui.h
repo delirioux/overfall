@@ -593,8 +593,9 @@ void vibe_on_event(const vibe_event *e)
         if (at >= n) at = n - 1;
         if (n) u_sel = list[at];
       }
-    } else if (u_song && e->id == VE_1) {                /* HOME takes a direction: knob 1 alone – on the GROOVE, its MOOD */
-      if (t != 0.0f) menu_change(M_BMOOD, t > 0 ? 1.0f : -1.0f);
+    } else if (u_song && e->id == VE_1) {                /* HOME takes a direction: knob 1 alone – on the GROOVE, the master volume */
+      int v = (int)PUB.mvol - (int)(t * 2.0f + (t > 0 ? 0.5f : -0.5f)); if (v < 0) v = 0; if (v > 200) v = 200;
+      cmd_send(C_MASTER, 0, (uint8_t)v, 0, 0.0f); PUB.mvol = (uint8_t)v;
     } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
       static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
       ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
@@ -867,6 +868,12 @@ static void lane_db(int li, char *a)
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
   vg_ftoa(of_db(u_level[li] * u_level[li] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
 }
+static void master_db(char *a)                           /* the master volume as the GROOVE lane shows it */
+{
+  float f = 1.0f - PUB.mvol * 0.005f;
+  if (f <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
+  vg_ftoa(of_db(f * f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
+}
 #define HW 472                                           /* HOME's lanes: the whole width */
 static void draw_lane(int y, int li, int step)
 {
@@ -884,7 +891,7 @@ static void draw_lane(int y, int li, int step)
   vg_text(ROLE_NAME[role], 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   of_text_fit(lane_sound(li), 36, y + 35, VG_BOLD, TEXT2, VG_LEFT, 150);
   /* what it plays: this bar */
-  const int X0 = 192, SW = 11, Y0 = y + 5, H = 48;
+  const int X0 = 188, SW = 10, Y0 = y + 5, H = 48;
   vg_rect(X0 - 2, Y0 - 1, 16 * SW + 3, H + 2, WELL);
   int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl, bars = ul_for == li ? layer_bars(&UL) : 1;   /* (16 places, whatever the bar) */
   int bar = step < 0 ? 0 : (step / g_bl) % (bars > 0 ? bars : 1);
@@ -1144,20 +1151,12 @@ static void draw_frame(void)
   if (at < u_top) u_top = at;
   if (at >= u_top + ROWS_SHOWN) u_top = at - (ROWS_SHOWN - 1);
   if (u_top > n - ROWS_SHOWN) u_top = n - ROWS_SHOWN < 0 ? 0 : n - ROWS_SHOWN;
-  char buf[12];
-  vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
-  int hdr_end = 100;
-  buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
+  int hdr_end = 12;                                      /* (no header line: the GROOVE lane says it) */
   if (!n) {                                              /* an empty band: the GROOVE lane, and just that */
     u_song = 1;
-    vg_text("NO LAYERS", 178, 152, VG_BIG, DIM, VG_CENTER);
-  } else {
-  int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  hdr_end = 100 + x + 8 + vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? live_lane_name(u_sel) : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+    vg_text("NO LAYERS", 240, 152, VG_BIG, DIM, VG_CENTER);
   }
-  vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
-  vg_text(buf, 470, 31, VG_SMALL, FAINT, VG_RIGHT);
-  if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(of_text_width(pc, VG_SMALL) <= 420 - hdr_end ? pc : pc + 6, 420, 31, VG_SMALL, WARN, VG_RIGHT, 420 - hdr_end); }   /* (no room: without "PEDAL ") */   /* (in the room the sound's name leaves) */
+  if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(pc, 470, 268, VG_SMALL, WARN, VG_RIGHT, 470 - hdr_end); }   /* (the pedal, under the lanes) */
   int step = PUB.step;
   if (u_padmode == PM_DROP && !u_shift) {                /* DROP / FILL: the pads' map */
     vg_rect(4, 28, HW, 24, BG);
@@ -1171,14 +1170,14 @@ static void draw_frame(void)
       of_text_sdk(DF_SUB[p], x + 57, y + 29, VG_SMALL, h ? BG : DIM, VG_CENTER);
     }
   } else
-  { int y = 46;
+  { int y = 30;
     draw_song_lane(y, u_song, step); y += u_song ? LANE_H : ROW_H;   /* the SONG lane, always on top */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
       int l = list[u_top + r];
       if (l == u_sel && !u_song) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
     } }
   if (n > ROWS_SHOWN) {                                  /* the scroll bar, beside the layers */
-    int Y = 46 + (u_song ? LANE_H : ROW_H), H = 46 + LANE_H + ROWS_SHOWN * ROW_H - Y - 2;
+    int Y = 30 + (u_song ? LANE_H : ROW_H), H = 30 + LANE_H + ROWS_SHOWN * ROW_H - Y - 2;
     vg_rect(477, Y, 2, H, LINE);
     vg_rect(477, Y + H * u_top / n, 2, H * ROWS_SHOWN / n, TEAL);
   }
