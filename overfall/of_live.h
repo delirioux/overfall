@@ -288,16 +288,8 @@ static void live_reset_state(void)
 }
 
 /* the board a new input channel starts with (both flows fill their own copy with it) */
-static void board_default(of_pedal *b, int *n)
-{
-  static const uint8_t T[] = { PD_FILTER, PD_DRIVE, PD_CHORUS, PD_TAPE };
-  *n = 0;
-  for (int i = 0; i < 4; i++) {
-    of_pedal *p = &b[(*n)++];
-    p->type = T[i]; p->on = T[i] == PD_FILTER || T[i] == PD_TAPE;
-    for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[T[i]][k];
-  }
-}
+/* a LIVE board at its start: empty – only the pedals you ADD */
+static void board_default(of_pedal *b, int *n) { (void)b; *n = 0; }
 
 
 /* one pedal, one sample, one side; the time-based pedals advance their shared positions once per sample (live_tick) */

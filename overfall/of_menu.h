@@ -300,16 +300,34 @@ static void menu_value(int i, char *out)
   }
 }
 
+/* CREDITS: five lines at a time; DATA or < > scroll */
+static int cr_top;
+static int credits_event(const vibe_event *e)
+{
+  int n = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]), d = 0;
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) d = wl(e->value > 0 ? 1 : e->value < 0 ? -1 : 0);
+  if (!d) return 1;                                      /* (the rest: nothing here – not HOME's either) */
+  cr_top += d;
+  if (cr_top > n - 5) cr_top = n - 5;
+  if (cr_top < 0) cr_top = 0;
+  return 1;
+}
 static void draw_credits(void)
 {
-  vg_text("CREDITS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
-  vg_round(4, 50, 472, 228, 6, PANEL);
   int n = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]);
-  for (int i = 0; i < n; i++) {
-    int y = 60 + i * 43;
+  vg_text("CREDITS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text(n > 5 ? "DATA OR < >: SCROLL   RETURN: THE MENU" : "RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  vg_round(4, 50, 472, 228, 6, PANEL);
+  if (cr_top > n - 5) cr_top = n - 5;
+  if (cr_top < 0) cr_top = 0;
+  for (int r = 0; r < 5 && cr_top + r < n; r++) {
+    int i = cr_top + r, y = 60 + r * 43;
     vg_text(CREDIT_LINE[i][0], 20, y, VG_BOLD, TEAL, VG_LEFT);
-    vg_text(CREDIT_LINE[i][1], 20, y + 16, VG_MED, i ? TEXT2 : FOAM, VG_LEFT);
+    of_text_fit(CREDIT_LINE[i][1], 20, y + 16, VG_MED, i ? TEXT2 : FOAM, VG_LEFT, 440);
+  }
+  if (n > 5) {                                           /* where in the list: a thin bar on the right */
+    int h = 220 * 5 / n, y = 54 + (220 - h) * cr_top / (n - 5);
+    vg_rect(470, 54, 2, 220, LINE); vg_rect(470, y, 2, h, TEAL);
   }
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }

@@ -557,6 +557,10 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_MIDI && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && midi_event(e)) return;
   if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
+  if (u_page == PG_CREDITS && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && credits_event(e)) return;
+  /* what a page did not take is not HOME's: its F keys, ENTER, DATA and knobs work on HOME only (the keys, the pads and
+     OCT stay everywhere) – else an F key on CREDITS opened LIVE, a knob there changed the picked lane's sound unseen */
+  if (u_page != PG_MAIN && ((e->type == VIBE_EV_BUTTON && e->id != VB_OCT_DOWN && e->id != VB_OCT_UP) || e->type == VIBE_EV_ENCODER)) return;
   /* on a layer's or the GROOVE lane's tabs, ENTER and a DATA push the page did not take are not the main page's */
   if (lt_page(u_page) && lt_ok(u_sel) && e->type == VIBE_EV_BUTTON && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) return;
   switch (e->type) {
