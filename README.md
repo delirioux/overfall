@@ -4,6 +4,8 @@
 
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
+![Overfall playing its demo](docs/screenshot.png)
+
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
 an audio layer you can reshape, or the seed the band builds on. Any music, no genre built in. The design is in
@@ -14,7 +16,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET). Version 0.4 has:
+In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET). Version 0.5 has:
 
 - **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
   break, bridge, outro), 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,

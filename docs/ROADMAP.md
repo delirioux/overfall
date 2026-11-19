@@ -160,7 +160,7 @@ The road to the VIBE Box Challenge entry (submissions close 18 December 2026, 23
 - [x] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE), back when the project
   opens (and on the VIBE, when it saves before switching off)
 
-## 0.5 Feature freeze (by 22 November)
+## 0.5 Feature freeze (by 22 November; 0.5.0: 19 November 2026)
 
 Overfall has its features; from here it is testing and fine-tuning. Only what is cheap still goes in.
 

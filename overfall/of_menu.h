@@ -294,7 +294,7 @@ static void menu_value(int i, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_VERSION: { const char *s = "0.4.0 (dev)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_VERSION: { const char *s = "0.5.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
