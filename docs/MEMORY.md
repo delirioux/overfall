@@ -32,10 +32,10 @@ The table is measured from the build (`llvm-nm` on the objects), not estimated:
 | Pedalboards | 2.03 MB | 3.2 % | LIVE 1, LIVE 2 and eleven lanes' boards (pitch shifters, delays, vocoders) |
 | Session and patterns | 0.94 MB | 1.5 % | the session, 16 patterns, saving and loading, the demo |
 | Sound engines | 0.77 MB | 1.2 % | voices, the physical models, wavetables, the presets and kits |
-| Everything else | 0.35 MB | 0.6 % | tables, state, small buffers, the Christmas jingle |
+| Everything else | 0.42 MB | 0.7 % | tables, state, small buffers, the Christmas jingle |
 | Stack | 0.25 MB | 0.4 % | the C stack (fixed by the build) |
-| **Used** | **60.79 MB** | **95.0 %** | |
-| **Free** | **3.21 MB** | **5.0 %** | room for what comes |
+| **Used** | **60.86 MB** | **95.1 %** | |
+| **Free** | **3.14 MB** | **4.9 %** | room for what comes |
 <!-- /MEMMAP -->
 
 ## Reading it

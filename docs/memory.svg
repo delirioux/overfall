@@ -11,20 +11,20 @@
 <text x="566.5" y="141.0" fill="#0B1418" font-size="13" font-weight="700" text-anchor="middle">9.4</text>
 <rect x="631.1" y="104" width="84.4" height="64" fill="#F0C84A"/>
 <text x="673.3" y="141.0" fill="#0B1418" font-size="13" font-weight="700" text-anchor="middle">6.1</text>
-<rect x="715.4" y="104" width="37.6" height="64" fill="#F08A3C"/>
+<rect x="715.5" y="104" width="37.6" height="64" fill="#F08A3C"/>
 <rect x="753.1" y="104" width="33.0" height="64" fill="#E5484D"/>
 <rect x="786.1" y="104" width="30.1" height="64" fill="#5FD38D"/>
 <rect x="816.2" y="104" width="27.9" height="64" fill="#3DDC84"/>
 <rect x="844.1" y="104" width="12.9" height="64" fill="#B07CFF"/>
 <rect x="857.0" y="104" width="10.6" height="64" fill="#F2A33A"/>
-<rect x="867.6" y="104" width="4.9" height="64" fill="#8A9BA3"/>
-<rect x="872.4" y="104" width="3.4" height="64" fill="#5A6B73"/>
-<rect x="875.9" y="104" width="44.1" height="64" fill="none" stroke="#E8F0F2" stroke-width="2" stroke-dasharray="5,3"/>
-<text x="897.9" y="141.0" fill="#E8F0F2" font-size="13" font-weight="700" text-anchor="middle">FREE</text>
+<rect x="867.6" y="104" width="5.8" height="64" fill="#8A9BA3"/>
+<rect x="873.4" y="104" width="3.4" height="64" fill="#5A6B73"/>
+<rect x="876.8" y="104" width="43.2" height="64" fill="none" stroke="#E8F0F2" stroke-width="2" stroke-dasharray="5,3"/>
+<text x="898.4" y="141.0" fill="#E8F0F2" font-size="13" font-weight="700" text-anchor="middle">FREE</text>
 <rect x="40" y="104" width="880" height="64" fill="none" stroke="#2A3B42"/>
 <text x="40" y="190" fill="#8A9BA3" font-size="13">0</text>
 <text x="920" y="190" fill="#8A9BA3" font-size="13" text-anchor="end">64 MB</text>
-<text x="480.0" y="190" fill="#E8F0F2" font-size="14" font-weight="700" text-anchor="middle">used 60.79 MB · free 3.21 MB (5.0 %)</text>
+<text x="480.0" y="190" fill="#E8F0F2" font-size="14" font-weight="700" text-anchor="middle">used 60.86 MB · free 3.14 MB (4.9 %)</text>
 <rect x="40" y="224" width="16" height="16" rx="3" fill="#1FB8C9"/>
 <text x="66" y="237" fill="#E8F0F2" font-size="15" font-weight="700">Audio takes</text>
 <text x="460" y="237" fill="#E8F0F2" font-size="15" text-anchor="end">17.58 MB</text>
@@ -67,7 +67,7 @@
 <text x="516" y="431" fill="#8A9BA3" font-size="12">voices, the physical models, wavetables, the presets and kits</text>
 <rect x="40" y="444" width="16" height="16" rx="3" fill="#8A9BA3"/>
 <text x="66" y="457" fill="#E8F0F2" font-size="15" font-weight="700">Everything else</text>
-<text x="460" y="457" fill="#E8F0F2" font-size="15" text-anchor="end">0.35 MB</text>
+<text x="460" y="457" fill="#E8F0F2" font-size="15" text-anchor="end">0.42 MB</text>
 <text x="66" y="475" fill="#8A9BA3" font-size="12">tables, state, small buffers, the Christmas jingle</text>
 <rect x="490" y="444" width="16" height="16" rx="3" fill="#5A6B73"/>
 <text x="516" y="457" fill="#E8F0F2" font-size="15" font-weight="700">Stack</text>
@@ -75,6 +75,6 @@
 <text x="516" y="475" fill="#8A9BA3" font-size="12">the C stack (fixed by the build)</text>
 <rect x="40" y="488" width="16" height="16" rx="3" fill="none" stroke="#E8F0F2" stroke-dasharray="3,2"/>
 <text x="66" y="501" fill="#E8F0F2" font-size="15" font-weight="700">Free</text>
-<text x="460" y="501" fill="#E8F0F2" font-size="15" text-anchor="end">3.21 MB</text>
+<text x="460" y="501" fill="#E8F0F2" font-size="15" text-anchor="end">3.14 MB</text>
 <text x="66" y="519" fill="#8A9BA3" font-size="12">room for what comes</text>
 </svg>

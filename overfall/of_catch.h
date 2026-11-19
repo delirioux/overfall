@@ -30,6 +30,14 @@ typedef struct {
 } of_ctpub;
 static of_ctpub CT;
 
+/* the notes played during the take (the keys, a MIDI keyboard, the DAW): one writer, this flow; ctm_n published after
+   the note. Times in rec_buf samples from the take's start (no latency to take off: they are heard as they come) */
+#define CTM_N 512
+typedef struct { uint32_t t0, t1; uint8_t note, vel; } ct_mev;   /* t1 = 0: still held when the take ended */
+static ct_mev ctm[CTM_N];
+static volatile uint16_t ctm_n;
+static int8_t ct_lane = -1;             /* the lane played into during the take: it sounds even with the band off */
+
 /* the audio flow's own */
 static uint8_t ct_stop_req;
 static uint8_t ct_click;                /* click during the take even with the band playing */
@@ -42,7 +50,7 @@ static void ct_arm(int bars, int band, int input, float gain)
   CT.bars = (uint8_t)bars; CT.band = (uint8_t)band; CT.input = (uint8_t)input;
   ct_gain = gain;
   CT.bars_done = 0; ct_stop_req = 0;
-  CT.len = 0;
+  CT.len = 0; ctm_n = 0; ct_lane = -1;
   CT.state = CT_WAIT;
 }
 
@@ -57,7 +65,7 @@ static void ct_bar_line(float bpm, int bar)
     ct_div = SR > 50000.0f ? 2 : 1; ct_phase = 0;
     CT.rate = SR / ct_div; CT.bpm = bpm;
     CT.lat = (int32_t)((vibe_latency_in() + vibe_latency_out()) / ct_div);
-    CT.len = 0; CT.bars_done = 0; CT.bar0 = (uint8_t)bar;
+    CT.len = 0; CT.bars_done = 0; CT.bar0 = (uint8_t)bar; ctm_n = 0;
     CT.state = CT_REC;
     break;
   case CT_REC:
@@ -72,6 +80,23 @@ static void ct_bar_line(float bpm, int bar)
 static void ct_beat(int downbeat)
 {
   if (CT.state == CT_COUNT || (CT.state == CT_REC && (!CT.band || ct_click))) { clk_env = 1.0f; clk_f = downbeat ? 1568.0f : 1047.0f; clk_ph = 0.0f; }
+}
+
+/* a key played (audio flow, C_NOTE_ON / C_NOTE_OFF): written down while the take runs */
+static void ct_note_on(int lane, int note, int vel)
+{
+  if (CT.state == CT_COUNT || CT.state == CT_REC) ct_lane = (int8_t)lane;
+  if (CT.state != CT_REC || note < 0 || note > 127) return;
+  uint16_t n = ctm_n;
+  if (n >= CTM_N) return;
+  ctm[n].t0 = CT.len; ctm[n].t1 = 0; ctm[n].note = (uint8_t)note; ctm[n].vel = (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel);
+  VIBE_RELEASE();
+  ctm_n = (uint16_t)(n + 1);
+}
+static void ct_note_off(int note)
+{
+  if (CT.state != CT_REC) return;
+  for (int i = ctm_n - 1; i >= 0; i--) if (ctm[i].note == note && !ctm[i].t1) { ctm[i].t1 = CT.len > ctm[i].t0 ? CT.len : ctm[i].t0 + 1; break; }
 }
 
 /* 1 = the band is silenced now */

@@ -84,7 +84,11 @@ static struct {
   int sel;                             /* selected note */
   char name[24];
   int is_bass;
+  int src;                             /* AK_*: where the notes came from */
+  int nc, c, cd; float cfs;            /* chords from the sound: frames, frames done, decimation, their rate */
+  float chb[OF_MAXBARS][12], chl[OF_MAXBARS][12], cht[12];   /* per bar: the notes sounding, the lowest; the whole take */
 } A;
+enum { AK_VOICE, AK_KEYS, AK_CHORDS };   /* one voice heard (sung, one line played) / the keys played / chords heard */
 
 
 static float steps_per_hop(void) { return (float)(YHOP * A.d) / CT.rate * A.bpm / 60.0f * 4.0f; }
@@ -103,11 +107,147 @@ static void an_start(void)
   if (A.nh > MAXHOP) A.nh = MAXHOP;
   A.h = 0; A.stage = 1; A.nn = 0; A.sel = 0; A.oct = 0;
   A.grid = RT_16;                                       /* (SNAP: found when the take is read) */
+  A.src = ctm_n >= 3 ? AK_KEYS : AK_VOICE;               /* keys played: they are the take, exactly */
+  if (A.src == AK_KEYS) A.nh = 0;
+  A.nc = A.c = 0;
 }
 
-/* the hops' pitches into notes */
+/* ---- chords from the sound: what sounds at once, in 12 pitch classes, per bar (a 4096-point FFT at ~8 kHz, a frame
+   every quarter second) – for a take of chords, which the pitch tracker (one voice) cannot follow ---------------- */
+#define CF_N 4096
+#define CF_HOP 2048
+static float ch_re[CF_N], ch_im[CF_N], ch_cos[CF_N / 2], ch_sin[CF_N / 2], ch_win[CF_N];
+static int ch_ready;
+static void ch_fft(void)
+{
+  if (!ch_ready) {
+    for (int i = 0; i < CF_N / 2; i++) { ch_cos[i] = vd_sin((float)i / CF_N + 0.25f); ch_sin[i] = -vd_sin((float)i / CF_N); }
+    for (int i = 0; i < CF_N; i++) ch_win[i] = 0.5f - 0.5f * vd_sin((float)i / CF_N + 0.25f);
+    ch_ready = 1;
+  }
+  for (int i = 1, j = 0; i < CF_N; i++) {
+    int bit = CF_N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { float t = ch_re[i]; ch_re[i] = ch_re[j]; ch_re[j] = t; t = ch_im[i]; ch_im[i] = ch_im[j]; ch_im[j] = t; }
+  }
+  for (int len = 2; len <= CF_N; len <<= 1) {
+    int st = CF_N / len;
+    for (int i = 0; i < CF_N; i += len)
+      for (int k = 0; k < len / 2; k++) {
+        float wr = ch_cos[k * st], wi = ch_sin[k * st];
+        float *ar = &ch_re[i + k], *ai = &ch_im[i + k], *br = &ch_re[i + k + len / 2], *bi = &ch_im[i + k + len / 2];
+        float tr = *br * wr - *bi * wi, ti = *br * wi + *bi * wr;
+        *br = *ar - tr; *bi = *ai - ti; *ar += tr; *ai += ti;
+      }
+  }
+}
+
+static void ch_start(void)
+{
+  memset(A.chb, 0, sizeof A.chb); memset(A.chl, 0, sizeof A.chl); memset(A.cht, 0, sizeof A.cht);
+  A.cd = (int)(CT.rate / 8000.0f + 0.5f); if (A.cd < 1) A.cd = 1;
+  A.cfs = CT.rate / A.cd;
+  uint32_t use = A.len > (uint32_t)A.lat ? A.len - (uint32_t)A.lat : 0, need = (uint32_t)(CF_N * A.cd);
+  A.nc = use > need ? (int)((use - need) / (uint32_t)(CF_HOP * A.cd)) + 1 : 0;
+  A.c = 0;
+}
+
+/* one frame: its pitch classes into its bar */
+static void ch_frame(int c)
+{
+  uint32_t start = (uint32_t)A.lat + (uint32_t)(c * CF_HOP * A.cd);
+  if (start + (uint32_t)(CF_N * A.cd) > A.len) return;
+  float e = 0.0f;
+  for (int i = 0; i < CF_N; i++) {
+    int acc = 0;
+    for (int k = 0; k < A.cd; k++) acc += rec_buf[start + (uint32_t)(i * A.cd + k)];
+    float x = acc * (1.0f / 32768.0f) / A.cd;
+    e += x * x; ch_re[i] = x * ch_win[i]; ch_im[i] = 0.0f;
+  }
+  if (vd_sqrt(e / CF_N) < 0.006f) return;                        /* silence */
+  ch_fft();
+  float bw = A.cfs / CF_N;
+  int k0 = (int)(52.0f / bw), k1 = (int)(2100.0f / bw); if (k1 > CF_N / 2 - 2) k1 = CF_N / 2 - 2;
+  float top = 0.0f;
+  for (int k = k0; k <= k1; k++) { float m = vd_sqrt(ch_re[k] * ch_re[k] + ch_im[k] * ch_im[k]); ch_im[k] = m; if (m > top) top = m; }
+  if (top <= 0.0f) return;
+  float w[12] = { 0 }, sum = 0.0f; int low = -1;
+  for (int k = k0 + 1; k < k1; k++) {
+    float a = ch_im[k - 1], b = ch_im[k], cc = ch_im[k + 1];
+    if (b < top * 0.1f || b <= a || b < cc) continue;                /* the peaks only: the notes, not the spread between them */
+    float den = a - 2.0f * b + cc, p = den < -1e-9f ? 0.5f * (a - cc) / den : 0.0f;
+    float midi = 69.0f + 12.0f * vd_log2((k + p) * bw / 440.0f);
+    int pc = (((int)(midi + 0.5f)) % 12 + 12) % 12;
+    w[pc] += b; sum += b;
+    if (low < 0 && b > top * 0.25f) low = pc;                         /* the lowest clear note: the bass */
+  }
+  if (sum <= 0.0f) return;
+  float spbar = CT.rate * 60.0f / A.bpm * (g_bl / 4.0f);              /* rec samples per bar (the METER) */
+  int bar = (int)((c * CF_HOP * A.cd + CF_N * A.cd / 2) / spbar);
+  if (bar < 0 || bar >= A.bars || bar >= OF_MAXBARS) return;
+  for (int k = 0; k < 12; k++) { A.chb[bar][k] += w[k] / sum; A.cht[k] += w[k] / sum; }
+  if (low >= 0) A.chl[bar][low] += 1.0f;
+}
+
+/* one voice, or chords? A voice the pitch tracker follows most of the time; chords it mostly cannot */
+static int an_is_chords(void)
+{
+  float top = 0.0f;
+  for (int h = 0; h < A.nh; h++) if (A.rms[h] > top) top = A.rms[h];
+  float gate = vd_maxf(0.006f, top * 0.08f);
+  int loud = 0, pitched = 0;
+  for (int h = 0; h < A.nh; h++) if (A.rms[h] >= gate) { loud++; if (A.midi[h] > 0.0f) pitched++; }
+  return loud > 20 && pitched * 2 < loud;
+}
+
+/* the keys played, onto SNAP's grid: chords stay chords */
+static void an_from_keys(void)
+{
+  int spb = rt_spb(A.grid), total = A.bars * spb;
+  float gs = (float)spb / (float)g_bl, k16 = A.bpm / 60.0f * 4.0f / CT.rate;   /* rec samples -> sixteenths */
+  int n = ctm_n; VIBE_ACQUIRE();
+  A.nn = 0;
+  for (int i = 0; i < n && A.nn < CT_NOTES; i++) {
+    const ct_mev *m = &ctm[i];
+    uint32_t t1 = m->t1 ? m->t1 : A.len;
+    float at = m->t0 * k16, en = t1 * k16;
+    int s = (int)(at * gs + 0.5f), e = (int)(en * gs + 0.5f);
+    if (s >= total) continue;
+    if (e <= s) e = s + 1;
+    if (e > total) e = total;
+    int dup = 0;
+    for (int j = 0; j < A.nn; j++) if (A.note[j].step == s && A.note[j].note == m->note) dup = 1;
+    if (dup) continue;
+    ct_note *o = &A.note[A.nn++];
+    o->step = (uint16_t)s; o->len = (uint16_t)(e - s); o->note = m->note; o->vel = m->vel; o->at = at;
+  }
+}
+
+/* chords heard: the found chord of every bar as notes, held the bar (a layer of what you played) */
+static void an_chord_notes(void)
+{
+  const int8_t *sc = SCALE[A.scale];
+  int spb = rt_spb(A.grid);
+  A.nn = 0;
+  for (int b = 0; b < A.bars && A.nn + 3 <= CT_NOTES; b++) {
+    float t = 0.0f; for (int k = 0; k < 12; k++) t += A.chb[b][k];
+    if (t <= 0.0f) continue;                                        /* a silent bar: no chord played */
+    int dg = A.chord[b], r = (A.root + sc[dg]) % 12;
+    int iv[3] = { 0, (sc[(dg + 2) % 7] - sc[dg] + 12) % 12, (sc[(dg + 4) % 7] - sc[dg] + 12) % 12 };
+    for (int k = 0; k < 3; k++) {
+      ct_note *o = &A.note[A.nn++];
+      o->step = (uint16_t)(b * spb); o->len = (uint16_t)spb; o->note = (uint8_t)(48 + r + iv[k]); o->vel = 90; o->at = (float)(b * g_bl);
+    }
+  }
+}
+
+/* the hops' pitches into notes (or the keys played, or the chords heard) */
+static void an_chords(void);
 static void an_segment(void)
 {
+  if (A.src == AK_KEYS) { an_from_keys(); return; }
+  if (A.src == AK_CHORDS) { an_chord_notes(); return; }
   /* a 5-point median on the pitch track */
   static float med[MAXHOP];
   for (int h = 0; h < A.nh; h++) {
@@ -162,7 +302,10 @@ static void an_chords(void)
   for (int b = 0; b < A.bars; b++) {
     float w[12] = { 0 };
     float first = -1.0f;
-    for (int i = 0; i < A.nn; i++) {
+    if (A.src == AK_CHORDS) {                           /* what sounded in the bar; its bass counts as the first note */
+      float lb = 0.0f;
+      for (int k = 0; k < 12; k++) { w[k] = A.chb[b][k]; if (A.chl[b][k] > lb) { lb = A.chl[b][k]; first = (float)k; } }
+    } else for (int i = 0; i < A.nn; i++) {
       const ct_note *n = &A.note[i];
       if (n->step / rt_spb(A.grid) != b) continue;
       int pc = ((n->note + 12 * A.oct) % 12 + 12) % 12;
@@ -173,7 +316,7 @@ static void an_chords(void)
     for (int dg = 0; dg < 7; dg++) {
       int r = (A.root + sc[dg]) % 12, t = (A.root + sc[(dg + 2) % 7]) % 12, f = (A.root + sc[(dg + 4) % 7]) % 12;
       float s = w[r] * 1.3f + w[t] + w[f] * 0.8f;
-      if ((int)first == r) s += 0.5f;
+      if ((int)first == r) s += A.src == AK_CHORDS ? 0.3f : 0.5f;
       if (dg == 0) s *= 1.1f;
       if (s > bs) { bs = s; best = dg; }
     }
@@ -187,7 +330,8 @@ static void an_name(void)
   for (int i = 0; i < A.nn; i++) { int n = A.note[i].note; if (n < lo) lo = n; if (n > hi) hi = n; sum += n; }
   int avg = A.nn ? (int)(sum / A.nn) : 60;
   A.is_bass = avg < 52;
-  const char *kind = A.nn == 0 ? "TAKE" : (A.is_bass ? "BASS" : "VOX");
+  if (A.src != AK_VOICE) A.is_bass = 0;
+  const char *kind = A.nn == 0 ? "TAKE" : A.src != AK_VOICE ? "KEYS" : (A.is_bass ? "BASS" : "VOX");
   int n = 0;
   for (const char *p = kind; *p; p++) A.name[n++] = *p;
   A.name[n++] = '_';
@@ -199,15 +343,31 @@ static void an_name(void)
   A.name[n] = 0;
 }
 
+/* the bass of bar b (the lowest key played, or the lowest note heard most): -1 when nothing sounds there */
+static int an_bass(int b)
+{
+  if (A.src == AK_CHORDS) { float lb = 0.0f; int pc = -1; for (int k = 0; k < 12; k++) if (A.chl[b][k] > lb) { lb = A.chl[b][k]; pc = k; } return pc; }
+  int lo = 128, spb = rt_spb(A.grid);
+  for (int i = 0; i < A.nn; i++) if (A.note[i].step / spb == b && A.note[i].note < lo) lo = A.note[i].note;
+  return lo < 128 ? lo % 12 : -1;
+}
+
 static void an_key(void)
 {
   float w[12] = { 0 };
-  for (int i = 0; i < A.nn; i++) w[((A.note[i].note % 12) + 12) % 12] += A.note[i].len;
+  if (A.src == AK_CHORDS) for (int k = 0; k < 12; k++) w[k] = A.cht[k];
+  else for (int i = 0; i < A.nn; i++) w[((A.note[i].note % 12) + 12) % 12] += A.note[i].len;
+  int b_first = -1, b_last = -1;
+  for (int b = 0; b < A.bars; b++) { int pc = an_bass(b); if (pc >= 0) { if (b_first < 0) b_first = pc; b_last = pc; } }
   float best = -1e9f; int br = 0, bm = 0;
   for (int r = 0; r < 12; r++) for (int m = 0; m < 2; m++) {
     const float *p = m ? KRUM_MIN : KRUM_MAJ;
     float s = 0.0f;
     for (int k = 0; k < 12; k++) s += w[(r + k) % 12] * p[k];
+    if (A.src != AK_VOICE) {                               /* chords: a song tends to start and end on its home chord */
+      if (r == b_first) s *= 1.04f;
+      if (r == b_last) s *= 1.02f;
+    }
     if (s > best) { best = s; br = r; bm = m; }
   }
   A.root = br; A.scale = bm ? S_AEOLIAN : S_IONIAN;
@@ -225,30 +385,54 @@ static float an_off(int g)
 static float an_fit(int g) { return an_off(g) / (0.25f * (float)g_bl / (float)rt_spb(g)); }   /* 1: no better than chance */
 static void an_snap_auto(void)
 {
-  A.grid = RT_16; an_segment();
+  A.grid = RT_16;
+  if (A.src == AK_CHORDS) return;                          /* chords held a bar: no grid to find */
+  an_segment();
   if (A.nn < 4) return;
+  if (A.src == AK_KEYS) {                                  /* chords: few onsets, and few fit any grid by chance */
+    int on = 0; for (int i = 0; i < A.nn; i++) if (!i || A.note[i].step != A.note[i - 1].step) on++;
+    if (on < 8) return;
+  }
   float f16 = an_fit(RT_16), f8t = c_snap_ok(RT_8T) ? an_fit(RT_8T) : 9.0f, f16t = c_snap_ok(RT_16T) ? an_fit(RT_16T) : 9.0f;
   if (f8t < f16 * 0.6f && f8t <= f16t) A.grid = RT_8T;
   else if (f16t < f16 * 0.6f) A.grid = RT_16T;
 }
 
-/* a slice of the work; call often (draw, events) */
+/* a slice of the work; call often (draw, events). Stage 1: the pitch track; 3: the chords from the sound; 2: done */
+static void an_finish(void)
+{
+  if (A.src == AK_CHORDS) { A.grid = RT_16; an_key(); an_chords(); an_segment(); }
+  else { an_snap_auto(); an_segment(); an_key(); an_chords(); }
+  an_name();
+  A.stage = 2;
+}
 static void an_work(void)
 {
   if (CT.state == CT_DONE && CT.take_no != A.take) an_start();
-  if (A.stage != 1) return;
-  int per = 24;
-  while (per-- > 0 && A.h < A.nh) {
-    uint32_t start = (uint32_t)A.lat + (uint32_t)(A.h * YHOP * A.d);
-    float r = 0.0f, m = -1.0f;
-    if (yin_load(start, A.d, A.len)) m = yin_run(A.fs, &r);
-    A.midi[A.h] = m; A.rms[A.h] = r;
-    A.h++;
+  if (A.stage == 1) {
+    int per = 24;
+    while (per-- > 0 && A.h < A.nh) {
+      uint32_t start = (uint32_t)A.lat + (uint32_t)(A.h * YHOP * A.d);
+      float r = 0.0f, m = -1.0f;
+      if (yin_load(start, A.d, A.len)) m = yin_run(A.fs, &r);
+      A.midi[A.h] = m; A.rms[A.h] = r;
+      A.h++;
+    }
+    if (A.h < A.nh) return;
+    if (A.src == AK_VOICE && an_is_chords()) { A.src = AK_CHORDS; ch_start(); A.stage = 3; return; }
+    an_finish();
+  } else if (A.stage == 3) {
+    int per = 6;
+    while (per-- > 0 && A.c < A.nc) ch_frame(A.c++);
+    if (A.c >= A.nc) an_finish();
   }
-  if (A.h >= A.nh) {
-    an_snap_auto(); an_segment(); an_key(); an_chords(); an_name();
-    A.stage = 2;
-  }
+}
+
+/* how far the calculating is, 0..1 */
+static float an_progress(void)
+{
+  float done = (float)A.h + 4.0f * A.c, all = (float)A.nh + 4.0f * (A.stage == 3 ? A.nc : A.nh / 8);
+  return all > 0.0f ? vd_clamp(done / all, 0.0f, 1.0f) : 1.0f;
 }
 
 /* ---- the page ------------------------------------------------------------------------------------------------- */
@@ -305,7 +489,7 @@ static int c_make_layer(void)
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
   int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
-  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)A.grid);   /* (on SNAP's grid) */
+  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.src != AK_VOICE ? "E PIANO" : A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)A.grid);   /* (on SNAP's grid) */
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
@@ -350,8 +534,9 @@ static int catch_event(const vibe_event *e)
     float t = e->value;
     if (result) {
       if (e->id == VE_DATA && A.nn) { A.sel += t > 0 ? 1 : -1; if (A.sel < 0) A.sel = 0; if (A.sel >= A.nn) A.sel = A.nn - 1; }
-      else if (e->id == VE_1) { int k = A.root + (A.scale == S_AEOLIAN ? 12 : 0) + (t > 0 ? 1 : -1); k = (k + 24) % 24; A.root = k % 12; A.scale = k >= 12 ? S_AEOLIAN : S_IONIAN; an_chords(); an_name(); }
+      else if (e->id == VE_1) { int k = A.root + (A.scale == S_AEOLIAN ? 12 : 0) + (t > 0 ? 1 : -1); k = (k + 24) % 24; A.root = k % 12; A.scale = k >= 12 ? S_AEOLIAN : S_IONIAN; an_chords(); if (A.src == AK_CHORDS) an_segment(); an_name(); }
       else if (e->id == VE_2) { A.oct += t > 0 ? 1 : -1; if (A.oct < -2) A.oct = -2; if (A.oct > 2) A.oct = 2; }
+      else if (e->id == VE_3 && A.src == AK_CHORDS) toast("CHORDS: ONE A BAR");
       else if (e->id == VE_3) { if (c_snap_step(t > 0 ? 1 : -1)) { an_segment(); an_chords(); if (A.sel >= A.nn) A.sel = A.nn ? A.nn - 1 : 0; toast(RT_WHAT[A.grid]); } }
       else if (e->id == VE_4 && A.nn) { int n = A.note[A.sel].note + (t > 0 ? 1 : -1); A.note[A.sel].note = (uint8_t)vd_clamp((float)n, 24.0f, 108.0f); }
       if (c_slot >= 0 && !c_kept && e->id != VE_DATA) { c_kill_preview(); }
@@ -443,7 +628,7 @@ static void draw_catch_rec(int st)
   if (st == CT_REC) { vg_circle(14, 38, 5, HOT); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("RECORDING", 72, 31, VG_BOLD, HOT, VG_LEFT); }
   else if (st == CT_COUNT) { vg_circle(14, 38, 5, WARN); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("COUNT-IN", 72, 31, VG_BOLD, WARN, VG_LEFT); }
   else if (st == CT_WAIT) { vg_circle(14, 38, 5, WARN); vg_text("CATCH", 24, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("ON THE NEXT BAR", 72, 31, VG_BOLD, WARN, VG_LEFT); }
-  else if (st == CT_DONE) { vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("LISTENING...", 62, 31, VG_BOLD, TEAL, VG_LEFT); }
+  else if (st == CT_DONE) { vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("CALCULATING", 62, 31, VG_BOLD, TEAL, VG_LEFT); }
   else { vg_text("CATCH", 12, 31, VG_BOLD, FOAM, VG_LEFT); vg_text("PRESS REC", 62, 31, VG_BOLD, TEAL, VG_LEFT); }
   if (st == CT_REC) {
     vg_text("BAR", 160, 31, VG_BOLD, FOAM, VG_LEFT);
@@ -503,9 +688,9 @@ static void draw_catch_rec(int st)
         else vg_text(b3, done + 6, ny + 8, VG_SMALL, DIM, VG_LEFT);
       }
     }
-    if (st == CT_DONE && A.stage == 1 && A.nh) {
-      vg_text("Finding the notes", 240, y0 + 40, VG_BOLD, FOAM, VG_CENTER);
-      hbar(140, y0 + 62, 200, 6, A.h / (float)A.nh, TEAL, LINE);
+    if (st == CT_DONE && (A.stage == 1 || A.stage == 3)) {
+      vg_text("CALCULATING", 240, y0 + 34, VG_BIG, FOAM, VG_CENTER);
+      hbar(140, y0 + 72, 200, 6, an_progress(), TEAL, LINE);
     }
   }
 
@@ -528,7 +713,8 @@ static void draw_catch_result(void)
   x += vg_text("FOUND", x, 31, VG_SMALL, DIM, VG_LEFT) + 6;
   buf[0] = 0; { int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) buf[n++] = *p; buf[n++] = ' '; for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) buf[n++] = *p; buf[n] = 0; }
   x += vg_text(buf, x, 31, VG_BOLD, FOAM, VG_LEFT) + 10;
-  vg_itoa(A.nn, buf); { int n = (int)strlen(buf); const char *s = " NOTES"; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  if (A.src == AK_CHORDS) { const char *s = "CHORDS"; int n = 0; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  else { vg_itoa(A.nn, buf); int n = (int)strlen(buf); const char *s = " NOTES"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, x, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 31, VG_SMALL, DIM, VG_RIGHT);
@@ -571,7 +757,7 @@ static void draw_catch_result(void)
     vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, i == A.sel ? FOAM : TEAL);
     if (i == A.sel) vg_frame(nx - 2, ny - 2, nw + 4, (int)rh + 2, 1, FOAM);
   }
-  if (!A.nn) vg_text("No clear notes in this take - RETRY, or sing a little louder", 254, y0 + 70, VG_SMALL, DIM, VG_CENTER);
+  if (!A.nn) vg_text("NOTHING CLEAR: RETRY, A LITTLE LOUDER", 254, y0 + 70, VG_SMALL, DIM, VG_CENTER);
 
   int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) k1[n++] = *p; k1[n++] = ' ';
   for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) k1[n++] = *p; k1[n] = 0;

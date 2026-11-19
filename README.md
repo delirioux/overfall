@@ -21,7 +21,8 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
   break, bridge, outro), 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
   bars, bells, flutes, and nature for the SFX lane: rain, a waterfall, droplets, rolling thunder), WAVE (wavetables), GRAIN, REELTAPE (tape keys) and samples.
-- **Your input:** CATCH turns a sung or played phrase into notes, key and chords, an audio layer or a sample; LIVE puts
+- **Your input:** CATCH turns a sung or played phrase – your voice, an instrument, chords on a keyboard, the keys or a MIDI
+  keyboard – into notes, key and chords the band follows, an audio layer or a sample; LIVE puts
   the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
   key and chords from you.
 - **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, tracker tricks.

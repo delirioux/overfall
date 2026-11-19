@@ -141,9 +141,11 @@ static int tr_note(int li, int note)
   return n < 0 ? 0 : n > 127 ? 127 : n;
 }
 
+static int arp_active(const of_layer *ly);
 static void schedule(int layer, int note, int vel, int32_t delay, int32_t gate)
 {
   if (pend_n >= PEND_N) return;
+  if (layer == ct_lane && ct_band_muted() && !arp_active(&S.L[layer])) return;   /* CATCH, band off: the lane played sounds, its part does not */
   of_pending *p = &pend[pend_n++];
   p->layer = (uint8_t)layer; p->note = (uint8_t)note; p->vel = (uint8_t)vel; p->delay = delay; p->gate = gate;
 }
@@ -470,6 +472,7 @@ static void apply_cmd(const of_cmdmsg *m)
   switch (m->type) {
   case C_UNDO: ud_cmd(m->a); break;
   case C_NOTE_ON:
+    ct_note_on(li, ly->role ? tr_note(li, m->a) : m->a, m->b);   /* CATCH: the keys played during a take */
     if (ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) {
       int nt = tr_note(li, m->a);
       if (arp_active(ly)) arp_hand(li, nt, m->b, 1);         /* ARP: the held keys are its chord */
@@ -483,7 +486,7 @@ static void apply_cmd(const of_cmdmsg *m)
       }
     }
     break;
-  case C_NOTE_OFF: { int nt = tr_note(li, m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); rc_note_off(li, m->a); an_hear_off(li, nt); break; }
+  case C_NOTE_OFF: { int nt = tr_note(li, m->a); ct_note_off(ly->role ? nt : m->a); arp_hand(li, nt, 0, 0); voice_off(li, nt); midi_note_off(li, nt); rc_note_off(li, m->a); an_hear_off(li, nt); break; }
   case C_PARAM: {                                        /* a field of the layer: a | b<<8 = offset | type<<12 */
     int off = m->a | ((m->b & 0x0F) << 8), ty = m->b >> 4;
     if (!ly->role || off < 0 || off + 4 > (int)sizeof(of_layer)) break;
@@ -872,7 +875,12 @@ static void apply_cmd(const of_cmdmsg *m)
     int step = (int)(v >> 8), vel = (int)(v & 0xFF);
     if (ly->role == R_TAKE && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
       of_step *st = &ly->part[step];
-      st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; st->hand = 1;
+      int have = 0; for (int k = 0; k < st->n; k++) if (st->note[k] == m->a) have = 1;
+      if (!st->n) { st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; }
+      else if (!have && st->n < OF_POLY) {               /* a chord: the notes of one step together */
+        st->note[st->n++] = m->a; if (vel > st->vel) st->vel = (uint8_t)vel; if (m->b > st->len) st->len = m->b;
+      }
+      st->hand = 1;
     }
     break; }
   case C_TAKE_KILL:                                      /* a layer deleted, whatever it is (a = 1: any role; else a take) */
@@ -1361,7 +1369,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (a_mute_g[i] > 0.9995f && !ly->mute) a_mute_g[i] = 1.0f;
         g *= a_mute_g[i];
       } else a_mute_g[i] = 1.0f;
-      if (band_off) g = 0.0f;
+      if (band_off && i != ct_lane) g = 0.0f;
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power (the stereo input) */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
       gs[i] = g;                                              /* the mono layers go through Siren Space */

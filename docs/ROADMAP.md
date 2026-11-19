@@ -181,6 +181,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The stage (SDK 23): a 1280 x 720 live mixing view of its own in the plugin and the browser – key, chord,
   section, BPM and PLAY / STOP; every layer as a channel strip (name, sound, fader, meter, dB, MUTE, SOLO); the FORM
   with its playhead and the chord row; click a lane to select it, drag or wheel a fader, click M / S / PLAY
+- [x] CATCH from keys and chords (19 Nov): the keys or a MIDI keyboard played during a take are the take (exact,
+  chords kept); chords played into the input are heard as chords (chroma per bar); CALCULATING after the take; the
+  key and a chord per bar, LAYER / SEED / BOTH as ever, the layer an E PIANO for keys
 - [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
 

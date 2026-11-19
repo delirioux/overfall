@@ -55,6 +55,12 @@ it.
 - LIVE and CATCH are separate functions on the same input: LIVE shapes and mixes the sound continuously, CATCH records
   one take. CATCH records the input dry, before the pedals, for the cleanest notes.
 - One pitch detector serves both: careful for CATCH, quick for the input channel.
+- CATCH also writes down the keys played during the take (the VIBE's keys, a MIDI keyboard, the DAW): with three or more,
+  they are the take – exact notes, chords kept, no pitch tracking. A take the pitch detector mostly cannot follow is
+  chords: then a chroma analysis (a 4096-point FFT at ~8 kHz, four frames a second, the spectrum's peaks folded into
+  12 pitch classes, the lowest clear one the bass) gives each bar's chord, the key (Krumhansl, the first and last
+  bass favoured) and a layer of those chords. All after the take, while the page says CALCULATING; the lane played
+  into sounds during the take even with the band off.
 
 ## 3a. Samples
 

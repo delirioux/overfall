@@ -39,6 +39,11 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] Every pedal alone on LIVE 1, each knob end to end
 - [ ] Two VOCODERs and two HARMONYs in a session: the third is refused
 - [ ] CATCH a sung phrase and a played one: the notes, key and chords make sense
+- [ ] CATCH with a MIDI keyboard (and the VIBE's keys): play a chord progression for 4 bars on the click, then BOTH –
+  the key and chords found, a layer of what you played, the band in your key and chords; again with BAND OFF (you hear
+  your keys, the band is silent)
+- [ ] CATCH chords played into IN 1 (a keyboard's or guitar's audio): CALCULATING, then a chord per bar; try strummed,
+  held, and a busy pattern
 
 **Then:** I fix what you found and tag **v0.6.0**.
 
