@@ -184,6 +184,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] CATCH from keys and chords (19 Nov): the keys or a MIDI keyboard played during a take are the take (exact,
   chords kept); chords played into the input are heard as chords (chroma per bar); CALCULATING after the take; the
   key and a chord per bar, LAYER / SEED / BOTH as ever, the layer an E PIANO for keys
+- [x] One sound per lane throughout a composition (19 Nov): sound, mix and effects go into every pattern of the
+  composition when the band moves on and before a save; notes, mutes, FEEL, ARP, TRANSPOSE stay per pattern
 - [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
   layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
 

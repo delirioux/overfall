@@ -224,6 +224,11 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   pattern holds or the song runs, the composer writes nothing (FREE hands the band back). The tempo stays the session's,
   the live input stays plugged in (its mix and pedals follow the pattern). Patterns and the song are saved with the
   session. Edits to a playing pattern are heard at once and kept by saving it again (SHIFT + its pad).
+  A lane's **sound is one throughout the composition** (19 Nov): its instrument and sound, mix, Siren Space, pedals,
+  GATE, LFOs, TAPE / TRACKER / STRETCH settings are the same in every pattern of that composition, so a knob turned
+  holds when the band moves on, and reaches the patterns not playing yet (even where the lane is silent). Notes, mutes,
+  FEEL, ARP and TRANSPOSE stay each pattern's own; another composition (another NEW SONG, the demo's styles) keeps its
+  own sounds.
 - **The step line** (15 Nov): every screen shows the bar's 16 steps under the top bar and, as a hairline, the place in
   the pattern (the 4-bar loop, the section, or the pattern's own bars).
 - **Easy to read** (15 Nov): settings are shown as pages of four big knobs, each over the encoder that turns it, with

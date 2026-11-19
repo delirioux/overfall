@@ -56,6 +56,8 @@ What the test player cannot do: files, audio takes, long sessions.
   everything back, the take and the loop play
 - [ ] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
 - [ ] UNDO / REDO (SHIFT + ◀ / ▶) through ten changes and back: each step is what it says
+- [ ] A NEW SONG playing its sections: change a lane's sound, level and pedals while it plays; when the next section
+  comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
 **Session 2: files in and out**
 - [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up

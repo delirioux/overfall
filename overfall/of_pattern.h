@@ -109,10 +109,45 @@ static void pt_capture(int k, int bars)
   p->used = 1;
 }
 
+/* a lane's sound is the same in every pattern of one composition: the instrument, its sound, its mix and effects (not
+ * its notes, mutes, feel, ARP or transpose). Before the band moves to another pattern, and before a save, the sound as
+ * it is now goes into every pattern of this composition where the lane is the same kind of lane – so turning a knob
+ * holds when the next pattern comes in, and holds for the patterns not playing yet. Another composition keeps its own. */
+static void pt_sound_to(of_layer *d, const of_layer *s)
+{
+  d->engine = s->engine; d->preset = s->preset; d->patch = s->patch;
+  d->level = s->level; d->pan = s->pan; d->pump = s->pump; d->rev = s->rev; d->width = s->width; d->dly = s->dly;
+  d->tp_pitch = s->tp_pitch; d->tp_keep = s->tp_keep; d->tp_speed = s->tp_speed; d->tp_rev = s->tp_rev; d->tp_chop = s->tp_chop;
+  d->tp_cut = s->tp_cut; d->tp_res = s->tp_res; d->tp_lstart = s->tp_lstart; d->tp_llen = s->tp_llen;
+  memcpy(d->trim, s->trim, sizeof d->trim);
+  d->am_bits = s->am_bits; d->am_rate = s->am_rate; d->am_arp = s->am_arp; d->am_slide = s->am_slide; d->am_pp = s->am_pp; d->am_retrig = s->am_retrig;
+  d->sp_az = s->sp_az; d->sp_dist = s->sp_dist; d->sp_h = s->sp_h; d->sp_move = s->sp_move; d->sp_bars = s->sp_bars; d->sp_depth = s->sp_depth;
+  d->board_n = s->board_n; memcpy(d->board, s->board, sizeof d->board);
+  d->gt_on = s->gt_on; d->gt_rate = s->gt_rate; d->gt_len = s->gt_len; d->gt_pat = s->gt_pat; d->gt_depth = s->gt_depth; d->gt_smooth = s->gt_smooth;
+  memcpy(d->lfo, s->lfo, sizeof d->lfo);
+  d->st_x = s->st_x; d->st_grain = s->st_grain; d->st_smooth = s->st_smooth; d->st_bits = s->st_bits;
+}
+static void pt_sound_sync(void)
+{
+  uint8_t comp = S.h.comp;
+  for (int k = 0; k < PT_N; k++) {
+    of_pat *p = &PT[k];
+    if (!p->used || p->h.comp != comp) continue;
+    for (int i = 0; i < OF_LAYERS; i++) {
+      const of_layer *ly = &S.L[i];
+      of_layer *d = &p->L[i];
+      if (!ly->role || ly->role == R_INPUT || d->role != ly->role) continue;
+      if (ly->role == R_AUDIO && (d->au != ly->au || d->smp_src != ly->smp_src || d->smp != ly->smp)) continue;   /* another take */
+      pt_sound_to(d, ly);
+    }
+  }
+}
+
 /* edits stick: the band as it is now back into the pattern it plays (when it is left, before a save). Its kind of
  * section and whose it is stay; while the sequence plays, mutes and solos are the performance's, not the pattern's */
 static void pt_stick(void)
 {
+  pt_sound_sync();
   if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return;
   of_pat *p = &PT[pt_cur];
   uint8_t r = p->_r & (0x80 | PT_GLIDE), sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS]; float bpm0 = p->h.bpm;
@@ -133,6 +168,7 @@ static int pt_same_bytes(const void *a, const void *b, int n)
 /* pattern k in place of the band, on a bar line (or now, while stopped) */
 static void pt_apply(int k)
 {
+  pt_sound_sync();                                         /* (the sound as it is now: the next pattern of this composition has it too) */
   const of_pat *p = &PT[k];
   uint8_t pbk[OF_LAYERS], same[OF_LAYERS];
   for (int i = 0; i < OF_LAYERS; i++) {
