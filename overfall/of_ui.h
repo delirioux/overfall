@@ -100,7 +100,7 @@ static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
 enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "START CLEAN", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP", "LOAD A GIG", "MANUAL" };
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "COMPOSE START CLEAN", "COMPOSE A GROOVE", "COMPOSE STEP BY STEP", "LOAD A GROOVE", "PLAY FREELY" };
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
@@ -190,7 +190,7 @@ static void ui_init(void)
   else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
   if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
-  else if (pw_mode == PW_CLEAN) empty_groove();
+  else if (pw_mode == PW_CLEAN) { empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; }
   else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }

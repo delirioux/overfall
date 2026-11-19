@@ -355,6 +355,10 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   only the drum synth's kick set it off. Now any kick on the drum lane starts it (the synth's or a sample kit's), also
   while the drum lane is muted (a breakdown still breathes), and the lane comes back up over 0.45 of a beat in time
   with the tempo (the duck: the PUMP amount times the square of a straight fall).
+- **The start page, one list** (19 Nov): PLAY FREELY (once MANUAL / BY HAND) · LOAD A GROOVE > · COMPOSE START CLEAN
+  (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
+  STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (PLAY, HOME or RETURN keep the last session); '>' where a page
+  of its own comes next. The menu and AT POWER-ON use the same names.
 - **The start page, quiet** (19 Nov): no key, chord, section or tempo in the top bar before anything is set up; GIG,
   LIVE SET and MANUAL big in their colours; no explanations. MENU › THE START PAGE opens it any time (the GROOVE's NEW
   page is gone). MENU › SYSTEM › MESSAGES: how long a message stays on screen, 1 to 10 s (1.6 s as before).

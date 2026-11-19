@@ -49,7 +49,7 @@ static void draw_song_lane(int y, int tall, int step)
   if (!tall) { of_text_fit(t, kr, y + 8, VG_BOLD, DIM, VG_RIGHT, kr - 140); return; }
   of_text_fit(t, 400, y + 6, VG_BOLD, FOAM, VG_RIGHT, 190);
   { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
-    const char *st = s1 == 255 ? "A RANDOM GROOVE" : s1 == 254 ? "MANUAL" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
+    const char *st = s1 == 255 ? "A COMPOSED GROOVE" : s1 == 254 ? "PLAY FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
     if (st) of_text_fit(st, 12, y + 24, VG_SMALL, TEXT2, VG_LEFT, 176); }
   /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
   int x0 = 12, w = 220, sy = y + 40;
@@ -171,7 +171,7 @@ static void sq_card(int x, int slot, const char *what, int in)
   for (const char *q = "  P"; *q; q++) b[n++] = *q; two(b + n, k + 1); n += 2; b[n] = 0;
   vg_text(b, x + 206, 58, VG_SMALL, DIM, VG_RIGHT);
   int s1 = p->h.style1;
-  const char *st = s1 == 255 ? "RANDOM" : s1 == 254 ? "MANUAL" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
+  const char *st = s1 == 255 ? "COMPOSED" : s1 == 254 ? "FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
   of_text_fit(st, x + 108, 80, VG_BIG, col, VG_CENTER, 200);
   n = 0; for (const char *q = NOTE_NAME[p->h.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' ';
   for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;

@@ -1,40 +1,33 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the START page, at power-on (MENU > SESSIONS > AT POWER-ON: ASK): how you play today.
- *   GIG       CONTINUE (the last session, loaded behind this page already, when there is one), LOAD A GIG (a saved
- *             session or a song file, with its MIDI setup: MENU > SESSIONS, LOAD picked)
- *   LIVE SET  A RANDOM GROOVE (Overfall rolls one), NEW SONG, STEP BY STEP, START CLEAN (an empty band, ADD's parts
- *             written by the composer), PLAY THE DEMO
- *   MANUAL   an empty band, and what you ADD starts empty too, its composer ON REQUEST
- * DATA picks, ENTER or a push goes; PLAY, HOME or RETURN leave it as it is.
+ * Overfall – the START page, at power-on (MENU > SESSIONS > AT POWER-ON: ASK; MENU > THE START PAGE any time): one list.
+ *   PLAY FREELY                      an empty band, what you ADD starts empty too, the composer OFF (once MANUAL)
+ *   LOAD A GROOVE >                  a saved session or a song file (MENU > SESSIONS, LOAD picked)
+ *   COMPOSE START CLEAN              an empty band, the composer ON: ADD parts, it writes them
+ *   COMPOSE A GROOVE                 Overfall rolls one (once A RANDOM GROOVE)
+ *   COMPOSE A GROOVE STEP BY STEP >  style, tempo, form, parts (once NEW SONG, STEP BY STEP)
+ *   PLAY THE DEMO
+ * DATA picks, ENTER or a push goes; PLAY, HOME or RETURN leave it as it is (the last session, when there is one).
  */
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
 
-enum { SP_CONT, SP_GIG, SP_RANDOM, SP_SETUP, SP_CLEAN, SP_DEMO, SP_HAND, SP_N };
-static const char *const SP_NAME[SP_N] = { "CONTINUE", "LOAD A GIG", "A RANDOM GROOVE", "NEW SONG, STEP BY STEP", "START CLEAN", "PLAY THE DEMO", "MANUAL" };
-static const char *const SP_WHAT[SP_N] = { "THE LAST SESSION, AS YOU LEFT IT – ITS MIDI SETUP TOO",
-                                           "A SAVED SESSION OR A SONG FILE: ITS LAYERS, CHANNELS, LEARNED KNOBS",
-                                           "OVERFALL ROLLS A BAND FOR YOU", "STYLE, TEMPO, KEY, FORM, PARTS, BEAT - OR A TEMPLATE",
-                                           "AN EMPTY BAND: ADD PARTS (F1), THE COMPOSER WRITES THEM",
-                                           "FIFTEEN STYLES, A PATTERN EACH",
-                                           "AN EMPTY BAND, AND ALL YOU ADD STARTS EMPTY: YOUR SYNTHS, YOUR NOTES" };
-enum { SG_GIG, SG_LIVE, SG_HAND };                       /* how you play today: the page's three groups */
-static const uint8_t SP_GROUP[SP_N] = { SG_GIG, SG_GIG, SG_LIVE, SG_LIVE, SG_LIVE, SG_LIVE, SG_HAND };
-static const char *const SG_NAME[3] = { "GIG", "LIVE SET", "MANUAL" };
-static int sp_items(int *it) { int n = 0; if (ss_resumed) it[n++] = SP_CONT; for (int i = SP_GIG; i < SP_N; i++) it[n++] = i; return n; }
+enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_DEMO, SP_N };
+static const char *const SP_NAME[SP_N] = { "PLAY FREELY", "LOAD A GROOVE", "COMPOSE START CLEAN", "COMPOSE A GROOVE",
+                                           "COMPOSE A GROOVE STEP BY STEP", "PLAY THE DEMO" };
+static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1, 0 };   /* '>': a page of its own comes next */
+static int sp_items(int *it) { for (int i = 0; i < SP_N; i++) it[i] = i; return SP_N; }
 
 static void sp_go(int what)
 {
   switch (what) {
-  case SP_CONT: go_home(); break;
   case SP_GIG: gig_open(); break;
-  case SP_CLEAN: empty_groove(); break;
+  case SP_CLEAN: empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; break;   /* (the composer ON, even after PLAY FREELY) */
   case SP_RANDOM: new_groove(); go_home(); break;            /* rolled now: when you press is the dice */
   case SP_SETUP: wz_open(); break;
   case SP_DEMO: go_home(); demo_start(); break;
-  case SP_HAND: by_hand(); break;
+  case SP_FREE: by_hand(); break;
   }
 }
 
@@ -55,21 +48,17 @@ static int start_event(const vibe_event *e)
 
 static void draw_start(void)
 {
-  const uint32_t GC[3] = { WARN, TEAL, 0xB07CFF };   /* (the groups' colours: gig amber, live teal, manual violet) */
   int it[SP_N], n = sp_items(it);
   if (sp_sel >= n) sp_sel = n - 1;
   vg_text("HOW DO YOU PLAY TODAY?", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_rect(4, 50, 472, 232, PANEL);
   xmas_snow();
-  int y = 56, last = -1;
+  int y = 58;
   for (int r = 0; r < n; r++) {
-    int g = SP_GROUP[it[r]], sel = r == sp_sel, rh = 30;
-    if (g != last && last >= 0) { vg_rect(12, y + 2, 456, 1, LINE); y += 7; }
-    if (g != last) vg_text(SG_NAME[g], 14, y + 1, VG_BIG, GC[g], VG_LEFT);   /* GIG, LIVE SET, MANUAL: big, in their colour */
-    last = g;
-    if (sel) { vg_rect(160, y, 314, rh - 2, PANEL2); vg_rect(160, y, 3, rh - 2, GC[g]); }
-    vg_text(SP_NAME[it[r]], 172, y + 4, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
-    vg_text(">", 466, y + 4, VG_MED, sel ? GC[g] : LINE, VG_RIGHT);
+    int sel = r == sp_sel, rh = 36;
+    if (sel) { vg_rect(10, y, 460, rh - 3, PANEL2); vg_rect(10, y, 3, rh - 3, TEAL); }
+    vg_text(SP_NAME[it[r]], 24, y + 6, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
+    if (SP_MORE[it[r]]) vg_text(">", 462, y + 6, VG_MED, sel ? TEAL : DIM, VG_RIGHT);
     y += rh;
   }
   xmas_start(y);

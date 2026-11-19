@@ -68,7 +68,7 @@ What the test player cannot do: files, audio takes, long sessions.
 
 **Session 3: building and playing long**
 - [ ] NEW SONG with every style, with the Overfall Pack and without
-- [ ] MANUAL: a groove from nothing, pads as the lane selector, GATE and ARP on
+- [ ] PLAY FREELY: a groove from nothing, pads as the lane selector, GATE and ARP on
 - [ ] One long session (an hour or more): playing, changing, recording; no slowdown, no crash
 
 **Then:** fixes, **v0.7.0**.

@@ -17,7 +17,7 @@ static const uint8_t MENU_KIND[M_COUNT] = {
   MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "NEW SONG, STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "A NEW GROOVE NOW", "A NEW EMPTY GROOVE", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
+  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
   "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
@@ -114,7 +114,7 @@ static void by_hand(void)
   empty_groove();
   cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
-  toast("MANUAL: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
+  toast("PLAY FREELY: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
 }
 /* LOAD A GIG: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
 static void gig_open(void)
@@ -191,7 +191,7 @@ static int menu_event(const vibe_event *e)
     }
     if (m_sel == M_EMPTY) {
       if (m_confirm != M_EMPTY) { m_confirm = M_EMPTY; toast("ENTER AGAIN: EMPTY (THE GROOVE NOW GOES)"); return 1; }
-      m_confirm = -1; empty_groove(); return 1;
+      m_confirm = -1; empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; return 1;   /* (COMPOSE START CLEAN: the composer ON) */
     }
     m_confirm = -1;
     if (m_sel == M_RESUME) menu_change(M_RESUME, 1.0f);
