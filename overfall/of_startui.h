@@ -13,10 +13,10 @@
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
 
-enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_DEMO, SP_N };
+enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_N, SP_DEMO };   /* (THE DEMO: in LOAD A GROOVE, first) */
 static const char *const SP_NAME[SP_N] = { "PLAY FREELY", "LOAD A GROOVE", "COMPOSE START CLEAN", "COMPOSE A GROOVE",
-                                           "COMPOSE A GROOVE STEP BY STEP", "PLAY THE DEMO" };
-static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1, 0 };   /* '>': a page of its own comes next */
+                                           "COMPOSE A GROOVE STEP BY STEP" };
+static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1 };   /* '>': a page of its own comes next */
 static int sp_items(int *it) { for (int i = 0; i < SP_N; i++) it[i] = i; return SP_N; }
 
 static void sp_go(int what)

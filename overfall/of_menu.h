@@ -110,7 +110,7 @@ static void menu_change(int i, float t)
     if (!u_cue_en) for (int l = 0; l < OF_LAYERS; l++) if (PUB.cue[l]) cmd_send(C_CUE, (uint8_t)l, 0, 0, 0.0f);   /* off: nothing cued */
     break;
   case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
-  case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
+  case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < -1) v = -1;   /* (-1: THE DEMO, always there, first) */ if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
   case M_RESUME: pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); pw_save(); break;
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;
   case M_XMAS: xmas_set(!u_xmas); break;
@@ -203,6 +203,10 @@ static int menu_event(const vibe_event *e)
       if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("ENTER AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
       m_confirm = -1; ss_save(m_save_slot); return 1;
     }
+    if (m_sel == M_LOAD && m_load_slot < 0) {           /* THE DEMO */
+      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("ENTER AGAIN: THE DEMO (THE GROOVE NOW GOES)"); return 1; }
+      m_confirm = -1; go_home(); demo_start(); return 1;
+    }
     if (m_sel == M_LOAD) {
       if (!ss_info[m_load_slot].ok) { ss_say("NOTHING SAVED IN ", m_load_slot); return 1; }
       if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("ENTER AGAIN: LOAD (THE GROOVE NOW GOES)"); return 1; }
@@ -268,6 +272,7 @@ static void menu_value(int i, char *out)
   case M_SAVE: case M_LOAD: {
     if (!ss_info_ok) ss_info_load();
     int sl = i == M_SAVE ? m_save_slot : m_load_slot, n = 0;
+    if (sl < 0) { const char *p = "PLAY THE DEMO"; while (*p) out[n++] = *p++; out[n] = 0; break; }
     const of_ssinfo *f = &ss_info[sl];
     for (const char *p = sl == SS_XSLOT ? "IMPORT" : sl ? "SLOT " : "AUTO"; *p; p++) out[n++] = *p;
     if (sl && sl != SS_XSLOT) out[n++] = (char)('0' + sl);
