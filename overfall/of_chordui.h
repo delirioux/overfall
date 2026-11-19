@@ -83,20 +83,24 @@ static int chords_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    /* knob 1 the bar, 2 its chord, 3 its kind, 4 its extension; SHIFT + knob 4 the bank's slot (SAVE / LOAD). DATA turns
-       the pages, not the bars */
-    if (e->id == VE_4 && u_shift) { ch_slot = (ch_slot + PBK_N + d) % PBK_N; return 1; }
-    int id = e->id == VE_1 ? -1 : e->id == VE_2 ? VE_1 : e->id == VE_3 ? VE_2 : e->id == VE_4 ? VE_3 : -2;
-    if (id == -1) { ch_bar += d; if (ch_bar < 0) ch_bar = 0; if (ch_bar >= L) ch_bar = L - 1; return 1; }
-    if (id == VE_1) {
-      int lst[16], n = ch_list(lst), at = 0, now = ch_now(ch_bar);
+    /* knobs 1-4: the chords of the four bars in view (turned: that bar is the one picked); SHIFT + knob 1 its KIND,
+       2 its EXTENSION, 3 the row of four (8 or 16 bars), 4 the bank's slot (SAVE / LOAD). DATA turns the pages */
+    if (e->id > VE_4) return 0;
+    if (u_shift) {
+      int b = ch_bar;
+      if (e->id == VE_1) { int k = (PUB.hq[b] & 15) + d; if (k < 0) k = 0; if (k >= CQ_COUNT) k = CQ_COUNT - 1;
+        if (!k && PUB.hx[b]) k = 1;                       /* (a root outside the key has no "as the key") */
+        ch_col(b, PUB.hx[b], k | (PUB.hq[b] & 0xF0)); return 1; }
+      if (e->id == VE_2) { int x = (PUB.hq[b] >> 4) + d; if (x < 0) x = 0; if (x >= CE_COUNT) x = CE_COUNT - 1;
+        ch_col(b, PUB.hx[b], (PUB.hq[b] & 15) | x << 4); return 1; }
+      if (e->id == VE_3) { int r = ch_bar / 4 + d, rows = L / 4; if (r < 0) r = 0; if (r >= rows) r = rows - 1; ch_bar = r * 4 + ch_bar % 4; return 1; }
+      ch_slot = (ch_slot + PBK_N + d) % PBK_N; return 1;
+    }
+    { int b = (ch_bar / 4) * 4 + e->id; if (b >= L) return 1;
+      ch_bar = b;
+      int lst[16], n = ch_list(lst), at = 0, now = ch_now(b);
       for (int i = 0; i < n; i++) if (lst[i] == now) at = i;
-      ch_pick(ch_bar, lst[(at + n + d) % n]); return 1; }
-    if (id == VE_2) { int b = ch_bar, k = (PUB.hq[b] & 15) + d; if (k < 0) k = 0; if (k >= CQ_COUNT) k = CQ_COUNT - 1;
-      if (!k && PUB.hx[b]) k = 1;                          /* (a root outside the key has no "as the key") */
-      ch_col(b, PUB.hx[b], k | (PUB.hq[b] & 0xF0)); return 1; }
-    if (id == VE_3) { int b = ch_bar, x = (PUB.hq[b] >> 4) + d; if (x < 0) x = 0; if (x >= CE_COUNT) x = CE_COUNT - 1;
-      ch_col(b, PUB.hx[b], (PUB.hq[b] & 15) | x << 4); return 1; }
+      ch_pick(b, lst[(at + n + d) % n]); return 1; }
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -155,11 +159,18 @@ static void draw_chords(void)
   }
   /* the knobs, the keys */
   static char kv[4][20];
-  { vg_itoa(ch_bar + 1, kv[0]); int n = (int)strlen(kv[0]); kv[0][n++] = ' '; kv[0][n++] = '/'; kv[0][n++] = ' '; vg_itoa(L, kv[0] + n); }
-  { bar_name(ch_bar, kv[1]); int n = (int)strlen(kv[1]); kv[1][n++] = ' '; bar_roman(ch_bar, kv[1] + n); }
-  { const char *q = (PUB.hq[ch_bar] & 15) ? CQ_NAME[PUB.hq[ch_bar] & 15] : PUB.hx[ch_bar] ? "MAJOR" : CQ_NAME[0]; int n = 0; while (*q && n < 18) kv[2][n++] = *q++; kv[2][n] = 0; }
-  { const char *q = CE_NAME[(PUB.hq[ch_bar] >> 4) % CE_COUNT]; int n = 0; while (*q) kv[3][n++] = *q++; kv[3][n] = 0; }
-  const char *K[4] = { "BAR", "CHORD", "KIND", "EXTENSION" };
+  static char kn[4][12]; const char *K[4];
+  if (u_shift) {                                         /* SHIFT: the picked bar's KIND, EXTENSION, the row, the slot */
+    { const char *q = (PUB.hq[ch_bar] & 15) ? CQ_NAME[PUB.hq[ch_bar] & 15] : PUB.hx[ch_bar] ? "MAJOR" : CQ_NAME[0]; int n = 0; while (*q && n < 18) kv[0][n++] = *q++; kv[0][n] = 0; }
+    { const char *q = CE_NAME[(PUB.hq[ch_bar] >> 4) % CE_COUNT]; int n = 0; while (*q) kv[1][n++] = *q++; kv[1][n] = 0; }
+    { vg_itoa(ch_bar / 4 * 4 + 1, kv[2]); int n = (int)strlen(kv[2]); kv[2][n++] = '-'; vg_itoa(ch_bar / 4 * 4 + 4, kv[2] + n); }
+    { const char *q = "SLOT "; int n = 0; while (*q) kv[3][n++] = *q++; vg_itoa(ch_slot + 1, kv[3] + n); }
+    K[0] = "KIND"; K[1] = "EXTENSION"; K[2] = "BARS"; K[3] = "SAVE / LOAD";
+  } else for (int i = 0; i < 4; i++) {                  /* the four chords in view */
+    int b = ch_bar / 4 * 4 + i;
+    { const char *q = "CHORD "; int n = 0; while (*q) kn[i][n++] = *q++; vg_itoa(b + 1, kn[i] + n); } K[i] = kn[i];
+    if (b < L) bar_name(b, kv[i]); else { kv[i][0] = '-'; kv[i][1] = 0; }
+  }
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   char bl[12] = "BARS: "; vg_itoa(L, bl + 6);
