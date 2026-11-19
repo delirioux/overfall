@@ -1,0 +1,108 @@
+# Test plan: 0.5 to 1.0
+
+Master's test program, one version at a time. Each version is a few sessions of steps to follow, in the Playground
+(play.thefirmwarehub.com) and in the plugin unless a step says otherwise. A version is done when every box is ticked and
+what it found is fixed; then it gets its tag.
+
+## How to report
+
+One thing per message, so it can be fixed one step at a time:
+
+- **Where:** the page (and lane, tab, channel), Playground or plugin.
+- **What you did:** the keys in order, from a known start (power-on, a fresh NEW SONG, a saved slot).
+- **What you expected, what happened.** A screenshot when it is on screen.
+- **Always or once.** If once: what was going on around it (playing, recording, a big session).
+
+"Sounds off" is a finding too: say which sound, which notes, and what is off (too loud, too short, harsh, out of tune).
+
+## 0.6 Sound (until 29 November)
+
+The ears' turn: everything that makes a sound, played through.
+
+**Session 1: the built-in sounds** (headphones, then speakers)
+- [ ] NEW SONG with each of the 21 styles, one after the other: the beat, the bass, the chords and the pad sound like
+  that style, nothing much louder or quieter than the rest
+- [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
+  Note any that clicks, howls, is silent in a range or jumps in level
+- [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
+  on 19 November; they used to stop after 1.6 s)
+- [ ] PHYS nature on the SFX lane: RAIN, DROPS, WATERFALL, THUNDER, each knob end to end
+- [ ] The Christmas instruments: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA
+
+**Session 2: the kits and the moods**
+- [ ] The fourteen kits, each drum on the pads: kick and snare carry, nothing harsh
+- [ ] MOOD (EVERY LAYER) from dark to bright on a playing groove: it changes, it does not break up
+- [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
+
+**Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
+- [ ] LIVE 1 and LIVE 2 at the same time, each through three or four pedals: no crackle
+- [ ] Every pedal alone on LIVE 1, each knob end to end
+- [ ] Two VOCODERs and two HARMONYs in a session: the third is refused
+- [ ] CATCH a sung phrase and a played one: the notes, key and chords make sense
+
+**Then:** I fix what you found and tag **v0.6.0**.
+
+## 0.7 Hands-on (until 3 December)
+
+What the test player cannot do: files, audio takes, long sessions.
+
+**Session 1: saving and loading**
+- [ ] A session with a CATCH take and a sample loop in it: SAVE TO a slot, power off (reload the page / plugin), LOAD:
+  everything back, the take and the loop play
+- [ ] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
+- [ ] UNDO / REDO (SHIFT + ◀ / ▶) through ten changes and back: each step is what it says
+
+**Session 2: files in and out**
+- [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up
+- [ ] LOAD A SONG FILE: the song from above comes back as it was saved
+- [ ] Your own samples: a loop, slices, a kit, a multisample from the card
+
+**Session 3: building and playing long**
+- [ ] NEW SONG with every style, with the Overfall Pack and without
+- [ ] BY HAND: a groove from nothing, pads as the lane selector, GATE and ARP on
+- [ ] One long session (an hour or more): playing, changing, recording; no slowdown, no crash
+
+**Then:** fixes, **v0.7.0**.
+
+## 0.8 Polish (until 6 December)
+
+- [ ] Every page at the bigger text sizes (TAPE, TRACKER, the sample browser too): nothing cut off or overlapping
+- [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE): every page readable
+- [ ] Navigation: on every page ◀ ▶, ENTER, RETURN and DATA do what DESIGN says; no key does nothing, none jumps away
+- [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key
+- [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which lanes and pedals were on
+- [ ] What 0.6 and 0.7 found: checked again
+
+**Then:** fixes, **v0.8.0**.
+
+## 0.9 Release candidate (by 10 December)
+
+From here only fixes, no new things.
+
+- [ ] A fresh start (no saved state) in the Playground and in the plugin: the start page, PLAY THE DEMO, every start
+  choice once; no crash in normal use (the rules ask for both)
+- [ ] The demo for a stranger: someone who has never seen Overfall gets it to make music within a minute
+- [ ] README, the cheat sheet and the screenshot match what Overfall does now
+- [ ] The release on GitHub has overfall.wasm, overfall.zip and the screenshot, and that .wasm runs in the Playground
+
+**Then:** **v0.9.0**, the candidate. Anything found after it: fixed, and tagged v0.9.1, v0.9.2 ...
+
+## 1.0 The entry (by 18 December 2026, 23:59 CET)
+
+- [ ] The last candidate played through once more, Playground and plugin: the steps of 0.9
+- [ ] The repository public
+- [ ] **v1.0.0** tagged, the release checked (the .wasm downloads and runs)
+- [ ] Submitted on The Firmware Hub: VIBE FM as the device, "Enter it in the VIBE Box Challenge" ticked; the name, the
+  one-line description, the VIBE features used (from the README), the repository and the release
+- [ ] The entry's page on the hub opened and played once from there
+
+## Tagging a version
+
+Tags cannot be pushed from Claude's session; tag on your own computer:
+
+```sh
+git fetch origin && git tag v0.6.0 origin/dev && git push origin v0.6.0
+```
+
+Or on GitHub: Releases > Draft a new release > a new tag `v0.6.0` on `dev` > Publish. Either way the release workflow
+builds Overfall and adds overfall.wasm, overfall.zip, the icon and the screenshot to the release.

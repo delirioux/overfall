@@ -74,7 +74,7 @@ All seven things the FM-1 can't do:
 
 The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in
 [overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**); where its 64 MB go in
-[docs/MEMORY.md](docs/MEMORY.md).
+[docs/MEMORY.md](docs/MEMORY.md); the test plan to 1.0 in [docs/TESTPLAN.md](docs/TESTPLAN.md).
 
 ## Try it
 
