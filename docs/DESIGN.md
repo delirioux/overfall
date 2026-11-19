@@ -344,3 +344,6 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   NEW SONG's steps) and pick the lane only where the page is a lane's (HOME, FEEL, SPACE, TRACKER, LIVE) – never a lane
   changed out of sight; ENTER or a push opens or does what is chosen (on a lane's pages: hands the wheel to the page,
   where it has a job there); RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
+- **The jingle, lonely** (19 Nov): not the whole song but its first phrase, remembered rather than played – a celesta
+  with a faint echo, slowing as it goes, over borrowed chords (Em9, Cmaj7, Am7, Cmaj7) that end on the major seventh,
+  unresolved; a bell and a sleigh far off, once at the start and once more at the end. Quiet on purpose (about -24 dB).

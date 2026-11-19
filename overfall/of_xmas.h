@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – CHRISTMAS: Jingle Bells (James Lord Pierpont, 1857 – public domain) at power-on, arranged for the Christmas
- * instruments (of_engines.h: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA) with an oom-pah bass, warm brass on the
- * off-beats and a horse's hooves on wood blocks. A church bell tolls it in, the sleigh comes closer, the chorus twice,
- * a HEY! at the end. Its own voices, beside the band: the session is not touched. It fades when the band starts.
+ * Overfall – CHRISTMAS: the first phrase of Jingle Bells (James Lord Pierpont, 1857 – public domain) at power-on, alone
+ * and slow: a celesta with its echo, a soft pad on borrowed chords that do not resolve, a church bell and a sleigh far
+ * off. Its own voices, beside the band: the session is not touched. It fades when the band starts.
  * Audio flow; the control flow asks with XM_REQ (MENU > SYSTEM > CHRISTMAS).
  */
 #ifndef OF_XMAS_H
@@ -13,7 +12,7 @@
 static volatile uint8_t XM_REQ;         /* control flow: 1 play it, 2 stop it, 3 play it after a breath (power-on) */
 static volatile uint8_t XM_PLAYING;     /* audio flow: it is playing (the decorations dance) */
 
-enum { XK_HB, XK_CEL, XK_SLEIGH, XK_CHURCH, XK_BASS, XK_BRASS, XK_BLOCK };
+enum { XK_HB, XK_CEL, XK_SLEIGH, XK_CHURCH, XK_BASS, XK_BRASS, XK_BLOCK, XK_PAD };
 typedef struct { uint32_t at, len; uint8_t kind, note; float vel; } xm_ev;
 #define XM_EV 900
 static xm_ev xm_e[XM_EV];
@@ -44,62 +43,43 @@ static void xm_add(float beat8, float len8, int kind, int note, float vel, float
   xm_e[xm_n++] = (xm_ev){ (uint32_t)(beat8 * spe), (uint32_t)(len8 * spe), (uint8_t)kind, (uint8_t)note, vel };
 }
 
-/* the score: 2 bars in, the chorus twice (16 bars), HEY! – in G, 168 to the quarter */
+/* the score: the first phrase only – "jingle bells, jingle bells, jingle all the way" – alone and slow, as if remembered:
+ * a celesta, each note answered by a faint echo, under it a soft pad on borrowed chords (Em9, Cmaj7, Am7, Cmaj7 – the last
+ * note the major seventh, left hanging); a church bell far off, a sleigh passing in the distance, gone before the tune
+ * and once more at the very end. It slows as it goes (ritardando) and does not resolve. */
+static float xm_at(float beat) { return beat + beat * beat * 0.022f; }   /* seconds: 60 to the quarter, slowing */
+static void xm_ev_s(float sec, float len, int kind, int note, float vel)
+{
+  if (xm_n >= XM_EV) return;
+  xm_e[xm_n++] = (xm_ev){ (uint32_t)(sec * SR), (uint32_t)(len * SR), (uint8_t)kind, (uint8_t)note, vel };
+}
 static void xm_score(void)
 {
-  float spe = SR * 60.0f / 168.0f / 2.0f;               /* samples per eighth */
   xm_n = 0;
-  /* the melody, in eighths from the chorus's start: { at, length, note } */
-  static const uint8_t MEL[][3] = {
-    { 0, 2, 71 }, { 2, 2, 71 }, { 4, 4, 71 }, { 8, 2, 71 }, { 10, 2, 71 }, { 12, 4, 71 },
-    { 16, 2, 71 }, { 18, 2, 74 }, { 20, 3, 67 }, { 23, 1, 69 }, { 24, 8, 71 },
-    { 32, 2, 72 }, { 34, 2, 72 }, { 36, 3, 72 }, { 39, 1, 72 }, { 40, 2, 72 }, { 42, 2, 71 }, { 44, 2, 71 }, { 46, 1, 71 }, { 47, 1, 71 },
-    { 48, 2, 71 }, { 50, 2, 69 }, { 52, 2, 69 }, { 54, 2, 71 }, { 56, 4, 69 }, { 60, 4, 74 },
-    { 64, 2, 71 }, { 66, 2, 71 }, { 68, 4, 71 }, { 72, 2, 71 }, { 74, 2, 71 }, { 76, 4, 71 },
-    { 80, 2, 71 }, { 82, 2, 74 }, { 84, 3, 67 }, { 87, 1, 69 }, { 88, 8, 71 },
-    { 96, 2, 72 }, { 98, 2, 72 }, { 100, 3, 72 }, { 103, 1, 72 }, { 104, 2, 72 }, { 106, 2, 71 }, { 108, 2, 71 }, { 110, 1, 71 }, { 111, 1, 71 },
-    { 112, 2, 74 }, { 114, 2, 74 }, { 116, 2, 72 }, { 118, 2, 69 }, { 120, 8, 67 },
-  };
-  /* the chords a bar: root, then the chord's notes (G, C, A7, D7) */
-  static const uint8_t CH[4][4] = { { 43, 55, 59, 62 }, { 36, 55, 60, 64 }, { 45, 57, 61, 67 }, { 38, 54, 57, 60 } };
-  static const uint8_t BAR[16] = { 0, 0, 0, 0, 1, 0, 2, 3, 0, 0, 0, 0, 1, 0, 3, 0 };
-  float in = 16.0f;                                      /* two bars in */
-  /* in: the church bell tolls twice, the sleigh comes closer (sixteenths, louder), the celesta climbs */
-  xm_add(0.0f, 16.0f, XK_CHURCH, 43, 1.0f, spe);
-  xm_add(8.0f, 8.0f, XK_CHURCH, 55, 0.7f, spe);
-  for (int k = 0; k < 32; k++) xm_add(k * 0.5f, 0.5f, XK_SLEIGH, 84, 0.12f + 0.5f * k / 32.0f * (k & 1 ? 0.6f : 1.0f), spe);
-  { static const uint8_t UP[8] = { 67, 71, 74, 79, 83, 86, 91, 95 }; for (int k = 0; k < 8; k++) xm_add(8.0f + k, 2.0f, XK_CEL, UP[k], 0.5f + 0.05f * k, spe); }
-  for (int k = 0; k < 4; k++) xm_add(8.0f + k * 2.0f, 1.0f, XK_BLOCK, k & 1 ? 1 : 0, 0.35f + 0.1f * k, spe);   /* the horse arrives */
-  /* the chorus */
-  for (size_t i = 0; i < sizeof MEL / sizeof MEL[0]; i++) {
-    float at = in + MEL[i][0], len = MEL[i][1];
-    xm_add(at, len, XK_HB, MEL[i][2], 0.9f, spe);
-    xm_add(at, len, XK_CEL, MEL[i][2] + 12, 0.38f, spe);
+  float in = 3.0f;                                       /* seconds before the tune */
+  xm_ev_s(0.2f, 6.0f, XK_CHURCH, 40, 0.25f);             /* a bell, far off */
+  for (int k = 0; k < 6; k++) xm_ev_s(0.6f + k * 0.42f, 0.3f, XK_SLEIGH, 84 + (k & 1), 0.30f - k * 0.045f);   /* a sleigh, passing away */
+  /* the melody: beats from the start of the phrase */
+  static const float MB[11] = { 0, 1, 2, 4, 5, 6, 8, 9, 10, 11.5f, 12 };
+  static const float ML[11] = { 1, 1, 2, 1, 1, 2, 1, 1, 1.5f, 0.5f, 6 };
+  static const uint8_t MN[11] = { 83, 83, 83, 83, 83, 83, 83, 86, 79, 81, 83 };
+  for (int i = 0; i < 11; i++) {
+    float t = in + xm_at(MB[i]), len = xm_at(MB[i] + ML[i]) - xm_at(MB[i]);
+    float v = i == 10 ? 0.75f : 0.62f - 0.03f * (i % 3);
+    xm_ev_s(t, len, XK_CEL, MN[i], v);
+    xm_ev_s(t + 0.55f + 0.1f * (i & 1), len, XK_CEL, MN[i], v * 0.28f);   /* its echo */
   }
-  for (int b = 0; b < 16; b++) {
-    float at = in + b * 8.0f;
-    const uint8_t *c = CH[BAR[b]];
-    /* oom: the root, the fifth on three; pah: brass on two and four */
-    xm_add(at, 2.0f, XK_BASS, c[0], 0.9f, spe);
-    xm_add(at + 4.0f, 2.0f, XK_BASS, b == 15 ? c[0] : c[0] + 7 - (c[0] + 7 > 50 ? 12 : 0), 0.8f, spe);
-    for (int h = 0; h < 2; h++) for (int n = 1; n < 4; n++) xm_add(at + 2.0f + h * 4.0f, 1.5f, XK_BRASS, c[n], 0.5f, spe);
-    /* the sleigh bells: every eighth, on two and four the strongest; the hooves on the beats */
-    for (int e = 0; e < 8; e++) xm_add(at + e, 1.0f, XK_SLEIGH, 84 + (e & 1) * 2, e == 2 || e == 6 ? 0.95f : e & 1 ? 0.35f : 0.6f, spe);
-    for (int q = 0; q < 4; q++) xm_add(at + q * 2.0f, 1.0f, XK_BLOCK, q & 1, 0.45f, spe);
-    if (b == 7 || b == 15) for (int k = 0; k < 4; k++) xm_add(at + 4.0f + k, 1.0f, XK_CEL, 86 + (k & 1 ? 5 : 0) + k * 2, 0.35f, spe);   /* a twinkle */
+  /* the pad: four chords, one a bar; the bass under it */
+  static const uint8_t CH[4][4] = { { 40, 55, 59, 66 }, { 36, 55, 59, 64 }, { 33, 55, 60, 64 }, { 36, 55, 59, 64 } };
+  for (int b = 0; b < 4; b++) {
+    float t = in + xm_at(b * 4.0f), len = (b == 3 ? xm_at(18.0f) : xm_at(b * 4.0f + 4.0f)) - xm_at(b * 4.0f);
+    xm_ev_s(t, len, XK_BASS, CH[b][0], 0.30f);
+    for (int n = 1; n < 4; n++) xm_ev_s(t + 0.04f * n, len, XK_PAD, CH[b][n], 0.5f);
   }
-  /* HEY! – the whole band on G, the church bell, the sleigh shaken hard, the celesta up */
-  float hey = in + 128.0f;
-  xm_add(hey, 24.0f, XK_CHURCH, 43, 1.0f, spe);
-  xm_add(hey, 24.0f, XK_CHURCH, 55, 0.6f, spe);
-  xm_add(hey, 6.0f, XK_BASS, 31, 1.0f, spe);
-  xm_add(hey, 6.0f, XK_BASS, 43, 0.6f, spe);
-  { static const uint8_t G[6] = { 55, 59, 62, 67, 71, 74 }; for (int n = 0; n < 6; n++) xm_add(hey, 6.0f, XK_BRASS, G[n], 0.6f, spe); }
-  xm_add(hey, 16.0f, XK_HB, 79, 1.0f, spe); xm_add(hey, 16.0f, XK_HB, 74, 0.8f, spe); xm_add(hey, 16.0f, XK_HB, 71, 0.8f, spe);
-  for (int k = 0; k < 12; k++) xm_add(hey + k * 0.5f, 0.5f, XK_SLEIGH, 84 + (k & 1) * 3, 1.0f - k * 0.07f, spe);
-  { static const uint8_t UP[8] = { 79, 83, 86, 91, 95, 98, 103, 107 }; for (int k = 0; k < 8; k++) xm_add(hey + 0.25f * k, 6.0f, XK_CEL, UP[k], 0.45f, spe); }
-  xm_end = (uint32_t)((hey + 40.0f) * spe);
-  /* in time order (once, at the start) */
+  /* the end: the sleigh once more, further still */
+  float end = in + xm_at(16.0f);
+  for (int k = 0; k < 4; k++) xm_ev_s(end + 0.5f + k * 0.5f, 0.3f, XK_SLEIGH, 85, 0.13f - k * 0.025f);
+  xm_end = (uint32_t)((in + xm_at(18.0f) + 5.0f) * SR);
   for (int i = 1; i < xm_n; i++) { xm_ev e = xm_e[i]; int j = i - 1; while (j >= 0 && xm_e[j].at > e.at) { xm_e[j + 1] = xm_e[j]; j--; } xm_e[j + 1] = e; }
 }
 
@@ -143,8 +123,8 @@ static void xm_render(float *l, float *r, float *send, int m)
   if (a_playing && xm_fstep == 0.0f) xm_fstep = 1.0f / (SR * 1.5f);   /* the band starts: it bows out */
   while (xm_cur < xm_n && xm_e[xm_cur].at < xm_t + (uint32_t)m) xm_note(&xm_e[xm_cur++]);
   float feel[F_COUNT]; for (int f = 0; f < F_COUNT; f++) feel[f] = 0.5f;
-  static const float PAN[4] = { 0.0f, 0.35f, -0.3f, 0.0f };      /* handbells, celesta, sleigh, church */
-  static const float SEND[4] = { 0.30f, 0.30f, 0.20f, 0.45f };
+  static const float PAN[4] = { 0.0f, 0.1f, -0.7f, 0.2f };      /* handbells, celesta, sleigh, church */
+  static const float SEND[4] = { 0.30f, 0.55f, 0.60f, 0.70f };   /* (far away: much room) */
   static const float GAIN[4] = { 0.22f, 0.16f, 0.42f, 0.45f };   /* (measured: the melody ~-20 dB RMS, the rest under it) */
   float tmp[OF_SUB];
   for (int i = 0; i < XM_PV; i++) {
@@ -169,6 +149,13 @@ static void xm_render(float *l, float *r, float *send, int m)
         float p2 = s->ph * 2.0f, p3 = s->ph * 3.0f; p2 -= (float)(int)p2; p3 -= (float)(int)p3;
         float x = vd_sin(s->ph) + 0.35f * vd_sin(p2) + 0.12f * vd_sin(p3);
         y = x * a * 0.21f; s->env = a;
+      } else if (s->kind == XK_PAD) {                    /* a soft pad: two saws a little apart, dark, a slow breath in and out */
+        float a = t < 1.6f * SR ? t / (1.6f * SR) : (t < s->len ? 1.0f : vd_exp2(-(t - s->len) / (SR * 0.9f)));
+        s->ph += s->f / SR; if (s->ph >= 1.0f) s->ph -= 1.0f;
+        s->ph2 += s->f * 1.006f / SR; if (s->ph2 >= 1.0f) s->ph2 -= 1.0f;
+        float x = (s->ph * 2.0f - 1.0f) + (s->ph2 * 2.0f - 1.0f);
+        s->lp += (x - s->lp) * 0.035f;
+        y = s->lp * a * 0.07f; s->env = a;
       } else if (s->kind == XK_BRASS) {                  /* warm brass: two saws a little apart, a filter that opens on the blow */
         float a = t < 0.02f * SR ? t / (0.02f * SR) : (t < s->len ? 1.0f : vd_exp2(-(t - s->len) / (SR * 0.05f)));
         s->ph += s->f / SR; if (s->ph >= 1.0f) s->ph -= 1.0f;
@@ -183,15 +170,15 @@ static void xm_render(float *l, float *r, float *send, int m)
         y = vd_sin(s->ph) * a * 0.25f; s->env = a;
       }
       y *= s->vel;
-      float pan = s->kind == XK_BRASS ? (s->f > 330.0f ? 0.25f : -0.25f) : s->kind == XK_BLOCK ? -0.45f : 0.0f;
-      l[k] += y * (1.0f - pan) * 0.7f; r[k] += y * (1.0f + pan) * 0.7f; send[k] += y * (s->kind == XK_BLOCK ? 0.12f : 0.18f);
+      float pan = s->kind == XK_BRASS || s->kind == XK_PAD ? (s->f > 330.0f ? 0.3f : -0.3f) : s->kind == XK_BLOCK ? -0.45f : 0.0f;
+      l[k] += y * (1.0f - pan) * 0.7f; r[k] += y * (1.0f + pan) * 0.7f; send[k] += y * (s->kind == XK_BLOCK ? 0.12f : s->kind == XK_PAD ? 0.35f : 0.18f);
       s->t += 1.0f;
     }
     if (s->env < 0.0005f && s->t > s->len) s->on = 0;
   }
   for (int k = 0; k < m; k++) {                          /* the fade, when it bows out */
     if (xm_fstep > 0.0f) { xm_fade -= xm_fstep; if (xm_fade < 0.0f) xm_fade = 0.0f; }
-    float g = xm_fade * 0.6f;                            /* (the whole: about -18 dB RMS, the peaks clear of the limiter) */
+    float g = xm_fade * 1.1f;                            /* (the whole: about -24 dB RMS, quiet on purpose) */
     l[k] *= g; r[k] *= g; send[k] *= g;
   }
   xm_t += (uint32_t)m;

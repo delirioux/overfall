@@ -38,9 +38,9 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
   groove slot after slot, a row per layer.
 - **Beyond 4/4:** a METER per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8) and a GRID per layer (1/8, 1/8 triplets, 1/16,
   quintuplets, 1/16 triplets, 1/32), every step its own note.
-- **Christmas** (on by default, MENU > SYSTEM > CHRISTMAS turns it off): Jingle Bells at power-on – a church bell
-  tolls it in, sleigh bells, handbells, celesta, oom-pah bass, brass and the horse's hooves, the chorus twice and a
-  HEY! – the CHRISTMAS look, and holly with two golden bells in the top bar that swing to the beat. Four new modelled
+- **Christmas** (on by default, MENU > SYSTEM > CHRISTMAS turns it off): the first phrase of Jingle Bells at
+  power-on, alone and slow – a celesta and its echo over chords that don't resolve, a bell and a sleigh far off –
+  the CHRISTMAS look, and holly with two golden bells in the top bar that swing to the beat. Four new modelled
   instruments to play: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA.
 - **Looks:** ten themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
