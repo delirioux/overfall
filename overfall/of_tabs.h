@@ -30,7 +30,7 @@ static int lt_build(int l, lt_tab *t)
   if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW */
     t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };   /* (FEEL: the whole band) */
     t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
-    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
+    t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_SONG, 1 }; t[n++] = (lt_tab){ PG_TLINE, 0 };   /* PATTERNS, SONG */ t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
     return n;
   }
   int audio = PUB.role[l] == R_AUDIO;
@@ -65,6 +65,7 @@ static int lt_cur(int l, const lt_tab *t, int n)
     case PG_LIVE: if (t[i].sub == 255 || t[i].sub == u_pedal_sel) return i; break;
     case PG_SONGSET: if (t[i].sub == ss_tab) return i; break;
     case PG_SEQ: if (t[i].sub == sq_tab) return i; break;
+    case PG_SONG: if (t[i].sub == u_sg_view) return i; break;
     case PG_FEEL: if (t[i].sub == fl_bank) return i; break;
     case PG_TAPE: if (t[i].sub == u_tp_view) return i; break;
     default: return i;
@@ -85,6 +86,7 @@ static void lt_go(int l, lt_tab t)
   case PG_SEQ: sq_tab = t.sub; break;
   case PG_CHORDS: ch_from_menu = 0; break;
   case PG_FEEL: fl_bank = t.sub; break;
+  case PG_SONG: u_sg_view = t.sub; break;
   case PG_SPACE: sp_room = 0; break;
   case PG_TAPE: u_tp_view = t.sub; break;
   default: break;
@@ -102,7 +104,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "WRITE" : "SEQ"; break;
   case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "FORM" : t.sub == SS_SEGUE ? "SEGUE" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
-  case PG_SONG: s = "PATTERNS"; break;
+  case PG_SONG: s = t.sub ? "SONG" : "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;

@@ -648,7 +648,7 @@ void vibe_on_event(const vibe_event *e)
         }
         break;
       }
-      u_song = 1; u_page = PG_SONG;                      /* F6: patterns and the song (a SONG tab) */
+      u_song = 1; u_page = PG_SONG; u_sg_view = 0;       /* F6: the GROOVE's PATTERNS page */
       break;
     default: break;
     }

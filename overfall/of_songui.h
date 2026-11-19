@@ -90,95 +90,98 @@ static int slot_pat(int s) { VIBE_ACQUIRE(); return s < SG.n ? SG.s[s].pat : -1;
 static int slot_reps(int s) { VIBE_ACQUIRE(); return s < SG.n ? SG.s[s].reps : 1; }
 static const uint8_t PT_LENS[5] = { 1, 2, 4, 8, 16 };
 
+static int u_sg_view;                    /* the GROOVE's PATTERNS (0) or SONG (1) page */
+static int u_psel;                       /* PATTERNS: the pattern knob 1 points at */
+
+/* KEEP / NEXT: the band into the first empty pattern (after the one playing in the song, if it is in it) */
+static void pt_keep_ui(void)
+{
+  int n = sg_n();
+  if (PUB.pt_mode == PT_SONG) { toast("THE SONG PLAYS: STOP IT ON SONG, THEN KEEP"); return; }
+  int k = 0; while (k < PT_N && pt_used(k)) k++;
+  if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (HOLD A PAD: SAVE OVER)"); return; }
+  int cur = PUB.pt_mode != PT_FREE ? PUB.pt_cur : -1, at = n;
+  if (cur >= 0) for (int i = 0; i < n; i++) if (slot_pat(i) == cur) { at = i + 1; break; }
+  if (n >= SG_N) at = 255;
+  for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] < SM_MAX) sm_pinned[PUB.smp[l]] = 1;
+  cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)k, (float)at);
+  u_psel = k;
+  pt_say("PATTERN ", k, cur >= 0 ? ": A COPY TO CHANGE" : " KEPT: IT LOOPS, CHANGES STICK");
+}
+
 static int song_event(const vibe_event *e)
 {
   int n = sg_n();
   if (e->type == VIBE_EV_PAD) {
     int pad = e->id;
     if (pad >= 16) return 1;
-    if (!e->down) return 1;
-    if (u_shift || !pt_used(pad)) { pt_save(pad); return 1; }    /* an empty pad (or SHIFT): the band as it is now */
-    int at = -1; for (int s = 0; s < n; s++) if (slot_pat(s) == pad) { at = s; break; }
-    if (PUB.pt_mode == PT_SONG && at >= 0) {             /* the sequence plays: it jumps there and goes on */
-      cmd_send(C_PAT, 0, PO_SONG, (uint8_t)at, 0.0f); u_slot = at;
-      pt_say("THE SEQUENCE: ON FROM PATTERN ", pad, ""); return 1; }
-    cmd_send(C_PAT, 0, PO_CUE, (uint8_t)pad, 0.0f);       /* a saved one: into it (from the next bar line), to hear and change */
-    if (at >= 0) u_slot = at;
+    if (u_sg_view == 1) {                                /* SONG: a tap puts the pattern at the end of the song */
+      if (!e->down) return 1;
+      if (!pt_used(pad)) { pt_say("PATTERN ", pad, " IS EMPTY: SAVE IT ON PATTERNS"); return 1; }
+      if (n >= SG_N) { toast("THE SONG IS FULL (64)"); return 1; }
+      cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)n, (float)pad); u_slot = n;
+      pt_say("PATTERN ", pad, " ADDED TO THE SONG"); return 1;
+    }
+    /* PATTERNS: a tap plays it from the next bar (an empty pad: the band saved there), held: saved over */
+    static uint64_t at[16];
+    if (e->down) { at[pad] = vibe_frames(); return 1; }
+    u_psel = pad;
+    int held = vibe_frames() - at[pad] > (uint64_t)(SR * 0.6f);
+    if (!pt_used(pad) || held || u_shift) { pt_save(pad); return 1; }
+    int s = -1; for (int i = 0; i < n; i++) if (slot_pat(i) == pad) { s = i; break; }
+    if (PUB.pt_mode == PT_SONG && s >= 0) { cmd_send(C_PAT, 0, PO_SONG, (uint8_t)s, 0.0f); pt_say("THE SONG: ON FROM PATTERN ", pad, ""); return 1; }
+    cmd_send(C_PAT, 0, PO_CUE, (uint8_t)pad, 0.0f);
     pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
     return 1;
   }
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
-    if (!d) return 1;
-    if (e->id == VE_DATA || e->id == VE_4) { u_slot += d; if (u_slot >= n) u_slot = n - 1; if (u_slot < 0) u_slot = 0; return 1; }   /* (DATA: the SONG lane's tabs) */
-    if (u_slot >= n) return 1;
-    if (e->id == VE_1) { int p = (slot_pat(u_slot) + d + PT_N) % PT_N; cmd_send(C_PAT, 0, PO_SLOT_PAT, (uint8_t)u_slot, (float)p); }
-    else if (e->id == VE_2) { int r = slot_reps(u_slot) + d; cmd_send(C_PAT, 0, PO_SLOT_REPS, (uint8_t)u_slot, (float)(r < 1 ? 1 : r > 64 ? 64 : r)); }
-    else if (e->id == VE_3) {
-      int p = slot_pat(u_slot); if (p < 0 || !pt_used(p)) return 1;
-      int b; { VIBE_ACQUIRE(); b = PT[p].bars; }
-      int i = 0; while (i < 4 && PT_LENS[i] < b) i++;
-      i += d; if (i < 0) i = 0; if (i > 4) i = 4;
-      cmd_send(C_PAT, 0, PO_LEN, (uint8_t)p, (float)PT_LENS[i]);
+    if (!d || e->id == VE_DATA) return d ? 0 : 1;         /* (DATA: the pages) */
+    if (u_sg_view == 0) {
+      if (e->id == VE_1) { u_psel = (u_psel + d + PT_N) % PT_N; return 1; }
+      if (e->id == VE_2 && pt_used(u_psel)) {           /* its length */
+        int b; { VIBE_ACQUIRE(); b = PT[u_psel].bars; }
+        int i = 0; while (i < 4 && PT_LENS[i] < b) i++;
+        i += d; if (i < 0) i = 0; if (i > 4) i = 4;
+        cmd_send(C_PAT, 0, PO_LEN, (uint8_t)u_psel, (float)PT_LENS[i]);
+      }
+      return 1;
     }
+    if (e->id == VE_1) { u_slot += d; if (u_slot >= n) u_slot = n - 1; if (u_slot < 0) u_slot = 0; return 1; }
+    if (u_slot >= n) return 1;
+    if (e->id == VE_2) { int p = (slot_pat(u_slot) + d + PT_N) % PT_N; cmd_send(C_PAT, 0, PO_SLOT_PAT, (uint8_t)u_slot, (float)p); }
+    else if (e->id == VE_3) { int r = slot_reps(u_slot) + d; cmd_send(C_PAT, 0, PO_SLOT_REPS, (uint8_t)u_slot, (float)(r < 1 ? 1 : r > 64 ? 64 : r)); }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  switch (e->id) {
-  case VB_F1: {                                          /* INSERT: after the selected slot, its pattern again */
-    if (n >= SG_N) { toast("THE SEQUENCE IS FULL (64 SLOTS)"); return 1; }
-    int p = n ? slot_pat(u_slot) : (PUB.pt_cur >= 0 ? PUB.pt_cur : 0);
-    int at = n ? u_slot + 1 : 0;
-    cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)at, (float)p);
-    u_slot = at;
+  static uint64_t armed; static int armed_k = -1;
+  if (u_sg_view == 0) switch (e->id) {
+  case VB_F1: pt_keep_ui(); return 1;
+  case VB_F2: {                                          /* CLEAR the pattern knob 1 points at: twice */
+    int p = u_psel; if (!pt_used(p)) return 1;
+    if (armed_k == p && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { cmd_send(C_PAT, 0, PO_CLEAR, (uint8_t)p, 0.0f); armed_k = -1; pt_say("PATTERN ", p, " CLEARED"); }
+    else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
-  case VB_F2:
-    if (u_shift) {                                       /* SHIFT + F2, twice: the slot's pattern cleared */
-      static uint64_t armed; static int armed_p = -1;
-      int p = slot_pat(u_slot);
-      if (p < 0 || !pt_used(p)) return 1;
-      if (armed_p == p && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { cmd_send(C_PAT, 0, PO_CLEAR, (uint8_t)p, 0.0f); armed_p = -1; pt_say("PATTERN ", p, " CLEARED"); }
-      else { armed = vibe_frames(); armed_p = p; pt_say("SHIFT + F2 AGAIN: CLEAR PATTERN ", p, ""); }
-      return 1;
-    }
-    if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; }
-    return 1;
-  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "LOOP OFF: THE BAND STOPS AT THE END" : "LOOP ON: THE SEQUENCE GOES ROUND"); return 1; }
-  case VB_F4:
-    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("SEQUENCE STOPPED: THIS PATTERN LOOPS"); return 1; }
-    if (!n) { toast("NO SLOTS YET: F6 KEEPS THE BAND AS A PATTERN"); return 1; }
-    cmd_send(C_PAT, 0, PO_SONG, (uint8_t)u_slot, 0.0f);
+  case VB_F6: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
+  case VB_ENTER: case VB_DATA_PUSH:
+    if (!pt_used(u_psel)) return 1;
+    cmd_send(C_PAT, 0, PO_CUE, (uint8_t)u_psel, 0.0f); pt_say("PATTERN ", u_psel, u_playing ? " FROM THE NEXT BAR" : ""); return 1;
+  default: return 0;
+  }
+  switch (e->id) {                                       /* SONG */
+  case VB_F1:
+    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("THE SONG STOPPED: THIS PATTERN LOOPS"); return 1; }
+    if (!n) { toast("TAP PADS IN ORDER: THAT IS THE SONG"); return 1; }
+    cmd_send(C_PAT, 0, PO_SONG, (uint8_t)(u_slot < n ? u_slot : 0), 0.0f);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
-    toast("THE SEQUENCE PLAYS");
+    toast("THE SONG PLAYS"); return 1;
+  case VB_F2: if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; } return 1;
+  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "ONCE: THE BAND STOPS AT THE END" : "LOOP: THE SONG GOES ROUND"); return 1; }
+  case VB_F6:                                            /* CLEAR the song: twice */
+    if (!n) return 1;
+    if (armed_k == 100 && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { for (int i = 0; i < n; i++) cmd_send(C_PAT, 0, PO_DELETE, 0, 0.0f); u_slot = 0; armed_k = -1; toast("THE SONG CLEARED (THE PATTERNS STAY)"); }
+    else { armed = vibe_frames(); armed_k = 100; toast("F6 AGAIN: CLEAR THE SONG"); }
     return 1;
-  case VB_F5: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
-  case VB_F6: {                                          /* KEEP / NEXT: the band into the first empty pattern, in the sequence, and you're in it */
-    if (PUB.pt_mode == PT_SONG) { toast("THE SEQUENCE PLAYS: F4 STOP SEQ, THEN F6 NEXT"); return 1; }   /* (no copy, no hold, by accident) */
-    int k = 0; while (k < PT_N && pt_used(k)) k++;
-    if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (SHIFT + PAD: SAVE OVER)"); return 1; }
-    int cur = PUB.pt_mode != PT_FREE ? PUB.pt_cur : -1, at = n ? u_slot + 1 : 0;
-    if (cur >= 0) {                                      /* NEXT: right after the slot of the pattern you're in */
-      int s = -1;
-      if (u_slot < n && slot_pat(u_slot) == cur) s = u_slot;
-      else for (int i = 0; i < n && s < 0; i++) if (slot_pat(i) == cur) s = i;
-      at = s >= 0 ? s + 1 : n;
-    }
-    if (n >= SG_N) at = 255;
-    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] < SM_MAX) sm_pinned[PUB.smp[l]] = 1;
-    cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)k, (float)at);
-    if (at != 255) u_slot = at;
-    if (cur >= 0) { static char t[40]; char a[3], c[3]; two(a, k + 1); two(c, cur + 1);
-      int q = 0; const char *w = "PATTERN "; while (*w) t[q++] = *w++; t[q++] = a[0]; t[q++] = a[1];
-      w = ": A COPY OF "; while (*w) t[q++] = *w++; t[q++] = c[0]; t[q++] = c[1]; w = ", CHANGE IT"; while (*w) t[q++] = *w++; t[q] = 0;
-      toast(t); }
-    else pt_say("PATTERN ", k, " KEPT: IT LOOPS, CHANGES STICK");
-    return 1; }
-  case VB_ENTER: case VB_DATA_PUSH: {
-    int p = slot_pat(u_slot);
-    if (p < 0 || !pt_used(p)) return 1;
-    cmd_send(C_PAT, 0, PO_CUE, (uint8_t)p, 0.0f);
-    pt_say("PATTERN ", p, u_playing ? " FROM THE NEXT BAR" : "");
-    return 1; }
   default: return 0;
   }
 }
@@ -190,19 +193,35 @@ static void draw_song(void)
   char b[48];
   VIBE_ACQUIRE();
   int n = SG.n, mode = PUB.pt_mode, cur = PUB.pt_cur, cue = PUB.pt_cue;
-  vg_text("SEQUENCE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  /* the state, beside the title */
-  {
-    int k = 0; const char *a;
-    if (mode == PT_SONG) { a = "PLAYS  SLOT "; while (*a) b[k++] = *a++; two(b + k, PUB.sg_slot + 1); k += 2; }
-    else if (mode == PT_HOLD && cur >= 0) { a = "PATTERN "; while (*a) b[k++] = *a++; two(b + k, cur + 1); k += 2; a = " LOOPS"; while (*a) b[k++] = *a++; }
-    else { a = "FREE: THE COMPOSER WRITES"; while (*a) b[k++] = *a++; }
-    b[k] = 0;
-    vg_text(b, 66, 32, VG_SMALL, mode == PT_FREE ? DIM : TEAL, VG_LEFT);
+  if (u_sg_view == 0) {                                  /* PATTERNS: the pads as they lie */
+    for (int k = 0; k < PT_N; k++) {
+      int x = 6 + (k % 4) * 118, y = 52 + (k / 4) * 46;
+      const of_pat *p = &PT[k];
+      int playing = k == cur && mode != PT_FREE;
+      vg_round(x, y, 114, 42, 4, !p->used ? 0x0C151B : playing ? TEAL_D : PANEL2);
+      if (k == u_psel) { vg_rect(x, y, 114, 2, FOAM); vg_rect(x, y + 40, 114, 2, FOAM); vg_rect(x, y, 2, 42, FOAM); vg_rect(x + 112, y, 2, 42, FOAM); }
+      if (k == cue && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1)) { vg_rect(x, y, 114, 3, WARN); vg_rect(x, y + 39, 114, 3, WARN); }
+      two(b, k + 1);
+      vg_text(b, x + 8, y + 4, VG_BOLD, p->used ? (playing ? FOAM : TEXT2) : FAINT, VG_LEFT);
+      if (!p->used) continue;
+      vg_text(p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP", x + 8, y + 22, VG_SMALL, playing ? FOAM : DIM, VG_LEFT);
+      char t[8]; vg_itoa(p->bars ? p->bars : OF_BARS, t); { int q = (int)strlen(t); t[q++] = ' '; t[q++] = 'B'; t[q] = 0; }
+      vg_text(t, x + 106, y + 5, VG_SMALL, DIM, VG_RIGHT);
+      if (playing) {
+        int len = PUB.pt_len ? PUB.pt_len : OF_BARS, st = PUB.step < 0 ? 0 : PUB.step % g_bl;
+        vg_rect(x + 4, y + 36, (106 * (PUB.pt_bar * g_bl + st + 1)) / (len * g_bl), 2, FOAM);
+      }
+    }
+    static char k1[8], k2[8]; const char *K[4] = { "PATTERN", "BARS", "", "" }, *Vv[4] = { k1, "-", "", "" };
+    k1[0] = 'P'; two(k1 + 1, u_psel + 1);
+    if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2; }
+    knobs4(K, Vv, 0x3);
+    static const char *const F[6] = { "KEEP", "CLEAR", "", "", "", "FREE" };
+    fkeys(F, mode == PT_FREE ? 32 : 0);
+    return;
   }
-  /* the song's length */
-  {
-    int bars = 0;
+  /* SONG: the list, top to bottom */
+  { int bars = 0;
     for (int s = 0; s < n; s++) { int p = SG.s[s].pat % PT_N; if (PT[p].used) bars += (PT[p].bars ? PT[p].bars : OF_BARS) * (SG.s[s].reps ? SG.s[s].reps : 1); }
     float sec = PUB.bpm > 0.0f ? bars * (g_bl / 4.0f) * 60.0f / PUB.bpm : 0.0f;
     int k = 0; char t[12];
@@ -211,88 +230,45 @@ static void draw_song(void)
     int m = (int)(sec / 60.0f), ss = (int)sec - m * 60;
     vg_itoa(m, t); for (char *q = t; *q; q++) b[k++] = *q;
     b[k++] = ':'; b[k++] = (char)('0' + ss / 10); b[k++] = (char)('0' + ss % 10);
-    a = SG.loop ? "  LOOP" : "  ONCE"; while (*a) b[k++] = *a++;
-    b[k] = 0;
-    vg_text(b, 472, 32, VG_SMALL, DIM, VG_RIGHT);
-  }
-  /* the patterns, as the pads lie */
-  int sp = u_slot < n ? SG.s[u_slot].pat : -1;
-  of_text_sdk("PATTERNS", 8, 47, VG_SMALL, FAINT, VG_LEFT);
-  for (int k = 0; k < PT_N; k++) {
-    int x = 8 + (k % 4) * 57, y = 62 + (k / 4) * 42;
-    const of_pat *p = &PT[k];
-    int playing = k == cur && mode != PT_FREE;
-    uint32_t bg = !p->used ? 0x0C151B : playing ? TEAL_D : PANEL2;
-    vg_round(x, y, 53, 38, 4, bg);
-    if (k == sp && p->used) { vg_rect(x, y, 53, 1, FOAM); vg_rect(x, y + 37, 53, 1, FOAM); vg_rect(x, y, 1, 38, FOAM); vg_rect(x + 52, y, 1, 38, FOAM); }
-    if (k == cue && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1)) { vg_rect(x, y, 53, 2, WARN); vg_rect(x, y + 36, 53, 2, WARN); }
-    two(b, k + 1);
-    vg_text(b, x + 5, y + 3, VG_BOLD, p->used ? (playing ? FOAM : TEXT2) : FAINT, VG_LEFT);
-    if (!p->used) { vg_text("+", x + 46, y + 3, VG_SMALL, FAINT, VG_RIGHT); continue; }
-    char t[8]; vg_itoa(p->bars ? p->bars : OF_BARS, t);
-    int w = vg_text(t, x + 48, y + 4, VG_SMALL, DIM, VG_RIGHT); (void)w;
-    vg_text(p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP", x + 5, y + 21, VG_SMALL, playing ? FOAM : DIM, VG_LEFT);
-    if (playing) {                                       /* how far this pass is */
-      int len = PUB.pt_len ? PUB.pt_len : OF_BARS;
-      int st = PUB.step < 0 ? 0 : PUB.step % g_bl;
-      vg_rect(x + 3, y + 33, (47 * (PUB.pt_bar * g_bl + st + 1)) / (len * g_bl), 2, FOAM);
-    }
-  }
-  /* the slots */
-  vg_rect(240, 46, 1, 186, LINE);
-  of_text_sdk("SLOT", 250, 47, VG_SMALL, FAINT, VG_LEFT);
-  of_text_sdk("PATTERN", 290, 47, VG_SMALL, FAINT, VG_LEFT);
-  of_text_sdk("TIMES", 382, 47, VG_SMALL, FAINT, VG_LEFT);
-  of_text_sdk("BARS", 470, 47, VG_SMALL, FAINT, VG_RIGHT);
+    a = SG.loop ? "  LOOP" : "  ONCE"; while (*a) b[k++] = *a++; b[k] = 0;
+    vg_text(b, 472, 52, VG_SMALL, DIM, VG_RIGHT); }
   if (!n) {
-    vg_text("NO SLOTS YET", 356, 110, VG_BOLD, DIM, VG_CENTER);
-    of_text_fit("F6 KEEP: THE BAND AS IT PLAYS", 358, 134, VG_SMALL, FAINT, VG_CENTER, 228);
-    of_text_fit("NOW BECOMES PATTERN 1", 358, 150, VG_SMALL, FAINT, VG_CENTER, 228);
-    of_text_fit("THEN F6 NEXT: A COPY TO CHANGE", 358, 174, VG_SMALL, FAINT, VG_CENTER, 228);
-    of_text_fit("F4: PLAY THEM ONE AFTER ANOTHER", 358, 190, VG_SMALL, FAINT, VG_CENTER, 228);
+    vg_text("TAP PADS IN ORDER", 240, 120, VG_BIG, DIM, VG_CENTER);
+    vg_text("THAT IS THE SONG", 240, 152, VG_BOLD, FAINT, VG_CENTER);
   } else {
-    const int rows = 8;
+    const int rows = 7;
     if (u_slot < u_slot_top) u_slot_top = u_slot;
     if (u_slot >= u_slot_top + rows) u_slot_top = u_slot - rows + 1;
     for (int r = 0; r < rows && u_slot_top + r < n; r++) {
-      int s = u_slot_top + r, y = 64 + r * 21;
+      int s = u_slot_top + r, y = 68 + r * 24;
       const of_slot *sl = &SG.s[s];
-      int pk = sl->pat % PT_N, ok = PT[pk].used;
-      int now = mode == PT_SONG && s == PUB.sg_slot;
-      if (s == u_slot) { vg_rect(244, y - 2, 232, 20, PANEL2); vg_rect(244, y - 2, 3, 20, TEAL); }
-      if (now) vg_tri(250, y + 2, 250, y + 12, 257, y + 7, TEAL);
-      two(b, s + 1); vg_text(b, 262, y, VG_SMALL, s == u_slot ? TEAL : DIM, VG_LEFT);
+      int pk = sl->pat % PT_N, ok = PT[pk].used, now = mode == PT_SONG && s == PUB.sg_slot;
+      if (s == u_slot) { vg_rect(6, y - 2, 466, 23, PANEL2); vg_rect(6, y - 2, 3, 23, TEAL); }
+      if (now) vg_tri(14, y + 3, 14, y + 15, 22, y + 9, TEAL);
+      two(b, s + 1); vg_text(b, 30, y + 1, VG_SMALL, s == u_slot ? TEAL : DIM, VG_LEFT);
       b[0] = 'P'; two(b + 1, pk + 1);
-      vg_text(b, 290, y, VG_BOLD, !ok ? HOT : now ? FOAM : TEXT2, VG_LEFT);
-      vg_text(!ok ? "EMPTY" : PT[pk].sect < SC_COUNT ? SECT_NAME[PT[pk].sect] : "LOOP", 324, y + 1, VG_SMALL, !ok ? HOT : DIM, VG_LEFT);
+      vg_text(b, 70, y, VG_BOLD, !ok ? HOT : now ? FOAM : TEXT2, VG_LEFT);
+      vg_text(!ok ? "EMPTY" : PT[pk].sect < SC_COUNT ? SECT_NAME[PT[pk].sect] : "LOOP", 130, y + 1, VG_BOLD, !ok ? HOT : DIM, VG_LEFT);
       int k = 0;
-      if (now) { char t[6]; vg_itoa(PUB.sg_rep + 1, t); for (char *q = t; *q; q++) b[k++] = *q; b[k++] = '/'; }
-      else b[k++] = 'x';
-      { char t[6]; vg_itoa(sl->reps ? sl->reps : 1, t); for (char *q = t; *q; q++) b[k++] = *q; }
-      b[k] = 0;
-      vg_text(b, 382, y, VG_BOLD, now ? FOAM : TEXT2, VG_LEFT);
-      if (ok) { char t[6]; vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, t); vg_text(t, 470, y, VG_SMALL, DIM, VG_RIGHT); }
+      if (now) { char t[6]; vg_itoa(PUB.sg_rep + 1, t); for (char *q = t; *q; q++) b[k++] = *q; b[k++] = ' '; b[k++] = '/'; b[k++] = ' '; }
+      else { b[k++] = 'x'; }
+      { char t[6]; vg_itoa(sl->reps ? sl->reps : 1, t); for (char *q = t; *q; q++) b[k++] = *q; } b[k] = 0;
+      vg_text(b, 330, y, VG_BOLD, now ? FOAM : TEXT2, VG_LEFT);
+      if (ok) { char t[8]; vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, t); { int q = (int)strlen(t); t[q++] = ' '; t[q++] = 'B'; t[q] = 0; } vg_text(t, 464, y + 1, VG_SMALL, DIM, VG_RIGHT); }
     }
-    if (n > rows) {                                      /* where the view is in a long song */
-      int h = 168 * rows / n, y0 = 62 + 168 * u_slot_top / n;
-      vg_rect(477, 62, 2, 168, LINE); vg_rect(477, y0, 2, h, DIM);
-    }
+    if (n > rows) { int h = 168 * rows / n, y0 = 66 + 168 * u_slot_top / n; vg_rect(476, 66, 2, 168, LINE); vg_rect(476, y0, 2, h, DIM); }
   }
-  /* the knobs, the keys */
-  const char *K[4] = { "PATTERN", "TIMES", "BARS", "SLOT" }, *Vv[4] = { "-", "-", "-", "-" };
-  static char ks[8]; if (n) { ks[0] = 0; vg_itoa(u_slot + 1, ks); Vv[3] = ks; }
-  static char kv[3][8];
+  static char kv[3][8]; const char *K[4] = { "ROW", "PATTERN", "TIMES", "" }, *Vv[4] = { "-", "-", "-", "" };
   if (u_slot < n) {
     int pk = SG.s[u_slot].pat % PT_N;
-    kv[0][0] = 'P'; two(kv[0] + 1, pk + 1); Vv[0] = kv[0];
-    kv[1][0] = 'x'; vg_itoa(SG.s[u_slot].reps ? SG.s[u_slot].reps : 1, kv[1] + 1); Vv[1] = kv[1];
-    if (PT[pk].used) { vg_itoa(PT[pk].bars ? PT[pk].bars : OF_BARS, kv[2]); Vv[2] = kv[2]; }
+    vg_itoa(u_slot + 1, kv[0]); Vv[0] = kv[0];
+    kv[1][0] = 'P'; two(kv[1] + 1, pk + 1); Vv[1] = kv[1];
+    kv[2][0] = 'x'; vg_itoa(SG.s[u_slot].reps ? SG.s[u_slot].reps : 1, kv[2] + 1); Vv[2] = kv[2];
   }
-  knobs4(K, Vv, 0xF);
-  static const char *const F1[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "KEEP" };
-  static const char *const F3[6] = { "INSERT", "DELETE", "LOOP", "PLAY SEQ", "FREE", "NEXT" };
-  static const char *const F2[6] = { "INSERT", "DELETE", "LOOP", "STOP SEQ", "FREE", "" };
-  fkeys(mode == PT_SONG ? F2 : mode == PT_HOLD && cur >= 0 ? F3 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 8 : 0) | (mode == PT_FREE ? 16 : 0));
+  knobs4(K, Vv, 0x7);
+  static const char *const F1[6] = { "PLAY SONG", "DELETE", "LOOP", "", "", "CLEAR" };
+  static const char *const F2[6] = { "STOP SONG", "DELETE", "LOOP", "", "", "CLEAR" };
+  fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 1 : 0));
 }
 
 #endif
