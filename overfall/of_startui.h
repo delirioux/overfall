@@ -22,10 +22,10 @@ static int sp_items(int *it) { for (int i = 0; i < SP_N; i++) it[i] = i; return 
 static void sp_go(int what)
 {
   switch (what) {
-  case SP_GIG: gig_open(); break;
+  case SP_GIG: gig_open(); u_from_start = 1; break;
   case SP_CLEAN: empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; break;   /* (the composer ON, even after PLAY FREELY) */
   case SP_RANDOM: new_groove(); go_home(); break;            /* rolled now: when you press is the dice */
-  case SP_SETUP: wz_open(); break;
+  case SP_SETUP: wz_open(); u_from_start = 1; break;
   case SP_DEMO: go_home(); demo_start(); break;
   case SP_FREE: by_hand(); break;
   }

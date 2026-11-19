@@ -135,12 +135,12 @@ static void by_hand(void)
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
   toast("PLAY FREELY: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
 }
-/* LOAD A GIG: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
+/* LOAD A GROOVE: MENU > SESSIONS with LOAD picked – DATA the slot, a push loads it (LOAD A SONG FILE is the row below) */
 static void gig_open(void)
 {
   sec_open(M_H_SES); m_sel = M_LOAD; m_edit = 1; m_confirm = -1;
   u_page = PG_MENU;
-  toast("LOAD A GIG: DATA THE SLOT, PUSH TO LOAD (OR A SONG FILE BELOW)");
+  toast("LOAD A GROOVE: DATA THE SLOT, PUSH TO LOAD");
 }
 
 static void empty_groove(void)

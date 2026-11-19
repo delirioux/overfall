@@ -104,6 +104,7 @@ static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
+static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
 static int u_sel;                         /* selected layer (slot) */
@@ -425,7 +426,7 @@ static void pad_event(int pad, int down, float vel)
 /* RETURN held: from any page or overview straight back to the layers (a running CATCH take is left alone) */
 static void go_home(void)
 {
-  u_help = 0;
+  u_help = 0; u_from_start = 0;
   if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) return;
   if (u_page == PG_CATCH) c_kill_preview();
   if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
@@ -490,6 +491,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_help) u_help = 0;
+    else if (u_from_start && (u_page == PG_MENU || u_page == PG_WIZ)) { u_from_start = 0; m_edit = 0; m_sec = -1; u_page = PG_START; }   /* (came from the start page: back there) */
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
     else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_HAND || u_page == PG_CREDITS) u_page = PG_MENU;
     else if (u_page == PG_BROWSE) br_back(0);
