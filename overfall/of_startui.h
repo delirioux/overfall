@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the START page, at power-on (MENU > SESSIONS > AT POWER-ON: ASK; MENU > THE START PAGE any time): one list.
+ * Overfall – the START page, at power-on (MENU > SYSTEM > AT POWER-ON: ASK; MENU > THE START PAGE any time): one list.
  *   PLAY FREELY                      an empty band, what you ADD starts empty too, the composer OFF (once MANUAL)
  *   LOAD A GROOVE >                  a saved session or a song file (MENU > SESSIONS, LOAD picked)
  *   COMPOSE START CLEAN              an empty band, the composer ON: ADD parts, it writes them
