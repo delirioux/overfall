@@ -10,18 +10,42 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
+enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
+  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
-  "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON",
-  "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
-  "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
-  "CREDITS",
+  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON", "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "ABOUT",
 };
-/* the CREDITS page (MENU > SYSTEM > CREDITS) */
+/* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
+enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
+static const char *const AB_NAME[AB_N] = { "VERSION", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "LICENCE" };
+extern unsigned char __heap_base;
+static void about_value(int k, char *out)
+{
+  char b[16]; out[0] = 0;
+  switch (k) {
+  case AB_DEVICE: { vibe_device_info d; vibe_device(&d); int n = 0; for (int k = 0; k < 31 && d.name[k]; k++) out[n++] = d.name[k]; if (!n) { const char *s = "VIBE FM"; while (*s) out[n++] = *s++; } out[n] = 0; break; }
+  case AB_AUDIO: { vg_itoa((int)SR, out); int n = (int)strlen(out); const char *s = " Hz, 2 flows"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_LOAD: { vg_itoa((int)(PUB.load * 100.0f + 0.5f), out); int n = (int)strlen(out); const char *s = " % of budget (estimate)"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VOICES: { vg_itoa(PUB.voices, out); int n = (int)strlen(out); const char *s = " of 64 synth, 16 drum"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_MEM: {
+    float mb = (float)(uintptr_t)&__heap_base / (1024.0f * 1024.0f);   /* (all of it: Overfall allocates nothing, the build lays out every byte) */
+    vg_ftoa(mb, 1, b); int n = 0; for (const char *p = b; *p; p++) out[n++] = *p;
+    const char *s = " MB in use, of 64"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_SAMPLES: {
+    vg_itoa((int)sm_n, out); int n = (int)strlen(out);
+    const char *s = " loaded, "; while (*s) out[n++] = *s++;
+    vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
+    s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "0.5.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  default: break;
+  }
+  (void)b;
+}
+
+/* the credits, on ABOUT after the device's lines */
 static const char *const CREDIT_LINE[][2] = {
   { "OVERFALL", "by delirioux" },
   { "BUILT WITH", "the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0" },
@@ -55,8 +79,8 @@ static const char *sec_what(int h)
   case M_H_NOW: return "COMPOSER, TEMPO, SWING, MOOD, FORM, CHORDS, HAND PLAY, REC";
   case M_H_SES: return "SAVE, LOAD, EXPORT, SONG FILES, POWER-ON";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
-  case M_H_SYS: return "THEME, DATA IN LISTS, CHRISTMAS, THE DEVICE, AUDIO, LOAD, MEMORY, VERSION";
-  case M_CREDITS: return "WHO MADE WHAT";
+  case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS";
+  case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
 }
@@ -273,21 +297,6 @@ static void menu_value(int i, char *out)
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }
   case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;
   case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
-  case M_DEVICE: { vibe_device_info d; vibe_device(&d); int n = 0; for (int k = 0; k < 31 && d.name[k]; k++) out[n++] = d.name[k]; if (!n) { const char *s = "VIBE FM"; while (*s) out[n++] = *s++; } out[n] = 0; break; }
-  case M_AUDIO: { vg_itoa((int)SR, out); int n = (int)strlen(out); const char *s = " Hz, 2 flows"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_CPU: { vg_itoa((int)(PUB.load * 100.0f + 0.5f), out); int n = (int)strlen(out); const char *s = " % of budget (estimate)"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_VOICES: { vg_itoa(PUB.voices, out); int n = (int)strlen(out); const char *s = " of 64 synth, 16 drum"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_MEM: {
-    float mb = (float)(sizeof S + sizeof rec_buf + sizeof V + sizeof DV + sizeof rv_buf + sizeof au_pool + sizeof sm_pool) / (1024.0f * 1024.0f);
-    vg_ftoa(mb, 1, b); int n = 0; for (const char *p = b; *p; p++) out[n++] = *p;
-    const char *s = " MB in use, of 64"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_SAMPLES: {
-    vg_itoa((int)sm_n, out); int n = (int)strlen(out);
-    const char *s = " loaded, "; while (*s) out[n++] = *s++;
-    vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
-    s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_VERSION: { const char *s = "0.5.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
 }
@@ -296,7 +305,7 @@ static void menu_value(int i, char *out)
 static int cr_top;
 static int credits_event(const vibe_event *e)
 {
-  int n = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]), d = 0;
+  int n = AB_N + (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]), d = 0;
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) d = wl(e->value > 0 ? 1 : e->value < 0 ? -1 : 0);
   if (!d) return 1;                                      /* (the rest: nothing here – not HOME's either) */
   cr_top += d;
@@ -306,16 +315,23 @@ static int credits_event(const vibe_event *e)
 }
 static void draw_credits(void)
 {
-  int n = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]);
-  vg_text("CREDITS", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  int nc = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]), n = AB_N + nc;
+  vg_text("ABOUT", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_text(n > 5 ? "DATA OR < >: SCROLL   RETURN: THE MENU" : "RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
   vg_round(4, 50, 472, 228, 6, PANEL);
   if (cr_top > n - 5) cr_top = n - 5;
   if (cr_top < 0) cr_top = 0;
   for (int r = 0; r < 5 && cr_top + r < n; r++) {
     int i = cr_top + r, y = 60 + r * 43;
-    vg_text(CREDIT_LINE[i][0], 20, y, VG_BOLD, TEAL, VG_LEFT);
-    of_text_fit(CREDIT_LINE[i][1], 20, y + 16, VG_MED, i ? TEXT2 : FOAM, VG_LEFT, 440);
+    if (i < AB_N) {                                      /* the device's lines first, then the credits */
+      char v[48]; about_value(i, v);
+      vg_text(AB_NAME[i], 20, y, VG_BOLD, TEAL, VG_LEFT);
+      of_text_fit(v, 20, y + 16, VG_MED, i == AB_VERSION ? FOAM : TEXT2, VG_LEFT, 440);
+    } else {
+      int c = i - AB_N;
+      vg_text(CREDIT_LINE[c][0], 20, y, VG_BOLD, TEAL, VG_LEFT);
+      of_text_fit(CREDIT_LINE[c][1], 20, y + 16, VG_MED, c ? TEXT2 : FOAM, VG_LEFT, 440);
+    }
   }
   if (n > 5) {                                           /* where in the list: a thin bar on the right */
     int h = 220 * 5 / n, y = 54 + (220 - h) * cr_top / (n - 5);

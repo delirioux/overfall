@@ -15,7 +15,9 @@ know; "cut" takes away a second way to the same place. Mark what you disagree wi
 width with each lane's volume at its end, knob 1 alone (a lane's volume, the GROOVE's MOOD), F4 / F5 empty; BY HAND is
 MANUAL. Pages, not tabs: a lane and the GROOVE are a row of pages (< > page, the header says n / N), LEVELS (volume,
 pump, energy, width), SPACE and FEEL in the lane's row, takes and samples too. The start page quiet (big group names, no explanations, no key or song in the top bar), and in
-the menu (THE START PAGE); the GROOVE's NEW page gone. MESSAGES: how long a message stays.
+the menu (THE START PAGE); the GROOVE's NEW page gone. MESSAGES: how long a message stays. ABOUT in place of CREDITS and the eight lines about the device (VERSION,
+DEVICE, AUDIO, LOAD, VOICES, MEMORY, SAMPLES, LICENCE) on it: the menu's SYSTEM is THEME, DATA IN LISTS, MESSAGES,
+CHRISTMAS, PLAY JINGLE BELLS. The GROOVE's FEEL pages; MOOD out of the menu.
 
 Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / SHIFT) · **CUT** (a second way in, gone)
 

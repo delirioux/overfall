@@ -355,6 +355,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   only the drum synth's kick set it off. Now any kick on the drum lane starts it (the synth's or a sample kit's), also
   while the drum lane is muted (a breakdown still breathes), and the lane comes back up over 0.45 of a beat in time
   with the tempo (the duck: the PUMP amount times the square of a straight fall).
+- **ABOUT** (19 Nov): CREDITS became ABOUT, with the device's lines (VERSION, DEVICE, AUDIO, LOAD, VOICES, MEMORY –
+  now the whole of it, from the build's own end of memory –, SAMPLES, LICENCE) before the credits, one list that
+  scrolls; the menu's SYSTEM keeps only what you set.
 - **The GROOVE lane, plainer** (19 Nov): no header line over it any more (LAYERS, the sound, n / 16), no "A LOOP: NO
   FORM"; the key, scale and tempo bigger, the chord now big; at its end the master volume (knob 1), as a lane has its
   volume. The band's MOOD left it, and the menu: the GROOVE's own FEEL pages (FEEL 1-4, FEEL 5-8, after TEMPO) work
