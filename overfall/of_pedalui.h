@@ -26,8 +26,23 @@ static uint64_t pd_taps[4]; static int pd_ntap;
 static int pd_auto_audio;                /* a CATCH started from the pedal on an input lane: kept as audio */
 static uint32_t pd_take0;
 
-static void pd_save(void) { vibe_store_write("pedal", &PD, sizeof PD); }
-static void pd_load(void) { if (vibe_store_read("pedal", &PD, sizeof PD) != (int)sizeof PD) memset(&PD, 0, sizeof PD); }
+static uint8_t pd_pin;                   /* WORKS ON: 0 the selected lane, 1 LIVE 1, 2 LIVE 2 ("pedalpin") – a guitarist's feet
+                                            stay on their channel whatever the hands pick */
+static void pd_save(void) { vibe_store_write("pedal", &PD, sizeof PD); vibe_store_write("pedalpin", &pd_pin, 1); }
+static void pd_load(void)
+{
+  if (vibe_store_read("pedal", &PD, sizeof PD) != (int)sizeof PD) memset(&PD, 0, sizeof PD);
+  if (vibe_store_read("pedalpin", &pd_pin, 1) != 1 || pd_pin > 2) pd_pin = 0;
+}
+/* the lane the pedal works on now: pinned to a LIVE channel (when it is on), or the selected one */
+static int pd_lane(void)
+{
+  if (pd_pin == 1 && LV.on && PUB.role[LV.slot] == R_INPUT) return LV.slot;
+  if (pd_pin == 2 && LV2.on && PUB.role[LV2.slot] == R_INPUT) return LV2.slot;
+  return u_sel;
+}
+/* an input lane's channel: 1 LIVE 2, else 0 */
+static int pd_ch(int l) { return LV2.on && LV2.slot == l ? 1 : 0; }
 
 /* AUTO, resolved for a layer's role */
 static int pd_sw_of(int l)
@@ -54,7 +69,7 @@ static void pd_catch(int l)
   int st = CT.state;
   if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); toast("CATCH: ENDS ON THE BAR LINE"); return; }
   int audio = PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO;
-  if (audio && PUB.role[l] == R_INPUT) c_input = LV.mode == 1 ? 1 : 0;
+  if (audio && PUB.role[l] == R_INPUT) c_input = (pd_ch(l) ? LV2.mode : LV.mode) == 1 ? 1 : 0;   /* (its channel's jack) */
   c_open(); c_kill_preview();
   pd_auto_audio = audio; pd_take0 = CT.take_no;
   c_arm();
@@ -63,7 +78,7 @@ static void pd_catch(int l)
 
 static void pedal_switch(int down)
 {
-  int l = u_sel, f = pd_sw_of(l);
+  int l = pd_lane(), f = pd_sw_of(l);
   if (f == PS_SUSTAIN) {
     /* held: notes of this layer ring on; the layer is the one it was pressed on */
     if (down) { pd_sus_layer = (uint8_t)l; cmd_send(C_SUSTAIN, (uint8_t)l, 1, 0, 0.0f); }
@@ -75,7 +90,8 @@ static void pedal_switch(int down)
   case PS_CATCH: pd_catch(l); break;
   case PS_MUTE: u_mute[l] = !u_mute[l]; cmd_send(C_MUTE, (uint8_t)l, u_mute[l], 0, 0.0f); toast(u_mute[l] ? "PEDAL: MUTED" : "PEDAL: ON"); break;
   case PS_SOLO: u_solo[l] = !u_solo[l]; cmd_send(C_SOLO, (uint8_t)l, u_solo[l], 0, 0.0f); toast(u_solo[l] ? "PEDAL: SOLO" : "PEDAL: SOLO OFF"); break;
-  case PS_BYPASS: cmd_send(C_MONITOR, 0, (uint8_t)!LV.dry, 0, 0.0f); toast(LV.dry ? "PEDAL: PEDALS ON" : "PEDAL: DRY"); break;
+  case PS_BYPASS: { int ch = pd_ch(l); const of_livepub *c = ch ? &LV2 : &LV;   /* (the channel of the lane it works on) */
+    cmd_send(C_MONITOR, (uint8_t)ch, (uint8_t)!c->dry, 0, 0.0f); toast(c->dry ? (ch ? "PEDAL: LIVE 2 PEDALS ON" : "PEDAL: LIVE 1 PEDALS ON") : (ch ? "PEDAL: LIVE 2 DRY" : "PEDAL: LIVE 1 DRY")); break; }
   case PS_FOLLOW:
     if (!LV.on) { toast("FOLLOW NEEDS THE INPUT ON (LIVE)"); break; }
     cmd_send(C_FOLLOW, 0, (uint8_t)!LV.follow, 0, 0.0f); toast(LV.follow ? "PEDAL: FOLLOW OFF" : "PEDAL: FOLLOW"); break;
@@ -101,7 +117,7 @@ static void pedal_expr(float v)
   pd_expr = v;
   if (pd_sent >= 0.0f && vd_absf(v - pd_sent) < 0.004f) return;
   pd_sent = v;
-  int l = u_sel;
+  int l = pd_lane();
   switch (pd_ex_of(l)) {
   case PX_EXPRESSION: cmd_send(C_EXPR, (uint8_t)l, 0, 0, v); break;
   case PX_ENERGY: set_energy(l, v); break;
@@ -109,12 +125,13 @@ static void pedal_expr(float v)
   case PX_BRIGHT: cmd_send(C_FEEL, (uint8_t)l, F_BRIGHT, 0, v); break;
   case PX_MOOD: cmd_send(C_FEEL, (uint8_t)l, F_MOOD, 0, v); break;
   case PX_PUMP: set_pump(l, v); break;
-  case PX_WAH:
-    for (int i = 0; i < u_board_n; i++) if (u_board[i].type == PD_FILTER) {
-      u_board[i].p[0] = v; cmd_send(C_PEDAL_PARAM, 0, (uint8_t)i, 0, v);
+  case PX_WAH: {                                          /* the FILTER on the channel's own board */
+    int ch = pd_ch(l); of_pedal *bd = ch ? u_board2 : u_board; int bn = ch ? u_board2_n : u_board_n;
+    for (int i = 0; i < bn; i++) if (bd[i].type == PD_FILTER) {
+      bd[i].p[0] = v; cmd_send(C_PEDAL_PARAM, (uint8_t)ch, (uint8_t)i, 0, v);
       return;
     }
-    break;
+    break; }
   default: break;
   }
 }
@@ -150,7 +167,8 @@ static void pedal_work(void)
 static void pedal_caption(char *o)
 {
   int n = 0;
-  const char *a = PS_NAME[pd_sw_of(u_sel)], *b = PX_NAME[pd_ex_of(u_sel)];
+  int l = pd_lane();
+  const char *a = PS_NAME[pd_sw_of(l)], *b = PX_NAME[pd_ex_of(l)];
   const char *p = "PEDAL "; while (*p) o[n++] = *p++;
   while (*a) o[n++] = *a++;
   o[n++] = ' '; o[n++] = '/'; o[n++] = ' ';
@@ -171,6 +189,11 @@ static int pedal_page_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F1) {   /* ALL AUTO */
     memset(&PD, 0, sizeof PD); pd_save(); toast("EVERY LAYER: AUTO"); return 1;
   }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F2) {   /* WORKS ON: the selected lane, LIVE 1, LIVE 2 */
+    pd_pin = (uint8_t)((pd_pin + 1) % 3); pd_save();
+    toast(pd_pin == 0 ? "THE PEDAL WORKS ON THE SELECTED LANE" : pd_pin == 1 ? "THE PEDAL WORKS ON LIVE 1, WHATEVER IS SELECTED" : "THE PEDAL WORKS ON LIVE 2, WHATEVER IS SELECTED");
+    return 1;
+  }
   return 0;
 }
 
@@ -189,7 +212,7 @@ static void pd_name(int sw, int l, char *o)
 static void draw_pedal_page(void)
 {
   vg_text("PEDAL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("per layer: the pedal works on the selected one", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  vg_text(pd_pin == 0 ? "WORKS ON THE SELECTED LANE" : pd_pin == 1 ? "WORKS ON LIVE 1" : "WORKS ON LIVE 2", 472, 31, VG_SMALL, pd_pin ? TEAL : FAINT, VG_RIGHT);
   const int ROWS = 8, rh = 21, y0 = 52;
   vg_rect(4, y0 - 6, 472, ROWS * rh + 10, PANEL);
   vg_text("LAYER", 24, y0 - 4, VG_SMALL, DIM, VG_LEFT);
@@ -206,7 +229,7 @@ static void draw_pedal_page(void)
     b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
     int n = 3; for (const char *p = on ? ROLE_NAME[PUB.role[l] % R_COUNT] : "-"; *p; p++) b[n++] = *p; b[n] = 0;
     vg_text(b, 24, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : on ? TEXT2 : FAINT, VG_LEFT);
-    if (l == u_sel) vg_circle(16, y + 10, 3, WARN);
+    if (l == pd_lane()) vg_circle(16, y + 10, 3, WARN);
     pd_name(1, l, b); vg_text(b, 190, y + 3, VG_SMALL, sel ? TEAL : on ? FOAM : FAINT, VG_LEFT);
     pd_name(0, l, b); vg_text(b, 340, y + 3, VG_SMALL, sel ? TEAL : on ? FOAM : FAINT, VG_LEFT);
   }
@@ -221,8 +244,8 @@ static void draw_pedal_page(void)
   vg_text("NOW ON", 250, 242, VG_SMALL, DIM, VG_LEFT);
   char c[48]; pedal_caption(c);
   kv_text(c + 6, 250, FOAM);
-  static const char *const F[6] = { "ALL AUTO", "", "", "", "", "" };
-  c_softkeys(F, -1);
+  static const char *const F[6] = { "ALL AUTO", "WORKS ON", "", "", "", "" };
+  c_softkeys(F, pd_pin ? 1 : -1);
 }
 
 #endif

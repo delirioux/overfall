@@ -219,6 +219,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
+- [x] PEDAL WORKS ON (19 Nov; MENU > PEDAL, F2): the selected lane, LIVE 1 or LIVE 2 – pinned to a channel the feet
+  stay there whatever the hands pick; BYPASS, WAH and CATCH work on that channel's own board and jack
 - [x] LIVE 2 (19 Nov): a second input channel – mono, IN 1 or IN 2, its own lane, board, DRY and meters (a guitar on
   one, a mic on the other, each through its own pedals); < > on the LIVE page switch LIVE 1 / LIVE 2; FOLLOW and the
   stereo pair stay LIVE 1's; the lanes say LIVE 1 / LIVE 2 and the jack

@@ -1146,17 +1146,18 @@ static void draw_frame(void)
   if (u_top > n - ROWS_SHOWN) u_top = n - ROWS_SHOWN < 0 ? 0 : n - ROWS_SHOWN;
   char buf[12];
   vg_text("LAYERS", 12, 31, VG_SMALL, DIM, VG_LEFT);
+  int hdr_end = 100;
   buf[0] = (char)('0' + (u_sel + 1) / 10); buf[1] = (char)('0' + (u_sel + 1) % 10); buf[2] = ' '; buf[3] = 0;
   if (!n) {                                              /* an empty band: the GROOVE lane, and just that */
     u_song = 1;
     vg_text("NO LAYERS", 178, 152, VG_BIG, DIM, VG_CENTER);
   } else {
   int x = vg_text(buf, 100, 31, VG_SMALL, TEAL, VG_LEFT);
-  vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? live_lane_name(u_sel) : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
+  hdr_end = 100 + x + 8 + vg_text(PUB.kit[u_sel] < KIT_MAX ? kit_name[PUB.kit[u_sel]] : PUB.smp[u_sel] < SM_MAX ? sm_name[PUB.smp[u_sel]] : PUB.role[u_sel] == R_INPUT ? live_lane_name(u_sel) : PUB.role[u_sel] == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[u_sel]), 100 + x, 31, VG_SMALL, TEAL, VG_LEFT);
   }
   vg_itoa(n, buf); { int k = (int)strlen(buf); buf[k] = ' '; buf[k + 1] = '/'; buf[k + 2] = ' '; buf[k + 3] = '1'; buf[k + 4] = '6'; buf[k + 5] = 0; }
   vg_text(buf, 346, 31, VG_SMALL, FAINT, VG_RIGHT);
-  if (pd_seen) { char pc[48]; pedal_caption(pc); vg_text(pc, 300, 31, VG_SMALL, WARN, VG_RIGHT); }
+  if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(of_text_width(pc, VG_SMALL) <= 300 - hdr_end ? pc : pc + 6, 300, 31, VG_SMALL, WARN, VG_RIGHT, 300 - hdr_end); }   /* (no room: without "PEDAL ") */   /* (in the room the sound's name leaves) */
   int step = PUB.step;
   if (u_padmode == PM_DROP && !u_shift) {                /* DROP / FILL: the pads' map */
     vg_rect(4, 28, 344, 24, BG);
