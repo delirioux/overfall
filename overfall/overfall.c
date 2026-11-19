@@ -672,6 +672,13 @@ static void apply_cmd(const of_cmdmsg *m)
     memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0);
     break; }
   case C_COMPOSER: S.composer = (uint8_t)(m->a % CM_COUNT); PUB.composer = S.composer; break;
+  case C_DEMO_KIT: {                                     /* THE DEMO: every pattern of style a gets its style's drum kit b */
+    int b = m->b % N_PRESET;
+    for (int k = 0; k < PT_N; k++) if (PT[k].used && PT[k].h.style1 == m->a)
+      for (int i = 0; i < OF_LAYERS; i++) { of_layer *d = &PT[k].L[i]; if (d->role == R_DRUMS && d->patch.engine == E_DRUM) { d->preset = (uint16_t)b; d->patch = PRESET[b].patch; d->engine = d->patch.engine; } }
+    if (S.h.style1 == m->a)
+      for (int i = 0; i < OF_LAYERS; i++) { of_layer *d = &S.L[i]; if (d->role == R_DRUMS && d->patch.engine == E_DRUM) { d->preset = (uint16_t)b; d->patch = PRESET[b].patch; d->engine = d->patch.engine; } }
+    break; }
   case C_MASTER: S.mvol = (uint8_t)(m->a > 200 ? 200 : m->a); PUB.mvol = S.mvol; break;   /* the GROOVE's volume: the whole mix */
   case C_RESAMPLE:
     if (m->a == 0) { RS.state = RS_IDLE; break; }

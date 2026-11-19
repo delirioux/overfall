@@ -132,7 +132,7 @@ static void pt_sound_sync(void)
   uint8_t comp = S.h.comp;
   for (int k = 0; k < PT_N; k++) {
     of_pat *p = &PT[k];
-    if (!p->used || p->h.comp != comp) continue;
+    if (!p->used || p->h.comp != comp || p->h.style1 != S.h.style1) continue;   /* (another style: another composition, as the demo's) */
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       of_layer *d = &p->L[i];
