@@ -543,7 +543,7 @@ static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
 enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
 enum { SO_SET, SO_CLEAR };                        /* C_STEP */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
-static volatile of_settings SET = { 80, 126, -1, -1, 1, 1, 0, 0 };
+static volatile of_settings SET = { 80, 126, -1, -1, 1, 0, 0, 0 };   /* (KEY CHANGE off until asked for) */
 
 /* ---- small helpers -------------------------------------------------------------------------------------------- */
 static inline uint32_t of_rng(uint32_t *s) { uint32_t x = *s ? *s : 0x9E3779B9u; x ^= x << 13; x ^= x >> 17; x ^= x << 5; *s = x; return x; }
