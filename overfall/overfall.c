@@ -1054,6 +1054,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   VIBE_ACQUIRE();
   for (uint32_t k = cmd_r; k != w; k++) apply_cmd(&cmd_q[k % CMD_N]);
   VIBE_RELEASE(); cmd_r = w;
+  pd_heavy_ok(board, board_n, LV.on && S.L[LV.slot].role == R_INPUT, S.L);                /* (two VOCODERs, two HARMONYs at most: the rest play dry) */
   au_copy();
   if (wl_layer >= 0 && wl_layer < OF_LAYERS) {           /* the layer page's layer, as it is now */
     wl_seq++; VIBE_RELEASE();
@@ -1288,7 +1289,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       /* FX: a played layer's own pedalboard (the audio layers have theirs in tape_fx) */
       for (int i = 0; i < OF_LAYERS; i++) {
         of_layer *ly = &S.L[i];
-        if (ly->role && ly->role != R_AUDIO && ly->role != R_INPUT && ly->pb && ly->pb < PB_N && ly->board_n) pb_mono(&pbs[ly->pb], ly->board, ly->board_n, lbuf[i], m);
+        if (ly->role && ly->role != R_AUDIO && ly->role != R_INPUT && ly->pb && ly->pb < PB_N && ly->board_n) pb_mono(&pbs[ly->pb], ly->board, ly->board_n, lbuf[i], m, pd_ok_lane[i]);
       }
       /* GATE */
       for (int i = 0; i < OF_LAYERS; i++) {

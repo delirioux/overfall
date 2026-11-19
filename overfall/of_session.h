@@ -352,6 +352,29 @@ static void ss_ui_layers(const of_layer *L)
   }
 }
 
+/* a loaded session (a slot, a song file, power-on): more than two VOCODERs or HARMONYs – the ones beyond go on bypass,
+   on their boards, so the device does not crackle; 1: some did */
+static int ss_heavy_bypass_l(of_layer *L)
+{
+  int nv = 0, nh = 0, by = 0;
+  for (int l = 0; l < OF_LAYERS; l++) {
+    of_layer *ly = &L[l];
+    if (!ly->role || ly->role == R_INPUT) continue;
+    for (int i = 0; i < ly->board_n && i < OF_PEDALS; i++) {
+      of_pedal_cfg *p = &ly->board[i];
+      if (!p->on) continue;
+      if ((p->type == PD_VOCODER && ++nv > PD_HEAVY_MAX) || (p->type == PD_HARMONY && ++nh > PD_HEAVY_MAX)) { p->on = 0; by = 1; }
+    }
+  }
+  return by;
+}
+static int ss_heavy_bypass(of_session *s)               /* the session, and every pattern loaded with it */
+{
+  int by = ss_heavy_bypass_l(s->L);
+  for (int k = 0; k < PT_N; k++) if (PT[k].used) by |= ss_heavy_bypass_l(PT[k].L);
+  return by;
+}
+
 static void ss_ui_from(const of_session *s)
 {
   ss_ui_layers(s->L);
@@ -392,6 +415,7 @@ static void ss_resume(void)
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);
+  ss_heavy_bypass(&SSF.s);
   ss_audio_op(SS_OP_APPLY);
   a_playing = play;                                        /* AT START decides, as for a new groove */
   ss_ui_from(&SSF.s);
@@ -417,6 +441,7 @@ static void ss_work(void)
     ss_quiet = 0;
   } else if (ss_state == SS_LOAD_CLEAR) {
     ss_fill_pools(ss_slot);
+    int by = ss_heavy_bypass(&SSF.s);
     ss_ui_from(&SSF.s);
     ss_state = SS_IDLE;
     ss_cmd(SS_OP_APPLY);                                   /* (the answer needs no wait: the ring keeps the order) */
@@ -429,6 +454,7 @@ static void ss_work(void)
       else toast("THE SONG IS IN: PRESS PLAY");
     }
     else ss_say("LOADED SLOT ", ss_slot);
+    if (by) toast("MORE THAN TWO VOCODERS OR HARMONYS: THE REST ON BYPASS");
     ss_mark = 1; ss_auto_at = vibe_frames();              /* AUTOSAVE: this is what is saved (looked at once the load is in) */
   }
 }

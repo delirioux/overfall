@@ -54,7 +54,7 @@ static void tape_fx(of_layer *ly, float *buf, int m, float bpm, float src_bpm)
     for (int k = 0; k < m; k++) { vd_svf_out o = vd_svf_tick(&pf_svf[1], &fc, buf[k]); buf[k] = hp ? o.hp : o.lp; }
   }
   P = &pbs[0];
-  pb_mono(st, ly->board, ly->board_n, buf, m);
+  pb_mono(st, ly->board, ly->board_n, buf, m, pd_ok_lane[(ly - S.L) % OF_LAYERS]);
 }
 
 #endif

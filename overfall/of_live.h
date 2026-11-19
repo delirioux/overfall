@@ -457,8 +457,33 @@ static inline void pb_advance(const of_pbscan *c)
   tp_ph2 += 7.5f / SR; if (tp_ph2 >= 1.0f) tp_ph2 -= 1.0f;
 }
 
-/* an audio layer's own pedalboard, mono, in place */
-static void pb_mono(of_pbs *st, const of_pedal *bd, int bn, float *buf, int m)
+/* the heavy voice pedals: two VOCODERs and two HARMONYs in the whole session at most (LIVE's board first, then the lanes
+   in order) – more would crackle on the device; the ones beyond play dry. pd_heavy_ok: once a block, the slots allowed */
+#define PD_HEAVY_MAX 2
+static uint16_t pd_ok_live = 0xFFFF, pd_ok_lane[OF_LAYERS];
+static void pd_heavy_ok(const of_pedal *live, int live_n, int live_on, const of_layer *L)
+{
+  int nv = 0, nh = 0;
+  pd_ok_live = 0xFFFF;
+  if (live_on) for (int i = 0; i < live_n; i++) {
+    if (!live[i].on) continue;
+    if (live[i].type == PD_VOCODER && ++nv > PD_HEAVY_MAX) pd_ok_live &= (uint16_t)~(1u << i);
+    if (live[i].type == PD_HARMONY && ++nh > PD_HEAVY_MAX) pd_ok_live &= (uint16_t)~(1u << i);
+  }
+  for (int l = 0; l < OF_LAYERS; l++) {
+    pd_ok_lane[l] = 0xFFFF;
+    const of_layer *ly = &L[l];
+    if (!ly->role || ly->role == R_INPUT) continue;
+    for (int i = 0; i < ly->board_n && i < OF_PEDALS; i++) {
+      if (!ly->board[i].on) continue;
+      if (ly->board[i].type == PD_VOCODER && ++nv > PD_HEAVY_MAX) pd_ok_lane[l] &= (uint16_t)~(1u << i);
+      if (ly->board[i].type == PD_HARMONY && ++nh > PD_HEAVY_MAX) pd_ok_lane[l] &= (uint16_t)~(1u << i);
+    }
+  }
+}
+
+/* an audio layer's own pedalboard, mono, in place (ok: the slots allowed to play, pd_heavy_ok) */
+static void pb_mono(of_pbs *st, const of_pedal *bd, int bn, float *buf, int m, uint16_t ok)
 {
   if (!bn) return;
   P = st;
@@ -466,7 +491,7 @@ static void pb_mono(of_pbs *st, const of_pedal *bd, int bn, float *buf, int m)
   for (int k = 0; k < m; k++) {
     float a = buf[k];
     if (c.voice) pb_voice(&c, a);
-    for (int i = 0; i < bn; i++) if (bd[i].on) a = pedal_tick(&bd[i], i, a, 0);
+    for (int i = 0; i < bn; i++) if (bd[i].on && (ok >> i & 1)) a = pedal_tick(&bd[i], i, a, 0);
     pb_advance(&c);
     buf[k] = vd_clamp(a, -2.0f, 2.0f);
   }
@@ -490,7 +515,7 @@ static void live_tick(const float *in1, const float *in2, int s0, int m, float *
     if (lv_voice) pb_voice(&c, a);
     if (!LV.dry) {
       for (int i = 0; i < board_n; i++) {
-        if (!board[i].on) continue;
+        if (!board[i].on || !(pd_ok_live >> i & 1)) continue;
         a = pedal_tick(&board[i], i, a, 0);
         if (st) b = pedal_tick(&board[i], i, b, 1);
       }

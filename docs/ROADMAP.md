@@ -219,6 +219,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; BY HAND starts with it, a new composed groove or
   song turns it on again); kept in the session
+- [x] Heavy pedals (19 Nov): two VOCODERs and two HARMONYs in a session at most – ADD refuses a third; a loaded session,
+  song file or its patterns with more: the rest on bypass, visible on their boards; the audio plays any excess dry. The
+  pedals lighter: pitch detection staggered per board and on every other sample, HARMONY's intervals per pitch,
+  VOCODER's carrier and the knob-only numbers once a block
 - [x] Navigation (19 Nov): < > the page before / after wherever there are pages – a lane's pages (held: the first /
   the last), TAPE / STRETCH, the MENU's sections, NEW SONG's steps; the lane only on a lane's page (HOME, FEEL,
   SPACE, TRACKER, LIVE), nothing elsewhere; SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job

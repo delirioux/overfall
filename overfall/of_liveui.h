@@ -75,6 +75,12 @@ static void pd_add(int t)
 {
   if (pd_on_board(t)) { toast("ALREADY ON THE BOARD"); return; }
   if (UBN >= BOARD_N) { toast("THE BOARD IS FULL"); return; }
+  if (t == PD_VOCODER || t == PD_HARMONY) {              /* the heavy ones: two of each in the session, so nothing crackles */
+    int n = 0;
+    for (int i = 0; i < u_board_n; i++) n += u_board[i].type == t;
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l]) for (int i = 0; i < u_lboard_n[l] && i < OF_PEDALS; i++) n += u_lboard[l][i].type == t;
+    if (n >= PD_HEAVY_MAX) { toast(t == PD_VOCODER ? "TWO VOCODERS AT MOST: MORE WOULD CRACKLE" : "TWO HARMONYS AT MOST: MORE WOULD CRACKLE"); return; }
+  }
   int at = UBN ? u_pedal_sel + 1 : 0;                   /* after the selected one */
   for (int i = UBN; i > at; i--) UB[i] = UB[i - 1];
   of_pedal *p = &UB[at];
