@@ -4,11 +4,10 @@
 
 ## The whole machine
 
-The VIBE FM is a quad-core ARM Cortex-A53 with 1 GB of RAM, running Linux (the SDK's README, "Brain"). Linux, the VIBE's
+The VIBE FM is a quad-core ARM Cortex-A53 with 1 GB of RAM, running Linux.[^device] Linux, the VIBE's
 own host and the firmware share it; the host compiles the firmware to native ARM code ahead of time (WAMR AOT).
 
-A firmware is a WebAssembly module, and the SDK's build gives it 64 MB at most (`--max-memory=67108864` in
-`.sdk/tools/build.sh`). WebAssembly itself could go to 4 GB, and the SDK documents no reason for 64; it is the SDK's
+A firmware is a WebAssembly module, and the SDK's build gives it 64 MB at most (`--max-memory=67108864`).[^limit] WebAssembly itself could go to 4 GB, and the SDK documents no reason for 64; it is the SDK's
 choice, and Overfall follows the SDK: a firmware built any other way is not one the VIBE, the plugin and the hub are
 known to take. So 64 MB is the wall Overfall works against, not the 1 GB.
 
@@ -74,3 +73,13 @@ sh tools/build.sh && python3 tools/memmap.py
 `tools/memmap.py` reads the objects of the build, groups the buffers, redraws `docs/memory.svg` and rewrites the table
 above between its markers. A new big buffer lands in "Everything else" until it is named in the script's `GROUPS`; if that
 row grows past half a megabyte, something new deserves its own row.
+
+## Sources
+
+[^device]: VIBE FM SDK, `README.md` line 431, the hardware table's "Brain" row: "a quad-core ARM Cortex-A53 (1.5 GHz,
+1 GB RAM) running Linux". [https://github.com/Vibe-FM-SDK/vibe-fm-sdk/blob/2ac234088ee5e2da4503f380f3a167d253cc75d4/README.md#L431](https://github.com/Vibe-FM-SDK/vibe-fm-sdk/blob/2ac234088ee5e2da4503f380f3a167d253cc75d4/README.md#L431) (SDK commit 2ac2340, 13 Nov 2026).
+
+[^limit]: VIBE FM SDK, `tools/build.sh` line 27, the link step: `--shared-memory --max-memory=67108864 -z stack-size=262144`.
+[https://github.com/Vibe-FM-SDK/vibe-fm-sdk/blob/2ac234088ee5e2da4503f380f3a167d253cc75d4/tools/build.sh#L27](https://github.com/Vibe-FM-SDK/vibe-fm-sdk/blob/2ac234088ee5e2da4503f380f3a167d253cc75d4/tools/build.sh#L27) (same commit).
+
+The table's sizes: `llvm-nm -S` on the objects of Overfall's own build, by `tools/memmap.py`.
