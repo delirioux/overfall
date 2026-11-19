@@ -68,7 +68,7 @@ def svg(rows, used):
          f'<text x="920" y="44" fill="#8A9BA3" font-size="14" text-anchor="end">{datetime.date.today().isoformat()} · from the build</text>']
     # the whole machine: 1 GB, Overfall's 64 MB a slice of it
     x0, w = 40, 880
-    o.append('<text x="40" y="86" fill="#8A9BA3" font-size="14">THE VIBE FM: 1 GB OF RAM – Linux, the VIBE\'s own software, the firmware</text>')
+    o.append('<text x="40" y="86" fill="#8A9BA3" font-size="14">THE VIBE FM: 4× CORTEX-A53, 1 GB OF RAM – Linux, the VIBE\'s host and the firmware share it</text>')
     o.append(f'<rect x="{x0}" y="96" width="{w}" height="22" rx="4" fill="#1B2A30"/>')
     sw = w * MAX / DEVICE
     o.append(f'<rect x="{x0}" y="96" width="{sw:.1f}" height="22" rx="4" fill="#1FB8C9"/>')

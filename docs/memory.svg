@@ -2,7 +2,7 @@
 <rect width="960" height="600" fill="#0B1418"/>
 <text x="40" y="44" fill="#E8F0F2" font-size="26" font-weight="700">Overfall in memory</text>
 <text x="920" y="44" fill="#8A9BA3" font-size="14" text-anchor="end">2026-11-19 · from the build</text>
-<text x="40" y="86" fill="#8A9BA3" font-size="14">THE VIBE FM: 1 GB OF RAM – Linux, the VIBE's own software, the firmware</text>
+<text x="40" y="86" fill="#8A9BA3" font-size="14">THE VIBE FM: 4× CORTEX-A53, 1 GB OF RAM – Linux, the VIBE's host and the firmware share it</text>
 <rect x="40" y="96" width="880" height="22" rx="4" fill="#1B2A30"/>
 <rect x="40" y="96" width="55.0" height="22" rx="4" fill="#1FB8C9"/>
 <text x="103.0" y="112" fill="#E8F0F2" font-size="13">a firmware gets 64 MB at most (the SDK's limit) – Overfall uses all of it but 3.21 MB</text>

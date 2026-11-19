@@ -4,8 +4,8 @@
 
 ## The whole machine
 
-The VIBE FM has 1 GB of RAM. Linux, the VIBE's own software (the audio and MIDI drivers, the menu, the plugin host) and the
-firmware share it. A firmware is a WebAssembly module, and the SDK's build caps its memory at 64 MB
+The VIBE FM is a quad-core ARM Cortex-A53 with 1 GB of RAM, running Linux (the SDK's README, "Brain"). Linux, the VIBE's
+own host and the firmware share it; the host compiles the firmware to native ARM code ahead of time (WAMR AOT). A firmware is a WebAssembly module, and the SDK's build caps its memory at 64 MB
 (`--max-memory=67108864` in `.sdk/tools/build.sh`). That cap is the wall Overfall works against, not the 1 GB: a firmware
 cannot ask for more, whatever is free on the device.
 
