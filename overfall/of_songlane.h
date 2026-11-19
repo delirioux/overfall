@@ -108,6 +108,7 @@ static int songset_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
+    if (ss_tab == SS_FORM && PUB.composer == CM_OFF) { toast("THE COMPOSER IS OFF: TEMPO PAGE, KNOB 4"); return 1; }   /* (its settings rest, kept) */
     if (ss_tab == SS_TEMPO && e->id == VE_3) {            /* METER: the groove's bar (its parts laid out on it, the composer's written again) */
       int v = PUB.mt + d; if (v < 0) v = 0; if (v >= MT_COUNT) v = MT_COUNT - 1;
       if (v != PUB.mt) { cmd_send(C_METER, 0, (uint8_t)v, 0, 0.0f); PUB.mt = (uint8_t)v; PUB.bl = MT_BL[v]; toast(MT_WHAT[v]); }
@@ -134,7 +135,8 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (ss_tab == SS_FORM && e->id == VB_F1) {
-    if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST");
+    if (PUB.composer == CM_OFF) toast("THE COMPOSER IS OFF: NO SECTIONS");
+    else if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST");
     return 1;
   }
   if (ss_tab == SS_NEW) {
@@ -236,6 +238,15 @@ static void draw_songset(void)
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {
     menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
+    if (PUB.composer == CM_OFF) {                         /* the composer OFF (PLAY FREELY): its settings rest, dimmed */
+      static const char *const KN[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "CHORDS" };
+      for (int k = 0; k < 4; k++) { int cx = k * 120 + 60; if (k) vg_rect(k * 120, 84, 1, 186, LINE);
+        vg_text(KN[k], cx, 82, VG_MED, FAINT, VG_CENTER); big_knob(cx, 150, 36, 0.0f, LINE); vg_text("OFF", cx, 200, VG_BIG, FAINT, VG_CENTER); }
+      vg_text("THE COMPOSER IS OFF", 240, 56, VG_BOLD, DIM, VG_CENTER);
+      static const char *const F0[6] = { "", "", "", "", "", "" };
+      fkeys(F0, 0);
+      return;
+    }
     wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
     wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
@@ -265,7 +276,7 @@ static void draw_songset(void)
         if (of_text_width(b, VG_SMALL) > w - 4) b[w >= 34 ? 3 : 2] = 0;   /* (no room: the name's first letters, VER, CHO, BRI) */
         of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
-    } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
+    }                                                    /* (a loop: nothing to say) */
     const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "CHORDS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", hc_text(), CH_LV_NAME[PUB.seventh % CH_LV_N] };
     if (PUB.form) {                                       /* the section now: what it is for, who plays in it */
       vg_rect(4, 238, 472, 44, PANEL);
