@@ -57,7 +57,7 @@ static void draw_start(void)
   for (int r = 0; r < n; r++) {
     int sel = r == sp_sel, rh = 36;
     if (sel) { vg_rect(10, y, 460, rh - 3, PANEL2); vg_rect(10, y, 3, rh - 3, TEAL); }
-    vg_text(SP_NAME[it[r]], 24, y + 6, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(SP_NAME[it[r]], 24, y + (sel ? 2 : 6), sel ? VG_BIG : VG_MED, sel ? FOAM : TEXT2, VG_LEFT);   /* the one picked big, as on HOME */
     if (SP_MORE[it[r]]) vg_text(">", 462, y + 6, VG_MED, sel ? TEAL : DIM, VG_RIGHT);
     y += rh;
   }
