@@ -857,11 +857,14 @@ static void mx_lane(int i, int x, int w, int focus)
   vg_text("S", cx + 1 + bw / 2, by + 2, VG_SMALL, PUB.solo[i] ? BG : DIM, VG_CENTER);
 }
 
+static void lane_db(int li, char *a);   /* (of_ui.h) */
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
-  int tx = 8 + vg_text("MIXER", 8, 3, VG_BOLD, TEAL, VG_LEFT) + 12;
-  of_text_fit(mx_focus ? "DATA: LEVEL  PUSH: ALL LANES  2 PUMP 3 ENERGY 4 WIDTH" : "DATA: LANE  PUSH: ITS LEVEL  2 PUMP 3 ENERGY 4 WIDTH", 472, 3, VG_SMALL, DIM, VG_RIGHT, 472 - tx);
+  { static const char *const H[5] = { "MIXER:", "1 VOL", "2 PUMP", "3 ENERGY", "4 WIDTH" };   /* spread over the top */
+    int w[5], sum = 0; for (int i = 0; i < 5; i++) { w[i] = vg_text_width(H[i], VG_BOLD); sum += w[i]; }
+    int gap = (464 - sum) / 4, x = 8;                   /* even gaps, edge to edge */
+    for (int i = 0; i < 5; i++) { vg_text(H[i], x, 3, VG_BOLD, i ? DIM : TEAL, VG_LEFT); x += w[i] + gap; } }
   int list[OF_LAYERS], n = active_list(list);
   if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); mx_focus = 0; return; }
   int fsel = -1; for (int j = 0; j < n; j++) if (list[j] == u_sel) fsel = j;
@@ -873,13 +876,14 @@ static void draw_mixer(void)
     int x = 0;
     for (int j = 0; j < n; j++) { int w = j == n - 1 ? 480 - x : 480 / n; mx_lane(list[j], x, w, mx_focus); x += w; }
   }
-  char c[16], d[16], e4[16];
+  char a[16], c[16], d[16], e4[16];
   int l = u_sel;
+  lane_db(l, a);
   vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d); vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), e4);
   vg_rect(0, 282, 480, 38, PANEL);
-  static const char *const K[4] = { "LEVEL", "PUMP", "ENERGY", "WIDTH" };
-  const char *Vv[4] = { mx_focus ? "DATA" : "PUSH DATA", c, d, e4 };
-  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, i ? FOAM : TEAL, VG_LEFT); }
+  static const char *const K[4] = { "VOL", "PUMP", "ENERGY", "WIDTH" };
+  const char *Vv[4] = { a, c, d, e4 };
+  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
 }
 
 static int mixer_event(const vibe_event *e)
@@ -899,7 +903,8 @@ static int mixer_event(const vibe_event *e)
     return 1;
   }
   if (!PUB.role[l]) return 1;
-  if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
+  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
   else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
   else if (e->id == VE_4) u_width_set(l, t);
   else return 0;
