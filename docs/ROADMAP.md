@@ -229,8 +229,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   pedals lighter: pitch detection staggered per board and on every other sample, HARMONY's intervals per pitch,
   VOCODER's carrier and the knob-only numbers once a block
 - [x] Navigation (19 Nov): < > the page before / after wherever there are pages – a lane's pages (held: the first /
-  the last), TAPE / STRETCH, the MENU's sections, NEW SONG's steps; the lane only on a lane's page (HOME, FEEL,
-  SPACE, TRACKER, LIVE), nothing elsewhere; SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job
+  the last), TAPE / STRETCH, LIVE 1 / LIVE 2, NEW SONG's steps; the lane on a lane's page (HOME, FEEL, SPACE,
+  TRACKER); elsewhere a step through the list, as DATA (the MENU's items, the start page, ADD, the browsers); SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job
   there (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), framed; elsewhere it says how to move on
 - [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; BY HAND keeps the pads in PLAY when the
   band starts (they stay instruments)

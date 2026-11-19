@@ -363,12 +363,12 @@ static void nav_pages(int d)
     vibe_event f; memset(&f, 0, sizeof f); f.type = VIBE_EV_BUTTON; f.down = 1; f.id = d > 0 ? VB_F6 : VB_F1;
     wiz_event(&f); return;
   }
-  if (u_page == PG_MENU && !m_edit) {                    /* the MENU: the section before / after (in the list: the next one picked) */
-    int i = m_sec >= 0 ? m_sec : m_hsel;
-    do { i += d; } while (i >= 0 && i < M_COUNT && MENU_KIND[i] != MI_HEAD);
-    if (i < 0 || i >= M_COUNT) return;
-    if (m_sec >= 0 && i != M_CREDITS) sec_open(i); else m_hsel = i;
-  }
+  /* no pages here: < > walk the list as DATA does, a step at a time – < the one before, > the next (whichever way
+     DATA IN LISTS turns the wheel) */
+  if (u_page == PG_MENU && m_edit) return;              /* (in a value: DATA changes it, < > leave it alone) */
+  vibe_event f; memset(&f, 0, sizeof f);
+  f.type = VIBE_EV_ENCODER; f.id = VE_DATA; f.value = (float)wl(d);
+  vibe_on_event(&f);
 }
 
 static void pad_event(int pad, int down, float vel)
@@ -511,8 +511,8 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   /* < > the same everywhere: the page before / after where there are pages (a lane's tabs, TAPE / STRETCH, LIVE 1 /
-     LIVE 2, a sample layer's SOUND, the MENU's sections, NEW SONG's steps); the lane where the page is a lane's (HOME,
-     FEEL, SPACE, TRACKER); nothing elsewhere – never a lane changed out of sight */
+     LIVE 2, a sample layer's SOUND, NEW SONG's steps); the lane where the page is a lane's (HOME, FEEL, SPACE,
+     TRACKER); elsewhere a step through the list, as DATA – never a lane changed out of sight */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !nav_lane_page()) { if (e->down) nav_pages(e->id == VB_RIGHT ? 1 : -1); return; }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {

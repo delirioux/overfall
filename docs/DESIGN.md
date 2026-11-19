@@ -340,9 +340,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
   copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.
 - **One way to move** (19 Nov): DATA chooses on the page (a row, a lane, the tab row); < > go to the page before /
-  after wherever there are pages (a lane's tabs – held: the first / the last –, TAPE / STRETCH, the MENU's sections,
-  NEW SONG's steps) and pick the lane only where the page is a lane's (HOME, FEEL, SPACE, TRACKER, LIVE) – never a lane
-  changed out of sight; ENTER or a push opens or does what is chosen (on a lane's pages: hands the wheel to the page,
+  after wherever there are pages (a lane's tabs – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
+  SONG's steps), pick the lane where the page is a lane's (HOME, FEEL, SPACE, TRACKER), and elsewhere step through the
+  list as DATA does (the MENU, the start page, ADD, the browsers) – never a lane changed out of sight; ENTER or a push opens or does what is chosen (on a lane's pages: hands the wheel to the page,
   where it has a job there); RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
 - **The jingle, lonely** (19 Nov): not the whole song but its first phrase, remembered rather than played – a celesta
   with a faint echo, slowing as it goes, over borrowed chords (Em9, Cmaj7, Am7, Cmaj7) that end on the major seventh,
