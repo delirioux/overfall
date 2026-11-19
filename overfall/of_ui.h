@@ -594,8 +594,10 @@ void vibe_on_event(const vibe_event *e)
         if (n) u_sel = list[at];
       }
     } else if (u_song && e->id == VE_1) {                /* HOME takes a direction: knob 1 alone – on the GROOVE, the master volume */
-      int v = (int)PUB.mvol - (int)(t * 2.0f + (t > 0 ? 0.5f : -0.5f)); if (v < 0) v = 0; if (v > 200) v = 200;
-      cmd_send(C_MASTER, 0, (uint8_t)v, 0, 0.0f); PUB.mvol = (uint8_t)v;
+      static float acc; acc += t;                         /* (a knob may turn in fractions: they add up) */
+      int st = (int)acc; acc -= (float)st;
+      if (st) { int v = (int)PUB.mvol - st; if (v < 0) v = 0; if (v > 200) v = 200;
+        cmd_send(C_MASTER, 0, (uint8_t)v, 0, 0.0f); PUB.mvol = (uint8_t)v; }
     } else if (ml_state == ML_PICK && e->id >= VE_1 && e->id <= VE_4) {
       static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
       ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
@@ -870,9 +872,8 @@ static void lane_db(int li, char *a)
 }
 static void master_db(char *a)                           /* the master volume as the GROOVE lane shows it */
 {
-  float f = 1.0f - PUB.mvol * 0.005f;
-  if (f <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
-  vg_ftoa(of_db(f * f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
+  if (PUB.mvol >= 200) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
+  vg_ftoa(-0.5f * PUB.mvol, 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
 }
 #define HW 472                                           /* HOME's lanes: the whole width */
 static void draw_lane(int y, int li, int step)

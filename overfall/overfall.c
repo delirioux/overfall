@@ -1447,7 +1447,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float click = ct_tick(in, in2, s0 + k);
       df_frame(&L, &R);                                   /* DROP / FILL: riser, sweep, beat repeat, tape stop */
       master_tick(&L, &R);
-      { static float mg = 1.0f; float f = 1.0f - S.mvol * 0.005f, t = f * f; mg += (t - mg) * 0.002f; L *= mg; R *= mg; }   /* the master volume, after the bus (glides: no zipper) */
+      { static float mg = 1.0f; float t = S.mvol >= 200 ? 0.0f : vd_exp2(S.mvol * -0.5f * 0.16609640f); mg += (t - mg) * 0.002f; L *= mg; R *= mg; }   /* the master volume, after the bus (glides: no zipper) */
       if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
       { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) gr_tick(gsrc[s0 + k]); }

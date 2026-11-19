@@ -390,7 +390,7 @@ typedef struct {
   uint8_t hx[OF_MAXBARS], hq[OF_MAXBARS], pcx[3][OF_BARS], pcq[3][OF_BARS], hcolour, htags;
   uint8_t ptc[16][8];            /* a pattern's chord colour: four chords' hx then hq (of_pattern.h; PT_N patterns) */
   uint8_t meter;                 /* MT_*: the groove's bar (0 = 4/4) */
-  uint8_t mvol;                  /* the master volume, as far down as it is: its fader 1 - mvol / 200 (0 = full, as before) */
+  uint8_t mvol;                  /* the master volume, as far down as it is: 0.5 dB a step (0 = full, as before; 200 = off) */
   uint8_t spare[34];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
