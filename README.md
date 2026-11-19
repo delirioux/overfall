@@ -71,7 +71,8 @@ All seven things the FM-1 can't do:
 - **Extra memory:** 16 MB of samples, audio takes and 16 layers of 16 bars each.
 
 The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a glance in
-[overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**).
+[overfall/cheatsheet.html](overfall/cheatsheet.html) (the emulator shows it under **Cheat sheet**); where its 64 MB go in
+[docs/MEMORY.md](docs/MEMORY.md).
 
 ## Try it
 

@@ -1,0 +1,73 @@
+# Overfall in memory
+
+![Overfall's memory map](memory.svg)
+
+## The whole machine
+
+The VIBE FM has 1 GB of RAM. Linux, the VIBE's own software (the audio and MIDI drivers, the menu, the plugin host) and the
+firmware share it. A firmware is a WebAssembly module, and the SDK's build caps its memory at 64 MB
+(`--max-memory=67108864` in `.sdk/tools/build.sh`). That cap is the wall Overfall works against, not the 1 GB: a firmware
+cannot ask for more, whatever is free on the device.
+
+## How Overfall uses its 64 MB
+
+Overfall allocates nothing while it runs. Every buffer is a static array, sized when it is built, so what the build lays
+out is all it will ever use: no allocation can fail in the middle of a song, and nothing fragments over a long set. The
+price is that every feature's room is taken whether it is used or not.
+
+The table is measured from the build (`llvm-nm` on the objects), not estimated:
+
+<!-- MEMMAP -->
+| Part | Size | Share | What it holds |
+|---|---:|---:|---|
+| Audio takes | 17.58 MB | 27.5 % | three takes of up to 64 s each (CATCH kept as audio, the input recorded) |
+| Samples | 16.02 MB | 25.0 % | the pool for the pack, your own samples and RESAMPLE's results (16 MB) |
+| Recording | 9.39 MB | 14.7 % | CATCH and REC's working buffer, RESAMPLE, GRAB, the pitch analysis |
+| Export | 6.14 MB | 9.6 % | song files, WAV and stems: the rings and the import buffer |
+| UNDO | 2.74 MB | 4.3 % | 24 steps of the session, 40 patterns' room |
+| Screens | 2.40 MB | 3.8 % | the device's 480 x 320, the stage's 1280 x 720, the fonts |
+| Effects | 2.19 MB | 3.4 % | delay, reverb, ENERGY, DROP / FILL's ring |
+| Pedalboards | 2.03 MB | 3.2 % | LIVE 1, LIVE 2 and eleven lanes' boards (pitch shifters, delays, vocoders) |
+| Session and patterns | 0.94 MB | 1.5 % | the session, 16 patterns, saving and loading, the demo |
+| Sound engines | 0.77 MB | 1.2 % | voices, the physical models, wavetables, the presets and kits |
+| Everything else | 0.35 MB | 0.6 % | tables, state, small buffers, the Christmas jingle |
+| Stack | 0.25 MB | 0.4 % | the C stack (fixed by the build) |
+| **Used** | **60.79 MB** | **95.0 %** | |
+| **Free** | **3.21 MB** | **5.0 %** | room for what comes |
+<!-- /MEMMAP -->
+
+## Reading it
+
+**Audio is most of it.** Takes, samples and recording are 43 MB together, two thirds of the whole. Sound at 48 kHz costs
+96 KB a second in 16 bits: a 64-second take is 6 MB, and there are three of them. The synth engines, the sequencer and the
+whole session, the parts that make Overfall what it is, fit in under 2 MB.
+
+**The big three are the levers.** If a feature ever needs room, it comes from here, not from shaving tables:
+
+- one take slot fewer frees 5.9 MB;
+- a 12 MB sample pool instead of 16 frees 4 MB;
+- the longest take (`REC_MAX`, 64 s) sizes the takes, recording's working buffer and the export's import buffer at
+  once: 32 s instead of 64 would free about 14 MB in all.
+
+Each is a trade the player hears: fewer takes, fewer samples, shorter recordings.
+
+**UNDO is cheap for what it does.** 24 full steps back cost 2.7 MB because a step keeps only the session (about 43 KB) and
+shares the patterns' copies from one pool of 40, instead of copying all 16 patterns every step.
+
+**The pedalboards are fixed.** Thirteen boards (LIVE 1, LIVE 2, eleven lanes) at about 150 KB each. Heavy pedals (VOCODER,
+HARMONY) are limited to two per board for the CPU, not the memory: their room is already there.
+
+**The free 3.2 MB** is the margin for what is still to come and for the SDK growing between versions. A new feature that
+needs a buffer should be measured against it before it is written, not after.
+
+## Keeping this up to date
+
+After a build:
+
+```sh
+sh tools/build.sh && python3 tools/memmap.py
+```
+
+`tools/memmap.py` reads the objects of the build, groups the buffers, redraws `docs/memory.svg` and rewrites the table
+above between its markers. A new big buffer lands in "Everything else" until it is named in the script's `GROUPS`; if that
+row grows past half a megabyte, something new deserves its own row.
