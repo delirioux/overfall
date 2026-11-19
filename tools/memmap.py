@@ -10,7 +10,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, '.sdk', 'build', 'obj', 'overfall')
 MAX = 67108864                       # the SDK's --max-memory: 64 MB for a firmware
 STACK = 262144                       # -z stack-size
-DEVICE = 1024 * 1048576              # the VIBE FM's RAM (DEVICES.md)
 
 # the groups, biggest first in the picture; a symbol not named here goes to "everything else"
 GROUPS = [
@@ -61,21 +60,13 @@ def mb(b):
 
 def svg(rows, used):
     free = MAX - used
-    W, H = 960, 600
+    W, H = 960, 534
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Roboto, Helvetica, Arial, sans-serif">',
          f'<rect width="{W}" height="{H}" fill="#0B1418"/>',
          f'<text x="40" y="44" fill="#E8F0F2" font-size="26" font-weight="700">Overfall in memory</text>',
          f'<text x="920" y="44" fill="#8A9BA3" font-size="14" text-anchor="end">{datetime.date.today().isoformat()} · from the build</text>']
-    # the whole machine: 1 GB, Overfall's 64 MB a slice of it
     x0, w = 40, 880
-    o.append('<text x="40" y="86" fill="#8A9BA3" font-size="14">THE VIBE FM: 4× CORTEX-A53, 1 GB OF RAM – Linux, the VIBE\'s host and the firmware share it</text>')
-    o.append(f'<rect x="{x0}" y="96" width="{w}" height="22" rx="4" fill="#1B2A30"/>')
-    sw = w * MAX / DEVICE
-    o.append(f'<rect x="{x0}" y="96" width="{sw:.1f}" height="22" rx="4" fill="#1FB8C9"/>')
-    o.append(f'<text x="{x0 + sw + 8:.1f}" y="112" fill="#E8F0F2" font-size="13">a firmware gets 64 MB at most (the SDK\'s limit) – Overfall uses all of it but {mb(free)}</text>')
-    # the zoom
-    by, bh = 170, 64
-    o.append(f'<path d="M{x0},118 L{x0},{by} M{x0 + sw:.1f},118 L{x0 + w},{by}" stroke="#1FB8C9" stroke-width="1" stroke-dasharray="3,3" fill="none"/>')
+    by, bh = 104, 64
     o.append(f'<text x="40" y="{by - 10}" fill="#8A9BA3" font-size="14">OVERFALL\'S 64 MB</text>')
     x = x0
     for name, col, _, b in rows:
