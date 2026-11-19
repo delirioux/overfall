@@ -40,7 +40,7 @@ static int lt_build(int l, lt_tab *t)
   else {
     const of_prow *R = ptab(PUB.engine[l], &rows, &env);
     if (R) for (int r = 0; r < rows && n < LT_MAX - 20; r++) t[n++] = (lt_tab){ PG_SOUND, (uint8_t)r };
-    t[n++] = (lt_tab){ PG_LFO, 0 }; t[n++] = (lt_tab){ PG_LFO, 1 };
+    t[n++] = (lt_tab){ PG_LFO, 0 };                    /* (one page: F1 / F2 pick LFO 1 or 2) */
     if (!arp_drum_ui(l)) t[n++] = (lt_tab){ PG_ARP, 0 };
     t[n++] = (lt_tab){ PG_ARP, 1 };
   }
@@ -60,7 +60,6 @@ static int lt_cur(int l, const lt_tab *t, int n)
     if (t[i].page != u_page) continue;
     switch (u_page) {
     case PG_SOUND: if (t[i].sub == pg_row) return i; break;
-    case PG_LFO: if (t[i].sub == lf_tab) return i; break;
     case PG_ARP: if (t[i].sub == arp_row) return i; break;
     case PG_LIVE: if (t[i].sub == 255 || t[i].sub == u_pedal_sel) return i; break;
     case PG_SONGSET: if (t[i].sub == ss_tab) return i; break;
@@ -79,7 +78,6 @@ static void lt_go(int l, lt_tab t)
   if (u_page == PG_LIVE && t.page != PG_LIVE) u_bt = -1;
   switch (t.page) {
   case PG_SOUND: pg_row = t.sub; break;
-  case PG_LFO: lf_tab = t.sub; break;
   case PG_ARP: arp_row = t.sub; break;
   case PG_LIVE: u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
   case PG_SONGSET: ss_tab = t.sub; break;
@@ -98,7 +96,7 @@ static void lt_name(int l, lt_tab t, char *o)
   const char *s = "LAYER"; int n = 0;
   switch (t.page) {
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }
-  case PG_LFO: s = t.sub ? "LFO 2" : "LFO 1"; break;
+  case PG_LFO: s = lf_tab ? "LFO 2" : "LFO 1"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "WRITE" : "SEQ"; break;
@@ -152,7 +150,7 @@ static uint32_t lt_col(int l, lt_tab t)
 {
   int ok = ul_for == l;
   switch (t.page) {
-  case PG_LFO: return ok && UL.lfo[t.sub & 1].on ? TEAL : DIM;
+  case PG_LFO: return ok && (UL.lfo[0].on || UL.lfo[1].on) ? TEAL : DIM;
   case PG_ARP: return ok && (t.sub ? UL.gt_on : UL.arp_on) ? TEAL : DIM;
   case PG_SOUND: { int rows, env; ptab(PUB.engine[l], &rows, &env); return t.sub == env ? WARN : TEXT2; }
   case PG_LIVE: return t.sub != 255 && !u_lboard[l][t.sub].on ? FAINT : TEXT2;
