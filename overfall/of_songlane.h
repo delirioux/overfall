@@ -124,7 +124,10 @@ static int songset_event(const vibe_event *e)
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
       toast(v == 0 ? "THE KEY'S OWN CHORDS ONLY" : v < 40 ? "NOW AND THEN A CHORD FROM OUTSIDE THE KEY" : v < 70 ? "MORE CHORDS FROM OUTSIDE, MORE NINTHS" : "RICH: BORROWED CHORDS, NINTHS, ELEVENTHS, THIRTEENTHS"); }
-    if (ss_tab == SS_FORM && e->id == VE_4) { cmd_send(C_PROG, 0, PO2_SEV, 0, d > 0 ? 1.0f : 0.0f); PUB.seventh = (uint8_t)(d > 0); }
+    if (ss_tab == SS_FORM && e->id == VE_4) {
+      int v = PUB.seventh + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v >= CH_LV_N) v = CH_LV_N - 1;
+      cmd_send(C_PROG, 0, PO2_SEV, 0, (float)v); PUB.seventh = (uint8_t)v;
+    }
     if (ss_tab == SS_SEGUE && e->id == VE_1) { int n = sg_n(); sg_from += d; if (sg_from > n - 2) sg_from = n - 2; if (sg_from < 0) sg_from = 0; }
     if (ss_tab == SS_SEGUE && e->id == VE_2) { sg_bars_each = d > 0 ? (sg_bars_each == 2 ? 4 : 8) : (sg_bars_each == 8 ? 4 : 2); }
     return 1;
@@ -239,7 +242,7 @@ static void draw_songset(void)
     wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
     wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
     wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(3, "SEVENTHS", PUB.seventh ? "ON" : "OFF", PUB.seventh ? 1.0f : 0.0f, 0);
+    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
     if (PUB.pt_mode == PT_SONG && sg_n()) {                /* the groove's sequence: its patterns, the one playing lit */
       VIBE_ACQUIRE();
       int n = SG.n < 16 ? SG.n : 16, w = 464 / n; if (w > 92) w = 92;
@@ -266,7 +269,7 @@ static void draw_songset(void)
         of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
       }
     } else vg_text("A LOOP: TURN KNOB 1 FOR A FORM", 240, 56, VG_SMALL, DIM, VG_CENTER);
-    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "SEVENTHS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", hc_text(), PUB.seventh ? "ON" : "OFF" };
+    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "CHORDS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", hc_text(), CH_LV_NAME[PUB.seventh % CH_LV_N] };
     if (PUB.form) {                                       /* the section now: what it is for, who plays in it */
       vg_rect(4, 238, 472, 44, PANEL);
       char b[96]; int n = 0;

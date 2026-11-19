@@ -326,6 +326,23 @@ static const int8_t SCALE[S_COUNT][7] = {
 /* a chord's kind and extension (chord colour) */
 enum { CQ_AUTO, CQ_MAJ, CQ_MIN, CQ_DOM, CQ_DIM, CQ_SUS, CQ_COUNT };
 enum { CE_AUTO, CE_TRIAD, CE_7, CE_9, CE_11, CE_13, CE_ADD9, CE_COUNT };
+/* the GROOVE's CHORDS knob (S.h.sevenths): 0 TRIADS, 1 7THS, 2 9THS, 3 11THS, 4 13THS – each as far up as the chord
+   takes it in its scale: no ninth over a flat ninth, an eleventh only where it is the minor's or the sharp eleventh,
+   a thirteenth only where it is the major sixth; a diminished chord stays a seventh */
+#define CH_LV_N 5
+static const char *const CH_LV_NAME[CH_LV_N] = { "TRIADS", "7THS", "9THS", "11THS", "13THS" };
+static int ext_up(int deg, int lv, const int8_t *sc)
+{
+  int d = ((deg % 7) + 7) % 7, r = sc[d];
+#define IV(k) (((sc[(d + (k)) % 7] - r) % 12 + 12) % 12)
+  int third = IV(2), fifth = IV(4), sev = IV(6), ninth = IV(1), elev = IV(3), thir = IV(5);
+#undef IV
+  if (lv < 2 || fifth == 6 || ninth != 2) return CE_7;
+  int dom = third == 4 && sev == 10;
+  if (lv >= 4 && thir == 9) return CE_13;
+  if (lv >= 3 && ((third == 3 && elev == 5) || (third == 4 && !dom && elev == 6))) return CE_11;
+  return CE_9;
+}
 enum { HT_POP = 1, HT_CINE = 2, HT_JPOP = 4, HT_JAZZ = 8, HT_HOUSE = 16, HT_LATIN = 32, HT_SYNTH = 64, HT_DARK = 128 };
 static const char *const CQ_NAME[CQ_COUNT] = { "AS THE KEY", "MAJOR", "MINOR", "DOMINANT", "DIMINISHED", "SUS4" };
 static const char *const CE_NAME[CE_COUNT] = { "AUTO", "TRIAD", "7TH", "9TH", "11TH", "13TH", "ADD9" };
@@ -342,7 +359,7 @@ typedef struct {
   uint8_t prog[OF_MAXBARS];      /* scale degree of each bar's chord */
   uint8_t plen;                  /* the progression's bars: 4, 8 or 16 (0 = 4) */
   uint8_t user;                  /* 1: the progression is the player's (CHORDS): nothing rewrites it */
-  uint8_t sevenths;              /* 1 = the chords may carry sevenths */
+  uint8_t sevenths;              /* the CHORDS knob: 0 triads, 1 sevenths, 2 ninths, 3 elevenths, 4 thirteenths (CH_LV_*) */
   uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove; 254: BY HAND) – the GROOVE lane shows it
                                     (out of the padding before bpm: the size stays) */
   uint8_t comp;                  /* which composition it is (1..255, 0: not known): a pattern of another one brings its tempo */

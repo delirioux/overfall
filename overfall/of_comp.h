@@ -33,6 +33,7 @@ static const int8_t CQ_MODE[CQ_COUNT][7] = {
   { 0, 2, 4, 5, 7, 9, 11 }, { 0, 2, 4, 6, 7, 9, 11 }, { 0, 2, 3, 5, 7, 9, 10 },
   { 0, 2, 4, 5, 7, 9, 10 }, { 0, 1, 3, 5, 6, 8, 10 }, { 0, 2, 5, 5, 7, 9, 10 } };
 static uint8_t cs_on, cs_ext, cs_kind;
+static uint8_t cs_maxlv = CH_LV_N;      /* a holding part (cs_plain): the CHORDS knob a seventh at most */
 static int8_t cs_sc[7];
 /* the scale's own kind of chord on a degree */
 static int deg_kind(int deg)
@@ -45,7 +46,7 @@ static void cs_begin(int bar)
 {
   bar = ((bar % OF_MAXBARS) + OF_MAXBARS) % OF_MAXBARS;
   int x = S.hx[bar], q = S.hq[bar] & 15;
-  cs_ext = (uint8_t)(S.hq[bar] >> 4); cs_on = 0; cs_kind = 0;
+  cs_ext = (uint8_t)(S.hq[bar] >> 4); cs_on = 0; cs_kind = 0; cs_maxlv = CH_LV_N;
   if (!x && !q) return;
   int deg = S.h.prog[bar] % 7;
   int root = x ? x - 1 : SCALE[S.h.scale % S_COUNT][deg];
@@ -59,9 +60,9 @@ static void cs_begin(int bar)
   for (int i = 0; i < 7; i++) { int j = deg + i; cs_sc[j % 7] = (int8_t)(root + CQ_MODE[q][i] - (j >= 7 ? 12 : 0)); }
   cs_on = 1;
 }
-static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; }
+static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; cs_maxlv = CH_LV_N; }
 /* a part that holds or repeats the chord (pads, plucks): a seventh at most, the ninths and up are the chords' alone */
-static void cs_plain(void) { if (cs_ext > CE_7) cs_ext = cs_ext == CE_ADD9 ? CE_TRIAD : CE_7; }
+static void cs_plain(void) { if (cs_ext > CE_7) cs_ext = cs_ext == CE_ADD9 ? CE_TRIAD : CE_7; cs_maxlv = 1; }
 
 /* the nearest degree of the scale to a root (an anchor for a chord from outside it) */
 static int deg_near(int semi)
@@ -385,6 +386,9 @@ static int chord_notes(int deg, int sevenths, int centre, uint8_t *out)
   static const uint8_t TONES[CE_COUNT][4] = { { 0, 2, 4, 6 }, { 0, 2, 4, 255 }, { 0, 2, 4, 6 }, { 0, 2, 6, 8 },
                                               { 0, 2, 6, 10 }, { 0, 2, 6, 12 }, { 0, 2, 4, 8 } };
   int e = cs_ext < CE_COUNT ? cs_ext : 0;
+  if (sevenths > cs_maxlv) sevenths = cs_maxlv;
+  if (sevenths > 1 && cs_kind) sevenths = 1;            /* (a chord from outside the key: a seventh at most) */
+  if (e == CE_AUTO && sevenths >= 2) e = ext_up(deg, sevenths, SCALE[S.h.scale % S_COUNT]);
   if (e == CE_AUTO && cs_kind == CQ_DOM) e = CE_7;
   if (e == CE_11 && cs_kind == CQ_DOM) e = CE_9;          /* (an eleventh on a dominant fights its third) */
   const uint8_t *T = TONES[e];
@@ -680,7 +684,7 @@ static void gen_chords(of_layer *ly, int bar, uint32_t *r)
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
-  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.4f, 64, c);
+  int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
   static const uint8_t T[][8] = {
     { 0, 255 }, { 0, 8, 255 }, { 2, 6, 10, 14, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 6, 8, 14, 255 },
@@ -746,7 +750,7 @@ static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   cs_plain();
-  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.5f, 67, c);
+  int n = chord_notes(S.h.prog[bar], (cx > 0.5f ? S.h.sevenths : 0), 67, c);
   n = chord_mood(ly, S.h.prog[bar], n, 67, c);
   int span = cx > 0.55f ? 2 : 1;
   int rate = dn > 0.5f ? 1 : 2;
@@ -1097,7 +1101,7 @@ static void fg_chords(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   of_step *b = &ly->part[bar * f->W];
   int W = f->W, nb = f->nb, P = f->ps;
   uint8_t c[4];
-  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.4f, 64, c);
+  int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
   int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
   if (t > 4) t = 4;
@@ -1158,7 +1162,7 @@ static void fg_pluck(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     return;
   }
   float dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX], e = ly->feel[F_ENERGY];
-  int n = chord_notes(S.h.prog[bar], S.h.sevenths && cx > 0.5f, 67, c);
+  int n = chord_notes(S.h.prog[bar], (cx > 0.5f ? S.h.sevenths : 0), 67, c);
   n = chord_mood(ly, S.h.prog[bar], n, 67, c);
   int span = cx > 0.55f ? 2 : 1, rate = dn > 0.5f ? 1 : f->ps;
   int mode = (int)(ly->seed % 3), total = n * span, idx = 0, dir = 1;
@@ -1409,7 +1413,7 @@ static void comp_new(uint32_t seed)
   { float x = of_rf(&r); int mt = x < 0.80f ? MT_44 : x < 0.86f ? MT_34 : x < 0.91f ? MT_68 : x < 0.95f ? MT_128 : x < 0.98f ? MT_54 : MT_78;   /* METER: mostly 4/4 */
     S.meter = (uint8_t)mt; g_meter = mt; g_bl = MT_BL[mt]; }
   prog_roll(&r, S.h.prog, 0, S.hx, S.hq); S.h.plen = OF_BARS; S.h.user = 0;
-  S.h.sevenths = base[F_COMPLEX] > 0.45f;
+  S.h.sevenths = base[F_COMPLEX] > 0.45f;                 /* (7THS at most: the ninths and up are yours to turn on) */
   {
     int lo = SET.tempo_min, hi = SET.tempo_max;
     if (lo < 40) lo = 40;

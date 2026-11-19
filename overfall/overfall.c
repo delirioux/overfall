@@ -998,7 +998,7 @@ static void apply_cmd(const of_cmdmsg *m)
       int nl = (int)m->f; if (nl != 4 && nl != 8 && nl != 16) break;
       for (int b = L; b < nl; b++) { S.h.prog[b] = S.h.prog[b % L]; S.hx[b] = S.hx[b % L]; S.hq[b] = S.hq[b % L]; }   /* longer: what there is, again */
       S.h.plen = (uint8_t)nl; S.h.user = 1; break; }
-    case PO2_SEV: S.h.sevenths = (uint8_t)(m->f > 0.5f); break;
+    case PO2_SEV: { int v = (int)(m->f + 0.5f); S.h.sevenths = (uint8_t)(v < 0 ? 0 : v >= CH_LV_N ? CH_LV_N - 1 : v); } break;
     case PO2_LOCK: S.h.user = (uint8_t)(m->f > 0.5f); harm = 0; break;
     case PO2_NEW: {                                      /* the composer's idea: a progression per 4 bars */
       uint32_t r = S.seed ^ (uint32_t)a_clock * 2654435761u;

@@ -697,7 +697,8 @@ static void bar_name(int bar, char *out)
 {
   bar %= OF_MAXBARS;
   int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4;
-  if (!x && !k0 && e == CE_AUTO) { chord_name(PUB.prog[bar] % 7, PUB.seventh, out); return; }
+  if (!x && !k0 && e == CE_AUTO && PUB.seventh < 2) { chord_name(PUB.prog[bar] % 7, PUB.seventh, out); return; }
+  if (!x && !k0 && e == CE_AUTO) e = ext_up(PUB.prog[bar] % 7, PUB.seventh, SCALE[PUB.scale % S_COUNT]);   /* (the CHORDS knob: 9THS and up) */
   int k = bar_kind(bar);
   if (e == CE_AUTO) e = (PUB.seventh || k == CQ_DOM) ? CE_7 : CE_TRIAD;
   if (!x && !k0 && e == CE_7) { chord_name(PUB.prog[bar] % 7, 1, out); return; }   /* (the scale's own seventh) */

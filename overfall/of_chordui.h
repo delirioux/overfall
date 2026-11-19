@@ -111,7 +111,7 @@ static int chords_event(const vibe_event *e)
     if (!b->used) { toast("NOTHING IN THIS SLOT"); return 1; }
     if (b->len != L) ch_send(PO2_LEN, 0, (float)b->len);
     for (int k = 0; k < b->len && k < OF_MAXBARS; k++) { ch_set(k, b->prog[k] % 7); if (b->hx[k] || b->hq[k]) ch_col(k, b->hx[k], b->hq[k]); }
-    ch_send(PO2_SEV, 0, b->sev ? 1.0f : 0.0f);
+    ch_send(PO2_SEV, 0, (float)(b->sev < CH_LV_N ? b->sev : 1));
     toast("LOADED: THE LAYERS FOLLOW FROM THE NEXT BAR"); return 1; }
   case VB_F4:
     if (u_shift) { if (L > 4) { ch_send(PO2_COPY, 0, 0.0f); toast("BARS 1-4 OVER THE REST"); } return 1; }
