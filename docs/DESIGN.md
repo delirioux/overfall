@@ -357,7 +357,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   with the tempo (the duck: the PUMP amount times the square of a straight fall).
 - **The GROOVE lane, plainer** (19 Nov): no header line over it any more (LAYERS, the sound, n / 16), no "A LOOP: NO
   FORM"; the key, scale and tempo bigger, the chord now big; at its end the master volume (knob 1), as a lane has its
-  volume. The band's MOOD left it: MENU > NOW PLAYING > MOOD (EVERY LAYER), and each lane's FEEL.
+  volume. The band's MOOD left it, and the menu: the GROOVE's own FEEL pages (FEEL 1-4, FEEL 5-8, after TEMPO) work
+  the whole band – each control the lanes' average, turned: every lane moves by as much, keeping their differences;
+  RANDOM nudges, RESET, a push puts the last one back to the middle. Each lane's FEEL stays for the fine work.
 - **The start page, one list** (19 Nov): PLAY FREELY (once MANUAL / BY HAND) · LOAD A GROOVE > · COMPOSE START CLEAN
   (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (PLAY, HOME or RETURN keep the last session); '>' where a page

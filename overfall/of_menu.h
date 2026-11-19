@@ -10,14 +10,12 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_BMOOD, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY,
-       M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
+enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_RESUME, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_DEVICE, M_AUDIO, M_CPU, M_VOICES, M_MEM, M_SAMPLES, M_VERSION, M_LICENSE, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION,
-  MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
+  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_INFO, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "MOOD (EVERY LAYER)", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
+  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)",
   "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A SONG FILE (.OVERFALL)", "AT POWER-ON",
   "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY",
   "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "DEVICE", "AUDIO", "LOAD", "VOICES", "MEMORY", "SAMPLES", "VERSION", "LICENCE",
@@ -99,9 +97,6 @@ static void menu_change(int i, float t)
     toast(v == CM_EVOLVES ? "THE COMPOSER EVOLVES THE GROOVE" : v == CM_SONG ? "THE SECTIONS ONLY: THE PARTS STAY" : v == CM_HOLDS ? "THE COMPOSER HOLDS: NOTHING CHANGES BY ITSELF" : "THE COMPOSER IS OFF: ONLY WHAT YOU PLAY, AND A WRITE YOU ASK FOR"); break; }
   case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
-  case M_BMOOD:                                          /* every played layer darker or brighter at once (from the next bar) */
-    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) fl_set(l, F_MOOD, PUB.feel_to[l][F_MOOD] + d * 0.05f);
-    break;
   default: break;
   }
 }
@@ -278,14 +273,6 @@ static void menu_value(int i, char *out)
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }
   case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;
   case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
-  case M_BMOOD: {                                        /* the layers' mood, on average */
-    float a = 0.0f; int k = 0;
-    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) { a += PUB.feel_to[l][F_MOOD]; k++; }
-    if (!k) { const char *s = "NO LAYERS"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-    a /= (float)k;
-    const char *s = a < 0.35f ? "DARK " : a > 0.65f ? "BRIGHT " : "BETWEEN ";
-    int n = 0; while (*s) out[n++] = *s++; vg_itoa((int)(a * 100.0f + 0.5f), out + n); n = (int)strlen(out); out[n++] = ' '; out[n++] = '%'; out[n] = 0;
-    break; }
   case M_DEVICE: { vibe_device_info d; vibe_device(&d); int n = 0; for (int k = 0; k < 31 && d.name[k]; k++) out[n++] = d.name[k]; if (!n) { const char *s = "VIBE FM"; while (*s) out[n++] = *s++; } out[n] = 0; break; }
   case M_AUDIO: { vg_itoa((int)SR, out); int n = (int)strlen(out); const char *s = " Hz, 2 flows"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_CPU: { vg_itoa((int)(PUB.load * 100.0f + 0.5f), out); int n = (int)strlen(out); const char *s = " % of budget (estimate)"; while (*s) out[n++] = *s++; out[n] = 0; break; }

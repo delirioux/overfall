@@ -102,7 +102,7 @@ static void draw_song_lane(int y, int tall, int step)
 }
 
 /* the GROOVE's TEMPO tab: the knobs */
-static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_BMOOD, M_COMPOSER };
+static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_TEMPO, M_COMPOSER };   /* (knob 3: METER, its own) */
 
 /* the SONG lane's own page: TEMPO, FORM and NEW (CHORDS and PATTERNS are their own pages, as tabs) */
 static int songset_event(const vibe_event *e)
@@ -222,7 +222,7 @@ static void draw_songset(void)
   char v[4][48];
   if (ss_tab == SS_TEMPO) {
     wz_kw = 88; draw_meters_at(354, 50);                /* the band as it sounds: the stereo picture and the meters */
-    menu_value(M_TEMPO, v[0]); menu_value(M_SWING, v[1]); menu_value(M_BMOOD, v[2]);
+    menu_value(M_TEMPO, v[0]); menu_value(M_SWING, v[1]);
     { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) v[3][n++] = *q; v[3][n++] = ' '; for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) v[3][n++] = *q; v[3][n] = 0; }
     float m = sl_mood();
     wz_knob(0, "TEMPO", v[0], (PUB.bpm - 40.0f) / 200.0f, 0);

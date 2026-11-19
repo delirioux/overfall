@@ -20,6 +20,19 @@ static float fl_clip[F_COUNT + 1]; static int fl_has_clip;
 static float fl_now(int l, int f) { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel[l][f]; }
 static float fl_to(int l, int f)  { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel_to[l][f]; }
 
+/* the GROOVE's FEEL (its pages, with the GROOVE lane picked): the whole band – each control the lanes' average, turned:
+   every lane moves by as much, so they keep their differences */
+static int fl_band(void) { return u_song; }
+static int fl_lane_ok(int l) { return PUB.role[l] && PUB.role[l] < R_TAKE; }
+static float fl_avg(int f, int to)
+{
+  float a = 0.0f; int k = 0;
+  for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) { a += to ? fl_to(l, f) : fl_now(l, f); k++; }
+  return k ? a / (float)k : 0.5f;
+}
+static float fv_now(int f) { return fl_band() ? fl_avg(f, 0) : fl_now(u_sel, f); }
+static float fv_to(int f)  { return fl_band() ? fl_avg(f, 1) : fl_to(u_sel, f); }
+
 static int fl_last;                      /* the feel control turned last (DATA push puts it back) */
 static void fl_set(int l, int f, float v)
 {
@@ -30,8 +43,37 @@ static void fl_set(int l, int f, float v)
   cmd_send(C_FEEL, (uint8_t)l, (uint8_t)f, 0, v);
 }
 
+static int feel_band_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id > VE_4) return 0;
+    int f = e->id + fl_bank * 4;
+    if (f >= FEEL_N) return 1;
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) fl_set(l, f, fl_to(l, f) + e->value * 0.01f);
+    fl_last = f;
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  switch (e->id) {
+  case VB_DATA_PUSH:                                    /* the control turned last, every lane back to the middle */
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) fl_set(l, fl_last, fl_last == F_SWING || fl_last == F_COUNT ? 0.0f : 0.5f);
+    toast("THE BAND: BACK TO THE MIDDLE"); return 1;
+  case VB_F1: fl_bank = 0; return 1;
+  case VB_F2: fl_bank = 1; return 1;
+  case VB_F5: {                                         /* RANDOM: a nudge for every lane */
+    uint32_t r = (uint32_t)vibe_frames() * 2654435761u;
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(l, f) + (of_rf(&r) - 0.5f) * 0.3f);
+    toast("A NEW FEEL FOR THE BAND"); return 1; }
+  case VB_F6:
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < FEEL_N; f++) fl_set(l, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
+    toast("THE BAND'S FEEL RESET"); return 1;
+  default: return 0;
+  }
+}
+
 static int feel_event(const vibe_event *e)
 {
+  if (fl_band()) return feel_band_event(e);
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA) {
       int list[OF_LAYERS], n = active_list(list), at = 0;
@@ -84,6 +126,7 @@ static void draw_feel(void)
   vg_text("FEEL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   b[0] = (char)('0' + (u_sel + 1) / 10); b[1] = (char)('0' + (u_sel + 1) % 10); b[2] = ' '; b[3] = 0;
   { int n = 3; for (const char *p = ROLE_NAME[PUB.role[u_sel] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }
+  if (fl_band()) { const char *p = "THE BAND"; int n = 0; while (*p) b[n++] = *p++; b[n] = 0; }
   int tx = 12 + vg_text_width("FEEL", VG_BOLD) + 8;
   tx += vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
   of_text_fit("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
@@ -106,7 +149,7 @@ static void draw_feel(void)
     vg_text(FEEL_LOW[f], x + w / 2, y0 + h - 16, VG_SMALL, FAINT, VG_CENTER);
     int ty = y0 + 38, th = h - 60;
     vg_rect(x + w / 2 - 1, ty, 3, th, LINE);
-    float now = fl_now(u_sel, f), to = fl_to(u_sel, f);
+    float now = fv_now(f), to = fv_to(f);
     int yn = ty + (int)((1.0f - now) * th), yt = ty + (int)((1.0f - to) * th);
     vg_rect(x + w / 2 - 1, yn, 3, ty + th - yn, act ? TEAL : FAINT);
     if (vd_absf(to - now) > 0.005f) vg_rect(x + 10, yt, w - 20, 1, FOAM);   /* where it goes */
@@ -118,7 +161,7 @@ static void draw_feel(void)
     int f = fl_bank * 4 + i;
     if (f >= FEEL_N) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
     K[i] = FEEL_NAME[f];
-    int a = (int)(fl_now(u_sel, f) * 100.0f + 0.5f), z = (int)(fl_to(u_sel, f) * 100.0f + 0.5f);
+    int a = (int)(fv_now(f) * 100.0f + 0.5f), z = (int)(fv_to(f) * 100.0f + 0.5f);
     vg_itoa(a, v[i]);
     if (a != z) { int k = (int)strlen(v[i]); v[i][k++] = ' '; v[i][k++] = '>'; v[i][k++] = ' '; vg_itoa(z, v[i] + k); }
     Vv[i] = v[i];
@@ -126,7 +169,8 @@ static void draw_feel(void)
   c_encoders(K, Vv);
   static const char *const F[6] = { "1-4", "5-8", "TO ALL", "COPY", "RANDOM", "RESET" };
   static const char *const FP[6] = { "1-4", "5-8", "TO ALL", "PASTE", "RANDOM", "RESET" };
-  c_softkeys(fl_has_clip ? FP : F, fl_bank);
+  static const char *const FB[6] = { "1-4", "5-8", "", "", "RANDOM", "RESET" };   /* (the band: no TO ALL, no COPY) */
+  c_softkeys(fl_band() ? FB : fl_has_clip ? FP : F, fl_bank);
 }
 
 #endif

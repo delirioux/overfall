@@ -31,7 +31,8 @@ The ears' turn: everything that makes a sound, played through.
 
 **Session 2: the kits and the moods**
 - [ ] The fourteen kits, each drum on the pads: kick and snare carry, nothing harsh
-- [ ] MOOD (EVERY LAYER) from dark to bright on a playing groove: it changes, it does not break up
+- [ ] The GROOVE's FEEL pages on a playing groove: ENERGY, DENSITY, MOOD (tense ↔ warm) for the whole band – it changes,
+  it does not break up; the lanes keep their differences
 - [ ] PUMP on a pad and a bass (LEVELS page) at 30, 60, 100 %: the breathing is heard in time, also with a sample kit,
   and goes on while the drum lane is muted
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway

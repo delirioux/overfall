@@ -20,7 +20,7 @@ static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r != R_INP
 static int lt_synth(int l) { int r = PUB.role[l]; return r && r < R_TAKE && PUB.engine[l] != E_SAMPLE; }
 static int lt_page(int pg)
 {
-  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE;   /* the GROOVE lane's pages */
+  if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE || pg == PG_FEEL;   /* the GROOVE lane's pages */
   return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
       || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && u_bt >= 0); }
 
@@ -28,7 +28,8 @@ static int lt_build(int l, lt_tab *t)
 {
   int n = 0, rows, env;
   if (u_song) {                                          /* the SONG lane: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW */
-    t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
+    t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };   /* (FEEL: the whole band) */
+    t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
     t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_TLINE, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
     return n;
   }
