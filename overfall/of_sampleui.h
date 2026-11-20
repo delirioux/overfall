@@ -262,7 +262,7 @@ static void fv_load(void) { if (fv_loaded) return; fv_loaded = 1; if (vibe_store
 static int fv_find(const char *path) { fv_load(); for (int i = 0; i < FV.n; i++) if (!strcmp(FV.p[i], path)) return i; return -1; }
 static int sb_fav_mode(void) { return sb_path[0] == '*'; }
 static int sb_sort;                      /* 0 NAME (as the host lists), 1 SIZE */
-static int sb_seek, sb_seek_i, sb_src_n; /* MENU > SESSIONS > LOAD A SONG FILE: each source's "VIBE FM/overfall" tried in turn */
+static int sb_seek, sb_seek_i, sb_src_n; /* MENU > SESSIONS > LOAD A GROOVE: each source's "VIBE FM/overfall" tried in turn */
 static void sb_go(const char *path);
 static void sb_seek_next(void)
 {
@@ -692,7 +692,7 @@ static void sb_after_load(int idx)
   LD.then = THEN_NONE;
 }
 
-static int sb_songs, sf_sel;             /* LOAD A SONG FILE: the browser as a song loader (THE DEMO first, the song files) */
+static int sb_songs, sf_sel;             /* LOAD A GROOVE: the browser as a loader (THE DEMO, the saved slots, the song files) */
 static void sb_open(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; }
 static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; }   /* the song files: straight to the first VIBE FM/overfall that has some */
 
