@@ -21,7 +21,7 @@ CHRISTMAS, PLAY JINGLE BELLS. The GROOVE's FEEL pages; MOOD out of the menu.
 
 **Decided** (20 Nov): no MORE page; the menu stays as it is (no cuts in NEW GROOVES, NOW PLAYING, CONNECTIONS,
 SYSTEM); the NEW SONG wizard keeps its six steps; TIMELINE stays a page of its own, after SONG. PLAY THE DEMO lives
-in LOAD A GROOVE. Open: the lane's F keys, one MOTION page (ARP, GATE, LFO).
+in LOAD A GROOVE (with the saved slots and the song files, 20 Nov). Open: the lane's F keys, one MOTION page (ARP, GATE, LFO).
 
 Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / SHIFT) · **CUT** (a second way in, gone)
 
@@ -78,7 +78,7 @@ Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / 
 | NOW PLAYING | COMPOSER · TEMPO · SWING · MOOD · FORM · SECTION · KEY CHANGE · CHORDS | **CUT**: the GROOVE lane has them (to check one by one: SECTION and MOOD) |
 | | HAND PLAY | **HIDE** (MORE, into MIDI) |
 | | REC (NOTES INTO A PART) | **CUT** (SEQ F5) |
-| SESSIONS | SAVE TO · LOAD · EXPORT · LOAD A SONG FILE · AT POWER-ON | **KEEP** (5) |
+| SESSIONS | SAVE TO · LOAD · EXPORT · LOAD A GROOVE · AT POWER-ON | **KEEP** (5) |
 | CONNECTIONS | MIDI, CLOCK & CV · CLK IN · PEDAL · CUE · FIRMWARE LIBRARY | **HIDE** (MORE > CONNECTIONS; CLK IN into MIDI) |
 | | HEADPHONES | **KEEP** |
 | SYSTEM | THEME · CHRISTMAS | **KEEP** (2) |

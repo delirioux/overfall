@@ -223,6 +223,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] LOAD A GROOVE (20 Nov): one screen from the start page and MENU > SESSIONS (once LOAD A SONG FILE) – PLAY THE
+  DEMO, the filled saved slots with key and tempo, the song files; a push loads; RETURN: the start page
+- [x] ADD > YOUR OWN SYNTH opens on SOUND (20 Nov: it fell back to LAYER before the new layer was there)
 - [x] COMPOSER (the GROOVE lane's knob 4, its TEMPO tab, MENU > NOW PLAYING): EVOLVES (as ever), SONG ONLY (the
   sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
   on repeats, no fills – only what you play and a WRITE you ask for; MANUAL starts with it, a new composed groove or

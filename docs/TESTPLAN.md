@@ -24,6 +24,7 @@ The ears' turn: everything that makes a sound, played through.
   that style, nothing much louder or quieter than the rest
 - [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
+- [ ] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
 - [ ] PHYS nature on the SFX lane: RAIN, DROPS, WATERFALL, THUNDER, each knob end to end
@@ -64,7 +65,9 @@ What the test player cannot do: files, audio takes, long sessions.
 
 **Session 2: files in and out**
 - [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up
-- [ ] LOAD A SONG FILE: the song from above comes back as it was saved
+- [ ] LOAD A GROOVE: the song from above comes back as it was saved
+- [ ] LOAD A GROOVE (start page and MENU > SESSIONS): PLAY THE DEMO, every filled slot (key and tempo right), the song
+  files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
 
 **Session 3: building and playing long**

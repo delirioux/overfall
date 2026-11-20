@@ -216,7 +216,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   take is running).
 - **Export** (0.4): the song as a `.overfall` file and as WAV – the mix and stems – STUDIO (32-bit float, as it runs; the
   default), 24-BIT or 16-BIT (dithered), at the rate it runs or an industry standard (44.1, 48, 88.2, 96 kHz, converted
-  with a windowed sinc). LOAD A SONG FILE (MENU › SESSIONS) brings a `.overfall` back.
+  with a windowed sinc). LOAD A GROOVE (the start page, MENU › SESSIONS) brings a `.overfall` back.
 - **Siren Space** is speaker-safe by construction: the ear delay acts on the low band only; AMOUNT 0 is plain panning.
 - **Patterns and the song** (15 Nov): instead of scenes stored as sections, a **pattern** is a whole snapshot of the band
   – every layer's part, sound, mix, feel, place in Siren Space, pedalboard, ARP / GATE and TAPE, with the chords and the
@@ -367,6 +367,10 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (PLAY, HOME or RETURN keep the last session); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
+- **LOAD A GROOVE, one screen** (20 Nov): PLAY THE DEMO, the filled saved slots (SLOT 1–8, with key and tempo), then
+  the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
+  same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
+  the plugin), the song files on the card, stick or media folder.
 - **The start page, quiet** (19 Nov): no key, chord, section or tempo in the top bar before anything is set up; GIG,
   LIVE SET and MANUAL big in their colours; no explanations. MENU › THE START PAGE opens it any time (the GROOVE's NEW
   page is gone). MENU › SYSTEM › MESSAGES: how long a message stays on screen, 1 to 10 s (1.6 s as before).
