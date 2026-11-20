@@ -447,7 +447,7 @@ static int sound_event(const vibe_event *e)
   if (sv_open) return sv_event(e);
   int l = u_sel, n, env;
   const of_prow *R = ptab(PUB.engine[l], &n, &env);
-  if (!R) { u_page = PG_LAYER; return 0; }
+  if (!R) { if (PUB.role[l]) u_page = PG_LAYER; return 0; }   /* (a layer just added isn't published yet: stay) */
   if (pg_row >= n) pg_row = n - 1;
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA) { pg_row += wl(e->value > 0 ? 1 : -1); if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; return 1; }
