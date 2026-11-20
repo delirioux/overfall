@@ -20,7 +20,7 @@ it.
   - physical modelling (plucked and struck strings, mallets, keys)
   - drum synthesis
   - the **audio layer**: your own recorded input as a playable, changeable sound (see 3)
-- **A choice at every start:** the start page asks – continue the last session, start clean, a random groove, NEW SONG
+- **A choice at every start:** the start page asks – the last session (in LOAD A GROOVE), start clean, a random groove, NEW SONG
   step by step, or the demo (MENU › SESSIONS › AT POWER-ON can make one of them the start).
 
 ## 2. The composer
@@ -365,7 +365,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   RANDOM nudges, RESET, a push puts the last one back to the middle. Each lane's FEEL stays for the fine work.
 - **The start page, one list** (19 Nov): PLAY FREELY (once MANUAL / BY HAND) · LOAD A GROOVE > · COMPOSE START CLEAN
   (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
-  STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (PLAY, HOME or RETURN keep the last session); '>' where a page
+  STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (20 Nov: the band starts empty – the last session is
+  LOAD A GROOVE › THE LAST SESSION; a DAW's project still comes back as it kept it); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
 - **LOAD A GROOVE, one screen** (20 Nov): PLAY THE DEMO, the filled saved slots (SLOT 1–8, with key and tempo), then
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the

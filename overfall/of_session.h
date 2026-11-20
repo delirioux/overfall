@@ -274,6 +274,7 @@ static void ss_host_save(void)
   if (ss_state != SS_IDLE) return;
   ss_audio_op(SS_OP_SNAP);                                 /* (as a SAVE takes it: a pattern playing keeps the groove's own form) */
   ss_write(0);
+  { uint8_t one = 1; vibe_store_write("hostkept", &one, 1); }   /* (a host that keeps state, a DAW: its project resumes) */
 }
 
 /* ---- loading -------------------------------------------------------------------------------------------------- */
@@ -411,7 +412,9 @@ static void ss_resume(void)
   if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
   if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
   if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
-  if ((pw_mode != PW_ASK && pw_mode != PW_LAST) || !ss_read_head(ss_resume_set.slot)) return;
+  /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
+  uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
+  if ((pw_mode != PW_LAST && !(pw_mode == PW_ASK && host)) || !ss_read_head(ss_resume_set.slot)) return;
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);

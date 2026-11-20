@@ -66,7 +66,8 @@ What the test player cannot do: files, audio takes, long sessions.
 **Session 2: files in and out**
 - [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
-- [ ] LOAD A GROOVE (start page and MENU > SESSIONS): PLAY THE DEMO, every filled slot (key and tempo right), the song
+- [ ] Power-on with the start page: the band is empty (HOME shows NO LAYERS); in a DAW, a saved project comes back as it was
+- [ ] LOAD A GROOVE (start page and MENU > SESSIONS): THE LAST SESSION, PLAY THE DEMO, every filled slot (key and tempo right), the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
 

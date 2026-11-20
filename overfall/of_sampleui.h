@@ -738,7 +738,7 @@ static void sb_enter(void)
   else ld_start(p, THEN_PREVIEW);
 }
 
-/* the song loader's rows: -1 THE DEMO, -2 - n the saved SLOT n (1-8, only the filled ones), then the browser's sources,
+/* the song loader's rows: -1 THE DEMO, -2 THE LAST SESSION (autosaved), -2 - n the saved SLOT n (1-8, only the filled ones), then the browser's sources,
  * folders and song files (no WAVs) */
 static int sf_slot_ok(int slot);                 /* (of_menu.h) */
 static void sf_slot_info(int slot, char *o);
@@ -746,7 +746,7 @@ static void ss_load(int slot);                   /* (of_session.h) */
 static int sf_rows(int *r)
 {
   int n = 0; r[n++] = -1;
-  for (int k = 1; k <= 8; k++) if (sf_slot_ok(k)) r[n++] = -2 - k;
+  for (int k = 0; k <= 8; k++) if (sf_slot_ok(k)) r[n++] = -2 - k;
   for (int i = 0; i < sb_n && n < SB_MAX + 1; i++) if (sb_e[i].kind != 0 || xi_is_song(sb_e[i].name)) r[n++] = i;
   return n;
 }
@@ -828,7 +828,7 @@ static void draw_songfiles(void)
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
     char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' - 2 - i);
-    const char *src = i == -1 ? "PLAY THE DEMO" : i < -1 ? sl : sb_e[i].name;
+    const char *src = i == -1 ? "PLAY THE DEMO" : i == -2 ? "THE LAST SESSION" : i < -1 ? sl : sb_e[i].name;
     for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(*q >= 'a' && *q <= 'z' ? *q - 32 : *q);
     nm[m] = 0;
     of_text_fit(nm, 24, y + (sel ? 1 : 4), sel ? VG_BIG : VG_MED, sel ? FOAM : i < 0 ? TEAL : TEXT2, VG_LEFT, 420);
