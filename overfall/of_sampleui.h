@@ -738,17 +738,22 @@ static void sb_enter(void)
   else ld_start(p, THEN_PREVIEW);
 }
 
-/* the song loader's rows: -1 THE DEMO, then the browser's sources, folders and song files (no WAVs) */
+/* the song loader's rows: -1 THE DEMO, -2 - n the saved SLOT n (1-8, only the filled ones), then the browser's sources,
+ * folders and song files (no WAVs) */
+static int sf_slot_ok(int slot);                 /* (of_menu.h) */
+static void sf_slot_info(int slot, char *o);
+static void ss_load(int slot);                   /* (of_session.h) */
 static int sf_rows(int *r)
 {
   int n = 0; r[n++] = -1;
+  for (int k = 1; k <= 8; k++) if (sf_slot_ok(k)) r[n++] = -2 - k;
   for (int i = 0; i < sb_n && n < SB_MAX + 1; i++) if (sb_e[i].kind != 0 || xi_is_song(sb_e[i].name)) r[n++] = i;
   return n;
 }
 static void demo_start(void);
 static int songfile_event(const vibe_event *e)
 {
-  static int r[SB_MAX + 1]; int n = sf_rows(r);
+  static int r[SB_MAX + 9]; int n = sf_rows(r);
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA || e->id == VE_1) { sf_sel += e->id == VE_DATA ? wl(e->value > 0 ? 1 : -1) : (e->value > 0 ? 1 : -1); if (sf_sel < 0) sf_sel = 0; if (sf_sel >= n) sf_sel = n - 1; }
     return 1;
@@ -756,7 +761,8 @@ static int songfile_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1) {
     int i = r[sf_sel % n];
-    if (i < 0) { go_home(); demo_start(); return 1; }
+    if (i == -1) { go_home(); demo_start(); return 1; }
+    if (i < -1) { go_home(); ss_load(-2 - i); return 1; }   /* a saved slot */
     sb_sel = i; sb_enter(); sf_sel = 0; return 1;
   }
   return e->id >= VB_F2 && e->id <= VB_F6;               /* (none of the sample tools here) */
@@ -809,10 +815,11 @@ static void sb_fmt1(char *o, float v)   /* one decimal */
 static int sb_cat(char *o, const char *s) { int n = (int)strlen(o); while (*s) o[n++] = *s++; o[n] = 0; return n; }
 
 static void fkeys(const char *const F[6], int lit);   /* (of_layerui.h) */
+static int sf_nslots(const int *r, int n) { int k = 0; for (int j = 0; j < n; j++) if (r[j] < -1) k++; return k; }
 static void draw_songfiles(void)
 {
-  vg_text("LOAD A SONG FILE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  static int r[SB_MAX + 1]; int n = sf_rows(r);
+  vg_text("LOAD A GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  static int r[SB_MAX + 9]; int n = sf_rows(r);
   if (sf_sel >= n) sf_sel = n - 1;
   static int top; if (sf_sel < top) top = sf_sel; if (sf_sel >= top + 7) top = sf_sel - 6;
   vg_rect(4, 50, 472, 230, PANEL);
@@ -820,13 +827,15 @@ static void draw_songfiles(void)
     int row = top + k, i = r[row], y = 56 + k * 32, sel = row == sf_sel;
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
-    const char *src = i < 0 ? "PLAY THE DEMO" : sb_e[i].name;
+    char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' - 2 - i);
+    const char *src = i == -1 ? "PLAY THE DEMO" : i < -1 ? sl : sb_e[i].name;
     for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(*q >= 'a' && *q <= 'z' ? *q - 32 : *q);
     nm[m] = 0;
     of_text_fit(nm, 24, y + (sel ? 1 : 4), sel ? VG_BIG : VG_MED, sel ? FOAM : i < 0 ? TEAL : TEXT2, VG_LEFT, 420);
     if (i >= 0 && sb_e[i].kind != 0) vg_text(">", 462, y + 4, VG_MED, sel ? TEAL : DIM, VG_RIGHT);   /* a source or a folder */
+    if (i < -1) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
-  if (n == 1 && !sb_want) vg_text("NO SONG FILES HERE", 240, 120, VG_SMALL, DIM, VG_CENTER);
+  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO SONG FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
   static const char *const F[6] = { "LOAD", "", "", "", "", "" };
   fkeys(F, 0);
 }

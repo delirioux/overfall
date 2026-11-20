@@ -135,6 +135,19 @@ static void by_hand(void)
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
   toast("PLAY FREELY: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
 }
+/* LOAD A GROOVE's saved slots: filled (this build's), and their key and tempo */
+static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1; }
+static void sf_slot_info(int slot, char *o)
+{
+  const of_ssinfo *f = &ss_info[slot]; char b[8]; int n = 0;
+  for (const char *p = NOTE_NAME[f->root % 12]; *p; p++) o[n++] = *p;
+  o[n++] = ' ';
+  for (const char *p = SCALE_NAME[f->scale % S_COUNT]; *p && n < 20; p++) o[n++] = *p;
+  o[n++] = ' '; o[n++] = ' ';
+  vg_itoa((int)(f->bpm + 0.5f), b); for (const char *p = b; *p; p++) o[n++] = *p;
+  for (const char *p = " BPM"; *p; p++) o[n++] = *p;
+  o[n] = 0;
+}
 /* LOAD A GROOVE: the LOAD A SONG FILE screen (THE DEMO first, then the song files) */
 static void gig_open(void)
 {
