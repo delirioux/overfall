@@ -504,7 +504,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_MENU && m_edit) m_edit = 0;           /* out of the value, back to walking the menu */
     else if (u_page == PG_LIVE && u_pick >= 0) u_pick = -1;     /* ADD's chooser closes, nothing added */
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
-    else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = sb_songs ? PG_MENU : PG_MAIN; sb_songs = 0; } else sf_sel = 0; }
+    else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = sb_songs && u_from_start ? PG_START : sb_songs ? PG_MENU : PG_MAIN; if (sb_songs) u_from_start = 0; sb_songs = 0; } else sf_sel = 0; }
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
     else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
