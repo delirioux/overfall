@@ -354,7 +354,7 @@ static void draw_midi(void)
   if (MD_LAYER(md_sel)) { int n = 0; while (a[n] && a[n] != ' ') n++; a[n] = 0; }
   const char *K[4] = { MD_LAYER(md_sel) ? "NOTES OUT" : md_label(md_sel, lb), MD_LAYER(md_sel) ? "CHANNEL" : "", "TEMPO", "LEADS" };
   if (MD_LAYER(md_sel)) vg_itoa(MS.lay_ch[md_sel - MD_L0] + 1, c); else c[0] = 0;
-  vg_ftoa(PUB.bpm, 1, t);
+  vg_itoa((int)(PUB.bpm + 0.5f), t);
   static const char *const LD[3] = { "OVERFALL", "MIDI / DAW", "CLK IN" };
   const char *Vv[4] = { a, c, t, LD[PUB.lead % 3] };
   vg_rect(0, 238, 480, 42, PANEL);

@@ -119,7 +119,7 @@ static void menu_change(int i, float t)
     vibe_store_write("toast", &u_toast_s, 1); toast("A MESSAGE STAYS THIS LONG"); break; }
   case M_COMPOSER: { int v = (PUB.composer + d + CM_COUNT) % CM_COUNT; cmd_send(C_COMPOSER, 0, (uint8_t)v, 0, 0.0f); PUB.composer = (uint8_t)v;
     toast(v == CM_EVOLVES ? "THE COMPOSER EVOLVES THE GROOVE" : v == CM_SONG ? "THE SECTIONS ONLY: THE PARTS STAY" : v == CM_HOLDS ? "THE COMPOSER HOLDS: NOTHING CHANGES BY ITSELF" : "THE COMPOSER IS OFF: ONLY WHAT YOU PLAY, AND A WRITE YOU ASK FOR"); break; }
-  case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + d * 0.5f, 40.0f, 240.0f)); break;
+  case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, bpm_step(d)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
   default: break;
   }
@@ -311,7 +311,7 @@ static void menu_value(int i, char *out)
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }
-  case M_TEMPO: vg_ftoa(PUB.bpm, 1, out); break;
+  case M_TEMPO: vg_itoa((int)(PUB.bpm + 0.5f), out); break;
   case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
   default: break;
   }
@@ -415,7 +415,7 @@ static void draw_menu(void)
   char a[64], b[16];
   menu_value(m_sel, a);
   { int n = 0; while (a[n] && n < 18) n++; a[n] = 0; }       /* (what fits the frame below) */
-  vg_ftoa(PUB.bpm, 1, b);
+  vg_itoa((int)(PUB.bpm + 0.5f), b);
   const char *K[4] = { MENU_LABEL[m_sel], "TEMPO (A)", "SWING (B)", "" };
   char sw[16]; menu_value(M_SWING, sw);
   const char *Vv[4] = { a, b, sw, "" };

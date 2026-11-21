@@ -41,7 +41,7 @@ static void draw_song_lane(int y, int sel, int step)
   /* the key, the tempo (no name: it is the groove) */
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
     for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
-    vg_ftoa(PUB.bpm, 0, t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
+    vg_itoa((int)(PUB.bpm + 0.5f), t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
   of_text_fit(t, 14, y + 1, VG_BIG, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT, 370);
   { char mv[16]; master_db(mv);                         /* its knob 1 on HOME: the mix's volume, at the lane's end, as a lane's */
     vg_text(mv, 470, y + 18, VG_BOLD, fg, VG_RIGHT); }
@@ -174,7 +174,7 @@ static void sq_card(int x, int slot, const char *what, int in)
   n = 0; for (const char *q = NOTE_NAME[p->h.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' ';
   for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;
   of_text_fit(b, x + 108, 120, VG_MED, FOAM, VG_CENTER, 200);
-  vg_ftoa(p->h.bpm, 0, b); n = (int)strlen(b); for (const char *q = " BPM"; *q; q++) b[n++] = *q; b[n] = 0;
+  vg_itoa((int)(p->h.bpm + 0.5f), b); n = (int)strlen(b); for (const char *q = " BPM"; *q; q++) b[n++] = *q; b[n] = 0;
   of_text_fit(b, x + 108, 144, VG_MED, FOAM, VG_CENTER, 200);
   n = 0; for (const char *q = in ? "IN  " : "OUT  "; *q; q++) b[n++] = *q; vg_itoa(sg_bars_each, b + n); n = (int)strlen(b);
   for (const char *q = " BARS"; *q; q++) b[n++] = *q; b[n] = 0;

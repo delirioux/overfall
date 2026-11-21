@@ -236,6 +236,14 @@ static int u_accel(float v)
   last = now; dir = d;
   return d * m;
 }
+/* a knob turn on the tempo: whole BPM (a smooth wheel's fractions add up) */
+static float bpm_step(float d)
+{
+  static float acc;
+  if ((acc > 0.0f && d < 0.0f) || (acc < 0.0f && d > 0.0f)) acc = 0.0f;   /* (turned back: start counting again) */
+  acc += d; int n = (int)acc; acc -= (float)n;
+  return vd_clamp((float)((int)(PUB.bpm + 0.5f) + n), 40.0f, 240.0f);
+}
 #include "of_catchui.h"
 #include "of_liveui.h"
 #include "of_sampleui.h"
@@ -533,7 +541,7 @@ void vibe_on_event(const vibe_event *e)
     if (n) u_sel = list[at];
     return;
   }
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(PUB.bpm + e->value * 0.5f, 40.0f, 240.0f)); return; }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
@@ -770,7 +778,7 @@ static void draw_topbar(void)
   xr -= 14;
   if (PUB.playing) vg_tri(xr, 7, xr, 19, xr + 9, 13, TEAL); else vg_rect(xr, 8, 9, 9, DIM);
   xr -= 6;
-  xr -= vg_text(vg_ftoa(PUB.bpm, 1, buf), xr, Y, VG_BOLD, FOAM, VG_RIGHT) + 6;
+  xr -= vg_text(vg_itoa((int)(PUB.bpm + 0.5f), buf), xr, Y, VG_BOLD, FOAM, VG_RIGHT) + 6;
   vg_rect(xr, 6, 1, 14, LINE);
   /* from the left: the name, the key, the chord, where the song is */
   int x = 8;

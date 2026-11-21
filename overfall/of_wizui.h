@@ -67,7 +67,7 @@ static void wz_from_style(int st)
   WZ.style = (uint8_t)st; WZ.key = -1; WZ.plen = 4;
   if (st_real(st)) {
     const of_sty *s = &STY[st];
-    WZ.bpm = s->bpm; WZ.swing = s->swing; WZ.scale = s->scales[wz_ri(3)]; WZ.sevenths = s->sevenths; WZ.keychg = s->keychg;
+    WZ.bpm = (float)(int)(s->bpm + 0.5f); WZ.swing = s->swing; WZ.scale = s->scales[wz_ri(3)]; WZ.sevenths = s->sevenths; WZ.keychg = s->keychg;
     WZ.dstyle = s->dstyle; WZ.bstyle = s->bstyle;
     WZ.energy = s->energy; WZ.density = s->density; WZ.complexity = s->complexity; WZ.bright = s->bright;
     wz_form(s->form);
@@ -189,7 +189,7 @@ static int wiz_event(const vibe_event *e)
   case WZ_TEMPO:
     if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F2) { WZ.meter = (uint8_t)((WZ.meter + (u_shift ? MT_COUNT - 1 : 1)) % MT_COUNT); toast(MT_WHAT[WZ.meter]); return 1; }   /* METER */
     if (e->type != VIBE_EV_ENCODER || !d) return 0;
-    if (e->id == VE_1 || e->id == VE_DATA) { WZ.bpm = vd_clamp(WZ.bpm + d * (u_shift ? 0.5f : 1.0f), 40.0f, 240.0f); return 1; }
+    if (e->id == VE_1 || e->id == VE_DATA) { WZ.bpm = vd_clamp((float)(int)(WZ.bpm + 0.5f) + d, 40.0f, 240.0f); return 1; }
     if (e->id == VE_2) { int k = WZ.key + d; if (k < -1) k = 11; if (k > 11) k = -1; WZ.key = (int8_t)k; return 1; }
     if (e->id == VE_3) { WZ.scale = (uint8_t)((WZ.scale + d + S_COUNT) % S_COUNT); return 1; }
     if (e->id == VE_4) { WZ.swing = vd_clamp(WZ.swing + d * 0.01f, 0.0f, 0.8f); return 1; }
@@ -335,7 +335,7 @@ static void draw_wiz(void)
     break; }
   case WZ_TEMPO: {
     char t[12], k[12], sw[12];
-    vg_ftoa(WZ.bpm, WZ.bpm == (float)(int)WZ.bpm ? 0 : 1, t);
+    vg_itoa((int)(WZ.bpm + 0.5f), t);
     if (WZ.key < 0) { k[0] = 'A'; k[1] = 'N'; k[2] = 'Y'; k[3] = 0; } else { const char *q = NOTE_NAME[WZ.key]; int n = 0; while (*q) k[n++] = *q++; k[n] = 0; }
     vg_itoa((int)(WZ.swing * 100.0f + 0.5f), sw); { int n = (int)strlen(sw); sw[n++] = ' '; sw[n++] = '%'; sw[n] = 0; }
     wz_knob(0, "TEMPO", t, (WZ.bpm - 40.0f) / 200.0f, 0);

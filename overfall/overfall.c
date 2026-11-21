@@ -861,7 +861,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (m->a < BOARD_N && m->b < 4) bd[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     break; }
-  case C_TEMPO: S.h.bpm = vd_clamp(m->f, 40.0f, 240.0f); break;
+  case C_TEMPO: S.h.bpm = (float)(int)(vd_clamp(m->f, 40.0f, 240.0f) + 0.5f); break;
   case C_SWING:
     for (int i = 0; i < OF_LAYERS; i++) {
       of_layer *l2 = &S.L[i];
@@ -1112,6 +1112,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float b0 = pt_glide_from, b1 = PT[SG.s[(sg_slot + 1) % SG.n].pat % PT_N].h.bpm;
     if (b0 >= 40.0f && b1 >= 40.0f) S.h.bpm = b0 + (b1 - b0) * seg_p;
   }
+  S.h.bpm = (float)(int)(S.h.bpm + 0.5f);                /* the band's tempo: whole BPM only (a file, a pattern, a glide) */
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
   xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
   int running = use_clk ? (MC.start == CS_PLAY ? (a_playing && !clk_arm) : 1) : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;

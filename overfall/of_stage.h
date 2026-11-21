@@ -72,7 +72,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   }
   vg_round(STW - 190, 12, 166, 48, 8, PUB.playing ? TEAL : PANEL2);
   vg_text(PUB.playing ? "STOP" : "PLAY", STW - 107, 20, VG_BOLD | VG_X2, PUB.playing ? BG : FOAM, VG_CENTER);
-  vg_ftoa(PUB.bpm, 1, b); { int n = (int)strlen(b); const char *q = " BPM"; while (*q) b[n++] = *q++; b[n] = 0; }
+  vg_itoa((int)(PUB.bpm + 0.5f), b); { int n = (int)strlen(b); const char *q = " BPM"; while (*q) b[n++] = *q++; b[n] = 0; }
   vg_text(b, STW - 214, 18, VG_MED | VG_X2, FOAM, VG_RIGHT);
   /* the band: a lane per layer */
   int list[OF_LAYERS], n = active_list(list);
