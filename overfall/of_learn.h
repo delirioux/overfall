@@ -37,8 +37,8 @@ static void ml_save(void) { vibe_store_write("learn", ML, sizeof ML); }
 static uint16_t ml_pid_new(uint16_t pid)
 {
   int e = pid >> 8, rk = pid & 255;
-  static const uint8_t AN[12] = { 1 << 2 | 3, 2 << 2 | 0, 2 << 2 | 1, 2 << 2 | 2,  0 << 2 | 0, 0 << 2 | 1, 0 << 2 | 3, 1 << 2 | 0,  0 << 2 | 2, 1 << 2 | 1, 2 << 2 | 3, 1 << 2 | 2 };
-  static const uint8_t FM[4] = { 3, 0, 1, 2 };
+  static const uint8_t AN[12] = { 255, 2 << 2 | 0, 2 << 2 | 1, 2 << 2 | 2,  0 << 2 | 0, 0 << 2 | 1, 0 << 2 | 3, 1 << 2 | 0,  0 << 2 | 2, 1 << 2 | 1, 2 << 2 | 3, 1 << 2 | 2 };
+  static const uint8_t FM[4] = { 255, 0, 1, 2 };   /* (TONE: gone from these pages – it is the lane's BRIGHT) */
   if (e == E_ANALOG && rk < 12) return (uint16_t)(e << 8 | AN[rk]);
   if (e == E_FM && rk < 4) return (uint16_t)(e << 8 | FM[rk]);
   return pid;

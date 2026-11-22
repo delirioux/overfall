@@ -519,6 +519,7 @@ static void sv_random(int l)
     float u = of_rf(&r); const char *nm = p->name, *t = R[row].title;
     if (p->names == WAVE_N) { par_set(p, l, (float)of_ri(&r, 4)); continue; }
     if (p->names == ALGO_N) { par_set(p, l, (float)of_ri(&r, 4)); continue; }
+    if (p->names == VOICES_N) continue;                 /* (how many notes: yours to say, not a dice's) */
     if (sv_has(nm, "TUNE")) { static const float TU[] = { 0, 0, 12, -12, 7, 5, 0.07f, 19, 24 }; par_set(p, l, TU[of_ri(&r, 9)]); continue; }
     if (fm && sv_has(t, "RATIOS")) { static const float RA[] = { 0.5f, 1, 1, 2, 2, 3, 4, 5, 7 }; par_set(p, l, k == 0 ? (u < 0.7f ? 1.0f : 2.0f) : RA[of_ri(&r, 9)]); continue; }
     if (fm && sv_has(t, "LEVELS")) u = k == 0 ? 0.85f + 0.15f * u : u * 0.8f;
@@ -835,11 +836,12 @@ static void sv_char(const of_prow *row, int l, int X0, int Y0, int W, int H, uin
         sv_px[m] = x0 + (x1 - x0) * u; sv_py[m] = y0 + (y1 - y0) * (u < 0.2f ? 0.0f : k2); m++; }
       sv_poly(sv_px, sv_py, m, 2.0f, c);
       vg_circle((float)x0, (float)y0, 4.0f, c); vg_circle((float)x1, (float)y1, 4.0f, c);
-    } else {                                             /* TONE: dark to bright – the overtones tilting */
-      float t = par_get(&row->p[3], l);
-      int nb = 10, bw = (w - 16) / nb;
-      for (int b = 0; b < nb; b++) { float lv = vd_clamp(1.0f - b / (float)nb * (1.6f - 1.4f * t), 0.04f, 1.0f); int hh = (int)(lv * (H - 24));
-        vg_rect_a(x + 8 + b * bw, Y0 + H - 8 - hh, bw - 2, hh, c, 0.25f + 0.5f * lv); }
+    } else {                                             /* VOICES: notes stacked (CHORDS) or one at a time */
+      int v = (int)par_get(&row->p[3], l), r = PUB.role[l], chords = v == 1 || (v == 0 && r != R_BASS && r != R_LEAD && r != R_TAKE);
+      int bx = x + 14, bw2 = w - 28;
+      if (chords) for (int q = 0; q < 3; q++) { int y = Y0 + H - 22 - q * 18; vg_round(bx + q * 6, y, bw2 - q * 12, 11, 5, sv_mix(WELL, c, 0.85f - q * 0.15f)); }
+      else for (int q = 0; q < 3; q++) { int y = Y0 + H - 22 - q * 18, xx = bx + q * (bw2 / 3); vg_round(xx, y, bw2 / 3 - 4, 11, 5, q == 2 ? c : sv_mix(WELL, c, 0.25f)); }
+      vg_text(chords ? "CHORDS" : "ONE NOTE", x + w / 2, Y0 + 6, VG_SMALL, lit ? FOAM : DIM, VG_CENTER);
     }
   }
 }

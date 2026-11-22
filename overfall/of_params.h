@@ -23,6 +23,7 @@ typedef struct { const char *title; of_par p[4]; } of_prow;
 #define NOPAR { 0, 0, 0, 0, 0.0f, 0.0f, 0 }
 _Static_assert(sizeof(of_layer) < 4096, "C_PARAM sends a 12-bit offset");
 
+static const char *const VOICES_N[3] = { "AS THE PART", "CHORDS", "ONE NOTE" };
 static const char *const WAVE_N[4] = { "SAW", "SQUARE", "TRIANGLE", "SINE" };
 static const char *const KICK_N[KK_N] = { "ROUND", "909", "808", "ACOUSTIC", "HARD", "LO-FI", "CONCERT" };
 static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CRACK", "ACOUSTIC", "MARCHING" };
@@ -36,13 +37,13 @@ static const char *const ONOFF_N[2] = { "OFF", "ON" };
 static const of_prow PR_AN[] = {
   /* (22 Nov: in the order the sound goes – the oscillators, their character, the filter, its envelope, the amp's) */
   { "OSC",        { EN("WAVE 1", patch.p.an.wave1, PT_U8, 0, 3, WAVE_N), EN("WAVE 2", patch.p.an.wave2, PT_U8, 0, 3, WAVE_N), FV("BLEND", patch.p.an.mix2, UN_PCT, 0.0f, 1.0f), FV("TUNE 2", patch.p.an.tune2, UN_ST, -24.0f, 24.0f) } },
-  { "CHARACTER",  { FV("DETUNE", patch.p.an.detune, UN_CT, 0.0f, 50.0f), FV("NOISE", patch.p.an.noise, UN_PCT, 0.0f, 1.0f), FV("GLIDE", patch.p.an.glide, UN_S, 0.0f, 1.0f), TONE } },
+  { "CHARACTER",  { FV("DETUNE", patch.p.an.detune, UN_CT, 0.0f, 50.0f), FV("NOISE", patch.p.an.noise, UN_PCT, 0.0f, 1.0f), FV("GLIDE", patch.p.an.glide, UN_S, 0.0f, 1.0f), EN("VOICES", voices, PT_U8, 0, 2, VOICES_N) } },
   { "FILTER",     { FV("CUTOFF", patch.p.an.cutoff, UN_HZ, 40.0f, 18000.0f), FV("RES", patch.p.an.res, UN_PCT, 0.0f, 1.0f), FV("DRIVE", patch.p.an.drive, UN_PCT, 0.0f, 1.0f), FV("ENV > CUT", patch.p.an.env_amt, UN_OCT, 0.0f, 6.0f) } },
   { "FILTER ENV", { FV("ATTACK", patch.p.an.fa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.an.fd, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.an.fs, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.an.fr, UN_S, 0.01f, 6.0f) } },
   { "AMP ENV",    { FV("ATTACK", patch.p.an.aa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.an.ad, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.an.as, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.an.ar, UN_S, 0.01f, 6.0f) } },
 };
 static const of_prow PR_FM[] = {
-  { "ALGO",       { EN("ALGO", patch.p.fm.algo, PT_U8, 0, 3, ALGO_N), FV("FEEDBACK", patch.p.fm.feedback, UN_PCT, 0.0f, 1.0f), FV("VEL > BRIGHT", patch.p.fm.vel_bright, UN_PCT, 0.0f, 1.0f), TONE } },
+  { "ALGO",       { EN("ALGO", patch.p.fm.algo, PT_U8, 0, 3, ALGO_N), FV("FEEDBACK", patch.p.fm.feedback, UN_PCT, 0.0f, 1.0f), FV("VEL > BRIGHT", patch.p.fm.vel_bright, UN_PCT, 0.0f, 1.0f), EN("VOICES", voices, PT_U8, 0, 2, VOICES_N) } },
   { "RATIOS",     { FV("OP 1", patch.p.fm.ratio[0], UN_X, 0.25f, 16.0f), FV("OP 2", patch.p.fm.ratio[1], UN_X, 0.25f, 16.0f), FV("OP 3", patch.p.fm.ratio[2], UN_X, 0.25f, 16.0f), FV("OP 4", patch.p.fm.ratio[3], UN_X, 0.25f, 16.0f) } },
   { "LEVELS",     { FV("OP 1", patch.p.fm.level[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.level[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.level[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.level[3], UN_PCT, 0.0f, 1.0f) } },
   { "DECAYS",     { FV("OP 1", patch.p.fm.decay[0], UN_S, 0.01f, 8.0f), FV("OP 2", patch.p.fm.decay[1], UN_S, 0.01f, 8.0f), FV("OP 3", patch.p.fm.decay[2], UN_S, 0.01f, 8.0f), FV("OP 4", patch.p.fm.decay[3], UN_S, 0.01f, 8.0f) } },

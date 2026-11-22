@@ -258,7 +258,8 @@ typedef struct {
   uint8_t st_grain;              /* a slice, ms (0 = 30) */
   uint8_t st_smooth;             /* 0 a hard cut (the buzz) .. 100 slices crossfaded */
   uint8_t st_bits;               /* 0 full, 1 12-bit at half the rate, 2 8-bit at a quarter */
-  uint8_t spare[41];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t voices;                /* VOICES (22 Nov): 0 as the part has it (bass, lead, take: one note), 1 CHORDS, 2 ONE NOTE */
+  uint8_t spare[40];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }

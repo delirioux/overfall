@@ -1086,6 +1086,7 @@ static void apply_cmd(const of_cmdmsg *m)
     uint32_t r = S.seed ^ (uint32_t)(li * 7919) ^ (uint32_t)a_clock * 2654435761u;
     layer_setup(li, role, &r, base);
     if (m->b == 1) {                                     /* to design: a plain sound, nothing written */
+      ly->voices = 1;                                    /* (YOUR OWN SYNTH: chords – wide instruments of your own) */
       for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB_INIT) && (PRESET[i].roles & RB(role))) { ly->preset = (uint8_t)i; ly->patch = PRESET[i].patch; ly->engine = ly->patch.engine; break; }
       for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
     } else {
