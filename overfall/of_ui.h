@@ -1021,18 +1021,19 @@ static void draw_row(int y, int li, int sel, int step)
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
     vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);
   } else {
-    const char *el = role == R_INPUT ? live_lane_short(li) : ENGINE_LABEL(role, PUB.engine[li]);
-    vg_text(el, 140, y + (vg_text_width(el, VG_MED) <= 60 ? 7 : 8), vg_text_width(el, VG_MED) <= 60 ? VG_MED : VG_SMALL, DIM, VG_LEFT);
+    const char *el = role == R_INPUT ? live_lane_short(li) : lane_sound(li);   /* the sound (REEL STRINGS, TIGHT KIT …), not its engine */
+    int big = vg_text_width(el, VG_MED) <= 86;
+    of_text_fit(el, 140, y + (big ? 7 : 8), big ? VG_MED : VG_SMALL, DIM, VG_LEFT, 88);
   }
   uint16_t mask = sits_out ? 0 : PUB.bar_mask[li];       /* (resting in this section: no notes shown) */
   if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / g_bl) % bars;   /* (thinned by the section: not shown) */
     for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
   int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl;
-  if (sits_out) { for (int x = 214; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
+  if (sits_out) { for (int x = 232; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
   else for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
-    vg_rect(214 + s * 11, y + 5, 9, 19, c);   /* as tall as the role's name */
+    vg_rect(232 + s * 10, y + 5, 8, 19, c);   /* as tall as the role's name (from 232: room for the sound's name) */
   }
   if (mute) vg_text("M", 408, y + 6, VG_BOLD, WARN, VG_RIGHT);
   else if (solo) vg_text("S", 408, y + 6, VG_BOLD, TEAL, VG_RIGHT);

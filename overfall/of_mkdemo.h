@@ -141,6 +141,10 @@ static void bc_line(void)
     }
   }
   for (int b = 0; b < 4; b++) { int nbz = 0; for (int i = 0; i < OF_LAYERS; i++) { const of_layer *l = &S.L[i]; if (bd_mel(l->role) && b < bd_bars(l) && bd_pop(bd_onsets(i, -1, b)) * 2 > g_bl) nbz++; } bars++; if (nbz >= 2) busy2++; }
+  { int dup = 0; for (int i = 0; i < OF_LAYERS; i++) for (int j = 0; j < i; j++) if (S.L[i].role && S.L[j].role && S.L[i].role < R_TAKE && S.L[j].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].preset == S.L[j].preset) dup++;
+    BC_S(" SAMESOUND="); BC_N(dup); }
+  { int dup = 0; for (int i = 0; i < OF_LAYERS; i++) for (int j = 0; j < i; j++) if (S.L[i].role && S.L[j].role && S.L[i].role < R_TAKE && S.L[j].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].preset == S.L[j].preset) dup++;
+    BC_S(" SAMESOUND="); BC_N(dup); }
   BC_S(" "); BC_S(MT_NAME[g_meter % MT_COUNT]); BC_S(" | kick "); BC_N(bon); BC_S("/"); BC_N(btot); BC_S(" | leadclash "); BC_N(lc); BC_S("/"); BC_N(ltot); BC_S(" | 2busy "); BC_N(busy2); BC_S("/"); BC_N(bars);
   t[k] = 0; vibe_log(t);
 }

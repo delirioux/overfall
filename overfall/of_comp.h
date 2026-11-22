@@ -1348,11 +1348,15 @@ static const char *const AMB_SOUNDS[] = { "HALO PAD", "DEEP DRONE", "STAR BELLS"
   "FM PAD", "CHOIR", "BREATH", "AIR", "DRIFT", "REEL CHOIR", "REEL STRINGS", "REEL FLUTE", "VIBES", "BELLS", "KALIMBA", "HARP",
   "PAN FLUTE", "SOFT LEAD", "FLUTE", "SUB BASS", "WARM KEYS", "E PIANO", "SOFT KIT", 0 };
 static int amb_sound(int i) { for (int k = 0; AMB_SOUNDS[k]; k++) if (!strcmp(PRESET[i].name, AMB_SOUNDS[k])) return 1; return 0; }
-static int pick_preset(int role, uint32_t *r)
+/* a sound for lane li's role – not one a lane before it already has (two lanes, two sounds; a kit may be shared) */
+static int pick_used(int i, int li) { for (int j = 0; j < li; j++) if (S.L[j].role && S.L[j].role != R_DRUMS && S.L[j].role != R_PERC && S.L[j].preset == i) return 1; return 0; }
+static int pick_preset(int role, uint32_t *r, int li)
 {
-  int cand[N_PRESET], n = 0;
-  if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i)) cand[n++] = i;
-  if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE))) cand[n++] = i;
+  int cand[N_PRESET], n = 0, kit = role == R_DRUMS || role == R_PERC;
+  for (int pass = 0; pass < 2 && !n; pass++) {          /* (all taken: a sound twice after all) */
+    if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
+    if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE)) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
+  }
   return n ? cand[of_ri(r, n)] : 0;
 }
 
@@ -1362,7 +1366,7 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   memset(ly, 0, sizeof *ly);
   ly->role = (uint8_t)role;
   ly->bars = OF_BARS;
-  ly->preset = (uint8_t)pick_preset(role, r);
+  ly->preset = (uint8_t)pick_preset(role, r, li);
   ly->patch = PRESET[ly->preset].patch;
   ly->engine = ly->patch.engine;
   ly->seed = of_rng(r);

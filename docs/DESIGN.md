@@ -380,6 +380,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **A lane shows its sound** (22 Nov): HOME's rows name the sound (REEL STRINGS, TIGHT KIT, a sample's or a kit's name,
+  LIVE 1, AUDIO TAKE), not its engine – two REELTAPE lanes looked the same; the step grid starts a little later for
+  it. A new groove's lanes get two different sounds (a kit may be shared by DRUMS and PERC).
 - **The band listens** (22 Nov, of_band.h): the composer still writes lane by lane, then fits each lane to the others –
   1 the bass onto the drum lane's real kick (a note a 16th or two off moves onto it); 2 each melodic lane in its own
   register by octaves (bass E2, pad A3, chords D4, pluck A4, lead D5; a second lane of a role an octave up), the lead
