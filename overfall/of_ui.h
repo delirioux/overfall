@@ -390,6 +390,9 @@ static void nav_pages(int d)
   vibe_on_event(&f);
 }
 
+/* an ANSWER lane in the band: the pads stay PLAY (it listens to what you play) */
+static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.comp[l] == LC_ANSWER) return 1; return 0; }
+
 static void pad_event(int pad, int down, float vel)
 {
   /* SHIFT held: the top row picks the pad mode */
@@ -506,7 +509,7 @@ void vibe_on_event(const vibe_event *e)
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
     cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
     if (!u_playing) toast("PAUSED: PLAY GOES ON, STOP AGAIN: BACK TO THE START");
-    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY && PUB.style1 != 254) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it (MANUAL: they stay yours to play) */
+    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY && PUB.style1 != 254 && !u_answers()) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it (MANUAL: they stay yours to play) */
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
@@ -1028,7 +1031,7 @@ static void draw_row(int y, int li, int sel, int step)
     of_text_fit(el, 140, y + (big ? 7 : 8), big ? VG_MED : VG_SMALL, DIM, VG_LEFT, 88);
   }
   uint16_t mask = sits_out ? 0 : PUB.bar_mask[li];       /* (resting in this section: no notes shown) */
-  if (mask && step >= 0) { int bars = layer_bars(&S.L[li]), b = (step / g_bl) % bars;   /* (thinned by the section: not shown) */
+  if (mask && step >= 0 && PUB.comp[li] != LC_ANSWER) { int bars = layer_bars(&S.L[li]), b = (step / g_bl) % bars;   /* (thinned by the section: not shown) */
     for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
   int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl;
   if (sits_out) { for (int x = 232; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
@@ -1216,7 +1219,7 @@ static void draw_frame(void)
   if (u_peek >= 0) {                                     /* (the new lane in view too, the picked one kept if both fit) */
     if (u_sel != u_peek_sel) u_peek = -1;
     else for (int i = 0; i < n; i++) if (list[i] == u_peek) {
-      if (i >= u_top + ROWS_SHOWN) { u_top = i - (ROWS_SHOWN - 1); if (at < u_top) u_sel = u_peek; }   /* (both don't fit: the new lane picked) */
+      if (i >= u_top + ROWS_SHOWN) { u_top = i - (ROWS_SHOWN - 1); if (at < u_top) u_top = at; }   /* (both don't fit: the picked one, its keys feed the answer) */
       if (i < u_top) u_top = i;
       u_peek = -1; break;
     }

@@ -78,6 +78,7 @@ static void ad_ok(void)
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
     u_sel = src; u_peek = slot; u_peek_sel = src;       /* (the keys play what it answers; HOME shows the new lane too) */
+    u_padmode = PM_PLAY;                                 /* (the pads play the call, band running or not) */
     char *t = ad_msg; int n = 0;
     for (const char *q = "LANE "; *q; q++) t[n++] = *q;
     t[n++] = (char)('0' + (slot + 1) / 10); t[n++] = (char)('0' + (slot + 1) % 10);

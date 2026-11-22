@@ -107,6 +107,7 @@ static void publish_song(void)
   }
 }
 
+static int an_lbar(const of_layer *ly, int i);   /* (of_answer.h) */
 /* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
 static void publish_bar(int gbar)
 {
@@ -115,6 +116,7 @@ static void publish_bar(int gbar)
     const of_layer *ly = &S.L[i];
     int bar = gbar % layer_bars(ly);
     uint16_t m = 0;
+    if (ly->role && ly->comp == LC_ANSWER) { bar = an_lbar(ly, i); if (bar < 0) { PUB.bar_mask[i] = 0; continue; } }   /* (ANSWERS: its answer's bar, or nothing) */
     int spb = ly_spb(ly);                                /* (another grid: each step on the sixteenth it falls in) */
     for (int s = 0; s < spb; s++) if (ly->part[(bar * spb + s) % RT_STEPS_MAX].n) m |= (uint16_t)(1u << (s * OF_STEPS / spb));   /* (16 places, whatever the bar */
     PUB.bar_mask[i] = m;
