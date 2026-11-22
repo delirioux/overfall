@@ -55,6 +55,8 @@ static int ad_sel;
 
 static int ad_free_slot(void) { for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) return i; return -1; }
 
+static char ad_msg[48];
+static const char *ad_answer_msg(void) { return ad_msg; }
 static void ad_ok(void)
 {
   const of_addrow *a = &ADDROW[ad_sel];
@@ -63,17 +65,28 @@ static void ad_ok(void)
   if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
-  int pr = -1, from = u_sel;
+  int pr = -1, from = u_sel, src = 255;
+  if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* ANSWER: a melodic lane to listen to – the one picked, else the first */
+    #define AD_MEL(l) (PUB.role[l] >= R_BASS && PUB.role[l] <= R_PLUCK && PUB.comp[l] != LC_ANSWER)
+    if (from >= 0 && from < OF_LAYERS && AD_MEL(from)) src = from;
+    else for (int l = 0; l < OF_LAYERS && src == 255; l++) if (AD_MEL(l)) src = l;
+    if (src == 255) { toast("NOTHING TO ANSWER YET: ADD A LANE TO PLAY FIRST"); return; }
+  }
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
   u_sel = slot;
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
-    int src = from >= 0 && from < OF_LAYERS && PUB.role[from] && from != slot ? from : 255;
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
-    if (src != 255) u_sel = src;
+    u_sel = src; u_peek = slot; u_peek_sel = src;       /* (the keys play what it answers; HOME shows the new lane too) */
+    char *t = ad_msg; int n = 0;
+    for (const char *q = "LANE "; *q; q++) t[n++] = *q;
+    t[n++] = (char)('0' + (slot + 1) / 10); t[n++] = (char)('0' + (slot + 1) % 10);
+    for (const char *q = " ANSWERS "; *q; q++) t[n++] = *q;
+    for (const char *q = ROLE_NAME[PUB.role[src] % R_COUNT]; *q; q++) t[n++] = *q;
+    t[n] = 0;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? "IT LISTENS: PLAY A PHRASE, STOP, IT ANSWERS" : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
+  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
 }
 
 static int add_event(const vibe_event *e)

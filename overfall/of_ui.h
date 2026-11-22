@@ -138,6 +138,7 @@ static uint8_t u_playing;
 static const char *u_toast;
 static uint64_t u_toast_until;
 static int u_top;                         /* first row shown in the layer list */
+static int u_peek = -1, u_peek_sel;       /* a lane just added beside the one picked (ANSWER): scrolled into view once it is there */
 static of_pedal_cfg u_lboard[OF_LAYERS][OF_PEDALS];   /* the audio layers' own boards, as the control flow keeps them */
 static int u_lboard_n[OF_LAYERS];
 static void tape_ui_new(int l);
@@ -1212,6 +1213,14 @@ static void draw_frame(void)
   if (at < u_top) u_top = at;
   if (at >= u_top + ROWS_SHOWN) u_top = at - (ROWS_SHOWN - 1);
   if (u_top > n - ROWS_SHOWN) u_top = n - ROWS_SHOWN < 0 ? 0 : n - ROWS_SHOWN;
+  if (u_peek >= 0) {                                     /* (the new lane in view too, the picked one kept if both fit) */
+    if (u_sel != u_peek_sel) u_peek = -1;
+    else for (int i = 0; i < n; i++) if (list[i] == u_peek) {
+      if (i >= u_top + ROWS_SHOWN) { u_top = i - (ROWS_SHOWN - 1); if (at < u_top) u_sel = u_peek; }   /* (both don't fit: the new lane picked) */
+      if (i < u_top) u_top = i;
+      u_peek = -1; break;
+    }
+  }
   int hdr_end = 12;                                      /* (no header line: the GROOVE lane says it) */
   if (!n) {                                              /* an empty band: the GROOVE lane, and just that */
     u_song = 1;

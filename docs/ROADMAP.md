@@ -251,6 +251,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, TIME SIGNATURE, pattern edits
   (the patterns in use kept with them, a pool of 40); a knob turned is one step; the band plays on; a load starts
   afresh. Not undone: playing, mutes and solos, scenes, drops, the transport, the live input, REC passes (SEQ's UNDO)
+- [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
+  YET; the toast names it (LANE 08 ANSWERS BASS) and HOME shows the new lane (picked when both don't fit)
 - [x] Grooves replace the slots (22 Nov): every groove its own place (50), AUTOSAVE keeps it, LOAD A GROOVE lists them
   newest first with F2 DELETE, a new or loaded groove saves the one before first; SAVE TO / LOAD gone from the menu
 - [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,
