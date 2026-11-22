@@ -31,8 +31,8 @@ it.
 - **Song form is the player's choice:** run a whole song by itself (intro, build, break, drop, end) or loop until pushed on.
 - **Harmony:** every key, major and minor, the church modes and exotic scales. By default it favours what sounds good.
 - **Feel instead of genre, per layer:** energy, density, swing, groove, brightness, mood, complexity and (since 0.9)
-  humanize. A change
-  glides and lands on the next bar line. TO ALL copies one layer's feel onto every layer.
+  humanize. A change makes a short move there while playing (the whole way in a beat; the part written on it when it
+  arrives), and lands at once when stopped (22 Nov; before: on the next bar line). TO ALL copies one layer's feel onto every layer.
 
 ## 3. Your input
 

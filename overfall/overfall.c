@@ -1268,18 +1268,19 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     df_block(m);                                           /* DROP / FILL: the drop, the break */
     /* the gliding feel: across a bar at most */
     {
-      float stp = m / (16.0f * sps);
+      float stp = m / (4.0f * sps);                        /* FEEL: a short move, the whole way in a beat (not at the bar line) */
       for (int i = 0; i < OF_LAYERS; i++) {
         of_layer *l2 = &S.L[i];
         if (!l2->feel_pend) continue;
-        static const uint8_t GL[3] = { F_BRIGHT, F_GROOVE, F_SWING };
-        for (int k = 0; k < 3; k++) {
-          int f = GL[k];
+        int regen = 0;
+        for (int f = 0; f < F_COUNT; f++) {
           if (!(l2->feel_pend & (1u << f))) continue;
           float d = l2->feel_t[f] - l2->feel[f];
           if (d > stp) l2->feel[f] += stp; else if (d < -stp) l2->feel[f] -= stp;
-          else { l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); }
+          else { l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); if (f != F_BRIGHT && f != F_GROOVE && f != F_SWING) regen = 1; }
+          PUB.feel[i][f] = l2->feel[f];                    /* (the levers follow as it moves) */
         }
+        if (regen && pt_mode == PT_FREE && l2->comp == LC_AUTO && l2->role && l2->role < R_TAKE) gen_layer(i);   /* arrived: its part written on it */
       }
     }
     /* the voices, into their layers */
