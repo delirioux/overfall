@@ -380,6 +380,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **The Christmas sounds stay in the joke** (22 Nov): SLEIGH BELLS, HANDBELLS, CHURCH BELL and CELESTA play only in
+  PLAY JINGLE BELLS – never in a groove (rolled, a style's, EVOLVE), not in ADD, the SOUND page or STEP BY STEP. An old
+  session that has one keeps it.
 - **A lane shows its sound** (22 Nov): HOME's rows name the sound (REEL STRINGS, TIGHT KIT, a sample's or a kit's name,
   LIVE 1, AUDIO TAKE), not its engine – two REELTAPE lanes looked the same; the step grid starts a little later for
   it. A new groove's lanes get two different sounds (a kit may be shared by DRUMS and PERC).

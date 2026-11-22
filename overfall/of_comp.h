@@ -1354,8 +1354,8 @@ static int pick_preset(int role, uint32_t *r, int li)
 {
   int cand[N_PRESET], n = 0, kit = role == R_DRUMS || role == R_PERC;
   for (int pass = 0; pass < 2 && !n; pass++) {          /* (all taken: a sound twice after all) */
-    if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
-    if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE)) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
+    if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i) && !snd_xmas(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
+    if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE)) && !snd_xmas(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
   }
   return n ? cand[of_ri(r, n)] : 0;
 }

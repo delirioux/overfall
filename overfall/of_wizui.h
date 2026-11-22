@@ -116,7 +116,7 @@ static int wz_snd_step(int role, uint16_t cur, int d)
   for (int k = 0; k < PK_N; k++) if ((pk_roles(k) & RB(role)) && ((PK[k].multi == 0) == drums)) L[n++] = (uint16_t)(TP_PACK | k);
   for (int pass = 0; pass < 2; pass++)
     for (int k = 0; k < N_SOUND; k++) {
-      if (!snd_ok(k) || !(snd_roles(k) & RB(role)) || (k < N_PRESET && (PRESET[k].roles & RB_INIT))) continue;
+      if (!snd_ok(k) || snd_xmas(k) || !(snd_roles(k) & RB(role)) || (k < N_PRESET && (PRESET[k].roles & RB_INIT))) continue;
       if ((snd_patch(k)->engine == E_DRUM) != drums) continue;
       int fits = 1;
       if (st_real(WZ.style)) { unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r); fits = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }

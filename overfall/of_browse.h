@@ -70,7 +70,7 @@ static void br_build(void)
   int drums = role == R_DRUMS || role == R_PERC;
   br_n = 0;
   for (int e = 0; e < N_SOUND + PK_N; e++) {
-    if (e < N_SOUND && (!snd_ok(e) || (e < N_PRESET && (PRESET[e].roles & RB_INIT)))) continue;
+    if (e < N_SOUND && (!snd_ok(e) || snd_xmas(e) || (e < N_PRESET && (PRESET[e].roles & RB_INIT)))) continue;   /* (no Christmas sounds) */
     unsigned moods; int fam; uint16_t roles;
     br_tags(e, &moods, &fam, &roles);
     if ((fam == FA_DRUMS) != drums) continue;                      /* drums for drums, notes for notes */
