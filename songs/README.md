@@ -26,7 +26,7 @@ dressed, caught on a pad, chained with XFADEs and EXPORTed as a song file. To ma
     : > overfall/of_mkdemo_on.h && sh tools/build.sh
     node .sdk/tools/wasmtest.mjs build/overfall.wasm gen.json out   # gen.json: {"seconds": 70, "media": {"sd": {"dir": "@out", "write": true}}}
     cp "out/media-sd/VIBE FM/overfall/"*.overfall songs/OVERFALL_DEMO_TOUR.overfall
-    echo '#define OF_MKMON 1' > overfall/of_mkdemo_on.h   # (optional: a build that logs pattern, METER, tempo and key as it plays)
+    echo '#define OF_MKMON 1' > overfall/of_mkdemo_on.h   # (optional: a build that logs pattern, TIME SIGNATURE, tempo and key as it plays)
     rm overfall/of_mkdemo_on.h && python3 tools/mkdemo.py && sh tools/build.sh
 
 To load it from the file: copy it to the media into `VIBE FM/overfall/` (in the Playground: the folder picked with

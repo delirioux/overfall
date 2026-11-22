@@ -266,13 +266,13 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   big. ADD on a pedalboard is a chooser of all ten pedals.
 - **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
   silenced on its own.
-- **The demo is built in** (16 Nov; a tour since 22 Nov): it dresses to impress – eight styles in eight keys, every METER
+- **The demo is built in** (16 Nov; a tour since 22 Nov): it dresses to impress – eight styles in eight keys, every TIME SIGNATURE
   but 12/8, XFADE tempo glides, PUMP, pedals, ARP, LFOs, Siren Space, 9THS and 13THS, a KEY CHANGE – made by the firmware
   itself (overfall/of_mkdemo.h) and packed in (tools/mkdemo.py). songs/README.md lists it.
-- **A pattern keeps its METER** (22 Nov): a song can change time signature. Caught, a pattern remembers its METER (in
+- **A pattern keeps its TIME SIGNATURE** (22 Nov): a song can change time signature. Caught, a pattern remembers its TIME SIGNATURE (in
   the harmony's spare byte: files keep their size); coming in with another, the bar count starts again on its bar 1.
-  METER on the GROOVE changes the patterns in the METER playing, not the others. EXPORT, SONG's time and TIMELINE's AT
-  count every slot in its own METER and tempo.
+  TIME SIGNATURE on the GROOVE changes the patterns in the TIME SIGNATURE playing, not the others. EXPORT, SONG's time and TIMELINE's AT
+  count every slot in its own TIME SIGNATURE and tempo.
 - **Tempo in whole BPM** (22 Nov): knobs step 1 BPM, files and glides land on whole numbers; a DAW's or a clock's tempo
   is followed exactly and shown rounded.
 - **A groove is a sequence of patterns** (17 Nov): song form and patterns are one thing. The composer writes each kind of
@@ -289,7 +289,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **CHORD COLOUR is an amount** (17 Nov): OFF to 100 % on the FORM tab – how often a chord from outside the key, how
   many ninths; from 70 % elevenths and thirteenths. In-key chords keep the key's scale; the lead keeps to chord tones
   on chords from outside.
-- **Beyond 4/4** (17 Nov): a METER per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8, on the TEMPO tab and NEW SONG's TEMPO
+- **Beyond 4/4** (17 Nov): a TIME SIGNATURE per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8, on the TEMPO tab and NEW SONG's TEMPO
   step; a random groove is mostly 4/4, now and then another; the styles start on 4/4). A GRID per layer (the PLAYS tab:
   1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32), each step its own note; a new groove puts some layers on triplets by itself
   (jazz, big band and lo-fi percussion on 1/8T, latin percussion now and then, a drum & bass lead or pluck on 1/16T).
@@ -356,7 +356,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   hands on every control for hours (no crash, no NaN, no slow frame), a save test saves, switches on again and saves
   (the same bytes); AUTOSAVE keeps a changed session every 45 s in slot AUTO, quietly, writing only what changed.
 - **Undo everywhere** (18 Nov): the audio flow keeps the session before every command that changes it – a gesture is
-  one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, METER or pattern edit keeps the patterns
+  one step (the same knob, the same layer, within 1.5 s) – and a NEW, NEW SONG, TIME SIGNATURE or pattern edit keeps the patterns
   in use too. Memory decided the shape: the SDK's 64 MB leaves room for 24 sessions and 40 patterns, not for whole
   copies of all 16 patterns. Restoring keeps the band running: the notes stop, the bar and section stay.
 - **PUMP, a real sidechain** (19 Nov): measured, it was a 10-60 ms blip (the duck fell away exponentially, squared) and
@@ -380,6 +380,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **TIME SIGNATURE, and KEY on TEMPO** (22 Nov): METER is called TIME SIGNATURE (TIME SIG over its knob); the TEMPO
+  page's knob 4 is KEY: the whole band a semitone up or down, every note (your own lanes too), the chords with it.
 - **SEGUE is XFADE** (22 Nov): the GROOVE's page that crossfades two grooves (the tempo gliding along) is named as DJs
   know it.
 - **The band suggests, you keep** (22 Nov, replaces the composer modes): three things – lanes, your patterns on the pads,

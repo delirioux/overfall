@@ -40,7 +40,7 @@ static int ud_kind(const of_cmdmsg *m)
   case C_TAKE_MAKE: case C_TAKE_KILL: case C_SEND: case C_TAPE: case C_TB_CLEAR: case C_TB_PUT: case C_TB_PARAM:
   case C_TRACKER: case C_FORM: case C_KEYCHG: case C_PRESET: case C_SPACE: case C_PARAM: case C_VAR: case C_STEP:
   case C_LAYER_ADD: case C_PROG: case C_LFO: case C_KIT_SOUND: case C_COMPOSER: case C_WRITE: case C_LCOMP: case C_TRIM:
-  case C_ONCE: case C_RATE: case C_BYHAND: case C_ANSWER: case C_FOLLOW:
+  case C_ONCE: case C_RATE: case C_BYHAND: case C_ANSWER: case C_FOLLOW: case C_KEY: case C_GNAME:
     return 1;
   default: return 0;
   }

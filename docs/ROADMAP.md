@@ -248,7 +248,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; MANUAL keeps the pads in PLAY when the
   band starts (they stay instruments)
 - [x] UNDO / REDO (18 Nov; SHIFT + < / SHIFT + >): 24 steps of everything that changes the session – sounds, steps,
-  the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, METER, pattern edits
+  the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, TIME SIGNATURE, pattern edits
   (the patterns in use kept with them, a pool of 40); a knob turned is one step; the band plays on; a load starts
   afresh. Not undone: playing, mutes and solos, scenes, drops, the transport, the live input, REC passes (SEQ's UNDO)
 - [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,
@@ -310,8 +310,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   4:48; remade 17 Nov)
 - [x] The demo a tour (22 Nov): songs/OVERFALL_DEMO_TOUR.overfall – 8 styles, 8 keys, 4/4 7/8 3/4 6/8 5/4, 3 XFADE
   glides, a KEY CHANGE, 152 bars, 4:56; made by overfall/of_mkdemo.h
-- [x] A pattern keeps its METER: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
-  METER and tempo
+- [x] A pattern keeps its TIME SIGNATURE: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
+  TIME SIGNATURE and tempo
 - [x] Tempo in whole BPM (22 Nov); HOME's section line stops short of the chord
 - [x] The band suggests, you keep (22 Nov): F4 GENERATE and F5 EVOLVE on HOME replace the composer modes, the pads are
   yours alone (PATTERNS: F1 SAVE, F2 CLEAR), no FORM / sections / KEY CHANGE, HARMONY page, the start page NEW EMPTY GROOVE
@@ -328,7 +328,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   pattern goes round, the PLAY light orange; off by default)
 - [x] Transitions: into a drop or a chorus a riser over the last two bars, before a drop a gap (beat and bass out for
   the last half bar), on the 1 a crash and a sub hit; not in the soft styles or AMBIENT
-- [x] METER per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the parts relaid bar by
+- [x] TIME SIGNATURE per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the parts relaid bar by
   bar; a random groove mostly 4/4
 - [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
   and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts

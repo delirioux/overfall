@@ -110,7 +110,9 @@ static int songset_event(const vibe_event *e)
     if (ss_tab == SS_TEMPO && e->id == VE_3) {            /* METER: the groove's bar (its parts laid out on it, the composer's written again) */
       int v = PUB.mt + d; if (v < 0) v = 0; if (v >= MT_COUNT) v = MT_COUNT - 1;
       if (v != PUB.mt) { cmd_send(C_METER, 0, (uint8_t)v, 0, 0.0f); PUB.mt = (uint8_t)v; PUB.bl = MT_BL[v]; toast(MT_WHAT[v]); }
-    } else if (ss_tab == SS_TEMPO && e->id != VE_4) menu_change(SL_KNOB[e->id - VE_1], (float)d);
+    } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* KEY: the band a semitone up / down, every note with it */
+      cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12);
+    } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_FORM && e->id == VE_1) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
@@ -220,8 +222,8 @@ static void draw_songset(void)
     wz_knob(0, "TEMPO", v[0], (PUB.bpm - 40.0f) / 200.0f, 0);
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
     (void)m;
-    wz_knob(2, "METER", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
-    /* (knob 4: nothing – GENERATE and EVOLVE are HOME's F4 and F5) */
+    wz_knob(2, "TIME SIG", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
+    wz_knob(3, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);   /* the band a semitone up / down */
     wz_kw = 120;
     static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
     fkeys(F, 0);

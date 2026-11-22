@@ -787,6 +787,16 @@ static void apply_cmd(const of_cmdmsg *m)
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
+  case C_KEY: {                                         /* KEY (the TEMPO page): the band a semitone up / down – every note, yours too */
+    int d = m->a ? 1 : -1;
+    S.h.root = (uint8_t)((S.h.root + 12 + d) % 12); S.root0 = S.h.root;
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *l2 = &S.L[i];
+      if (!l2->role || l2->role >= R_TAKE || l2->role == R_DRUMS || l2->role == R_PERC) continue;
+      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { of_step *st = &l2->part[s2]; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n2 = st->note[k] + d; st->note[k] = (uint8_t)(n2 < 0 ? 0 : n2 > 127 ? 127 : n2); } }
+    }
+    all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
+    break; }
   case C_GNAME: if (m->a < 13) { S.name[m->a] = (char)m->b; S.name[13] = 0; } publish_session(); break;   /* the groove's name, a letter at a time (0 ends it) */
   case C_EXPORT: xp_start(m->a); break;
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */

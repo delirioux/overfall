@@ -32,11 +32,13 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
 - [ ] NEW EMPTY GROOVE: ADD a lane, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
 - [ ] An old song file / session (with a FORM): it loads and plays as a loop; the demo plays its parts in order
+- [ ] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every lane with it
+  (a lane edited by hand too); UNDO takes it back
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE lane shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; SAVE TO a slot: LOAD A GROOVE lists it by
   name; EXPORT SONG FILE: the file carries the name; load it back: the name is there
-- [ ] THE DEMO by ear: 8 parts, the METER on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
+- [ ] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
 - [ ] EXPORT MIX of THE DEMO: the whole song, nothing cut at the end
 - [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120

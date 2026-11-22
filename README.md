@@ -39,7 +39,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Easy to drive:** the GROOVE lane on top for the song (tempo, chords, form, patterns), one row of tabs per layer
   (DATA turns them, RETURN goes home), the picked layer's lane showing what it plays; the TIMELINE shows the whole
   groove slot after slot, a row per layer.
-- **Beyond 4/4:** a METER per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8) and a GRID per layer (1/8, 1/8 triplets, 1/16,
+- **Beyond 4/4:** a TIME SIGNATURE per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8) and a GRID per layer (1/8, 1/8 triplets, 1/16,
   quintuplets, 1/16 triplets, 1/32), every step its own note.
 - **Christmas** (on by default, MENU > SYSTEM > CHRISTMAS turns it off): the first phrase of Jingle Bells at
   power-on, alone and slow – a celesta and its echo over chords that don't resolve, a bell and a sleigh far off –
