@@ -165,9 +165,16 @@ static void band_fit_one(int li)
   bd_budget();                                           /* (a busier lane may make another one too many) */
 }
 /* the whole band just written: in order – the bass to the drums, the registers, the lead last – then the budget */
+static void band_fit_all_w(void);
 static void band_fit_all(void)
 {
   if (!g_band_fit) return;
+  int was[OF_LAYERS]; for (int i = 0; i < OF_LAYERS; i++) was[i] = gen_as(i);   /* (a lead on CHORDS fits in as chords) */
+  band_fit_all_w();
+  for (int i = 0; i < OF_LAYERS; i++) gen_back(i, was[i]);
+}
+static void band_fit_all_w(void)
+{
   static const uint8_t ORD[] = { R_BASS, R_PAD, R_CHORDS, R_PLUCK, R_LEAD };
   for (int o = 0; o < (int)sizeof ORD; o++) for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == ORD[o] && bd_mine(&S.L[i])) {
     if (ORD[o] == R_BASS) bd_bass(i);

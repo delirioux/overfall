@@ -1302,7 +1302,12 @@ static void gr_end(of_layer *ly, int rt, int b0, int b1)
   }
 }
 /* a bar of a layer, or the whole layer: 4/4 sixteenths as ever; another METER or triplets on the frame (above) */
-static void gen_bar(int li, int bar, uint32_t *r)
+/* VOICES (22 Nov): a lead set to CHORDS is written as chords – GENERATE writes what the lane plays */
+static int gen_as(int li) { of_layer *ly = &S.L[li]; if (ly->role == R_LEAD && ly->voices == 1) { ly->role = R_CHORDS; return 1; } return 0; }
+static void gen_back(int li, int was) { if (was) S.L[li].role = R_LEAD; }
+static void gen_bar_w(int li, int bar, uint32_t *r);
+static void gen_bar(int li, int bar, uint32_t *r) { int w = gen_as(li); gen_bar_w(li, bar, r); gen_back(li, w); }
+static void gen_bar_w(int li, int bar, uint32_t *r)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
@@ -1315,7 +1320,7 @@ static void gen_bar(int li, int bar, uint32_t *r)
 }
 #include "of_band.h"
 static void gen_layer_w(int li);
-static void gen_layer(int li) { gen_layer_w(li); band_fit_one(li); }   /* written, then fitted to the band (of_band.h) */
+static void gen_layer(int li) { int w = gen_as(li); gen_layer_w(li); band_fit_one(li); gen_back(li, w); }   /* written, then fitted to the band (of_band.h) */
 static void gen_layer_w(int li)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
