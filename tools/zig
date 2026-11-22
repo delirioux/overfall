@@ -2,4 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 delirioux
 # Runs Zig from the pip wheel (pip install ziglang==0.13.0) when no zig is on the PATH.
-exec python3 -m ziglang "$@"
+# OF_PYTHON names the Python to use (Try-Overfall.ps1 sets it on Windows); else python3, then python.
+if [ -n "$OF_PYTHON" ]; then exec "$OF_PYTHON" -m ziglang "$@"; fi
+if command -v python3 >/dev/null 2>&1; then exec python3 -m ziglang "$@"; fi
+exec python -m ziglang "$@"

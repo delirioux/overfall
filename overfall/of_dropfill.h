@@ -1,0 +1,263 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – DROP / FILL (SHIFT + pad 3, then the pads), the audio flow's part. The pads:
+ *   FILL         a fill on the drums, another one every press (a snare roll, toms, a kick stutter, an open hat, a gap,
+ *                a 32nd roll, a tom roll), soft ones in the soft styles; the next bar's 1 sometimes with a crash
+ *   DROP DRUMS / DROP BASS / DROP BOTH / DROP BAND (all but the pads and textures)
+ *                from the next bar: a tap one bar, held as long as held, a double tap until tapped again. The drums
+ *                come back with a fill on the last beat and a crash on the 1
+ *   RISER  a noise riser over 4 bars   SWEEP  the band's filter closes over a bar   TAPE  held: a tape stop
+ *   1/4, 1/8, 1/16, 1/32   held: the beat repeats (the slice that comes when pressed, round and round)
+ *   the bottom row: one-shots (the control flow plays them on the layers: kick, snare, clap, a stab of the band)
+ */
+#ifndef OF_DROPFILL_H
+#define OF_DROPFILL_H
+
+enum { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32 };
+enum { DG_DRUMS, DG_BASS, DG_ALL, DG_N };
+
+static int df_fill, df_fill_from; static uint32_t df_fill_bar, df_crash_bar;
+static struct { uint32_t from, to; uint8_t held, latch, skip_up; } df_g[DG_N];   /* a drop: bars [from, to) */
+#define DF_OPEN 0xFFFFFFFFu                              /* (to: as long as held, or until tapped again) */
+static uint32_t df_auto_bar = DF_OPEN; static int df_auto;   /* the fill the drums come back with */
+static float df_gain[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+static uint32_t df_ris_t, df_ris_len; static float df_bp1, df_bp2; static uint32_t df_nz = 22222u;
+static int df_swp; static uint32_t df_swp_t, df_swp_len, df_swp_bar; static float df_lp[4], df_cut = 1.0f;
+#define DF_RING 131072                           /* frames: about 2.7 s at 48 kHz (the beat repeat, the tape stop) */
+static float df_ring[DF_RING * 2]; static uint32_t df_w;
+static int df_rep; static uint32_t df_rep_len, df_rep_start, df_rep_pos;
+static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
+
+static uint32_t df_rand(void) { df_nz = df_nz * 1664525u + 1013904223u; return df_nz >> 8; }
+static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC; }
+
+/* the kinds of fill and the step each starts on; soft styles keep to the gentle ones */
+enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N };
+static const uint8_t FT_FROM[FT_N] = { 12, 8, 12, 12, 8, 12, 8 };
+/* where a fill starts in the bar's last steps (counted so that the last is 15): a short one takes the last beat –
+ * three eighths in 6/8, 12/8 and 7/8 */
+static int ft_from(int t) { int f = FT_FROM[t % FT_N]; return f == 12 && (g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78) ? 10 : f; }
+static int df_pick(void)
+{
+  static int last = -1;
+  int t;
+  do { t = df_soft() ? (int[]){ FT_ROLL, FT_OHAT, FT_GAP }[df_rand() % 3] : (int)(df_rand() % FT_N); } while (t == last);
+  last = t;
+  return t;
+}
+
+/* is drop group g on in this bar? */
+static int df_on(int g) { return a_playing && a_barno >= df_g[g].from && a_barno < df_g[g].to; }
+static int df_drums_out(void) { return df_on(DG_DRUMS) || df_on(DG_ALL); }
+
+static void df_drop(int g, int down)
+{
+  if (down == 2) { df_g[g].latch = 1; df_g[g].to = DF_OPEN; df_g[g].held = 0; df_g[g].skip_up = 1; return; }   /* a double tap */
+  if (down) {
+    if (df_g[g].latch || (df_g[g].to == DF_OPEN && a_barno >= df_g[g].from)) {   /* tapped again: back on the next bar */
+      df_g[g].latch = 0; df_g[g].to = a_barno + 1; df_g[g].skip_up = 1; return; }
+    df_g[g].from = a_barno + 1; df_g[g].to = DF_OPEN; df_g[g].held = 1; df_g[g].skip_up = 0;
+    return;
+  }
+  if (df_g[g].skip_up) { df_g[g].skip_up = 0; return; }
+  if (!df_g[g].held) return;
+  df_g[g].held = 0;                                      /* let go: a tap is one bar, a hold back on the next line */
+  df_g[g].to = a_barno + 1 > df_g[g].from + 1 ? a_barno + 1 : df_g[g].from + 1;
+}
+
+/* C_DF: a = the action, b = down (1) / up (0) / a double tap (2); sps: the step's frames now */
+static void df_cmd(int act, int down, float sps)
+{
+  int step = ((int)a_pos) % g_bl + OF_STEPS - g_bl;     /* (the step in the bar, counted so that its last is 15) */
+  switch (act) {
+  case DF_FILL:
+    if (down != 1) break;
+    df_fill = 1 + df_pick(); df_fill_from = ft_from(df_fill - 1);
+    df_fill_bar = a_barno + (step >= df_fill_from - 1 ? 1 : 0);
+    if (!df_soft() && (df_rand() & 1)) df_crash_bar = df_fill_bar + 1;
+    break;
+  case DF_DDRUMS: df_drop(DG_DRUMS, down); break;
+  case DF_DBASS: df_drop(DG_BASS, down); break;
+  case DF_DBOTH: df_drop(DG_DRUMS, down); df_drop(DG_BASS, down); break;
+  case DF_DALL: df_drop(DG_ALL, down); break;
+  case DF_RISER: if (down == 1) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 4); } break;
+  case DF_SWEEP: if (down == 1) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * g_bl); df_swp_bar = a_barno + 1; } break;
+  case DF_REP4: case DF_REP8: case DF_REP16: case DF_REP32:
+    if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
+    else df_rep = 0;
+    break;
+  case DF_TAPE:
+    if (down) { df_tape = 1; df_tp_read = (double)df_w; df_tp_speed = 1.0f; } else df_tape = 0;
+    break;
+  default: break;
+  }
+}
+
+/* step s of a fill of kind t on layer li (r: how far into it, 0..1) */
+static void df_fill_notes(int t, int s, int li, int32_t base, float sps)
+{
+  int from = ft_from(t);
+  float r = (float)(s - from) / (float)(OF_STEPS - from);
+  int soft = df_soft(), sn = soft ? 37 : 38;
+  int vel = (int)((70 + 55 * r) * (soft ? 0.7f : 1.0f));
+  int32_t g = (int32_t)(sps * 0.5f);
+  switch (t) {
+  case FT_ROLL: schedule(li, sn, vel, base, g); break;
+  case FT_TOMS: {
+    static const uint8_t T[8] = { 48, 48, 47, 47, 45, 45, 43, 38 };
+    schedule(li, T[s - 8], vel, base, (int32_t)(sps * 0.6f));
+    if (s >= 14) schedule(li, 38, vel, base, g);
+    if (s == 15) schedule(li, 36, 120, base, g);
+    break; }
+  case FT_KICKS: if (s < 15) schedule(li, 36, 90 + (s - 12) * 10, base, g); else { schedule(li, 38, 120, base, g); schedule(li, 39, 110, base, g); } break;
+  case FT_OHAT: if (s == 12) schedule(li, sn, soft ? 70 : 105, base, g); if (s == 14) schedule(li, 46, soft ? 70 : 100, base, (int32_t)(sps * 2.0f)); if (s == 13 && !soft) schedule(li, 36, 90, base, g); break;
+  case FT_GAP: if (s >= 14) { schedule(li, sn, soft ? 75 : 115, base, g); if (!soft) schedule(li, 39, 100, base, g); } break;   /* the silence is the fill */
+  case FT_ROLL32: schedule(li, 38, vel, base, (int32_t)(sps * 0.25f)); schedule(li, 38, vel - 10, base + (int32_t)(sps * 0.5f), (int32_t)(sps * 0.25f)); break;
+  case FT_TOMROLL: {
+    static const uint8_t T[8] = { 50, 48, 48, 47, 47, 45, 43, 41 };
+    schedule(li, T[s - 8], vel, base, (int32_t)(sps * 0.6f));
+    if (s == 8 || s == 12) schedule(li, 36, 100, base, g);
+    break; }
+  default: break;
+  }
+}
+
+/* a drum layer's step: 1 = DROP / FILL took it (a fill, or the drums out) */
+static int df_fill_step(int li, int gstep, int32_t base, float sps)
+{
+  int s0 = gstep % g_bl, s = s0 + OF_STEPS - g_bl;      /* (counted so that the bar's last step is 15: the fills end on it) */
+  int first = -1;                                        /* the fills play on the first drum layer only */
+  for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_DRUMS) first = i;
+  for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_PERC) first = i;
+  if (df_crash_bar && a_barno == df_crash_bar && s0 == 0) { if (li == first) schedule(li, 49, 112, base, (int32_t)(sps * 4.0f)); }
+  if (df_crash_bar && a_barno > df_crash_bar) df_crash_bar = 0;
+  if (df_drums_out()) {
+    /* the bar they come back after: a fill on its end, a crash on the 1 */
+    int g = df_on(DG_DRUMS) ? DG_DRUMS : DG_ALL;
+    uint32_t back = df_g[g].to;
+    if (g == DG_DRUMS && df_on(DG_ALL) && df_g[DG_ALL].to > back) back = df_g[DG_ALL].to;
+    if (back != DF_OPEN && a_barno + 1 == back) {
+      if (df_auto_bar != a_barno) { df_auto_bar = a_barno; df_auto = df_pick(); if (df_auto == FT_GAP) df_auto = FT_ROLL; df_crash_bar = df_soft() ? 0 : back; }
+      if (s >= ft_from(df_auto) && li == first) df_fill_notes(df_auto, s, li, base, sps);
+    }
+    return 1;
+  }
+  if (!df_fill) return 0;
+  if (a_barno > df_fill_bar) { df_fill = 0; return 0; }
+  if (a_barno != df_fill_bar || s < df_fill_from) return 0;
+  if (li == first) df_fill_notes(df_fill - 1, s, li, base, sps);
+  return 1;
+}
+
+/* ---- the groove's own transitions: into a drop or a chorus (from another kind of section) a riser over the last two
+ * bars, before a drop the beat and the bass out for the last half bar, and on the new section's 1 a crash and a sub
+ * hit. Not in the soft styles, not in AMBIENT. In a sequence: the next slot's pattern; free: the form's next section */
+static uint32_t tx_gap_bar = DF_OPEN; static int tx_gap_from = 16;
+static uint32_t df_imp_t = 0xFFFFFFFFu; static float df_imp_ph;
+static int tx_last = -1;
+
+/* the kind of section that comes next (-1: none, or the same goes on) and the bars left in this one, this bar too */
+static int tx_next(int *left)
+{
+  if (sec_loop) return -1;                               /* (LOOP: nothing comes next) */
+  if (pt_mode == PT_SONG && SG.n && pt_cur >= 0) {
+    int sl = sg_slot % SG.n, reps = SG.s[sl].reps ? SG.s[sl].reps : 1, pb = pt_bars_of(pt_cur);
+    *left = (reps - sg_rep - 1) * pb + (pb - (pt_bar >= pb ? 0 : pt_bar));
+    int nx = sl + 1;
+    if (nx >= SG.n) { if (!SG.loop) return -1; nx = SG.n > 1 && PT[SG.s[0].pat % PT_N].sect == SC_INTRO ? 1 : 0; }
+    int q = sg_next_used(nx % SG.n);
+    return q < 0 ? -1 : PT[SG.s[q].pat % PT_N].sect;
+  }
+  if (pt_mode != PT_FREE || S.form == FORM_LOOP || !S.nsec || S.composer >= CM_HOLDS) return -1;
+  *left = S.sec_len[S.sec % S.nsec] - S.sec_bar;
+  int nx = S.sec + 1;
+  if (nx >= S.nsec) nx = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;
+  return S.sec_type[nx % S.nsec];
+}
+
+static void tx_bar_line(int sec_new, float sps)
+{
+  int cur = S.form == FORM_LOOP || !S.nsec ? -1 : S.sec_type[S.sec % S.nsec];
+  int prev = tx_last; tx_last = cur;
+  if (!a_started || amb() || df_soft()) return;
+  if (sec_new && (cur == SC_DROP || cur == SC_CHORUS) && prev != cur && prev >= 0) {   /* the 1 of a drop or a chorus */
+    df_crash_bar = a_barno; df_imp_t = 0; df_imp_ph = 0.0f;
+  }
+  int left = 0, nx = tx_next(&left);
+  if (nx != SC_DROP && nx != SC_CHORUS) return;
+  if (nx == cur) return;
+  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
+  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; { static const uint8_t GF[MT_COUNT] = { 8, 8, 6, 12, 12, 8 }; tx_gap_from = GF[g_meter % MT_COUNT]; } }   /* (the bar's last group: 3/4 its last beat, 5/4 the two, 7/8 the three) */
+}
+
+/* once a sub-block: where each layer's gain is going (the drop, the break) */
+static void df_block(int m)
+{
+  int all = df_on(DG_ALL), bass = df_on(DG_BASS);
+  float k = 1.0f - vd_exp2(-m / (0.008f * SR) * 1.4427f);
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int role = S.L[i].role;
+    float to = 1.0f;                                     /* (the drums: their notes are left out, their tails ring) */
+    if (all && role != R_PAD && role != R_TEXTURE && role != R_INPUT && role != R_DRUMS && role != R_PERC) to = 0.0f;
+    if (bass && role == R_BASS) to = 0.0f;
+    df_gain[i] += (to - df_gain[i]) * k;
+  }
+  if (df_swp && a_barno >= df_swp_bar) df_swp = 0;    /* open again on the line */
+  for (int g = 0; g < DG_N; g++) if (df_g[g].to != DF_OPEN && a_barno >= df_g[g].to) df_g[g].from = df_g[g].to = 0;
+  VIBE_RELEASE();
+  PUB.df_on = (uint8_t)((df_on(DG_DRUMS) || (df_g[DG_DRUMS].to && a_barno < df_g[DG_DRUMS].from) ? 1 : 0) | (df_on(DG_BASS) || (df_g[DG_BASS].to && a_barno < df_g[DG_BASS].from) ? 2 : 0)
+                        | (all || (df_g[DG_ALL].to && a_barno < df_g[DG_ALL].from) ? 4 : 0) | (df_g[DG_DRUMS].latch ? 8 : 0) | (df_g[DG_BASS].latch ? 16 : 0) | (df_g[DG_ALL].latch ? 32 : 0));
+}
+
+/* a frame of the band, before the master: the riser, the sweep, the beat repeat, the tape stop */
+static inline void df_frame(float *L, float *R)
+{
+  float l = *L, r = *R;
+  if (df_ris_t < df_ris_len) {                        /* a noise riser, brighter and louder to the line */
+    float t = (float)df_ris_t / (float)df_ris_len; df_ris_t++;
+    df_nz = df_nz * 1664525u + 1013904223u; float n = (float)(int32_t)df_nz * (1.0f / 2147483648.0f);
+    float fc = 400.0f * vd_exp2(t * 4.5f); float g = 2.0f * 3.14159f * fc / SR; if (g > 0.9f) g = 0.9f;
+    df_bp1 += g * (n - df_bp1 - 0.5f * df_bp2); df_bp2 += g * df_bp1;   /* (a state-variable band) */
+    float a = t * t * 0.35f;
+    l += df_bp1 * a; r += df_bp1 * a * 0.9f;
+  }
+  if (df_imp_t < (uint32_t)(SR * 1.2f)) {              /* the impact: a sub that drops in pitch and dies away */
+    float t = (float)df_imp_t / SR; df_imp_t++;
+    float f = 32.0f + 70.0f * vd_exp2(-t * 14.0f);
+    df_imp_ph += f / SR; if (df_imp_ph >= 1.0f) df_imp_ph -= 1.0f;
+    float a = vd_exp2(-t * 4.5f) * 0.45f * (t < 0.003f ? t / 0.003f : 1.0f);
+    float v = vd_sin(df_imp_ph) * a;
+    l += v; r += v;
+  }
+  float cut = 1.0f;
+  if (df_swp) { float t = df_swp_len ? (float)df_swp_t / (float)df_swp_len : 1.0f; if (t > 1.0f) t = 1.0f; df_swp_t++; cut = vd_exp2(-t * 6.3f); }
+  df_cut += (cut - df_cut) * 0.002f;
+  if (df_cut < 0.995f) {                              /* the band's filter, 24 dB, from 20 kHz down to 250 Hz */
+    float fc = 20000.0f * df_cut; float g = 1.0f - vd_exp2(-6.2832f * fc / SR * 1.4427f);
+    df_lp[0] += g * (l - df_lp[0]); df_lp[1] += g * (df_lp[0] - df_lp[1]); l = df_lp[1];
+    df_lp[2] += g * (r - df_lp[2]); df_lp[3] += g * (df_lp[2] - df_lp[3]); r = df_lp[3];
+  } else { df_lp[0] = df_lp[1] = l; df_lp[2] = df_lp[3] = r; }
+  /* the ring: what played, for the repeat and the tape */
+  uint32_t w = df_w & (DF_RING - 1);
+  df_ring[w * 2] = l; df_ring[w * 2 + 1] = r; df_w++;
+  if (df_rep) {                                       /* the slice that came after the press, round and round */
+    if (df_rep_pos >= df_rep_len) { uint32_t at = (df_rep_start + df_rep_pos % df_rep_len) & (DF_RING - 1); l = df_ring[at * 2]; r = df_ring[at * 2 + 1]; }
+    uint32_t ph = df_rep_pos % df_rep_len, fade = 64;
+    if (df_rep_pos >= df_rep_len && (ph < fade || ph > df_rep_len - fade)) { float f = ph < fade ? (float)ph / fade : (float)(df_rep_len - ph) / fade; l *= f; r *= f; }
+    df_rep_pos++;
+  }
+  if (df_tape) {                                      /* slower and slower, as a tape that stops */
+    df_tp_speed -= 1.0f / (0.8f * SR); if (df_tp_speed < 0.0f) df_tp_speed = 0.0f;
+    df_tp_read += df_tp_speed;
+    if ((double)df_w - df_tp_read > DF_RING - 8) df_tp_read = (double)df_w - (DF_RING - 8);
+    uint32_t i0 = (uint32_t)df_tp_read; float fr = (float)(df_tp_read - i0);
+    uint32_t a = i0 & (DF_RING - 1), b = (i0 + 1) & (DF_RING - 1);
+    float g = df_tp_speed;
+    l = (df_ring[a * 2] + (df_ring[b * 2] - df_ring[a * 2]) * fr) * g;
+    r = (df_ring[a * 2 + 1] + (df_ring[b * 2 + 1] - df_ring[a * 2 + 1]) * fr) * g;
+  }
+  *L = l; *R = r;
+}
+
+#endif

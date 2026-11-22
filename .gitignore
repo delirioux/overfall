@@ -1,2 +1,5 @@
 /.sdk/
 /build/
+.sdk-shim/
+__pycache__/
+overfall/of_mkdemo_on.h

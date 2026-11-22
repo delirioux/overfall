@@ -28,11 +28,20 @@ fi
 if [ -z "$ZIG" ] && ! command -v zig >/dev/null 2>&1; then ZIG="$ROOT/tools/zig"; fi
 export ZIG="${ZIG:-zig}"
 
+# Windows: "python3" may be the Microsoft Store's stand-in, which only prints a notice and fails. When the caller named
+# a real Python (OF_PYTHON, set by Try-Overfall.ps1), a python3 in front of the PATH runs that one instead.
+if [ -n "$OF_PYTHON" ]; then
+  SHIM="$ROOT/.sdk-shim"; mkdir -p "$SHIM"
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$OF_PYTHON" > "$SHIM/python3"; chmod +x "$SHIM/python3"
+  PATH="$SHIM:$PATH"; export PATH
+fi
+
 # build in the SDK's tree (its build.sh works from there), then collect the results here
 rm -rf "$SDK/overfall"; cp -r "$ROOT/overfall" "$SDK/overfall"
 sh "$SDK/tools/build.sh" overfall
 mkdir -p build
-cp "$SDK/build/overfall.wasm" "$SDK/build/overfall.zip" build/
+cp "$SDK/build/overfall.wasm" build/
+[ -f "$SDK/build/overfall.zip" ] && cp "$SDK/build/overfall.zip" build/
 rm -rf "$SDK/overfall"
 
 [ "$1" = "--no-check" ] && exit 0

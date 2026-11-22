@@ -1,6 +1,6 @@
 # Overfall roadmap
 
-The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23:59 CET). The design is in
+The road to the VIBE Box Challenge entry (submissions close 18 December 2026, 23:59 CET; voting 19 to 26 December, the winners on 27 December). The design is in
 [DESIGN.md](DESIGN.md).
 
 ## 0.0 Skeleton (done)
@@ -11,51 +11,399 @@ The road to the VIBE Box Challenge entry (submissions close 15 December 2026, 23
 
 ## 0.1 It plays
 
-- [ ] Voice pool and layer structure (16 layers, free roles)
-- [ ] First engines: analog-style, FM, drum synthesis
-- [ ] The composer: key, chords, tempo, parts, feel controls; a fresh groove at every start
-- [ ] Main screen in the house layout with the stereo and LOAD meters
+- [x] Voice pool and layer structure (16 layers, free roles)
+- [x] First engines: analog-style, FM, drum synthesis
+- [x] The composer: key, chords, tempo, parts, a fresh groove at every start
+- [x] Feel: all seven controls on the FEEL page (F5): parts change at the next bar line, sound and timing glide there; MOOD
+  colours the chords (tense: ninths and sevenths, warm: triads with the root below); TO ALL, COPY / PASTE, RANDOM, RESET
+- [x] Main screen in the house layout with the stereo and LOAD meters
 
 ## 0.2 Your input
 
-- [ ] Pitch detector (careful and quick modes)
-- [ ] Catch: record up to 16 bars, analyse tempo, key, chords and notes; LAYER, SEED or BOTH
-- [ ] Audio layer: tempo-following playback, pitch and speed, chop and reverse, filter, tape, its own pedalboard
-- [ ] Input channel (LIVE): mono or stereo, pedalboard (filter, overdrive, fuzz, chorus, flanger, tape, autotune,
-  harmoniser, vocoder), FOLLOW, MONITOR
-- [ ] Samples: media browser, one-shots and kits, tempo-synced sliced loops, playable and multisampled instruments
-- [ ] Sampling: CATCH takes as samples, resampling the mix or a layer, quick input grab
-- [ ] Amiga-style extras: bit and rate crushing, ping-pong loops, tracker-style effects
+- [x] Pitch detector (careful and quick modes)
+- [x] Catch: record 4, 8 or 16 bars on the band's bar lines, find the notes, the key and the chords; LAYER, SEED or BOTH
+- [x] Audio layer: a CATCH take kept as sound (SHIFT + LAYER), locked to the bar, varispeed with the tempo, 3 at a time
+- [x] TAPE page (K1 on an audio layer or a sample loop): pitch -24..+24 with or without the speed (KEEP PITCH), half or
+  double speed, reverse, chop (shuffle, stutter, reversed slices), filter low-pass .. open .. high-pass, and PEDALS:
+  the layer's own pedalboard with every LIVE pedal
+- [x] STRETCH (K2 on an audio layer or a sample loop, 18 Nov): the 90s sampler's time-stretch – 1/2x to 8x longer, the
+  pitch kept; GRAIN 5-80 ms (short slices buzz, the "modem" sound), SMOOTH from a hard cut to crossfaded slices, BITS
+  full / 12-bit / 8-bit with the rate lowered
+- [x] Input channel (LIVE): IN 1, IN 2 or IN 1 + 2 stereo as a layer; pedalboard with filter, drive, fuzz, chorus,
+  flanger, tape (add, remove, reorder, bypass); MONITOR (dry or through the pedals)
+- [x] LIVE pedals for voices: autotune (snaps to the band's scale), harmoniser (third + fifth in key), vocoder (14 bands on the band's chord)
+- [x] FOLLOW: the band listens to the input – what you sing or play over 4 bars becomes the key and chords of the next 4
+- [x] MENU: the starting groove's settings, the system, the credits; < > step the layers, A tempo, B swing
+- [x] A bolder mix: glue compressor and ceiling on the master, width on the harmonic layers, a ping-pong delay
+- [x] PEDAL page (MENU): footswitch and expression set per layer, working on the selected layer; AUTO by role (keys:
+  sustain + expression, drums: mute + energy, input: CATCH kept as audio hands-free + wah); also solo, bypass, follow,
+  tap tempo, play / stop, density, bright, mood, pump
+- [x] PHONES: MENU > HEADPHONES = PRIVATE CUE puts previews, the CATCH click and cued layers (ENTER on the main page; a
+  muted layer plays on for the phones only) in the headphones alone; OCT - / + shows where the keys are
+- [x] Input type per input on LIVE (SHIFT + INPUT): LINE, MIC or HI-Z, and IN 1 + 2 linked as one stereo input
+- [x] Pitch bend (2 semitones), mod wheel (vibrato) and aftertouch (brightness) from MIDI on the layers, out again with their notes
+- [x] MENU: a row that opens the VIBE's firmware library
+- [x] MIDI as on the FM-1 firmwares (docs/MIDI.md): bend over RPN 0's range, smoothed, drums not bent; CC 1, 7, 10,
+  11, 64, 74, 91, 93, 94, 120, 121, 123; aftertouch; Program Change picks the layer's sound
+- [x] MIDI learn, as on the FM-1 firmwares: SHIFT + ENTER, a knob (level, pan, pump, energy) or a pad (mute), then
+  the controller; 16 CCs on any channel, saved; listed and cleared on the MIDI page
+- [x] Delete a layer: SHIFT + F6, twice (any layer: synth, sample, audio, the input); muting an audio layer or the
+  input fades it out (it played on before)
+- [x] Played by hand (keys, pads, MIDI in), a layer's own part rests for the rest of the bar, and for every bar a
+  key is still held at its line
+- [x] HAND PLAY page (MENU): a layer you play rests its own part for the rest of the bar and then 0 (plays along), 1,
+  2 (default), 4, 8 or 16 bars after your last note; it comes back at the next bar line, 4-bar line or section /
+  pattern, at once or fading in; pads on drums take the beat over or play along; the other melodies play on, softer or
+  rest; notes from MIDI / the DAW take over or play along; the layer list shows HAND and the bars left
+- [x] At start the band waits for PLAY (MENU > AT START), so settings come first; the keys and pads play at once
+  (house rule 1): the pads start in PLAY mode and the keys on the first keyed layer
+- [x] Samples: media browser (ADD), WAV 8/16/24/32-bit and float, preview in tempo, load as LOOP (bar-locked), HIT, or PLAYed as a role (pitch found by itself)
+- [x] Samples, more: KIT loads a folder as a drum kit (drums known by name) or, with note names, as a multisampled
+  instrument; SLICED cuts a loop where it hits and plays the slices on their steps at any tempo; favourites; sort
+  by name or size; drag & drop onto the plugin or browser window
+- [x] Sampling: CATCH takes as samples (SHIFT + SEED), RESAMPLE 4 bars of the mix (SHIFT: the selected layer) into a
+  loop layer, GRAB the input's last seconds (silence trimmed) – each named by what Overfall hears and saved as a WAV
+- [x] Tracker-style extras: the TRACKER page on sample layers (bits, rate, arpeggio 0xy, slide, ping-pong while held,
+  retrigger) and a CRUSH pedal for every board
 
 ## 0.3 The rest of the band
 
-- [ ] Engines: wavetable, granular, physical modelling
-- [ ] Composer: writing modes, song form (auto or by hand), modulation, all scales
-- [ ] Siren Space: positions and movement per layer, composer and hand control
+- [x] Engines: PHYSICAL (plucked string, marimba, vibraphone, bells, kalimba, flute and pan flute – modelled) and
+  WAVE (8 wavetables of 8 frames, made at start: basic, pulse, vowel, digital, organ, glass, sync, growl); 18 new
+  sounds; SHIFT + knob 4 picks another sound for the selected layer
+- [x] Engine: GRAIN – clouds of up to 8 grains a voice from three sources made at start (voices, glass, breath:
+  CLOUD PAD, CHOIR, GLASS DUST, BREATH) or from a sample (LOAD AS GRAIN)
+- [x] Composer: the song form – LOOP or a form (AUTO, POP, CLUB, HIP HOP, AMBIENT, JAM) of sections (intro, verse,
+  pre, chorus, break, build, drop, bridge, outro), each with its players, push, chords and a drum fill into the next;
+  the build's roll and sweep; a key change on the last chorus; 13 scales (curated or all); MENU: FORM, SECTION (ENTER:
+  next), KEY CHANGE; the top bar shows the section; resting layers dim
+- [x] Song form by hand: patterns on the pads and the song's slots (SONG, SCENE pads – 0.4)
+- [x] Siren Space (SPACE, F4): angle, distance, height and width per layer, moving still / orbit / sway / fly-by in
+  time with the bars; placed by role when a groove starts, by hand on the knobs or the pads as a floor plan; ROOM size,
+  tone and AMOUNT; speaker-safe (the ear delay on the low band only: the mono sum within 0.05 dB of plain panning)
 
-## 0.4 Perform and keep
+## 0.4 Perform and keep (0.4.0: 15 November 2026)
 
-- [ ] Pad modes: play, mute, drop/fill, scene
-- [ ] Sessions saved on the device; audio takes saved as files through media
-- [ ] DAW parameters, song position, MIDI out per layer
-- [ ] FOCUS: every control reachable with DATA + ENTER
+- [x] The layer's page (DATA push): its sound alone as a scope and a spectrum; VOL, INSTR, TRANSPOSE (octaves),
+  VARIATION (other notes from the same sound); links to SOUND, ARP/GATE, FX, SPACE, FEEL
+- [x] SOUND (K1): every engine's panel as pages of four big knobs (DATA or < > the page, knobs 1-4 its settings,
+  DATA push the page as the sound had it); ENV (K2) is its envelope row; TAPE on an audio layer, TRACKER on a sample layer
+- [x] ARP / GATE (K4): an arpeggiator (up, down, up + down, random, as played, chord; 1/4 .. 1/32 and triplets; 1-4
+  octaves; length) on the part's chords and on held keys, and a trance gate (a 4-16 step pattern on the pads, 1/8 ..
+  1/32, depth, smooth) on any layer, the audio and the input too
+- [x] FX (K5): every layer's own pedalboard (LIVE's pedals), not only the audio layers'
+- [x] LFO (K3): two per layer – sine, triangle, ramps, square, random, drift; in time (1/16 to 8 bars, locked to the bar) or free (Hz); to the level, the place, the pitch or any SOUND setting; kept in sessions and patterns
+- [x] Mixer: LED meters (green / amber / red, peak hold, clip LED)
+- [x] CHORDS page (SHIFT + F5, MENU > NOW PLAYING): the progression by hand, a chord per bar within the key (I-VII),
+  4 / 8 / 16 bars; pads 1-7 put a chord in and step on; yours once changed (LOCK: nothing rewrites it, every section
+  plays it), SEVENTHS, COPY 1-4, NEW (an idea), 16 slots to SAVE / LOAD; the chords' layers as long as the progression
+- [x] ADD (F1) for any layer: ready-made ones that play along at once (string bed, reeltape flutes / choir, brass
+  stabs, organ, keys, pizzicato, arpeggio, gated pad, marimba, bell and flute melodies, sub / busy bass, shakers, drone,
+  choir cloud), the eight roles, your own synth (INIT, no notes), a sample, a take, the live input
+- [x] REELTAPE engine (a tape keyboard in the spirit of the 1960s ones): tapes of strings, flute, choir, brass; TONE, WOBBLE (wow and flutter), AGE (hiss, duller,
+  drifting), ATTACK, LENGTH (the tape runs out, 8 s as the real one), RELEASE; four sounds and INIT REELTAPE
+- [x] Sound design: INIT ANALOG / FM / WAVE / PHYS / GRAIN / DRUMS as plain starts (in INSTR, or SHIFT + F5 on SOUND;
+  never picked by the composer); SAVE (F5 on SOUND) keeps the layer's sound as one of 32 of your own, with a name –
+  in INSTR on every layer it suits, saved on the device; SHIFT + ENTER twice deletes one
+- [x] SEQ (K6): the part as a piano roll (yours bright, the composer's dim), the pads as one bar's 16 steps (empty: the
+  pen note goes in, with notes: cleared), knobs bar / note / length / velocity; REC records the keys into the part
+- [x] REC page (MENU, F5 on SEQ): OVERDUB (default) / REPLACE / CLEAN, quantise 1/16 / 1/8 / 1/4, length (the part's
+  or 1-16 bars), count-in 0-2 bars with a click, LOOP (each pass adds; UNDO takes the last pass back); recorded notes
+  are the player's – the composer never rewrites them
+- [x] Cue on SHIFT + DATA push, with its own switch (MENU > CUE); main knob 2 is INSTR, the place is SPACE's
+- [x] HOME again: every layer's scope; again: the mixer (level, pump, energy, width; pads mute)
+- [x] The step line on every screen: the bar's 16 steps under the top bar (the step now lit), and a hairline with
+  the place in the pattern (the 4-bar loop, or the section's bars in a song form)
+- [x] MIDI learn for INSTR, TRANSPOSE, VARIATION and every SOUND and ARP / GATE knob (TONE included)
+- [x] The wheel: faster on long lists; TAPE: the loop points (DATA moves, SHIFT + DATA sets the length); TRACKER:
+  walks the steps (DATA push plays one); DATA push on SPACE (back to the middle), FEEL (the last control to the
+  middle), LIVE (the pedal on / off)
 
-## 0.45 The web face
+- [x] Patterns and the song (F6 SONG): a pattern is the whole band as it is – parts, sounds, mix, feel, Siren Space,
+  pedalboards, ARP / GATE, TAPE – with its chords and the section it was caught in; 16, one per pad. The song: slots of
+  a pattern and how many times it plays (P01 x2, P03, ...), insert, delete, LOOP or stop at the end; a held pattern or
+  the song is never rewritten by the composer (FREE gives the band back to it); saved with the session
+- [x] Building a groove pattern by pattern: F6 KEEP (the band into the next pattern, in the sequence, held), NEXT (a
+  copy after it, to change), changes stick to the pattern you're in, pads on PATTERNS jump between them
+- [x] SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over
+- [x] NEW SONG (MENU > STARTING GROOVE): a song set up step by step – STYLE (15 styles: house, tech house, deep house,
+  French disco, eurodance, trance, ambient techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum &
+  bass; SURPRISE; your templates) -> TEMPO & KEY -> FORM (ready forms, sections inserted, deleted, retyped, any length)
+  -> LAYERS (parts and sounds) -> CHORDS (4 / 8 / 16 bars) -> DONE (build it, or keep it as TEMPLATE01 ...); each
+  style has its own beat and bass line (four to the floor, disco, breakbeat, 80s with tom fills, son clave and tumbao,
+  sparse, drum & bass; offbeat, octave, rolling, anticipated, sustained and walking bass)
+- [x] A NEW EMPTY GROOVE (MENU > STARTING GROOVE, ENTER twice): no layers, the key, scale, tempo and chords that
+  played stay – a song of your own from nothing, layer by layer with ADD
+- [x] The Overfall Pack (pack/, on the card or a stick): Steinway, upright piano, trumpet, trombone, horn, violins,
+  cellos, flute, clarinet, tenor sax, harp, upright bass (looped where they sustain), four drum kits; CC0 and CC BY,
+  found by itself, loaded when a sound asks for it
+- [x] The sound library: 222 made sounds (6 moods x 6 parts x their kinds: "DARK MELODY SAW") on top of the built-in
+  ones; SOUNDS (LAYER F6) finds any sound by mood, kind, style and part and plays each one as DATA walks the list
+- [x] Bigger text on every screen (Overfall's own sizes, 16 / 18 / 25 px)
+- [x] Sessions saved on the device (MENU > SESSIONS): 8 slots and the host's own, everything a session is – layers,
+  parts, sounds, feel, form, Siren Space, pedalboards – with the samples it uses and its audio takes kept whole, so it
+  plays again without the stick they came from; AT POWER-ON: the last session or a new groove
+- [x] EXPORT (MENU > SESSIONS): the song as a file of its own (".overfall": the whole session with its patterns, song,
+  samples and takes) and as WAV to finish the mix elsewhere – the whole song (its form played once, or the song of
+  patterns) or N bars, then a 3 s tail; the stereo mix (after the master) and stems (a stereo WAV per layer as it sits
+  in the mix, plus FX: the room and the delay; together they make the mix before the master), all the same length;
+  STUDIO (32-bit float), 24-bit or 16-bit (dithered); played once in real time from the top, more passes when there
+  are more than 7 files (each pass the same song); into "VIBE FM/overfall/" on the media, a piece per frame
+- [x] IMPORT: a ".overfall" song back, picked in the sample browser or dropped onto the window (MENU > LOAD: IMPORT)
+- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, MIDI clock out
+  with START / STOP, notes out per layer on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
+  one layer on CV + GATE (1 V/oct) or GATE as a clock
+- [x] CLK IN page (MENU): the sync standards – 1, 2 (Korg volca, Pocket Operators), 4 (16th steps, Eurorack), 8, 12
+  (Roland CR-78), 24 (DIN Sync24), 48 (Sync48: Korg DIN, Linn), 96 PPQ; tempo half / as is / double; started by the
+  pulses or by PLAY on the next pulse; stopped after AUTO (4 pulses missed) or 0.5-4 s; a new run at bar 1 or keeping
+  the place; tempo tight / normal / smooth; the pulses shown as they come (light, tempo, count, who leads)
+- [x] Saved with the DAW: the session kept in the project when the host asks (VIBE_EV_SAVE), back when the project
+  opens (and on the VIBE, when it saves before switching off)
 
-- [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
+## 0.5 Feature freeze (by 22 November; 0.5.0: 19 November 2026)
 
-## 0.5 The entry
+Overfall has its features; from here it is testing and fine-tuning. Only what is cheap still goes in.
 
-- [x] Logo and `icon.png` (16:9)
+- [x] The session format frozen for 1.0 (format 100, docs/DESIGN.md): fixed sizes with room to grow, fixed sound
+  numbers; from here older sessions are upgraded, not refused
+- [x] MOOD (EVERY LAYER) under NOW PLAYING; STARTING GROOVE is NEW GROOVES, its settings marked NEW:
+- [x] A controller's BANK - / +: the host steps K1-K6, F1, F5, F6 and MENU by itself (no vibe_areas needed)
+- [x] DROP / FILL (SHIFT + pad 3): FILL (another kind every press: a snare roll, toms, a kick stutter, an open hat, a
+  gap, a 32nd roll, a tom roll; soft ones in the soft styles); DROP DRUMS / BASS / BOTH / THE BAND (pads and SFX stay)
+  from the next bar – a tap one bar, held as long as held, a double tap until tapped again, the drums back with a fill
+  and a crash; RISER (noise over 4 bars), SWEEP (the band's filter down over a bar), TAPE stop (held); held: beat repeat
+  1/4, 1/8, 1/16, 1/32; one-shots KICK, SNARE, CLAP and STAB (the band's chord)
+- [x] FOCUS (SDK 10): every knob value and every soft key on a page is a stop – ENTER or DATA held 0.6 s (or SHIFT +
+  DATA turned) shows the frame, DATA walks, ENTER presses the key or takes the knob (DATA turns it), RETURN ends; in the
+  plugin and the browser a click on a key or a knob does the same – for small controllers such as an MPK mini
+- [x] EXPORT's RATE (knob 4): as it runs, or an industry standard – 44.1 kHz (music, CD, streaming), 48 kHz (video,
+  broadcast), 88.2 / 96 kHz (high resolution) – converted with a Kaiser-windowed sinc (32 taps, images below -95 dB)
+- [x] The stage (SDK 23): a 1280 x 720 live mixing view of its own in the plugin and the browser – key, chord,
+  section, BPM and PLAY / STOP; every layer as a channel strip (name, sound, fader, meter, dB, MUTE, SOLO); the FORM
+  with its playhead and the chord row; click a lane to select it, drag or wheel a fader, click M / S / PLAY
+- [x] CATCH from keys and chords (19 Nov): the keys or a MIDI keyboard played during a take are the take (exact,
+  chords kept); chords played into the input are heard as chords (chroma per bar); CALCULATING after the take; the
+  key and a chord per bar, LAYER / SEED / BOTH as ever, the layer an E PIANO for keys
+- [x] CHORDS on the GROOVE's FORM tab (19 Nov), once SEVENTHS on / off: TRIADS · 7THS · 9THS · 11THS · 13THS, each as
+  far as the chord takes it in its scale (no b9, an 11th on minor chords or as #11, a 13th only as the major sixth);
+  pads and plucks a seventh at most; the composer never goes past 7THS by itself
+- [x] One sound per lane throughout a composition (19 Nov): sound, mix and effects go into every pattern of the
+  composition when the band moves on and before a save; notes, mutes, FEEL, ARP, TRANSPOSE stay per pattern
+- [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
+  layer as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
+
+## 0.6 Sound (until 29 November)
+
+- [x] Every sound about as loud as the next: tools/mklevels.sh plays each made sound on its own (C2-C6, a kit's six
+  drums) and writes a trim per sound into overfall/of_levels.h – tonal sounds to -15 dB RMS (their three loudest notes),
+  no single note's peak past -3 dBFS, kits kick and snare to -9 dB; PHYS was about 10 dB hot (bells, mallets and
+  plucked strings peaked to +8.5 dBFS on one note), drones, soft pads and the tapes up to 9 dB quiet; your own sounds
+  take their engine's trim. Run it again after a sound changes
+- [x] Nature for the SFX lane, modelled in PHYS (MODEL RAIN, DROPS, WATERFALL, THUNDER): RAIN (hundreds of tiny drops
+  over the spray's hiss, gusts, the roof below), WATERFALL (three noise bands churning on their own, bubbles in it),
+  DROPLETS (drips ringing two octaves over the key, a cave's echo), ROLLING THUNDER (the crack, then swells rolling in;
+  held, another roll now and then). One voice a layer, carried over from note to note; AMOUNT / HOW MANY / OFTEN,
+  DEPTH / ECHO / SUB, BRIGHT, SPREAD, DROP / ROLL, RELEASE. Ready-made in ADD; a rolled groove never picks them
+- [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
+  beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
+
+## 0.7 Hands-on (until 3 December)
+
+- [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
+  the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
+  with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
+
+## 0.8 Polish (until 6 December)
+
+- [ ] What 0.6 and 0.7 found, fixed
+- [ ] Every page checked at the bigger text sizes (TAPE, TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check
-- [ ] A GitHub release with the `.wasm` and a screenshot
+
+## 0.9 Release candidate (by 10 December)
+
+- [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
+  that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size
+- [x] LOAD A GROOVE (20 Nov): one screen from the start page and MENU > SESSIONS (once LOAD A SONG FILE) – PLAY THE
+  DEMO, the filled saved slots with key and tempo, the song files; a push loads; RETURN: the start page
+- [x] The start page begins with an empty band (20 Nov); THE LAST SESSION in LOAD A GROOVE; a DAW's project (the host's
+  own save) still comes back
+- [x] ADD > YOUR OWN SYNTH opens on SOUND (20 Nov: it fell back to LAYER before the new layer was there)
+- [x] COMPOSER (the GROOVE lane's knob 4, its TEMPO tab, MENU > NOW PLAYING): EVOLVES (as ever), SONG ONLY (the
+  sections move on, the parts do not vary), HOLDS (nothing changes by itself), OFF (18 Nov: no sections, no variation
+  on repeats, no fills – only what you play and a WRITE you ask for; MANUAL starts with it, a new composed groove or
+  song turns it on again); kept in the session
+- [x] PEDAL WORKS ON (19 Nov; MENU > PEDAL, F2): the selected lane, LIVE 1 or LIVE 2 – pinned to a channel the feet
+  stay there whatever the hands pick; BYPASS, WAH and CATCH work on that channel's own board and jack
+- [x] LIVE 2 (19 Nov): a second input channel – mono, IN 1 or IN 2, its own lane, board, DRY and meters (a guitar on
+  one, a mic on the other, each through its own pedals); < > on the LIVE page switch LIVE 1 / LIVE 2; FOLLOW and the
+  stereo pair stay LIVE 1's; the lanes say LIVE 1 / LIVE 2 and the jack
+- [x] Heavy pedals (19 Nov): two VOCODERs and two HARMONYs in a session at most – ADD refuses a third; a loaded session,
+  song file or its patterns with more: the rest on bypass, visible on their boards; the audio plays any excess dry. The
+  pedals lighter: pitch detection staggered per board and on every other sample, HARMONY's intervals per pitch,
+  VOCODER's carrier and the knob-only numbers once a block
+- [x] Navigation (19 Nov): < > the page before / after wherever there are pages – a lane's pages (held: the first /
+  the last), TAPE / STRETCH, LIVE 1 / LIVE 2, NEW SONG's steps; the lane on a lane's page (HOME, FEEL, SPACE,
+  TRACKER); elsewhere a step through the list, as DATA (the MENU's items, the start page, ADD, the browsers); SOUND's F3 / F4 page keys gone (< > do it). ENTER gives the wheel to the page only where it has a job
+  there (CHORDS, PATTERNS, TIMELINE, SEQ, a pedal), framed; elsewhere it says how to move on
+- [x] SELECT pads (19 Nov; SHIFT + pad 5): pad n picks lane n, lit in its colour; MANUAL keeps the pads in PLAY when the
+  band starts (they stay instruments)
+- [x] UNDO / REDO (18 Nov; SHIFT + < / SHIFT + >): 24 steps of everything that changes the session – sounds, steps,
+  the mixer, pedals, tape, space, ADD and DELETE, the composer's writes, a NEW groove, NEW SONG, TIME SIGNATURE, pattern edits
+  (the patterns in use kept with them, a pool of 40); a knob turned is one step; the band plays on; a load starts
+  afresh. Not undone: playing, mutes and solos, scenes, drops, the transport, the live input, REC passes (SEQ's UNDO)
+- [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
+  YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
+  band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] SOUND: F3 PRESETS – 100 hand-made sounds (analog and FM) in 11 groups, SOOTHING to ALIEN, heard as you scroll,
+  PUSH keeps, RETURN puts yours back (of_design.h, numbered after the library: nothing moved); F4 RANDOM – every knob
+  rolled within what stays playable. Levels measured (tools/mklevels.sh), the existing ones kept as they were
+- [x] SOUND pages (22 Nov): in the order the sound goes (analog OSC, CHARACTER, FILTER, FILTER ENV, AMP ENV; FM ALGO,
+  RATIOS, LEVELS, DECAYS, SUSTAINS, AMP), a map of them on top; each page a drawing of its knobs – the waves and what
+  they make together, the filter curve over the live spectrum (a key held: it sweeps), FM's operators wired, envelopes
+  with a live dot; the knob turned lights its part. Waves SINE, TRIANGLE, SAW, SQUARE. MIDI-learned knobs moved along
+- [x] Grooves replace the slots (22 Nov): every groove its own place (50), AUTOSAVE keeps it, LOAD A GROOVE lists them
+  newest first with F2 DELETE, a new or loaded groove saves the one before first; SAVE TO / LOAD gone from the menu
+- [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,
+  not while recording, saving, exporting or importing); power-on comes back to it; samples and takes already on the
+  card are not written again; a save keeps what a load keeps, so the same session saves the same
+- [x] Stress test (tools/fuzz.py: random hands, crashes, NaN, slow frames) and save test (tools/roundtrip.py: save,
+  switch on again, save, compared byte for byte)
+- [x] WRITE (a layer's tab after SEQ): the composer writes on request – the bar on the wheel or the whole part, BUSY (as it is, 0..100 %), HEIGHT (octaves), your notes kept or replaced, F3 UNDO; per layer COMPOSER AUTO (writes along) / ON REQUEST (only WRITE and VARIATION change its notes)
+- [x] The envelope drawn: every sound page with ATTACK / DECAY / SUSTAIN / RELEASE / LENGTH / RING shows the note's shape, each knob's part in its own colour (the key-up or the tape's end marked), VELOCITY on as the softer copies
+- [x] Two more styles: AMBIENT (no beat, 68 BPM, lydian, HALO PAD, CLOUD PAD, a DEEP DRONE under it, STAR BELLS, AIR, REEL CHOIR, everything far away) and COSMIC SYNTH (the 70s/80s synth records: a RHYTHM BOX, a SEQ SQUARE bass rolling, a STRING MACHINE, CS BRASS lead and stabs, a square pluck on the arpeggiator); seven new sounds after the built-in ones
+- [x] AMBIENT made truly ambient: every chord held two bars, the pads and the drone held for the whole chord (no pulse), bells now and then off the grid, pads and drone never rest in a section, nothing pushes; it picks only smooth sounds (soft pads, drones, bells, air, a soft kit); the lane shows a held chord in its second bar. LOUNGE is now Paris deep house with jazz (122 BPM, a soft swung four, walking upright, Rhodes, muted trumpet); the old bossa LOUNGE became BOSSA NOVA
+- [x] HUMANIZE (FEEL's eighth control, per layer, kept in patterns): each note up to ±15 ms off the grid (±8 ms on the beat), its velocity ±18 %, its length ±10 %, a chord's notes up to 4 ms apart – all at 100 %
+- [x] TRIM (F5 on TAPE and on a sample layer's page): the recording's waveform, A = the start, B = the end (SHIFT: 1 ms a click), THRESHOLD in dB, AUTO CUT takes the silence off both ends (5 ms of air before, 30 after), PLAY, RESET; a sample is cut in place (the whole stays until the session is saved), a CATCH take keeps its bars with the cut start on the downbeat
+- [x] Power-on is empty while the start page asks; A RANDOM GROOVE (and AT POWER-ON: RANDOM, at the first PLAY) rolls when you press, so the moment is the dice. Chords: 40 progressions instead of 10, and half the time one written fresh (a walk where chords go where they like to go, ending leaning home); never the same twice in a row, the chorus and the bridge never the verse's. RETURN leaves the start page
+- [x] Chord colour: chords from outside the scale and extended ones (Ebm11, E7, Abmaj7, Cm9…). A bar's chord is the key's degree or a root outside it, with its kind (major, minor, dominant, diminished, sus4) and extension (7th, 9th, 11th, 13th, add9); while a bar is written the scale under it becomes the chord's own (lydian, dorian, mixolydian, locrian), so every part plays its notes. 29 coloured progressions: borrowed (I IV iv I, I bVII IV, I V bVI bVII, bVI bVII I), secondary dominants (I II7 IV, I III7 vi IV), the Royal Road and Just the Two of Us, jazz (the backdoor, ii V I VI7), deep house (parallel m7, m11 up a minor third, i9 iv9, dorian i IV9), minor (Andalusian, iv9 VII7 v7 i, i bII); CHORD COLOUR per style (since 17 Nov an amount, OFF to 100 %: how often a chord from outside, how many ninths, from 70 % elevenths and thirteenths), on the FORM tab with SEVENTHS; CHORDS: knob 1 the key's chords then the roots outside, 2 KIND, 3 EXTENSION, pads 9-13 the roots outside the key; saved progressions keep their colour
+- [x] Each style its own chords (researched): 82 progressions by style and weight – house's parallel minors and Kerri Chandler m7s, techno's one chord and i-isus4, deep house m9/m11, French house I-vi-ii-V in sevenths and the Discovery chords, Eurodance and trance i-VI-III-VII / i-VI-VII / VI-VII-i, synthwave's minor loops, lo-fi's ii-V-I and turnarounds, liquid DnB's i-VI-iv-v in ninths, jazz, big band blues, chamber cadences, latin's Andalusian, fanfare, ambient's I-bVII, cosmic mediants, bossa's IVmaj7-iii7-ii7-V7 and the Ipanema tritone sub. 85 % from the style, 15 % the general pool; CHORD COLOUR OFF keeps only those in the key. Chord length per style (Eurodance, trance, ambient techno, DnB, ambient, cosmic: two bars a chord, an 8-bar progression); extensions per style (lo-fi, deep, disco, jazz, big band, lounge, DnB, bossa: never a plain triad; techno, trance, Eurodance, latin: no more than a seventh; fanfare: triads)
+- [x] PLAYS (a layer's tab after WRITE): ONCE AT – off (it loops), every section's start, or one kind of section (INTRO, VERSE, CHORUS, DROP…): the layer plays its bars once from that section's first bar, then waits; F1 FIRE plays it once from the next bar, any time. A once-layer ignores the section's roles (it is placed by hand). HOME's lane says ONCE / WAITS. Samples REVERSE (F3 on the sample page).
+- [x] Sections explained: the FORM tab says what the section now playing is for (INTRO: quiet start: pads, plucks, percussion…) and which of the band's parts play in it; on HOME, when a section starts, a note says the same for three seconds
+- [x] One way of working: the composer's form is a sequence of patterns. A new groove, NEW SONG and the FORM knob write each kind of section (intro, verse, chorus, break, build, drop, bridge, outro) as a pattern of that kind – its chords (colour kept), its parts – and the sequence plays them in the form's order (a playing band skips the intro, the round goes past it; KEY CHANGE: the last of two or more choruses its own pattern a step up). Your own patterns stay (violet in the strip); the composer's earlier ones make room. The FORM tab's strip is the sequence; the top bar says the section; NEXT goes to the next pattern; a pattern's chords keep their colour; PLAYS ONCE fires on each pattern's start. SONG on the page is now SEQUENCE
+- [x] The GROOVE lane, on top of the layers (not a layer): tempo, key, the form and the chord now at a glance; its knobs
+  TEMPO, SWING, MOOD (all), COMPOSER; its tabs TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, NEW (SHIFT + F5 and F6 open
+  them); CHORDS: DATA the bar, knob 1 the chord, 2 KIND, 3 EXTENSION, 4 the save / load slot, F4 BARS; FORM: FORM, KEY
+  CHANGE, CHORD COLOUR, SEVENTHS, F1 NEXT; PATTERNS: knob 4 the slot
+- [x] A layer's tabs: everything about a synth or kit layer in one row of tabs (LAYER, the sound's pages, LFO 1 / 2, ARP,
+  GATE, a tab per FX pedal, SEQ), DATA turns through them, RETURN home, K1-K6 still jump; the LFO's wave as large as
+  its DEPTH
+- [x] ADD on a pedalboard opens a chooser: all ten pedals with what each does, those on the board marked; it goes in
+  after the selected pedal; F3 (a layer's board) or SHIFT + F4 (LIVE) REMOVE
+- [x] No clipping: a look-ahead limiter at -1 dBFS on the master (before the soft ceiling); a layer that goes wild (NaN,
+  infinite) is silenced instead of the whole mix; the click cannot push the output past full scale
+- [x] The START page at power-on: CONTINUE (the last session), START CLEAN, A RANDOM GROOVE, NEW SONG STEP BY STEP,
+  PLAY THE DEMO; MENU > SESSIONS > AT POWER-ON picks the start (ASK, THE LAST SESSION, START CLEAN, A RANDOM GROOVE,
+  NEW SONG); the demo built in, packed (715 KB in 30 KB: tools/mkdemo.py), MENU > NEW GROOVES > PLAY THE DEMO
+- [x] The main page: the picked layer's lane two rows tall – the role and the instrument under each other, the bar it
+  plays (drums: hats, snare, kick on rows of their own; the rest: the notes at their pitch), the note or chord now, its
+  state (PLAYS, RESTS, MUTED, SOLO, HAND), its level
+- [x] NEW SONG's LAYERS: knob 3 BEAT, knob 4 BASS LINE – any beat and bass line under any style or template
+- [x] Jazz, big band, fanfare and lounge: a RIDE and a CRASH in the drum engine (notes 51/53/59, 49/52/55/57); the
+  beats SWING (the ride, swung eighths), MARCH and BOSSA; a CONCERT bass drum and a MARCHING snare; the kits JAZZ
+  BRUSHES, BIG BAND KIT, MARCHING KIT, LOUNGE KIT (a style's own: a rolled groove leaves them be); NEW SONG's styles
+  BIG BAND, FANFARE and LOUNGE (SURPRISE ME keeps its number); JAZZ now swings, with brushes
+- [x] The picked row of every list a step larger (Overfall's own sizes baked a step up: 18, 18, 21, 29 px)
+- [x] DATA IN LISTS (18 Nov; MENU > SYSTEM, kept on the device): the wheel turned right goes down a list (as usual) or
+  up – values always go up to the right; the SOUNDS browser no longer goes forward both ways
+- [x] CHRISTMAS (18 Nov; MENU > SYSTEM > CHRISTMAS, on by default, kept on the device): the first phrase of Jingle Bells at
+  power-on (Pierpont, 1857, public domain), lonely and lingering (20 Nov: a celesta and its echo, chords left
+  unresolved, a bell and a sleigh far off) on its own voices, beside the band – it bows out when the band starts; the CHRISTMAS
+  theme unless another was picked; holly and two golden bells in the top bar (swinging to the beat, dancing to the
+  jingle), a sprig and snow on the start page; PLAY JINGLE BELLS; four modelled instruments: SLEIGH BELLS, HANDBELLS,
+  CHURCH BELL, CELESTA (ADD has them ready-made)
+- [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
+  DISCOBALL, ROMANTIC, CHRISTMAS, THEONE (every green, 18 Nov) – every page and
+  the stage; AMBER, CONTRAST and THEONE with square corners
+- [x] Drum kits with a character each: KICK TYPE (ROUND, 909, 808, ACOUSTIC, HARD, LO-FI), SNARE TYPE (CLASSIC,
+  909, 808, BRUSH, CRACK, ACOUSTIC), HATS TYPE (NOISE, METAL, DARK, ACOUSTIC); five new kits (TECHNO, LO-FI, DISCO, TRAP,
+  SESSION DRUMS – a pop kit); every style its
+  own kit (older sessions keep their sound: the new fields were zero)
+- [x] A demo song: songs/OVERFALL_DEMO_A_120.overfall – fifteen styles as a song of patterns (A, 120 BPM, 144 bars,
+  4:48; remade 17 Nov)
+- [x] The demo a tour (22 Nov): songs/OVERFALL_DEMO_TOUR.overfall – 8 styles, 8 keys, 4/4 7/8 3/4 6/8 5/4, 3 XFADE
+  glides, a KEY CHANGE, 152 bars, 4:56; made by overfall/of_mkdemo.h
+- [x] A pattern keeps its TIME SIGNATURE: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
+  TIME SIGNATURE and tempo
+- [x] Tempo in whole BPM (22 Nov); HOME's section line stops short of the chord
+- [x] The band listens (22 Nov): bass on the real kick, registers, the lead in the gaps, one busy melodic lane
+- [x] The band suggests, you keep (22 Nov): F4 GENERATE and F5 EVOLVE on HOME replace the composer modes, the pads are
+  yours alone (PATTERNS: F1 SAVE, F2 CLEAR), no FORM / sections / KEY CHANGE, HARMONY page, the start page NEW EMPTY GROOVE
+  · LOAD · GENERATE · GENERATE STEP BY STEP
+- [x] A groove's name (22 Nov): the NAME page before a new groove (Groove001 …), F1 NAME on the GROOVE's TEMPO page; the
+  GROOVE lane, the stage, LOAD A GROOVE's slots and EXPORTed song files show it
+- [x] Building a groove (17 Nov): F6 KEEP / NEXT on PATTERNS (the band into the next pattern, held / a copy after it);
+  changes stick to the pattern you're in (mutes and solos not while the sequence plays); a pad jumps to its pattern
+  (while the sequence plays: the sequence jumps there); F6 does nothing while the sequence plays; a new groove clears
+  the patterns, NEW SONG keeps your own; a form that doesn't fit the pads is played by the composer
+- [x] TIMELINE (the GROOVE lane's tab): the whole groove slot after slot, a row per layer; knobs slot, bar, layer; F1
+  START, F2 / F3 a slot back / on, F4 GO HERE, F5 EDIT (that pattern loops, the layer's SEQ at that bar), F6 PLAY SEQ
+- [x] Transport: STOP pauses, PLAY goes on, STOP when stopped back to the start; SHIFT + PLAY = LOOP (the section or
+  pattern goes round, the PLAY light orange; off by default)
+- [x] Transitions: into a drop or a chorus a riser over the last two bars, before a drop a gap (beat and bass out for
+  the last half bar), on the 1 a crash and a sub hit; not in the soft styles or AMBIENT
+- [x] TIME SIGNATURE per groove (TEMPO tab, NEW SONG's TEMPO step F2): 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 – the parts relaid bar by
+  bar; a random groove mostly 4/4
+- [x] The gig setup saved with the session (and its song file): MENU › MIDI, CLOCK & CV (each layer's channel, notes in
+  and out, clock, CV), the MIDI LEARN bindings, CLK IN and PEDAL – loading the session (or the last one at power-on) puts
+  them on the device; a song without one (the demo) leaves the device's as they are
+- [x] Repeats that vary: a composer's pattern going round in a long section of the sequence keeps its drum fill for the
+  end of each 8-bar phrase and of the section, and its passes in between leave a few off-beat notes out (never a kick or
+  a snare, never a note of yours); your own patterns and LOOP play as saved
+- [x] REELTAPE as the M400 behaves: 35 keys, G2 to F5 (a note outside is played an octave or two in, where a tape for it
+  is); a released key's tape springs back fast (8 s of tape home in about 0.7 s), so a key pressed again before it is
+  home starts where its tape got to – no attack, less tape left; the tapes' RELEASE short, as a real one stops when the
+  key lets the tape go
+- [x] COMPOSER ANSWERS (WRITE's knob 4, or ADD › ANSWER): a layer that listens to what you play by hand (on any other
+  layer, one layer, or itself) and plays back, as call and response – ECHO, REVERSE (retrograde), CONTINUE (your rhythm,
+  a walk on your own intervals, in the key, ending on the chord), CANON (behind you, a round); IN TURN (it waits until
+  you stop, a bar without you, and answers in the gap) or BEHIND (every 1, 2 or 4 bars what you played before); MOVED
+  within the key (a third, a fifth, a sixth, an octave). Its answer is written into its own part (seen on SEQ)
+- [x] XFADE (the GROOVE lane's tab after TIMELINE): from one composition to the next in the sequence, two patterns made
+  in between (2, 4 or 8 bars each) – OUT: the drums and bass play on, the rest fades out, the tempo glides to the next
+  one's; IN: the new drums and bass, the rest fades in. A pattern of another composition brings its own tempo
+- [x] The start page asks how you play today: GIG (CONTINUE, LOAD A GIG: the sessions with LOAD picked), LIVE SET (A
+  RANDOM GROOVE, NEW SONG, START CLEAN, THE DEMO), MANUAL (an empty band, and what you ADD starts empty with its
+  COMPOSER ON REQUEST; the GROOVE lane says MANUAL); AT POWER-ON can start on LOAD A GIG or MANUAL; the cheat sheet's
+  WORKFLOWS card walks each of the three
+- [x] NOTES IN: BY CHANNEL, ALL ITS LAYERS (layered, as multitimbral synths; it was the first layer only), BY CHANNEL, ONE
+  LAYER (a keyboard's channel plays one of its layers: Program Change or selecting it picks which, switching seamless –
+  held notes ring on; HOME lights it; kept with the gig setup), OMNI
+- [x] The GROOVE lane names the style (small, under GROOVE): NEW SONG's style, A RANDOM GROOVE, or the pattern's own in
+  a sequence (patterns keep the style they were made in; the demo's fifteen are named)
+- [x] The composer in the meter and in threes (18 Nov): every part written on the bar's own frame of beats (two or three
+  pulses each, the groups of 5/4 and 7/8, the kick and backbeat where the meter puts them) – every beat and bass style,
+  comping, arpeggios, the lead; the fills, the build's roll, DROP / FILL and the gap before a drop on the last beat or
+  group; parts on 1/8T and 1/16T written in threes (in 4/4, 3/4, 5/4)
+- [x] CATCH SNAP on any grid that fits (1/8, 1/8T, 1/16, QUINT, 1/16T), found by itself: the take's onsets measured
+  against each grid, triplets taken where they fit clearly better than sixteenths; the LAYER is made on that grid
+- [x] GRID per layer (the PLAYS tab, knob 2): 1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32, each step its own note; the composer
+  writes triplet grids in threes, the others in sixteenths moved onto them; jazz, big band, lo-fi and latin percussion and a drum & bass lead now and then
+  on triplets by themselves
+- [ ] Manual and cheat sheet complete
+- [x] Logo and `icon.png` (16:9)
+- [ ] The repository public
+- [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
+- [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
+- [x] README names the VIBE features it uses, in the rules' words (audio inputs, screen, pads, four knobs, CV, DAW song
+  position, extra memory)
+
+## 1.0 The entry (by 18 December 2026, 23:59 CET)
+
 - [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
-- [ ] Manual and cheat sheet
 
 ## After the contest
 
+- [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
+- [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
+  not touch files: the firmware writes them), and a song dropped onto the browser window is loaded
+- [ ] Full-screen live control: the web face as a full-screen view for playing Overfall live from a computer, always in
+  sync both ways – whatever is done in the browser shows on the device, whatever is done on the device shows in the
+  browser; the browser just shows more at once
+- [ ] Spotify Connect (the VIBE only, Premium; the SDK has it since SDK 12: vibe_request(VIBE_REQ_SPOTIFY), vibe_stream
+  at 44.1 kHz): a song from the Spotify app plays through Overfall and FOLLOW can listen to it, so the band picks up its
+  key – listened to only, never recorded or sampled; the emulator and the plugin cannot play it, so it is tested on a VIBE
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
-- [ ] Saving single layers and sounds for other sessions
-- [ ] Siren Space on more than two speakers, once the hosts offer more outputs
+- [ ] Saving single layers for other sessions (sounds: done, SAVE on SOUND)
+- [ ] Siren Space on more than two speakers (with more outputs on an audio interface)
 - [ ] A real CPU meter, if the SDK adds a way to measure it

@@ -1,0 +1,207 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the song form. In LOOP the band evolves on its four bars, as before. In a form it plays sections: an
+ * intro, verses, choruses, a build and a drop, a break, a bridge, an outro – each with its own players, its own push,
+ * its own chords (verse, chorus, bridge), a drum fill into the next, and if asked a key change on the last chorus.
+ * At the end it goes round again from the first verse. The player's layers (takes, input, audio) always play.
+ * Audio flow, at bar lines; a section change regenerates the harmonic parts (bounded work).
+ */
+#ifndef OF_SONG_H
+#define OF_SONG_H
+#include "of_comp.h"
+
+enum of_form { FORM_LOOP, FORM_AUTO, FORM_POP, FORM_CLUB, FORM_HIPHOP, FORM_AMBIENT, FORM_JAM, FORM_CUSTOM, FORM_COUNT };
+static const char *const FORM_NAME[FORM_COUNT] = { "LOOP", "AUTO", "POP", "CLUB", "HIP HOP", "AMBIENT", "JAM", "YOURS" };   /* YOURS: NEW SONG's sections */
+
+enum of_sect { SC_INTRO, SC_VERSE, SC_PRE, SC_CHORUS, SC_BREAK, SC_BUILD, SC_DROP, SC_BRIDGE, SC_OUTRO, SC_COUNT };
+static const char *const SECT_NAME[SC_COUNT] = { "INTRO", "VERSE", "PRE", "CHORUS", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO" };
+/* what a section is for, in a line (the FORM tab, and a note on HOME when one starts) */
+static const char *const SECT_DESC[SC_COUNT] = {
+  "QUIET START: PADS, PLUCKS, PERCUSSION", "THE GROOVE: DRUMS AND BASS COME IN", "LIFTS TO THE CHORUS: ALL BUT THE LEAD",
+  "EVERYTHING PLAYS, HARDER, ITS OWN CHORDS", "A BREATH: NO DRUMS, NO BASS", "RISES TO THE DROP: THE DRUMS ROLL",
+  "THE PEAK: EVERYTHING, HARDEST", "SOMETHING ELSE: OTHER CHORDS", "THE END: QUIET, NO DRUMS, NO BASS" };
+
+#define RB2(r) (1u << (r))
+/* who plays in a section (the generated roles; the player's own layers always play) */
+static const uint16_t SECT_ROLES[SC_COUNT] = {
+  RB2(R_PAD) | RB2(R_TEXTURE) | RB2(R_PLUCK) | RB2(R_PERC),                                            /* intro */
+  RB2(R_DRUMS) | RB2(R_BASS) | RB2(R_CHORDS) | RB2(R_PLUCK) | RB2(R_PERC) | RB2(R_TEXTURE),             /* verse */
+  RB2(R_DRUMS) | RB2(R_BASS) | RB2(R_CHORDS) | RB2(R_PAD) | RB2(R_PLUCK) | RB2(R_PERC),                 /* pre */
+  0xFFFF,                                                                                               /* chorus */
+  RB2(R_PAD) | RB2(R_TEXTURE) | RB2(R_CHORDS) | RB2(R_LEAD),                                            /* break */
+  RB2(R_DRUMS) | RB2(R_PAD) | RB2(R_CHORDS) | RB2(R_PLUCK) | RB2(R_TEXTURE),                            /* build */
+  0xFFFF,                                                                                               /* drop */
+  RB2(R_BASS) | RB2(R_CHORDS) | RB2(R_PAD) | RB2(R_PERC) | RB2(R_LEAD),                                 /* bridge */
+  RB2(R_PAD) | RB2(R_TEXTURE) | RB2(R_CHORDS) | RB2(R_PERC),                                            /* outro */
+};
+/* how hard it pushes (velocity), how much of the part it keeps (off-beats thinned below 1), the chords (0 A 1 B 2 C) */
+static const float SECT_PUSH[SC_COUNT]  = { 0.72f, 0.88f, 0.95f, 1.10f, 0.72f, 0.92f, 1.18f, 0.90f, 0.70f };
+static const float SECT_KEEP[SC_COUNT]  = { 0.55f, 0.85f, 0.95f, 1.00f, 0.60f, 0.80f, 1.00f, 0.85f, 0.55f };
+static const uint8_t SECT_PROG[SC_COUNT] = { 0, 0, 0, 1, 2, 0, 1, 2, 0 };
+
+typedef struct { uint8_t t, bars; } of_sec;
+#define FORM_MAX 16
+static const of_sec FORMS[FORM_COUNT][FORM_MAX] = {
+  { { 0, 0 } },
+  { { 0, 0 } },                                                                                         /* AUTO: picked */
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_PRE, 8 }, { SC_CHORUS, 16 }, { SC_VERSE, 16 }, { SC_PRE, 8 },
+    { SC_CHORUS, 16 }, { SC_BRIDGE, 8 }, { SC_CHORUS, 16 }, { SC_OUTRO, 8 } },
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_BUILD, 8 }, { SC_DROP, 16 }, { SC_BREAK, 16 }, { SC_BUILD, 8 },
+    { SC_DROP, 16 }, { SC_OUTRO, 16 } },
+  { { SC_INTRO, 4 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_VERSE, 16 }, { SC_CHORUS, 8 }, { SC_BRIDGE, 8 },
+    { SC_CHORUS, 8 }, { SC_OUTRO, 8 } },
+  { { SC_INTRO, 8 }, { SC_VERSE, 16 }, { SC_BREAK, 16 }, { SC_CHORUS, 16 }, { SC_BRIDGE, 16 }, { SC_OUTRO, 16 } },
+  { { SC_VERSE, 8 }, { SC_CHORUS, 8 }, { SC_BREAK, 8 }, { SC_BUILD, 4 }, { SC_DROP, 8 }, { SC_BRIDGE, 8 } },
+  { { 0, 0 } },                                                                                         /* YOURS: NEW SONG's */
+};
+
+
+static int sec_type(void) { return S.form == FORM_LOOP || !S.nsec ? -1 : S.sec_type[S.sec % S.nsec]; }
+
+/* the chords of the current section into the harmony; the harmonic layers written again */
+static void song_harmony(void)
+{
+  int t = sec_type();
+  if (t < 0) return;
+  if (!S.h.user) prog_take(SECT_PROG[t]);   /* (yours: every section plays it) */
+  int last_chorus = 0;
+  if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
+  S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
+  for (int i = 0; i < OF_LAYERS; i++) {
+    int r = S.L[i].role;
+    if (r && r != R_DRUMS && r != R_PERC && S.L[i].comp == LC_AUTO) gen_layer(i);
+  }
+}
+
+/* a form into the session: AUTO picks by the groove's mood and energy */
+static void song_plan(int form, uint32_t *r)
+{
+  S.form = (uint8_t)form;
+  S.nsec = 0; S.sec = 0; S.sec_bar = 0;
+  if (form == FORM_LOOP) return;
+  if (form == FORM_CUSTOM) {                             /* YOURS: NEW SONG's sections, as you set them */
+    if (!S.own_n) { S.form = FORM_LOOP; return; }
+    S.nsec = S.own_n > 16 ? 16 : S.own_n;
+    for (int i = 0; i < S.nsec; i++) { S.sec_type[i] = S.own_type[i] % SC_COUNT; S.sec_len[i] = S.own_len[i] ? S.own_len[i] : 8; }
+  } else {
+  if (form == FORM_AUTO) {
+    float e = 0.5f, mo = 0.5f;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { e = S.L[i].feel[F_ENERGY]; mo = S.L[i].feel[F_MOOD]; }
+    form = e > 0.62f ? FORM_CLUB : e < 0.38f ? FORM_AMBIENT : (mo > 0.5f ? FORM_POP : FORM_HIPHOP);
+    if (of_rf(r) < 0.2f) form = FORM_JAM;
+  }
+  for (int i = 0; i < FORM_MAX && FORMS[form][i].bars; i++) { S.sec_type[i] = FORMS[form][i].t; S.sec_len[i] = FORMS[form][i].bars; S.nsec++; }
+  }
+  /* the chorus and the bridge get chords of their own */
+  prog_roll(r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);
+}
+
+/* a new groove's form: its chords become the verse's */
+static void song_new(uint32_t seed)
+{
+  uint32_t r = seed * 2246822519u + 3266489917u;
+  memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
+  S.root0 = S.h.root;
+  S.keychg = 0;                                         /* (no sections, no KEY CHANGE: a groove is a loop; a song is your patterns) */
+  song_plan(FORM_LOOP, &r);
+  song_harmony();
+}
+
+/* at every bar line: on to the next section when this one is done (or a jump was asked for, at a 4-bar line) */
+/* the build sweeps up; a drop lands bright (also for a pattern caught in such a section) */
+static void song_bright(int t, int bar, int len)
+{
+  if (t == SC_BUILD) sec_bright = -0.25f + 0.5f * bar / (float)(len ? len : 1);
+  else if (t == SC_DROP) sec_bright = 0.1f;
+  else if (t == SC_BREAK || t == SC_INTRO || t == SC_OUTRO) sec_bright = -0.15f;
+  else sec_bright = 0.0f;
+}
+
+static uint8_t sec_loop;                 /* LOOP (SHIFT + PLAY): the section (or the pattern) goes round, the groove waits */
+static int song_bar(int cycle_bar)
+{
+  if (S.form == FORM_LOOP || !S.nsec) { sec_bright = 0.0f; return 0; }
+  int t = sec_type();
+  S.sec_bar++;
+  int next = S.sec_bar >= S.sec_len[S.sec % S.nsec] || (S.jump && cycle_bar % 4 == 0);
+  if (next && sec_loop && !S.jump) { S.sec_bar = 0; song_bright(t, 0, S.sec_len[S.sec % S.nsec]); return 0; }   /* LOOP: round again */
+  if (next) {
+    S.jump = 0; S.sec_bar = 0;
+    S.sec++;
+    if (S.sec >= S.nsec) S.sec = S.nsec > 1 && S.sec_type[0] == SC_INTRO ? 1 : 0;   /* round again, past the intro */
+    song_harmony();
+    t = sec_type();
+  }
+  song_bright(t, S.sec_bar, S.sec_len[S.sec % S.nsec]);
+  return next;
+}
+
+/* who plays in a section, for this band: the section's roles – but never silence. When none of the band's parts is in
+ * them (an intro of pads for a band without pads), its harmony comes in (chords, a pad, a pluck, the lead, the bass –
+ * the first it has); and when there is still no beat in a section that has one, the drums or the percussion */
+static uint16_t sect_roles(int t)
+{
+  uint16_t m = SECT_ROLES[t], band = 0;
+  for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) band |= (uint16_t)RB2(S.L[i].role);
+  if (!(m & band)) {
+    static const uint8_t HARM[] = { R_CHORDS, R_PAD, R_PLUCK, R_LEAD, R_TEXTURE, R_BASS, R_DRUMS, R_PERC };
+    for (int k = 0; k < (int)sizeof HARM; k++) if (band & RB2(HARM[k])) { m |= (uint16_t)RB2(HARM[k]); break; }
+  }
+  return m;
+}
+
+/* who plays now: the section's roles, and in an intro's second half the bass comes in (it leads into what follows) */
+static uint16_t sect_roles_now(int t)
+{
+  uint16_t m = sect_roles(t);
+  if (t == SC_INTRO && S.nsec) { int len = S.sec_len[S.sec % S.nsec]; if (len >= 2 && S.sec_bar * 2 >= len) m |= (uint16_t)RB2(R_BASS); }
+  return m;
+}
+
+/* a layer in the current section: plays? and how (velocity factor; 0 = this step is left out) */
+static float song_step(int li, const of_layer *ly, int step, int note)
+{
+  int t = sec_type();
+  if (t < 0 || ly->role >= R_TAKE || ly->once || ly->comp == LC_ANSWER) return 1.0f;   /* (PLAYS ONCE, ANSWERS: placed by hand, the section takes it as it is) */
+  if (amb()) {                                           /* AMBIENT: the pads and the drone never stop, nothing pushes */
+    if (ly->role == R_PAD || ly->role == R_BASS) return 0.9f;
+    if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;
+    (void)step; (void)note; return 0.85f;
+  }
+  if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;
+  float keep = SECT_KEEP[t];
+  if (keep < 1.0f && step % 4) {
+    uint32_t h = (uint32_t)(step * 2654435761u) ^ (uint32_t)(li * 40503u) ^ (uint32_t)(S.sec * 97u);
+    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+    if ((h & 1023) / 1023.0f > keep) return 0.0f;
+  }
+  (void)note;
+  return SECT_PUSH[t];
+}
+
+/* the drums' extra notes: a fill in a section's last bar, the build's roll – notes to add at this step (0..3) */
+static int song_drums(int bar_step, uint8_t *notes, uint8_t *vel)
+{
+  int t = sec_type();
+  if (t < 0) return 0;
+  int len = S.sec_len[S.sec % S.nsec], last = S.sec_bar == len - 1;
+  if (t == SC_BUILD) {
+    /* quarters, then eighths, then sixteenths, louder all the way */
+    float prog = (S.sec_bar + bar_step / (float)g_bl) / (float)(len ? len : 1);
+    int every = prog < 0.5f ? 0 : prog < 0.8f ? 2 : 1;   /* (0: the METER's beats – dotted ones in 6/8, 2+2+3 in 7/8) */
+    if (every ? bar_step % every : !mt_beat(bar_step)) return 0;
+    notes[0] = 38; vel[0] = (uint8_t)(60 + 60 * prog);
+    return 1;
+  }
+  int lb = g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78 ? 6 : 4;   /* the bar's last beat: three eighths in 6/8, 12/8, 7/8 */
+  int e = bar_step - (g_bl - lb);
+  if (last && e >= 0 && e < lb) {
+    static const uint8_t FILL[4] = { 45, 45, 48, 38 }, FILL6[6] = { 45, 45, 47, 47, 48, 38 };
+    notes[0] = lb == 6 ? FILL6[e] : FILL[e]; vel[0] = (uint8_t)(85 + (lb == 6 ? 7 : 10) * e);
+    return 1;
+  }
+  return 0;
+}
+
+#endif
