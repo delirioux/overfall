@@ -1430,12 +1430,12 @@ static void comp_new(uint32_t seed)
     S.h.bpm = (float)(int)(lo + (hi - lo) * t + 0.5f);
   }
 
-  /* the band: always drums and bass, harmony, then a few more */
+  /* the band: always drums, bass and a lead, harmony, then a few more */
   int roles[OF_LAYERS], n = 0;
   roles[n++] = R_DRUMS; roles[n++] = R_BASS;
   if (of_rf(&r) < 0.75f) roles[n++] = R_CHORDS;
   if (n < 3 || of_rf(&r) < 0.6f) roles[n++] = R_PAD;
-  if (of_rf(&r) < 0.7f) roles[n++] = R_LEAD;
+  of_rf(&r); roles[n++] = R_LEAD;                        /* (always a LEAD, 22 Nov; the draw kept: the rest rolls as before) */
   if (of_rf(&r) < 0.6f) roles[n++] = R_PLUCK;
   if (of_rf(&r) < 0.5f) roles[n++] = R_PERC;
   if (of_rf(&r) < 0.4f) roles[n++] = R_TEXTURE;
