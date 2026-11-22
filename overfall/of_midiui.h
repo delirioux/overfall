@@ -93,19 +93,20 @@ static int midi_in_note(const vibe_event *e)
   if (MS.thru) cmd_send(C_MIDI_RAW, 0, (uint8_t)((e->down ? 0x90 : 0x80) | ch), (uint8_t)note, e->down ? vd_clamp(e->value * 127.0f, 1.0f, 127.0f) : 0.0f);
   if (MS.in_mode == MI_OMNI) return 0;                       /* the selected layer, as the keys */
   if (!e->down) {                                          /* off to where it went on: a sound switched meanwhile rings on (seamless) */
-    for (int i = 0; i < OF_LAYERS; i++) if ((mi_held[ch][note] >> i) & 1) cmd_send(C_NOTE_OFF, (uint8_t)i, (uint8_t)note, 0, 0.0f);
+    for (int i = 0; i < OF_LAYERS; i++) if ((mi_held[ch][note] >> i) & 1) { cmd_send(C_NOTE_OFF, (uint8_t)i, (uint8_t)note, 0, 0.0f); sv_note(i, 0); }
     mi_held[ch][note] = 0;
     return 1;
   }
   uint8_t v = (uint8_t)vd_clamp(e->value * 127.0f, 1.0f, 127.0f);
   if (MS.in_mode == MI_CH_ONE) {                           /* one layer a channel: the one it plays now */
     int i = mi_active(ch);
-    if (i >= 0) { cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, v, 1.0f); mi_held[ch][note] |= (uint16_t)(1u << i); }
+    if (i >= 0) { cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, v, 1.0f); mi_held[ch][note] |= (uint16_t)(1u << i); sv_note(i, 1); }
     return 1;
   }
   for (int i = 0; i < OF_LAYERS; i++) {                    /* every layer on the channel: layered, as a multitimbral synth does */
     if (!PUB.role[i] || (MS.lay_ch[i] & 15) != ch) continue;
     cmd_send(C_NOTE_ON, (uint8_t)i, (uint8_t)note, v, 1.0f);   /* (from MIDI) */
+    sv_note(i, 1);
     mi_held[ch][note] |= (uint16_t)(1u << i);
   }
   return 1;

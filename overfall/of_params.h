@@ -179,8 +179,12 @@ static float par_get(const of_par *p, int l)
 
 static int par_is_exp(const of_par *p) { return (p->unit == UN_HZ || p->unit == UN_S || p->unit == UN_X) && p->lo > 0.0f; }
 static int par_is_int(const of_par *p) { return p->ty != PT_F && p->ty != PT_FEEL; }
+/* the waves on the knob: SINE, TRIANGLE, SAW, SQUARE – soft to bright (22 Nov); stored as before (0 saw, 1 square, 2 tri, 3 sine) */
+static const uint8_t WAVE_ORD[4] = { 3, 2, 0, 1 };
+static int wave_pos(int w) { for (int k = 0; k < 4; k++) if (WAVE_ORD[k] == (w & 3)) return k; return 0; }
 static float par_norm(const of_par *p, float v)
 {
+  if (p->names == WAVE_N) return (float)wave_pos((int)v) / 3.0f;
   if (p->hi <= p->lo) return 0.0f;
   if (par_is_exp(p)) return vd_clamp(vd_log2(vd_maxf(v, p->lo) / p->lo) / vd_log2(p->hi / p->lo), 0.0f, 1.0f);
   return vd_clamp((v - p->lo) / (p->hi - p->lo), 0.0f, 1.0f);
@@ -188,6 +192,7 @@ static float par_norm(const of_par *p, float v)
 static float par_from(const of_par *p, float n)
 {
   n = vd_clamp(n, 0.0f, 1.0f);
+  if (p->names == WAVE_N) return (float)WAVE_ORD[(int)(n * 3.0f + 0.5f) & 3];
   float v = par_is_exp(p) ? p->lo * vd_exp2(n * vd_log2(p->hi / p->lo)) : p->lo + n * (p->hi - p->lo);
   if (par_is_int(p)) v = (float)(int)(v + (v >= 0 ? 0.5f : -0.5f));
   return v;
@@ -213,6 +218,7 @@ static void par_set(const of_par *p, int l, float v)
 static void par_turn(const of_par *p, int l, float t, int fine)
 {
   float v = par_get(p, l);
+  if (p->names == WAVE_N) { int d = t > 0 ? 1 : t < 0 ? -1 : 0, k = wave_pos((int)v) + d; if (d && k >= 0 && k < 4) par_set(p, l, WAVE_ORD[k]); return; }
   if (par_is_int(p)) { int d = t > 0 ? 1 : t < 0 ? -1 : 0; if (d) par_set(p, l, v + d); return; }
   par_set(p, l, par_from(p, par_norm(p, v) + t * (fine ? 0.001f : 0.01f)));
 }

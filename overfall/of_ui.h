@@ -138,6 +138,10 @@ static uint8_t u_playing;
 static const char *u_toast;
 static uint64_t u_toast_until;
 static int u_top;                         /* first row shown in the layer list */
+/* the SOUND page's drawings: a key held on the lane you design (its note's way, live: a dot on the envelope, the filter's sweep) */
+static uint64_t sv_on_t, sv_off_t; static int sv_held, sv_lane = -1;
+static void sv_note(int l, int down) { if (down) { if (!sv_held || sv_lane != l) sv_on_t = vibe_frames(); sv_held++; sv_lane = l; } else if (sv_held > 0 && --sv_held == 0) sv_off_t = vibe_frames(); }
+static int sv_k = -1; static uint64_t sv_k_t;   /* the knob turned last on the SOUND page (its part of the drawing lit) */
 static int u_peek = -1, u_peek_sel;       /* a lane just added beside the one picked (ANSWER): scrolled into view once it is there */
 static of_pedal_cfg u_lboard[OF_LAYERS][OF_PEDALS];   /* the audio layers' own boards, as the control flow keeps them */
 static int u_lboard_n[OF_LAYERS];
@@ -295,6 +299,7 @@ static void layer_note(int note, int down, float vel)
   if (down) sq_heard(u_sel, note);
   if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
   else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
+  sv_note(u_sel, down);
 }
 
 /* DROP / FILL (of_dropfill.h): the map, top row first */
