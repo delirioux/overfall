@@ -912,11 +912,21 @@ static void apply_cmd(const of_cmdmsg *m)
     int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
     memset(ly, 0, sizeof *ly);
     ly->role = R_TAKE; ly->bars = (uint8_t)bars;
-    { int g = (int)m->f; ly->rate = (uint8_t)(g >= 0 && g < RT_COUNT && rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX ? g : RT_16); }   /* CATCH's SNAP grid */
+    int g = (int)m->f, played = g >= 100; g %= 100;      /* (+100: a take from the keys – the lane they played) */
+    { ly->rate = (uint8_t)(g >= 0 && g < RT_COUNT && rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX ? g : RT_16); }   /* CATCH's SNAP grid */
     ly->preset = (uint8_t)(m->b % N_PRESET); ly->patch = PRESET[ly->preset].patch; ly->engine = ly->patch.engine;
     for (int f = 0; f < F_COUNT; f++) ly->feel[f] = 0.5f;
     ly->feel[F_SWING] = 0.0f;
     ly->level = 0.62f; ly->rev = 0.25f; ly->pump = 0.10f; ly->pan = 0.0f; ly->width = 0.2f; ly->dly = 0.18f;
+    if (played && ct_lane >= 0 && ct_lane < OF_LAYERS && ct_lane != li) {   /* the keys' take sounds as they were played */
+      const of_layer *p = &S.L[ct_lane];
+      if (p->role && p->role != R_INPUT && p->role != R_AUDIO && p->role != R_DRUMS) {
+        ly->engine = p->engine; ly->preset = p->preset; ly->patch = p->patch;
+        ly->level = p->level; ly->rev = p->rev; ly->dly = p->dly; ly->width = p->width; ly->pan = p->pan;
+        ly->board_n = p->board_n; memcpy(ly->board, p->board, sizeof ly->board); memcpy(ly->lfo, p->lfo, sizeof ly->lfo);
+        ly->am_bits = p->am_bits; ly->am_rate = p->am_rate; ly->am_slide = p->am_slide; ly->am_pp = p->am_pp;
+      }
+    }
     publish_session();
     break; }
   case C_TAKE_NOTE: {

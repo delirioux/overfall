@@ -67,7 +67,7 @@ static void ad_ok(void)
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
   int pr = -1, from = u_sel, src = 255;
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* ANSWER: a melodic lane to listen to – the one picked, else the first */
-    #define AD_MEL(l) (PUB.role[l] >= R_BASS && PUB.role[l] <= R_PLUCK && PUB.comp[l] != LC_ANSWER)
+    #define AD_MEL(l) (((PUB.role[l] >= R_BASS && PUB.role[l] <= R_PLUCK) || PUB.role[l] == R_TAKE) && PUB.comp[l] != LC_ANSWER)   /* (a TAKE of notes too) */
     if (from >= 0 && from < OF_LAYERS && AD_MEL(from)) src = from;
     else for (int l = 0; l < OF_LAYERS && src == 255; l++) if (AD_MEL(l)) src = l;
     if (src == 255) { toast("NOTHING TO ANSWER YET: ADD A LANE TO PLAY FIRST"); return; }
