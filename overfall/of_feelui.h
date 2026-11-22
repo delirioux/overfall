@@ -60,9 +60,11 @@ static int feel_band_event(const vibe_event *e)
     toast("THE BAND: BACK TO THE MIDDLE"); return 1;
   case VB_F1: fl_bank = 0; return 1;
   case VB_F2: fl_bank = 1; return 1;
-  case VB_F5: {                                         /* RANDOM: a nudge for every lane */
+  case VB_F5: {                                         /* RANDOM: the band nudged as one – each control the same way for every lane
+                                                            (a lane's own nudges alone cancel out in the average), a little each its own */
     uint32_t r = (uint32_t)vibe_frames() * 2654435761u;
-    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(l, f) + (of_rf(&r) - 0.5f) * 0.3f);
+    float band[F_COUNT]; for (int f = 0; f < F_COUNT; f++) { float v = of_rf(&r) - 0.5f; band[f] = (v < 0.0f ? v - 0.15f : v + 0.15f) * 0.6f; }   /* (±0.09 to ±0.39) */
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(l, f) + band[f] + (of_rf(&r) - 0.5f) * 0.1f);
     toast("A NEW FEEL FOR THE BAND"); return 1; }
   case VB_F6:
     for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < FEEL_N; f++) fl_set(l, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);

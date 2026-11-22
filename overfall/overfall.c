@@ -746,6 +746,11 @@ static void apply_cmd(const of_cmdmsg *m)
       float v = vd_clamp(m->f, 0.0f, 1.0f);
       ly->feel_t[m->a] = v; ly->feel_pend |= (uint8_t)(1u << m->a); PUB.feel_to[li][m->a] = v;
       if (m->a == F_ENERGY) { PUB.energy[li] = v; midi_cc(li, 16, v); }
+      if (!a_playing) {                                  /* stopped: no bar line to wait for – now (the part written again as a bar line would) */
+        int f = m->a; ly->feel[f] = v; ly->feel_pend &= (uint8_t)~(1u << f);
+        if (f != F_BRIGHT && f != F_GROOVE && f != F_SWING && pt_mode == PT_FREE && ly->comp == LC_AUTO && ly->role && ly->role < R_TAKE) gen_layer(li);
+        publish_session();
+      }
     }
     break;
   case C_MUTE:  ly->mute = m->a; PUB.mute[li] = m->a; break;
