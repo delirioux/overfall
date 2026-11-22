@@ -395,7 +395,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   composer's own sections (INTRO, VERSE … that COMPOSE puts on pads 1-6). A plain tap still plays a pattern; F3 again or
   RETURN: not saved.
 - **A groove has a name** (22 Nov): a new groove from the start page is named first (the NAME page: a keyboard on the
-  display, Groove001, Groove002 … filled in; DATA / ◀ ▶ / knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE,
+  display, Groove001, Groove002 … filled in, its DONE key picked: one push keeps it; DATA / ◀ ▶ / knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE,
   F2 SPACE, F3 abc / ABC, F5 CLEAR, F6 DONE); renamed on the GROOVE's TEMPO page (F1 NAME). The GROOVE lane shows it big
   (none: its style) with key, chord now and tempo small under it (no big chord any more); the stage's head shows it,
   LOAD A GROOVE's slots are listed by it, EXPORT names song files after it. In the session's spare bytes (files keep

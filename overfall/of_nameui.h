@@ -4,7 +4,7 @@
  * Overfall – NAME: the groove's name. Before a new groove from the start page (PLAY FREELY, COMPOSE …), and from the
  * GROOVE's TEMPO page (F1 NAME). A keyboard on the display:
  *   DATA, ◀ ▶, knob 1   along the keys          knob 2   up and down a row
- *   ENTER, DATA pushed  types the key            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
+ *   ENTER, DATA pushed  types the key (DONE, picked first: the name as it is)            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
  *   F5 CLEAR            F6 DONE                  RETURN   back (nothing changed)
  * A new groove starts as Groove001, Groove002 …; no name at all: the groove shows its style.
  */
@@ -14,7 +14,8 @@
 #define NM_LEN 13
 #define NM_COLS 10
 #define NM_ROWS 4
-static const char NM_KEYS[NM_ROWS][NM_COLS + 1] = { "1234567890", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-.#&" };
+static const char NM_KEYS[NM_ROWS][NM_COLS + 1] = { "1234567890", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-.  " };
+#define NM_DONE 38                                   /* the last two keys of the bottom row: one wide DONE */
 static char nm_buf[NM_LEN + 1];
 static int nm_len, nm_key, nm_lower, nm_then = -1, nm_back;   /* nm_then: the start page's choice after it (-1: a rename) */
 static char u_gname_next[NM_LEN + 1];                 /* a name waiting for the new groove it belongs to (u_gname_pend: of_ui.h) */
@@ -59,7 +60,7 @@ static void nm_open(int then)
     for (int i = 0; i < NM_LEN && PUB.gname[i]; i++) nm_buf[i] = PUB.gname[i];
   }
   nm_len = (int)strlen(nm_buf);
-  nm_then = then; nm_back = u_page; nm_key = NM_COLS;    /* (on A) */
+  nm_then = then; nm_back = u_page; nm_key = NM_DONE;   /* (on DONE: a push takes the name as it is) */
   u_page = PG_NAME;
 }
 
@@ -85,16 +86,17 @@ static int name_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (e->id == VE_DATA || e->id == VE_1) nm_key = ((nm_key + d) % nk + nk) % nk;
-    else if (e->id == VE_2) nm_key = ((nm_key + d * NM_COLS) % nk + nk) % nk;
+    if (e->id == VE_DATA || e->id == VE_1) { nm_key = ((nm_key + d) % nk + nk) % nk; if (nm_key == NM_DONE + 1) nm_key = d > 0 ? 0 : NM_DONE; }
+    else if (e->id == VE_2) { nm_key = ((nm_key + d * NM_COLS) % nk + nk) % nk; if (nm_key == NM_DONE + 1) nm_key = NM_DONE; }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON) return 0;
   if (!e->down) return 1;
   switch (e->id) {
-  case VB_LEFT: nm_key = (nm_key + nk - 1) % nk; return 1;
-  case VB_RIGHT: nm_key = (nm_key + 1) % nk; return 1;
-  case VB_ENTER: case VB_DATA_PUSH: if (nm_len < NM_LEN) { nm_buf[nm_len++] = nm_char(nm_key); nm_buf[nm_len] = 0; } return 1;
+  case VB_LEFT: nm_key = (nm_key + nk - 1) % nk; if (nm_key == NM_DONE + 1) nm_key = NM_DONE; return 1;
+  case VB_RIGHT: nm_key = (nm_key + 1) % nk; if (nm_key == NM_DONE + 1) nm_key = 0; return 1;
+  case VB_ENTER: case VB_DATA_PUSH: if (nm_key == NM_DONE) { nm_done(); return 1; }
+    if (nm_len < NM_LEN) { nm_buf[nm_len++] = nm_char(nm_key); nm_buf[nm_len] = 0; } return 1;
   case VB_F1: if (nm_len > 0) nm_buf[--nm_len] = 0; return 1;
   case VB_F2: if (nm_len > 0 && nm_len < NM_LEN) { nm_buf[nm_len++] = ' '; nm_buf[nm_len] = 0; } return 1;
   case VB_F3: nm_lower = !nm_lower; return 1;
@@ -116,6 +118,8 @@ static void draw_name(void)
     vg_text(c, 466, 86, VG_SMALL, DIM, VG_RIGHT); }
   for (int r = 0; r < NM_ROWS; r++) for (int k = 0; k < NM_COLS; k++) {
     int i = r * NM_COLS + k, x = 12 + k * 46, y = 112 + r * 42, sel = i == nm_key;
+    if (i == NM_DONE + 1) continue;
+    if (i == NM_DONE) { vg_round(x, y, 90, 38, 4, sel ? TEAL : PANEL2); vg_text("DONE", x + 45, y + 8, VG_BOLD, sel ? BG : FOAM, VG_CENTER); continue; }   /* (wide: two keys) */
     vg_round(x, y, 44, 38, 4, sel ? TEAL : PANEL2);
     char s[2] = { nm_char(i), 0 };
     vg_text(s, x + 22, y + 4, VG_BIG, sel ? BG : FOAM, VG_CENTER);
