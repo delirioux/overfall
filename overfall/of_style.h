@@ -109,15 +109,15 @@ static const of_sty STY[ST_COUNT] = {
   /* FANFARE: a street band, a march */
   { 112, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_IONIAN), FORM_POP, 1, DS_MARCH, BS_OOMPAH, 0, 0.75f, 0.60f, 0.45f, 0.65f,
     { { R_DRUMS, "MARCHING KIT", 0 }, { R_BASS, "FM BASS", 0 }, { R_CHORDS, "REEL BRASS", 0 },
-      { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_TEXTURE, "BELLS", 0 } } },
+      { R_LEAD, "@TRUMPET", "FM BRASS" } } },              /* (no bells: the composer never picks them) */
   /* LOUNGE: Paris deep house with jazz in it – a soft swung four, a walking upright, Rhodes, a muted trumpet */
   { 122, 0.22f, S3(S_DORIAN, S_MIXOLYDIAN, S_DORIAN), FORM_CLUB, 0, DS_FOUR, BS_WALK, 1, 0.50f, 0.50f, 0.65f, 0.40f,
     { { R_DRUMS, "@CRISP KIT", "SOFT KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "E PIANO", 0 },
       { R_LEAD, "@TRUMPET", "FM BRASS" }, { R_PERC, "LOUNGE KIT", 0 }, { R_PAD, "DREAMY PAD SOFT", 0 } } },
-  /* AMBIENT: no beat, slow chords, long tails – air, a drone under it, bells far away */
+  /* AMBIENT: no beat, slow chords, long tails – air, a drone under it, a harp far away */
   { 68, 0.0f, S3(S_LYDIAN, S_IONIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.15f, 0.20f, 0.35f, 0.35f,
     { { R_PAD, "HALO PAD", 0 }, { R_PAD, "CLOUD PAD", 0 }, { R_BASS, "DEEP DRONE", 0 },
-      { R_PLUCK, "STAR BELLS", 0 }, { R_TEXTURE, "AIR", 0 }, { R_PAD, "REEL CHOIR", 0 } } },
+      { R_PLUCK, "HARP", 0 }, { R_TEXTURE, "AIR", 0 }, { R_PAD, "REEL CHOIR", 0 } } },
   /* COSMIC SYNTH: a brass lead that swells, a string machine, the sequencer running, a rhythm box */
   { 104, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_IONIAN), FORM_POP, 1, DS_FOUR, BS_ROLL, 0, 0.55f, 0.55f, 0.45f, 0.55f,
     { { R_DRUMS, "RHYTHM BOX", 0 }, { R_BASS, "SEQ SQUARE", 0 }, { R_PAD, "STRING MACHINE", 0 },

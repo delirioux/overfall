@@ -158,7 +158,10 @@ static const of_preset PRESET[] = {
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 /* the Christmas joke's own (SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA): only PLAY JINGLE BELLS plays them – never
  * a groove, never offered (an old session that has one keeps it) */
+/* the plain bells too (BELLS, STAR BELLS): you may pick them, the composer never does */
+static int snd_bell(int i);
 static int snd_xmas(int i) { return i >= 0 && i < N_PRESET && PRESET[i].patch.engine == E_PHYS && PRESET[i].patch.p.pm.type >= PM_SLEIGH && PRESET[i].patch.p.pm.type <= PM_CELESTA; }
+static int snd_bell(int i) { return snd_xmas(i) || (i >= 0 && i < N_PRESET && (!strcmp(PRESET[i].name, "BELLS") || !strcmp(PRESET[i].name, "STAR BELLS"))); }
 
 /* ---- your own sounds (the SOUND page's SAVE): after the built-in ones, saved on the device ("sounds") --------------- */
 /* The control flow writes them (only on SAVE); the audio flow reads one on C_PRESET. A layer keeps its own copy of its
