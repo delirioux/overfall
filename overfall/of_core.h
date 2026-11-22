@@ -363,8 +363,10 @@ typedef struct {
   uint8_t style1;                /* the style it was made in, + 1 (0: none; 255: a rolled groove; 254: MANUAL) – the GROOVE lane shows it
                                     (out of the padding before bpm: the size stays) */
   uint8_t comp;                  /* which composition it is (1..255, 0: not known): a pattern of another one brings its tempo */
+  uint8_t meter1;                /* a pattern's METER, MT_* + 1 (0: the session's) – out of the padding before bpm too */
   float bpm;
 } of_harmony;
+_Static_assert(sizeof(of_harmony) == 28, "of_harmony's size is frozen (saved files)");
 static int prog_len(const of_harmony *h) { return h->plen == 8 || h->plen == 16 ? h->plen : 4; }
 
 /* ---- the session: owned by the audio flow after init ----------------------------------------------------------- */

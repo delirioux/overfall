@@ -43,6 +43,7 @@ static uint8_t a_playing = 1;          /* the audio flow's own transport state *
 static uint8_t a_paused;               /* stopped mid-way: PLAY goes on from there */
 static double a_pos;                    /* position in steps within the cycle, 0 .. OF_CYCLE */
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
+static double a_org;                    /* a host's position: steps before the last METER change (its bar 1 counted from there) */
 static double a_pos_now(void) { return a_pos; }
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
@@ -413,8 +414,12 @@ static void mt_apply(int meter)
   int nb = MT_BL[meter];
   if (nb != g_bl) {
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_AUDIO && S.L[i].role != R_INPUT) mt_relayout(&S.L[i], g_bl, nb);
-    for (int k = 0; k < PT_N; k++) if (PT[k].used) for (int i = 0; i < OF_LAYERS; i++) if (PT[k].L[i].role && PT[k].L[i].role != R_AUDIO && PT[k].L[i].role != R_INPUT) mt_relayout(&PT[k].L[i], g_bl, nb);
+    for (int k = 0; k < PT_N; k++) {                     /* the patterns in this METER go with it; another METER's keep theirs */
+      if (!PT[k].used || (PT[k].h.meter1 && (PT[k].h.meter1 - 1) % MT_COUNT != g_meter)) continue;
+      for (int i = 0; i < OF_LAYERS; i++) if (PT[k].L[i].role && PT[k].L[i].role != R_AUDIO && PT[k].L[i].role != R_INPUT) mt_relayout(&PT[k].L[i], g_bl, nb);
+    }
   }
+  for (int k = 0; k < PT_N; k++) if (PT[k].used && (!PT[k].h.meter1 || (PT[k].h.meter1 - 1) % MT_COUNT == g_meter)) PT[k].h.meter1 = (uint8_t)(meter + 1);
   S.meter = (uint8_t)meter; g_meter = meter; g_bl = nb;
   memset(rc_new, 0, sizeof rc_new);
 }
@@ -1130,7 +1135,9 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   float sps = SR * 60.0f / bpm / 4.0f;                        /* samples per 16th step */
   a_step_samples = sps;
   if (host) {
-    double p = tp->beat * 4.0;
+    if (!a_host_prev) a_org = 0.0;                                                           /* (the host started: from its own bar 1) */
+    double p = tp->beat * 4.0 - a_org;
+    if (p < 0.0) { a_org = 0.0; p = tp->beat * 4.0; }                                         /* (located back before the change) */
     p -= (double)OF_CYCLE * (double)(int64_t)(p / OF_CYCLE);
     double jump = p - a_pos;
     int ceil_p = (int)p + (p > (int)p ? 1 : 0);
@@ -1159,7 +1166,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
         if (step % g_bl == 0) {                              /* patterns: the song moves on at the bar line */
-          if (pt_bar_line(step)) { a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session(); }   /* (another pattern: REC ends) */
+          if (pt_bar_line(step)) {
+            a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session();   /* (another pattern: REC ends) */
+            if (pt_mt_new) {                                   /* another METER: its bar 1 here, the cycle counted from here */
+              double sh = (double)a_next; a_pos -= sh; end -= sh; a_org += sh; a_next = 0; pt_off = 0; step = 0; pt_mt_new = 0;
+            }
+          }
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
             pt_stop_now = 0; a_playing = 0; a_paused = 0; all_off(); pend_n = 0; midi_all_off();
             VIBE_RELEASE(); PUB.pt_ended = (uint8_t)(PUB.pt_ended + 1);

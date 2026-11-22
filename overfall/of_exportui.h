@@ -354,7 +354,9 @@ static void xu_start(void)
   XU.npass = (XU.nsrc + XP_SLOTS - 1) / XP_SLOTS;
   XU.bars = (uint32_t)xu_bars();
   float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
-  XU.total = (uint32_t)((double)XU.bars * 4.0 * 60.0 / bpm * SR + 3.0 * SR);
+  { double sec = xu_len == 0 && PUB.pt_mode == PT_SONG && SG.n ? (double)sg_secs(-1, 1)   /* (each slot in its METER and tempo) */
+                                                       : (double)XU.bars * (MT_BL[PUB.mt % MT_COUNT] / 4.0) * 60.0 / bpm;
+    XU.total = (uint32_t)(sec * SR + 3.0 * SR); }
   { uint32_t to = xu_out_rate(), from = (uint32_t)(SR + 0.5f);
     XU.conv = to != from;
     if (XU.conv) { XU.ratio = (double)from / (double)to; XU.out_total = (uint32_t)((double)XU.total / XU.ratio); xk_build(XU.ratio); } }

@@ -15,6 +15,31 @@
 #ifndef OF_SONGUI_H
 #define OF_SONGUI_H
 
+/* the song's time: slot by slot, each pattern in its own METER and tempo (a glide as it goes; safe = 1: a hair
+ * longer, for EXPORT); up to bar `upto` of the song (-1: all of it). No song: the bars in the METER and tempo now */
+static float sg_secs(int upto, int safe)
+{
+  float now = PUB.bpm > 20.0f ? PUB.bpm : 120.0f, sec = 0.0f; int bar = 0;
+  for (int s = 0; s < SG.n; s++) {
+    const of_pat *p = &PT[SG.s[s].pat % PT_N];
+    if (!p->used) continue;
+    int m = p->h.meter1 ? (p->h.meter1 - 1) % MT_COUNT : PUB.mt % MT_COUNT;
+    float b = p->h.bpm >= 40.0f ? p->h.bpm : now;
+    if (p->_r & PT_GLIDE) {                              /* (the way out: it glides to the next slot's tempo – a beat's time
+                                                            over a straight glide: ln(b2 / b1) / (b2 - b1) minutes) */
+      const of_pat *q = &PT[SG.s[(s + 1) % SG.n].pat % PT_N];
+      float b2 = q->used && q->h.bpm >= 40.0f ? q->h.bpm : b;
+      if (vd_absf(b2 - b) > 0.5f) { float t = vd_log2(b2 / b) * 0.693147f / (b2 - b); b = 1.0f / t; }
+      if (safe) b *= 0.99f;                               /* (EXPORT: a hair longer rather than cut) */
+    }
+    int n = (p->bars ? p->bars : OF_BARS) * (SG.s[s].reps ? SG.s[s].reps : 1);
+    if (upto >= 0 && bar + n > upto) n = upto - bar;
+    sec += (float)n * (MT_BL[m] / 4.0f) * 60.0f / b;
+    bar += n;
+    if (upto >= 0 && bar >= upto) break;
+  }
+  return sec;
+}
 static int u_slot;                       /* the selected slot */
 static int u_slot_top;                   /* the first slot in view */
 static uint32_t u_pt_seq;                /* PUB.pt_seq seen */
@@ -223,7 +248,7 @@ static void draw_song(void)
   /* SONG: the list, top to bottom */
   { int bars = 0;
     for (int s = 0; s < n; s++) { int p = SG.s[s].pat % PT_N; if (PT[p].used) bars += (PT[p].bars ? PT[p].bars : OF_BARS) * (SG.s[s].reps ? SG.s[s].reps : 1); }
-    float sec = PUB.bpm > 0.0f ? bars * (g_bl / 4.0f) * 60.0f / PUB.bpm : 0.0f;
+    float sec = sg_secs(-1, 0);
     int k = 0; char t[12];
     vg_itoa(bars, t); for (char *q = t; *q; q++) b[k++] = *q;
     const char *a = " BARS  "; while (*a) b[k++] = *a++;

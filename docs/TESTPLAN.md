@@ -25,6 +25,10 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
 - [ ] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
+- [ ] THE DEMO by ear: 8 parts, the METER on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
+  on the beat across a change, the three SEGUE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
+- [ ] EXPORT MIX of THE DEMO: the whole song, nothing cut at the end
+- [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
 - [ ] PHYS nature on the SFX lane: RAIN, DROPS, WATERFALL, THUNDER, each knob end to end

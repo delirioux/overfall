@@ -266,7 +266,15 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   big. ADD on a pedalboard is a chooser of all ten pedals.
 - **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
   silenced on its own.
-- **The demo is built in** (16 Nov): fifteen styles as a song of patterns, packed into the firmware (tools/mkdemo.py).
+- **The demo is built in** (16 Nov; a tour since 22 Nov): it dresses to impress – eight styles in eight keys, every METER
+  but 12/8, SEGUE tempo glides, PUMP, pedals, ARP, LFOs, Siren Space, 9THS and 13THS, a KEY CHANGE – made by the firmware
+  itself (overfall/of_mkdemo.h) and packed in (tools/mkdemo.py). songs/README.md lists it.
+- **A pattern keeps its METER** (22 Nov): a song can change time signature. Caught, a pattern remembers its METER (in
+  the harmony's spare byte: files keep their size); coming in with another, the bar count starts again on its bar 1.
+  METER on the GROOVE changes the patterns in the METER playing, not the others. EXPORT, SONG's time and TIMELINE's AT
+  count every slot in its own METER and tempo.
+- **Tempo in whole BPM** (22 Nov): knobs step 1 BPM, files and glides land on whole numbers; a DAW's or a clock's tempo
+  is followed exactly and shown rounded.
 - **A groove is a sequence of patterns** (17 Nov): song form and patterns are one thing. The composer writes each kind of
   section (intro, verse, chorus, break, build, drop, bridge, outro) as a pattern of that kind and the sequence plays them
   in the form's order; your own patterns stay. F6 KEEP puts the band into the next pattern (held), NEXT copies the one

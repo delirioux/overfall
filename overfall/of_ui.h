@@ -1101,8 +1101,16 @@ static void update_leds(void)
 static void draw_frame(void);
 /* FOCUS (SDK 10): every knob value and soft key on the display is a stop – ENTER or DATA held 0.6 s (or SHIFT + DATA)
  * shows the frame, DATA walks, ENTER presses a key or turns a knob with DATA, RETURN ends */
+#if __has_include("of_mkdemo_on.h")                         /* the demo's maker: never in a release (of_mkdemo.h) */
+#define OF_MKDEMO 1
+#include "of_mkdemo_on.h"                                 /* (empty: make the demo; OF_MKMON: check it) */
+#include "of_mkdemo.h"
+#endif
 void vibe_on_draw(uint16_t *fb)
 {
+#ifdef OF_MKDEMO
+  mk_tick();
+#endif
   of_fb = fb; of_w = 480; of_h = 320;
   vf_begin(); of_vf_on = 1;
   draw_frame();

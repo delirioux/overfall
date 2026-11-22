@@ -76,6 +76,8 @@ static void draw_song_lane(int y, int sel, int step)
     }
     what = PUB.pt_mode == PT_SONG && cur >= 0 && typ[cur] < SC_COUNT ? SECT_NAME[typ[cur]] : PUB.pt_mode == PT_SONG ? "LOOP" : SECT_NAME[PUB.sec_type % SC_COUNT];
   }
+  char chd[24]; int chw = 0;                              /* the chord now (drawn last, big): the line before it stops short */
+  if (PUB.composer != CM_OFF) { bar_name(PUB.chord_bar, chd); chw = of_text_width(chd, VG_BIG | OF_UP) + 12; }
   {
     int k = 0;
     if (PUB.pt_mode == PT_HOLD && PUB.pt_cur >= 0) {     /* one pattern, looping */
@@ -83,18 +85,18 @@ static void draw_song_lane(int y, int sel, int step)
       for (const char *q = " LOOPS  "; *q; q++) t[k++] = *q;
       vg_itoa(PUB.pt_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.pt_len, t + k); k = (int)strlen(t);
       t[k] = 0;
-      vg_text(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT);
+      of_text_fit(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT, 400 - chw - x0);
     } else if (what) {
       for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
       vg_itoa(PUB.sec_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.sec_len, t + k); k = (int)strlen(t);
       if (PUB.sec_loop) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
       if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
       t[k] = 0;
-      vg_text(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT);
+      of_text_fit(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT, 400 - chw - (x0 + w + 8));
     }                                                    /* (a loop, no form: nothing to say) */
   }
   /* the chord now */
-  if (PUB.composer != CM_OFF) { bar_name(PUB.chord_bar, t); vg_text(t, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT); }   /* the chord now, big (the composer off: none) */
+  if (PUB.composer != CM_OFF) vg_text(chd, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT);   /* the chord now, big (the composer off: none) */
   (void)step;
 }
 

@@ -308,6 +308,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   own kit (older sessions keep their sound: the new fields were zero)
 - [x] A demo song: songs/OVERFALL_DEMO_A_120.overfall – fifteen styles as a song of patterns (A, 120 BPM, 144 bars,
   4:48; remade 17 Nov)
+- [x] The demo a tour (22 Nov): songs/OVERFALL_DEMO_TOUR.overfall – 8 styles, 8 keys, 4/4 7/8 3/4 6/8 5/4, 3 SEGUE
+  glides, a KEY CHANGE, 152 bars, 4:56; made by overfall/of_mkdemo.h
+- [x] A pattern keeps its METER: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
+  METER and tempo
+- [x] Tempo in whole BPM (22 Nov); HOME's section line stops short of the chord
 - [x] Building a groove (17 Nov): F6 KEEP / NEXT on PATTERNS (the band into the next pattern, held / a copy after it);
   changes stick to the pattern you're in (mutes and solos not while the sequence plays); a pad jumps to its pattern
   (while the sequence plays: the sequence jumps there); F6 does nothing while the sequence plays; a new groove clears

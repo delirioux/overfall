@@ -1,0 +1,194 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 delirioux
+ *
+ * Overfall – the demo's maker (never in a release): composes the demo song with the firmware's own composer, the parts
+ * one after the other (NEW SONG's template: style, key, scale, tempo, METER), each dressed (PUMP, pedals, ARP, LFO,
+ * Siren Space), caught on a pad, chained into a song with SEGUEs, and EXPORTs it as a song file.
+ * It is built in only when overfall/of_mkdemo_on.h exists (not in the repository):
+ *   touch overfall/of_mkdemo_on.h && sh tools/build.sh   (then wasmtest, with a writable media source; see songs/README.md)
+ */
+#ifndef OF_MKDEMO_H
+#define OF_MKDEMO_H
+
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP };
+typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
+static const mk_part MK[] = {
+  { ST_CALM,      2, S_DORIAN,     MT_44,  90, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 0 D,  the way in */
+  { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 1 A,  PUMP, the filter breathing */
+  { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 2 E,  ARP, CHORUS */
+  { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 3 F,  7/8, DRIVE, CRUSH */
+  { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 4 Bb, a waltz in 13THS */
+  { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 5 G,  6/8, TAPE */
+  { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 1, MX_COSMIC },    /* 6 C#, 5/4, FLANGER */
+  { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 7 C,  the finale */
+};
+#define MK_N ((int)(sizeof MK / sizeof MK[0]))
+/* the song: the parts' pads in order (8: the finale a tone up), then SEGUEs out of these parts */
+static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+static const uint8_t MK_SEGUE_FROM[] = { 3, 1, 0 };          /* (the slots, the last first: a SEGUE moves the ones after it) */
+
+static int mk_step = -1, mk_part_i;
+static uint64_t mk_at;
+static void mk_log(const char *a, int n) { char t[64], b[12]; int k = 0; for (; *a && k < 40; a++) t[k++] = *a; if (n >= 0) { vg_itoa(n, b); t[k++] = ' '; for (const char *q = b; *q; q++) t[k++] = *q; } t[k] = 0; vibe_log(t); }
+static int mk_pre(const char *s, const char *w) { while (*w) if (*s++ != *w++) return 0; return 1; }
+static int mk_lane(int role) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == role) return l; return -1; }
+static int mk_lane2(int r1, int r2) { int l = mk_lane(r1); return l >= 0 ? l : mk_lane(r2); }
+static void mk_pedal(int l, int i, int type, float a, float b, float c, float mix)
+{
+  if (l < 0) return;
+  if (i == 0) cmd_send(C_TB_CLEAR, (uint8_t)l, 0, 0, 0.0f);
+  cmd_send(C_TB_PUT, (uint8_t)l, (uint8_t)i, (uint8_t)(type | 0x80), 0.0f);
+  const float v[4] = { a, b, c, mix };
+  for (int k = 0; k < 4; k++) cmd_send(C_TB_PARAM, (uint8_t)l, (uint8_t)i, (uint8_t)k, v[k]);
+}
+/* LFO k of lane l: on a SOUND setting whose name starts with one of the words, in time (sync: LF_SYNC_NAME's index) */
+static void mk_lfo_sound(int l, int k, const char *w1, const char *w2, int shape, int sync, float depth)
+{
+  if (l < 0) return;
+  int pids[64], n = lf_targets(l, pids, 64), at = -1;
+  for (int i = 0; i < n && at < 0; i++) { const of_par *p = par_of(pids[i]); if (p && (mk_pre(p->name, w1) || (w2 && mk_pre(p->name, w2)))) at = i; }
+  if (at < 0) { mk_log("MKDEMO NO LFO TARGET ON LANE", l); return; }
+  lf_send(l, k, LF_ON, 1.0f); lf_send(l, k, LF_SHAPE, (float)shape); lf_send(l, k, LF_SYNC, 1.0f);
+  lf_send(l, k, LF_RATE, (float)sync); lf_send(l, k, LF_DEPTH, depth);
+  lf_dest_set(l, k, 4 + at, pids, n);
+}
+static void mk_lfo_plain(int l, int k, int dest, int shape, int sync, float depth)
+{
+  if (l < 0) return;
+  lf_send(l, k, LF_ON, 1.0f); lf_send(l, k, LF_SHAPE, (float)shape); lf_send(l, k, LF_SYNC, 1.0f);
+  lf_send(l, k, LF_RATE, (float)sync); lf_send(l, k, LF_DEPTH, depth); lf_send(l, k, LF_DEST, (float)dest);
+}
+static void mk_arp(int l, int mode, int rate, int oct)
+{
+  if (l < 0) return;
+  par_set(&PR_ARP[0].p[0], l, (float)mode); par_set(&PR_ARP[0].p[1], l, (float)rate); par_set(&PR_ARP[0].p[2], l, (float)oct);
+}
+static void mk_space(int l, int move, int bars, float depth, float dist)
+{
+  if (l < 0) return;
+  sp_set(l, 3, (float)move); sp_set(l, 4, (float)bars); sp_set(l, 5, depth); sp_set(l, 1, dist);
+}
+
+static void mk_dress(int d)
+{
+  int dr = mk_lane(R_DRUMS), bs = mk_lane(R_BASS), ch = mk_lane(R_CHORDS), pd = mk_lane(R_PAD), ld = mk_lane2(R_LEAD, R_PLUCK), pc = mk_lane(R_PERC);
+  (void)dr;
+  switch (d) {
+  case MX_AMBIENT:
+    mk_space(pd >= 0 ? pd : ch, MV_ORBIT, 4, 0.8f, 0.6f);
+    mk_lfo_sound(pd >= 0 ? pd : ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);       /* the pad opens and closes over 4 bars */
+    mk_lfo_plain(ld, 0, LFD_PAN, LFS_TRI, 5, 0.7f);
+    break;
+  case MX_HOUSE:
+    if (ch >= 0) set_pump(ch, 0.75f);
+    if (pd >= 0) set_pump(pd, 0.85f);
+    if (bs >= 0) set_pump(bs, 0.35f);
+    { int pids[64]; int l = lf_targets(pd, pids, 64) ? pd : ch; mk_lfo_sound(l, 0, "CUTOFF", "TONE", LFS_TRI, 6, 0.6f); }   /* the filter breathing */
+    mk_pedal(pd, 0, PD_FILTER, 0.55f, 0.45f, 0.0f, 1.0f);
+    break;
+  case MX_TRANCE:
+    mk_arp(ch >= 0 ? ch : ld, 0, 3, 2);                                                /* UP, 1/16, 2 octaves */
+    mk_pedal(pd, 0, PD_CHORUS, 0.25f, 0.7f, 0.9f, 0.6f);
+    if (pd >= 0) set_pump(pd, 0.6f);
+    mk_lfo_sound(ld, 0, "CUTOFF", "TONE", LFS_SINE, 5, 0.4f);
+    break;
+  case MX_TECH:
+    mk_pedal(bs, 0, PD_DRIVE, 0.55f, 0.5f, 0.55f, 0.9f);
+    mk_pedal(pc, 0, PD_CRUSH, 0.35f, 0.45f, 0.3f, 0.7f);
+    if (ch >= 0) set_pump(ch, 0.6f);
+    break;
+  case MX_JAZZ:
+    cmd_send(C_PROG, 0, PO2_SEV, 0, 4.0f);                    /* CHORDS: 13THS */
+    mk_space(ld, MV_SWAY, 2, 0.4f, 0.3f);
+    break;
+  case MX_BOSSA:
+    mk_pedal(ch >= 0 ? ch : ld, 0, PD_TAPE, 0.3f, 0.5f, 0.35f, 1.0f);
+    mk_space(pc, MV_SWAY, 1, 0.5f, 0.4f);
+    break;
+  case MX_COSMIC:
+    cmd_send(C_PROG, 0, PO2_SEV, 0, 2.0f);                    /* CHORDS: 9THS */
+    mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.15f, 0.7f, 0.6f, 0.6f);
+    mk_space(pd >= 0 ? pd : ch, MV_FLYBY, 4, 0.9f, 0.5f);
+    mk_lfo_plain(ch, 0, LFD_PAN, LFS_SINE, 4, 0.6f);
+    break;
+  case MX_POP:
+    if (pd >= 0) set_pump(pd, 0.4f);
+    mk_pedal(ld, 0, PD_CHORUS, 0.3f, 0.5f, 0.8f, 0.4f);
+    break;
+  default: break;
+  }
+}
+
+#ifdef OF_MKMON
+/* the demo's check: what plays when – METER, tempo, key, pattern – into the log (wasmtest prints it) */
+static void mk_tick(void)
+{
+  static int lm = -1, lb = -1, lr = -1, lp = -99;
+  int b = (int)(PUB.bpm + 0.5f);
+  if (PUB.mt != lm || b != lb || PUB.root != lr || PUB.pt_cur != lp) {
+    char t[80], n[12]; int k = 0; const char *q;
+    lm = PUB.mt; lb = b; lr = PUB.root; lp = PUB.pt_cur;
+    for (q = "MKMON t="; *q; q++) t[k++] = *q;
+    vg_itoa((int)(vibe_frames() * 10 / (uint64_t)SR), n); for (q = n; *q; q++) t[k++] = *q;
+    for (q = " pat="; *q; q++) t[k++] = *q; vg_itoa(lp, n); for (q = n; *q; q++) t[k++] = *q;
+    for (q = " mt="; *q; q++) t[k++] = *q; for (q = MT_NAME[lm % MT_COUNT]; *q; q++) t[k++] = *q;
+    for (q = " bpm="; *q; q++) t[k++] = *q; vg_itoa(b, n); for (q = n; *q; q++) t[k++] = *q;
+    for (q = " key="; *q; q++) t[k++] = *q; for (q = NOTE_NAME[lr % 12]; *q; q++) t[k++] = *q;
+    t[k] = 0; vibe_log(t);
+  }
+}
+#else
+/* one step every so often, from vibe_on_draw (the control flow) */
+static void mk_tick(void)
+{
+  uint64_t now = vibe_frames();
+  if (mk_step < 0) { mk_step = 0; mk_at = now + (uint64_t)(SR * 1.0f); mk_log("MKDEMO START", -1); return; }
+  if (now < mk_at) return;
+  float wait = 0.6f;
+  if (mk_step == 0) {                                     /* a part: composed */
+    const mk_part *m = &MK[mk_part_i];
+    wz_from_style(m->st);
+    WZ.key = m->key; WZ.scale = m->scale; WZ.bpm = m->bpm; WZ.meter = m->meter;
+    if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
+    if (m->swing >= 0.0f) WZ.swing = m->swing;
+    wz_form(FORM_LOOP); wz_roll();
+    wz_build();
+    mk_log("MKDEMO PART", mk_part_i);
+    mk_step = 1; wait = 1.0f;
+  } else if (mk_step == 1) {                              /* dressed */
+    mk_dress(MK[mk_part_i].dress);
+    mk_step = 2;
+  } else if (mk_step == 2) {                              /* caught on its pad */
+    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)mk_part_i, (float)MK[mk_part_i].bars);
+    if (MK[mk_part_i].dress == MX_POP) mk_step = 10;
+    else { mk_part_i++; mk_step = mk_part_i < MK_N ? 0 : 20; }
+  } else if (mk_step == 10) {                             /* the finale a tone up: the same band in D */
+    cmd_send(C_SEED_KEY, 0, (uint8_t)((MK[mk_part_i].key + 2) % 12), MK[mk_part_i].scale, 0.0f);
+    cmd_send(C_RESEED, 0, 0, 0, 0.0f);                    /* (the parts written again in it, as the composer's KEY CHANGE does) */
+    mk_step = 11;
+  } else if (mk_step == 11) {
+    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)(mk_part_i + 1), 8.0f);
+    mk_part_i++; mk_step = mk_part_i < MK_N ? 0 : 20;
+  } else if (mk_step == 20) {                             /* the song */
+    for (int i = 0; i < (int)sizeof MK_SONG; i++) {
+      cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)i, (float)MK_SONG[i]);
+      int reps = MK_SONG[i] < MK_N ? MK[MK_SONG[i]].reps : 2;
+      cmd_send(C_PAT, 0, PO_SLOT_REPS, (uint8_t)i, (float)reps);
+    }
+    mk_step = 21;
+  } else if (mk_step == 21) {
+    for (int i = 0; i < (int)sizeof MK_SEGUE_FROM; i++) cmd_send(C_PAT, 0, PO_SEGUE, MK_SEGUE_FROM[i], 4.0f);
+    cmd_send(C_PAT, 0, PO_LOOP, 0, 1.0f);
+    cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
+    mk_step = 22; wait = 1.0f;
+  } else if (mk_step == 22) {                             /* the song file */
+    xu_what = XW_SONG; xu_start();
+    mk_log("MKDEMO EXPORT", -1);
+    mk_step = 23;
+  } else if (mk_step == 23) {
+    if (!xu_busy()) { mk_log("MKDEMO DONE", -1); mk_step = 99; }
+  }
+  mk_at = now + (uint64_t)(SR * wait);
+}
+#endif
+#endif

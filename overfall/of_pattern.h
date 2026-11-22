@@ -30,6 +30,7 @@ static int32_t pt_off;                   /* the cycle's step the pattern's bar 1
 static uint8_t pt_stop_now;              /* the song is over: the sequencer stops the band */
 static double a_pos_now(void);           /* (overfall.c) */        /* the tempo the last pattern was made at: another one's brings its own */
 #define PT_GLIDE 0x40                    /* (_r) SEGUE's way out: the tempo glides to the next slot's */
+static uint8_t pt_mt_new;                /* a pattern with another METER came in: the bar count starts again there */
 static float pt_glide_from;              /* the tempo it glides from: as it was when the way out began */
 
 /* the song form as it was before a pattern took over, back when the composer writes again */
@@ -98,7 +99,7 @@ static void pt_capture(int k, int bars)
     ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0; ly->pb = 0;
     if (ly->role && ly->role != R_INPUT && ly->bars > longest) longest = ly->bars;
   }
-  p->h = S.h;
+  p->h = S.h; p->h.meter1 = (uint8_t)(S.meter % MT_COUNT + 1);   /* (its METER: the song may change it) */
   { int st = S.h.plen == 2 * OF_BARS && S.h.prog[0] == S.h.prog[1] && S.h.prog[2] == S.h.prog[3] ? 2 : 1;   /* the chords' colour, kept */
     for (int i = 0; i < 4; i++) { S.ptc[k][i] = S.hx[i * st]; S.ptc[k][4 + i] = S.hq[i * st]; }
     p->_r = (uint8_t)st; }                               /* (saved by hand: yours, no longer the composer's) */
@@ -210,7 +211,10 @@ static void pt_apply(int k)
   }
   float bpm = S.h.bpm;
   if (p->h.comp && S.h.comp && p->h.comp != S.h.comp && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* another composition's: its own tempo */
-  S.h = p->h; S.h.bpm = bpm;                                 /* the tempo is the session's (a composition of another tempo brings it) */
+  S.h = p->h; S.h.bpm = bpm;
+  if (p->h.meter1 && (p->h.meter1 - 1) % MT_COUNT != g_meter) {   /* its METER: its parts are laid out on it */
+    int m = (p->h.meter1 - 1) % MT_COUNT; S.meter = (uint8_t)m; g_meter = m; g_bl = MT_BL[m]; pt_mt_new = 1;
+  }                                 /* the tempo is the session's (a composition of another tempo brings it) */
   pt_glide_from = bpm;
   { int st = (p->_r & 3) == 2 ? 2 : 1;                     /* the chords' colour */
     memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
