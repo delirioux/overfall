@@ -142,6 +142,7 @@ static void wz_build(void)
   for (int i = 0; i < t.nl && i < OF_LAYERS; i++) if (t.snd[i] != TP_NONE && (t.snd[i] & TP_PACK)) pk_queue((t.snd[i] & 0xFF) % PK_N, i);
   u_sel = 0;
   toast("A NEW SONG");
+  if (u_from_start) gname_flush(); else u_gname_pend = 0;   /* (its name, picked before it on the start page) */
   go_home();
 }
 

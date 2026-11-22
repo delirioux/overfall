@@ -15,7 +15,7 @@ static uint8_t ss_seq;
 static uint32_t ss_want;                /* the PUB.sess_ack that ends the wait */
 static uint64_t ss_since;               /* when the wait began (a host that stopped the audio: give up after 2 s) */
 
-typedef struct { uint8_t ok, nlay, root, scale; float bpm; } of_ssinfo;
+typedef struct { uint8_t ok, nlay, root, scale; float bpm; char name[14]; } of_ssinfo;
 static of_ssinfo ss_info[SS_SLOTS];
 static uint8_t ss_info_ok;
 static struct { uint8_t on, slot; } ss_resume_set = { 1, 0 };   /* which slot was used last (on: the old AT POWER-ON) */
@@ -52,6 +52,7 @@ static void ss_info_load(void)
     if (vibe_store_read_at(nm, 0, &h, sizeof h) != (int)sizeof h) continue;
     f->ok = ss_head_ok(&h) ? 1 : 2;                         /* 2: there, but from another build */
     f->nlay = h.nlay; f->root = h.root; f->scale = h.scale; f->bpm = h.bpm;
+    if (f->ok == 1) { vibe_store_read_at(nm, (int)(offsetof(of_ssfile, s) + offsetof(of_session, name)), f->name, sizeof f->name); f->name[13] = 0; }   /* (its NAME) */
   }
   ss_info_ok = 1;
 }

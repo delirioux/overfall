@@ -380,6 +380,12 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **A groove has a name** (22 Nov): a new groove from the start page is named first (the NAME page: a keyboard on the
+  display, Groove001, Groove002 … filled in; DATA / ◀ ▶ / knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE,
+  F2 SPACE, F3 abc / ABC, F5 CLEAR, F6 DONE); renamed on the GROOVE's TEMPO page (F1 NAME). The GROOVE lane shows it big
+  (none: its style) with key, chord now and tempo small under it (no big chord any more); the stage's head shows it,
+  LOAD A GROOVE's slots are listed by it, EXPORT names song files after it. In the session's spare bytes (files keep
+  their size); a new groove made another way starts without one.
 - **The start page, quiet** (19 Nov): no key, chord, section or tempo in the top bar before anything is set up; GIG,
   LIVE SET and MANUAL big in their colours; no explanations. MENU › THE START PAGE opens it any time (the GROOVE's NEW
   page is gone). MENU › SYSTEM › MESSAGES: how long a message stays on screen, 1 to 10 s (1.6 s as before).

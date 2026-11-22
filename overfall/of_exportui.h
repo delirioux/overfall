@@ -343,7 +343,10 @@ static void xu_start(void)
   if (XI.on) { toast("STILL IMPORTING"); return; }
   if (PUB.lead == 1) { toast("THE HOST LEADS THE TRANSPORT: EXPORT FROM ITS OWN SIDE"); return; }
   memset(&XU, 0, sizeof XU);
-  { int k = 0; for (const char *q = "OVERFALL"; *q; q++) XU.base[k++] = *q; XU.base[k] = 0;
+  { int k = 0;                                           /* the groove's NAME (letters, digits, - and .; the rest as _), else OVERFALL */
+    for (int i = 0; i < 13 && PUB.gname[i]; i++) { char c = PUB.gname[i]; XU.base[k++] = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' ? c : '_'; }
+    if (!k) for (const char *q = "OVERFALL"; *q; q++) XU.base[k++] = *q;
+    XU.base[k] = 0;
     name_tail(XU.base, PUB.root, PUB.scale == S_AEOLIAN || PUB.scale == S_DORIAN || PUB.scale == S_PHRYGIAN || PUB.scale == S_HARMMINOR, PUB.bpm); }
   int song = xu_what == XW_SONG || xu_what == XW_ALL;
   int mix = xu_what == XW_MIX || xu_what == XW_MIXSTEMS || xu_what == XW_ALL;

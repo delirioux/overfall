@@ -68,6 +68,7 @@ static void publish_session(void)
 {
   PUB.mt = (uint8_t)g_meter; PUB.bl = (uint8_t)g_bl;
   PUB.paused = a_paused;
+  for (int i = 0; i < 14; i++) PUB.gname[i] = S.name[i];
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
     PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
@@ -772,12 +773,14 @@ static void apply_cmd(const of_cmdmsg *m)
     comp_new(seed);
     song_new(seed);
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
+    memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
     if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
     if (LV2.on) { int sl = input_layer(LV2.slot); if (sl >= 0) LV2.slot = (uint8_t)sl; else LV2.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
     publish_session(); publish_bar(0);
     break; }
+  case C_GNAME: if (m->a < 13) { S.name[m->a] = (char)m->b; S.name[13] = 0; } publish_session(); break;   /* the groove's name, a letter at a time (0 ends it) */
   case C_EXPORT: xp_start(m->a); break;
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
@@ -788,6 +791,7 @@ static void apply_cmd(const of_cmdmsg *m)
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
+    memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
     LV.on = 0; LV2.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;

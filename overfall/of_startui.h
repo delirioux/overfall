@@ -19,7 +19,9 @@ static const char *const SP_NAME[SP_N] = { "PLAY FREELY", "LOAD A GROOVE", "COMP
 static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1 };   /* '>': a page of its own comes next */
 static int sp_items(int *it) { for (int i = 0; i < SP_N; i++) it[i] = i; return SP_N; }
 
-static void sp_go(int what)
+static void nm_open(int then);   /* (of_nameui.h) */
+/* the choice made: a new groove gets its NAME first (the NAME page), then is made (sp_do) */
+static void sp_do(int what)
 {
   switch (what) {
   case SP_GIG: gig_open(); u_from_start = 1; break;
@@ -29,6 +31,10 @@ static void sp_go(int what)
   case SP_DEMO: go_home(); demo_start(); break;
   case SP_FREE: by_hand(); break;
   }
+}
+static void sp_go(int what)
+{
+  if (what == SP_FREE || what == SP_CLEAN || what == SP_RANDOM || what == SP_SETUP) nm_open(what); else sp_do(what);
 }
 
 static int start_event(const vibe_event *e)

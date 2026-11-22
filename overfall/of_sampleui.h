@@ -742,6 +742,7 @@ static void sb_enter(void)
  * folders and song files (no WAVs) */
 static int sf_slot_ok(int slot);                 /* (of_menu.h) */
 static void sf_slot_info(int slot, char *o);
+static const char *sf_slot_name(int slot, const char *dflt);   /* (of_menu.h: its NAME, else SLOT n) */
 static void ss_load(int slot);                   /* (of_session.h) */
 static int sf_rows(int *r)
 {
@@ -828,8 +829,8 @@ static void draw_songfiles(void)
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
     char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' - 2 - i);
-    const char *src = i == -1 ? "PLAY THE DEMO" : i == -2 ? "THE LAST SESSION" : i < -1 ? sl : sb_e[i].name;
-    for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(*q >= 'a' && *q <= 'z' ? *q - 32 : *q);
+    const char *src = i == -1 ? "PLAY THE DEMO" : i == -2 ? "THE LAST SESSION" : i < -1 ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
+    for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(i >= 0 && *q >= 'a' && *q <= 'z' ? *q - 32 : *q);   /* (a file in capitals; a groove as it was named) */
     nm[m] = 0;
     of_text_fit(nm, 24, y + (sel ? 1 : 4), sel ? VG_BIG : VG_MED, sel ? FOAM : i < 0 ? TEAL : TEXT2, VG_LEFT, 420);
     if (i >= 0 && sb_e[i].kind != 0) vg_text(">", 462, y + 4, VG_MED, sel ? TEAL : DIM, VG_RIGHT);   /* a source or a folder */

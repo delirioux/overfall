@@ -137,6 +137,7 @@ static void by_hand(void)
 }
 /* LOAD A GROOVE's saved slots: filled (this build's), and their key and tempo */
 static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1 && (slot || ss_resume_set.slot == 0); }   /* (0: THE LAST SESSION, the autosaved one) */
+static const char *sf_slot_name(int slot, const char *dflt) { return ss_info[slot].name[0] ? ss_info[slot].name : dflt; }
 static void sf_slot_info(int slot, char *o)
 {
   const of_ssinfo *f = &ss_info[slot]; char b[8]; int n = 0;

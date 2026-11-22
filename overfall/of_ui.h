@@ -94,7 +94,7 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
  * the same on the screen */
 static const uint32_t PM_COL[PMODE_N] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF, 0xE8F0F2 };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME };
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
@@ -117,6 +117,8 @@ static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */
+static void gname_flush(void);             /* (of_nameui.h) */
+static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
 static int lt_ok(int l);                   /* (of_tabs.h) */
@@ -278,6 +280,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_wizui.h"
 #include "of_exportui.h"
 #include "of_startui.h"
+#include "of_nameui.h"
 #include "of_songlane.h"
 #include "of_tabs.h"
 #include "of_tlineui.h"
@@ -456,6 +459,7 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;   /* TRIM: A and B are the cut */
+  if (u_page == PG_NAME && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && name_event(e)) return;   /* NAME: the keyboard has every button */
   /* the global buttons: the same on every page and over the scopes and the mixer */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_PLAY && u_shift) {   /* SHIFT + PLAY: LOOP this section / pattern */
@@ -764,7 +768,7 @@ static void draw_topbar(void)
   char buf[24];
   vg_rect(0, 0, 480, 26, PANEL);
   const int Y = 3;
-  if (u_page == PG_START) { vg_text("OVERFALL", 8, Y, VG_BOLD, TEAL, VG_LEFT); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
+  if (u_page == PG_START || (u_page == PG_NAME && nm_then >= 0)) { vg_text("OVERFALL", 8, Y, VG_BOLD, TEAL, VG_LEFT); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
   /* from the right: the samples' memory, the load, the beat, the tempo */
   int xr = 476;
   float ld = PUB.load;                                     /* two small bars, one over the other: the load (amber when */
@@ -1157,7 +1161,7 @@ static void draw_frame(void)
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
-    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_SONGSET) draw_songset(); else
+    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();

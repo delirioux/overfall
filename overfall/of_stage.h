@@ -60,7 +60,8 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   /* the head: name, key, chord, where the song is, tempo, PLAY */
   vg_rect(0, 0, STW, 72, PANEL);
   int x = 28;
-  x += vg_text("OVERFALL", x, 10, VG_BIG | VG_X2, TEAL, VG_LEFT) + 36;
+  { char nm[16]; const char *g = gname_or_style(nm); int f = of_text_width(g, VG_BIG | VG_X2) > 440 ? VG_MED | VG_X2 : VG_BIG | VG_X2;   /* the groove's NAME (none: its style); long: a size smaller */
+    x += vg_text(g, x, f == (VG_BIG | VG_X2) ? 10 : 18, f, TEAL, VG_LEFT) + 36; }
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' '; for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0; }
   x += vg_text(b, x, 18, VG_MED | VG_X2, FOAM, VG_LEFT) + 36;
   bar_name(PUB.chord_bar, b);

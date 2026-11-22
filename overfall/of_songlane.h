@@ -38,16 +38,16 @@ static void draw_song_lane(int y, int sel, int step)
   char t[48];
   uint32_t fg = sel ? FOAM : DIM;                         /* always two rows, the text always large: dimmed when not picked */
   vg_rect(4, y, 472, 58, sel ? PANEL2 : PANEL); vg_rect(4, y, 4, 58, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1);
-  /* the key, the tempo (no name: it is the groove) */
+  /* its name big (none: the style it was made in); under it, small: the key, the chord now, the tempo */
+  { char nm[16]; of_text_fit(gname_or_style(nm), 14, y + 1, VG_BIG, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT, 380); }
   { int n = 0; for (const char *q = NOTE_NAME[PUB.root % 12]; *q; q++) t[n++] = *q; t[n++] = ' ';
-    for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q; t[n++] = ' '; t[n++] = ' ';
-    vg_itoa((int)(PUB.bpm + 0.5f), t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0; }
-  of_text_fit(t, 14, y + 1, VG_BIG, sel ? SONG_COL : (SONG_COL & 0xFEFEFE) >> 1 | 0x404040, VG_LEFT, 370);
+    for (const char *q = SCALE_NAME[PUB.scale % S_COUNT]; *q; q++) t[n++] = *q;
+    if (PUB.composer != CM_OFF) { char c[16]; bar_name(PUB.chord_bar, c); for (const char *q = "   "; *q; q++) t[n++] = *q; for (const char *q = c; *q; q++) t[n++] = *q; }   /* (the composer off: no chord) */
+    for (const char *q = "   "; *q; q++) t[n++] = *q;
+    vg_itoa((int)(PUB.bpm + 0.5f), t + n); n = (int)strlen(t); for (const char *q = " BPM"; *q; q++) t[n++] = *q; t[n] = 0;
+    of_text_fit(t, 14, y + 26, VG_SMALL, sel ? TEXT2 : FAINT, VG_LEFT, 380); }
   { char mv[16]; master_db(mv);                         /* its knob 1 on HOME: the mix's volume, at the lane's end, as a lane's */
     vg_text(mv, 470, y + 18, VG_BOLD, fg, VG_RIGHT); }
-  { int s1 = PUB.style1;                                  /* the style it was made in, small under GROOVE */
-    const char *st = s1 == 255 ? "A COMPOSED GROOVE" : s1 == 254 ? "PLAY FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : 0;
-    if (st) of_text_fit(st, 14, y + 26, VG_SMALL, sel ? TEXT2 : FAINT, VG_LEFT, 176); }
   /* where the groove is: the sequence's slots (or the form's sections), each as long as it plays, the one now lit */
   int x0 = 12, w = 220, sy = y + 40;
   int n = 0, cur = -1, lens[64], pass = 0, reps = 1; const char *what = 0; uint8_t typ[64];
@@ -76,8 +76,7 @@ static void draw_song_lane(int y, int sel, int step)
     }
     what = PUB.pt_mode == PT_SONG && cur >= 0 && typ[cur] < SC_COUNT ? SECT_NAME[typ[cur]] : PUB.pt_mode == PT_SONG ? "LOOP" : SECT_NAME[PUB.sec_type % SC_COUNT];
   }
-  char chd[24]; int chw = 0;                              /* the chord now (drawn last, big): the line before it stops short */
-  if (PUB.composer != CM_OFF) { bar_name(PUB.chord_bar, chd); chw = of_text_width(chd, VG_BIG | OF_UP) + 12; }
+  int chw = 0;                                           /* (the chord is small, in the line under the name) */
   {
     int k = 0;
     if (PUB.pt_mode == PT_HOLD && PUB.pt_cur >= 0) {     /* one pattern, looping */
@@ -96,7 +95,6 @@ static void draw_song_lane(int y, int sel, int step)
     }                                                    /* (a loop, no form: nothing to say) */
   }
   /* the chord now */
-  if (PUB.composer != CM_OFF) vg_text(chd, 400, y + 27, VG_BIG | OF_UP, fg, VG_RIGHT);   /* the chord now, big (the composer off: none) */
   (void)step;
 }
 
@@ -135,6 +133,7 @@ static int songset_event(const vibe_event *e)
     cmd_send(C_PAT, 0, PO_SEGUE, (uint8_t)sg_from, (float)sg_bars_each);
     return 1;
   }
+  if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
   if (ss_tab == SS_FORM && e->id == VB_F1) {
     if (PUB.composer == CM_OFF) toast("THE COMPOSER IS OFF: NO SECTIONS");
     else if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST");
@@ -235,7 +234,7 @@ static void draw_songset(void)
     const char *K[4] = { "TEMPO", "SWING", "METER", "COMPOSER" }, *Vv[4] = { v[0], v[1], MT_NAME[PUB.mt % MT_COUNT], cm };
     (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
     wz_kw = 120;
-    static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
+    static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {
     menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
