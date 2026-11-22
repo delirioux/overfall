@@ -442,9 +442,107 @@ static void sv_init_next(int l)
   if (c >= 0) instr_set(l, c);
 }
 
+/* ---- PRESETS (F3) and RANDOM (F4) on the SOUND page (22 Nov) -------------------------------------------------------
+   PRESETS: the hundred (of_design.h) by group; DATA goes through them and you hear each (play while you turn); PUSH or
+   F6 keeps it, RETURN puts your sound back as it was. RANDOM: every knob of the sound rolled, within what sounds. */
+static int ps_on, ps_sel, ps_was;
+#define PS_ROWS (N_DSN + N_DSN_GROUP)
+static int ps_item(int row)                               /* the row's sound (0..N_DSN-1), or -1 - group for a group's name */
+{
+  for (int g = N_DSN_GROUP - 1; g >= 0; g--) { int at = DSN_AT[g] + g; if (row == at) return -1 - g; if (row > at) return row - g - 1; }
+  return -1;
+}
+static void ps_open(int l)
+{
+  if (!instr_ok(l) || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || ul_for != l) { toast("PRESETS: FOR A SYNTH LANE"); return; }
+  VIBE_ACQUIRE(); SV_BACK = UL.patch; ps_was = PUB.preset[l];
+  ps_sel = 1;
+  for (int r = 0; r < PS_ROWS; r++) if (ps_item(r) >= 0 && SND_DSN + ps_item(r) == PUB.preset[l]) ps_sel = r;
+  ps_on = 1;
+}
+static void ps_close(int l, int keep)
+{
+  ps_on = 0;
+  if (keep) { ml_drop_sound(l, snd_patch(PUB.preset[l])->engine); toast(snd_name(PUB.preset[l])); return; }
+  VIBE_RELEASE(); cmd_send(C_PATCH, (uint8_t)l, 0, 0, (float)ps_was); toast("YOUR SOUND, AS IT WAS");
+}
+static int ps_event(const vibe_event *e)
+{
+  int l = u_sel;
+  if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
+    int d = e->value > 0 ? 1 : -1, r = ps_sel + d;
+    while (r >= 0 && r < PS_ROWS && ps_item(r) < 0) r += d;
+    if (r >= 0 && r < PS_ROWS) { ps_sel = r; cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)(SND_DSN + ps_item(r))); }   /* (heard as you go) */
+    return 1;
+  }
+  if (e->type == VIBE_EV_ENCODER) return 1;
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (e->id == VB_DATA_PUSH || e->id == VB_ENTER || e->id == VB_F6 || e->id == VB_F3) { if (PUB.preset[l] >= SND_DSN) ps_close(l, 1); else ps_on = 0; return 1; }
+  if (e->id == VB_RETURN || e->id == VB_F1) { ps_close(l, 0); return 1; }
+  return 1;
+}
+static void draw_presets(void)
+{
+  int l = u_sel;
+  vg_round(4, 48, 472, 232, 6, PANEL);
+  const int rows = 9, rh = 24, y0 = 54;
+  static int top;
+  if (ps_sel - 1 < top) top = ps_sel - 1 < 0 ? 0 : ps_sel - 1;
+  if (ps_sel >= top + rows) top = ps_sel - rows + 1;
+  uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
+  for (int r = 0; r < rows && top + r < PS_ROWS; r++) {
+    int row = top + r, i = ps_item(row), y = y0 + r * rh, sel = row == ps_sel;
+    if (i < 0) { if (row) vg_rect(10, y + 2, 460, 1, LINE); vg_text(DSN_GROUP[-1 - i], 16, y + 7, VG_SMALL, TEAL, VG_LEFT); continue; }
+    int on = PUB.preset[l] == SND_DSN + i;
+    if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, col); }
+    vg_text(DSN[i].name, 32, y + (sel ? 1 : 4), OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
+    vg_text(DSN[i].patch.engine == E_FM ? "FM" : "ANALOG", 462, y + 6, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT);
+    if (on) vg_circle(20.0f, y + rh / 2.0f, 4.0f, col);
+  }
+  { int h = rows * rh * rows / PS_ROWS, y = y0 + rows * rh * top / PS_ROWS; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
+  static const char *const F[6] = { "BACK", 0, "KEEP", 0, 0, "KEEP" };
+  fkeys(F, 0);
+}
+
+/* RANDOM: each knob of the sound rolled – by what it is, so it stays playable (short attacks mostly, the filter open
+   enough, little noise, glide now and then; FM ratios on whole numbers) */
+static int sv_has(const char *a, const char *b) { for (; *a; a++) { const char *p = a, *q = b; while (*q && *p == *q) { p++; q++; } if (!*q) return 1; } return 0; }
+static void sv_random(int l)
+{
+  int n, env; const of_prow *R = ptab(PUB.engine[l], &n, &env);
+  if (!R || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) { toast("RANDOM: FOR A SYNTH LANE"); return; }
+  uint32_t r = (uint32_t)vibe_frames() * 2654435761u ^ 0x9E3779B9u;
+  int fm = PUB.engine[l] == E_FM;
+  for (int row = 0; row < n; row++) for (int k = 0; k < 4; k++) {
+    const of_par *p = &R[row].p[k];
+    if (!p->name || p->ty == PT_FEEL || !par_shown(p, l)) continue;
+    float u = of_rf(&r); const char *nm = p->name, *t = R[row].title;
+    if (p->names == WAVE_N) { par_set(p, l, (float)of_ri(&r, 4)); continue; }
+    if (p->names == ALGO_N) { par_set(p, l, (float)of_ri(&r, 4)); continue; }
+    if (sv_has(nm, "TUNE")) { static const float TU[] = { 0, 0, 12, -12, 7, 5, 0.07f, 19, 24 }; par_set(p, l, TU[of_ri(&r, 9)]); continue; }
+    if (fm && sv_has(t, "RATIOS")) { static const float RA[] = { 0.5f, 1, 1, 2, 2, 3, 4, 5, 7 }; par_set(p, l, k == 0 ? (u < 0.7f ? 1.0f : 2.0f) : RA[of_ri(&r, 9)]); continue; }
+    if (fm && sv_has(t, "LEVELS")) u = k == 0 ? 0.85f + 0.15f * u : u * 0.8f;
+    else if (sv_has(nm, "ATTACK")) u = sv_has(t, "AMP") ? u * u * u * 0.7f : u * u * 0.8f;
+    else if (sv_has(nm, "RELEASE")) u = 0.15f + u * u * 0.6f;
+    else if (sv_has(nm, "DECAY")) u = 0.1f + u * 0.7f;
+    else if (sv_has(nm, "CUTOFF")) u = 0.4f + 0.55f * u;
+    else if (sv_has(nm, "RES")) u *= 0.7f;
+    else if (sv_has(nm, "DRIVE")) u = u * u * 0.6f;
+    else if (sv_has(nm, "NOISE")) u = u * u * u * 0.5f;
+    else if (sv_has(nm, "GLIDE")) u = u < 0.7f ? 0.0f : (u - 0.7f) * 0.8f;
+    else if (sv_has(nm, "DETUNE")) u *= 0.6f;
+    else if (sv_has(nm, "ENV > CUT")) u *= 0.6f;
+    else if (sv_has(nm, "FEEDBACK")) u = u * u * 0.6f;
+    par_set(p, l, par_from(p, u));
+  }
+  toast("RANDOM: F4 AGAIN FOR ANOTHER, F5 SAVES IT");
+}
+
+
 static int sound_event(const vibe_event *e)
 {
   if (sv_open) return sv_event(e);
+  if (ps_on) return ps_event(e);
   int l = u_sel, n, env;
   const of_prow *R = ptab(PUB.engine[l], &n, &env);
   if (!R) { if (PUB.role[l]) u_page = PG_LAYER; return 0; }   /* (a layer just added isn't published yet: stay) */
@@ -487,7 +585,8 @@ static int sound_event(const vibe_event *e)
   case VB_F1: lpage_key(VB_K4); return 1;
   case VB_F2: open_fx(); return 1;
   case VB_F5: if (u_shift) sv_init_next(l); else sv_begin(l); return 1;   /* SAVE; SHIFT: a plain start (INIT) */
-  case VB_F3: case VB_F4: return 1;                               /* (the pages: DATA or < >) */
+  case VB_F3: ps_open(l); return 1;                     /* PRESETS */
+  case VB_F4: sv_random(l); return 1;                   /* RANDOM */
   default: return 0;
   }
 }
@@ -571,6 +670,7 @@ static void draw_env_view(const of_prow *row, int l, int X0, int Y0, int W, int 
     }
   }
 }
+
 
 /* ---- the SOUND page's drawing (22 Nov): what you make, drawn as you turn – the oscillators as their waves and the wave
    they make together, the filter as its curve, the mix as what each knob does, FM as its operators wired, the envelopes
@@ -898,8 +998,8 @@ static void draw_sound(void)
     char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
     vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
   }
-  static const char *const F[6] = { "ARP/GATE", "FX", 0, 0, "SAVE", "LAYER" };
-  fkeys(F, 0);
+  static const char *const F[6] = { "ARP/GATE", "FX", "PRESETS", "RANDOM", "SAVE", "LAYER" };
+  if (ps_on) draw_presets(); else fkeys(F, 0);
   if (sv_open) draw_save();
 }
 

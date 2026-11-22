@@ -176,10 +176,14 @@ static of_usound US[N_USOUND];
 #define SND_USER 128
 #define SND_GEN (SND_USER + N_USOUND)
 _Static_assert(N_PRESET <= SND_USER, "the built-in sounds must stay below SND_USER");
-#define N_SOUND (SND_GEN + N_GEN)
+#include "of_design.h"
+static of_patch SV_BACK;                 /* C_PATCH: a sound as it was (PRESETS' RETURN) – the control flow writes it first */
+#define SND_DSN (SND_GEN + N_GEN)          /* the SOUND page's PRESETS (of_design.h): after the library, nothing moves */
+#define N_SOUND (SND_DSN + N_DSN)
 static int snd_ok(int i)
 {
   if (i < 0) return 0;
+  if (i >= SND_DSN) return i < N_SOUND;
   if (i < N_PRESET) return 1;
   if (i < SND_USER) return 0;
   if (i < SND_GEN) return US[i - SND_USER].used;
@@ -188,29 +192,30 @@ static int snd_ok(int i)
 static const char *snd_name(int i)
 {
   if (!snd_ok(i)) return "-";
-  return i < N_PRESET ? PRESET[i].name : i < SND_GEN ? US[i - SND_USER].name : GEN[i - SND_GEN].name;
+  return i < N_PRESET ? PRESET[i].name : i < SND_GEN ? US[i - SND_USER].name : i >= SND_DSN ? DSN[i - SND_DSN].name : GEN[i - SND_GEN].name;
 }
 static uint16_t snd_roles(int i)
 {
   if (!snd_ok(i)) return 0;
-  return i < N_PRESET ? PRESET[i].roles : i < SND_GEN ? US[i - SND_USER].roles : GEN[i - SND_GEN].roles;
+  return i < N_PRESET ? PRESET[i].roles : i < SND_GEN ? US[i - SND_USER].roles : i >= SND_DSN ? DSN[i - SND_DSN].roles : GEN[i - SND_GEN].roles;
 }
 static const of_patch *snd_patch(int i)
 {
   if (i >= 0 && i < N_PRESET) return &PRESET[i].patch;
+  if (i >= SND_DSN && i < N_SOUND) return &DSN[i - SND_DSN].patch;
   if (i >= SND_GEN && i - SND_GEN < N_GEN) return &GEN[i - SND_GEN].patch;
   return &US[((i - SND_USER) % N_USOUND + N_USOUND) % N_USOUND].patch;
 }
 
 /* ---- every sound about as loud as the next (of_levels.h, measured by tools/mklevels.sh) ----------------------------- */
 #include "of_levels.h"
-static float snd_trim[SND_USER + N_GEN];     /* the built-in and the made sounds: a gain each (0: not looked up yet) */
+static float snd_trim[SND_USER + N_GEN + N_DSN];     /* the built-in and the made sounds: a gain each (0: not looked up yet) */
 static float lvl_eng[E_COUNT];
 static void lvl_init(void)                   /* after lib_init: the made sounds have their names */
 {
   for (int e = 0; e < E_COUNT; e++) lvl_eng[e] = vd_exp2(LVL_ENG[e] * 0.5f / 6.0206f);
-  for (int i = 0; i < SND_USER + N_GEN; i++) {
-    int s = i < SND_USER ? i : SND_GEN + (i - SND_USER);
+  for (int i = 0; i < SND_USER + N_GEN + N_DSN; i++) {
+    int s = i < SND_USER ? i : SND_GEN + (i - SND_USER);   /* (the library, then the PRESETS right after it) */
     snd_trim[i] = 0.0f;
     if (!snd_ok(s)) continue;
     const char *nm = snd_name(s);
@@ -223,7 +228,7 @@ static float lvl_gain(const of_layer *ly)
   int e = ly->patch.engine % E_COUNT, s = ly->preset;
   if (e == E_SAMPLE || e == E_NONE) return 1.0f;
   int i = s < SND_USER ? s : s >= SND_GEN ? SND_USER + (s - SND_GEN) : -1;
-  if (i >= 0 && i < SND_USER + N_GEN && snd_trim[i] > 0.0f && snd_ok(s) && snd_patch(s)->engine == e) return snd_trim[i];
+  if (i >= 0 && i < SND_USER + N_GEN + N_DSN && snd_trim[i] > 0.0f && snd_ok(s) && snd_patch(s)->engine == e) return snd_trim[i];
   return lvl_eng[e] > 0.0f ? lvl_eng[e] : 1.0f;
 }
 

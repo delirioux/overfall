@@ -84,7 +84,7 @@ static void wz_from_style(int st)
     static const uint8_t RL[6] = { R_DRUMS, R_BASS, R_CHORDS, R_PAD, R_LEAD, R_PLUCK };
     for (int i = 0; i < 6; i++) if (i < 2 || wz_ri(10) < 7) {
       int role = RL[i], c[N_SOUND], n = 0;
-      for (int k = 0; k < N_SOUND; k++) if (snd_ok(k) && (snd_roles(k) & RB(role)) && !(k < N_PRESET && (PRESET[k].roles & (RB_INIT | RB_STYLE)))) c[n++] = k;
+      for (int k = 0; k < N_SOUND; k++) if (snd_ok(k) && (snd_roles(k) & RB(role)) && !(snd_roles(k) & RB_DESIGN) && !(k < N_PRESET && (PRESET[k].roles & (RB_INIT | RB_STYLE)))) c[n++] = k;
       WZ.role[WZ.nl] = (uint8_t)role; WZ.snd[WZ.nl] = n ? (uint16_t)c[wz_ri(n)] : TP_NONE; WZ.nl++;
     }
   }

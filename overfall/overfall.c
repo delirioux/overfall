@@ -586,6 +586,13 @@ static void apply_cmd(const of_cmdmsg *m)
     else { song_harmony(); pt_from_form(a_playing); }    /* the form as the composer's patterns in a sequence */
     publish_session(); publish_song();
     break; }
+  case C_PATCH: {                                        /* a sound put back as it was (SV_BACK), f = its number */
+    if (!ly->role || ly->role >= R_TAKE) break;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+    VIBE_ACQUIRE();
+    ly->patch = SV_BACK; ly->engine = ly->patch.engine; ly->preset = (uint16_t)m->f;
+    publish_session();
+    break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
     int c = (int)m->f;
     if (!ly->role || ly->role >= R_TAKE || !snd_ok(c)) break;   /* (a sampled instrument may go back to a synth) */

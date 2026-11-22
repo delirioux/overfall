@@ -538,6 +538,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
     if (u_page == PG_SONG && u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); return; }   /* (PATTERNS' SAVE: not after all) */
+    if (u_page == PG_SOUND && ps_on) { ps_close(u_sel, 0); return; }   /* PRESETS: your sound back, still on SOUND */
     if (u_help) u_help = 0;
     else if (u_from_start && (u_page == PG_MENU || u_page == PG_WIZ)) { u_from_start = 0; m_edit = 0; m_sec = -1; u_page = PG_START; }   /* (came from the start page: back there) */
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
@@ -1184,6 +1185,7 @@ static void draw_frame(void)
   xu_work();
   xi_work();
   ss_work();
+  if (u_page != PG_SOUND) ps_on = 0;                   /* (PRESETS left another way: what you heard last stays) */
   { static uint8_t seen; if (PUB.an_idle != seen) { seen = PUB.an_idle; toast("PRESS PLAY: ANSWER LISTENS WHILE THE BAND RUNS"); } }
   ud_work();
   ss_autosave(xu_busy() || XI.on || PUB.rec_state || (CT.state != CT_IDLE && CT.state != CT_DONE));   /* (AUTOSAVE, of_session.h) */

@@ -254,6 +254,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] SOUND: F3 PRESETS – 100 hand-made sounds (analog and FM) in 11 groups, SOOTHING to ALIEN, heard as you scroll,
+  PUSH keeps, RETURN puts yours back (of_design.h, numbered after the library: nothing moved); F4 RANDOM – every knob
+  rolled within what stays playable. Levels measured (tools/mklevels.sh), the existing ones kept as they were
 - [x] SOUND pages (22 Nov): in the order the sound goes (analog OSC, CHARACTER, FILTER, FILTER ENV, AMP ENV; FM ALGO,
   RATIOS, LEVELS, DECAYS, SUSTAINS, AMP), a map of them on top; each page a drawing of its knobs – the waves and what
   they make together, the filter curve over the live spectrum (a key held: it sweeps), FM's operators wired, envelopes
