@@ -254,6 +254,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] SOUND pages (22 Nov): in the order the sound goes (analog OSC, CHARACTER, FILTER, FILTER ENV, AMP ENV; FM ALGO,
+  RATIOS, LEVELS, DECAYS, SUSTAINS, AMP), a map of them on top; each page a drawing of its knobs – the waves and what
+  they make together, the filter curve over the live spectrum (a key held: it sweeps), FM's operators wired, envelopes
+  with a live dot; the knob turned lights its part. Waves SINE, TRIANGLE, SAW, SQUARE. MIDI-learned knobs moved along
 - [x] Grooves replace the slots (22 Nov): every groove its own place (50), AUTOSAVE keeps it, LOAD A GROOVE lists them
   newest first with F2 DELETE, a new or loaded groove saves the one before first; SAVE TO / LOAD gone from the menu
 - [x] AUTOSAVE (18 Nov): every 45 s, if the session changed, it is kept in slot AUTO quietly (not on the start page,

@@ -33,11 +33,22 @@ static int ml_free_cc(int cc)
 }
 
 static void ml_save(void) { vibe_store_write("learn", ML, sizeof ML); }
+/* a knob learned before the SOUND pages were sorted (22 Nov, _r 0): to where it went (analog, FM) */
+static uint16_t ml_pid_new(uint16_t pid)
+{
+  int e = pid >> 8, rk = pid & 255;
+  static const uint8_t AN[12] = { 1 << 2 | 3, 2 << 2 | 0, 2 << 2 | 1, 2 << 2 | 2,  0 << 2 | 0, 0 << 2 | 1, 0 << 2 | 3, 1 << 2 | 0,  0 << 2 | 2, 1 << 2 | 1, 2 << 2 | 3, 1 << 2 | 2 };
+  static const uint8_t FM[4] = { 3, 0, 1, 2 };
+  if (e == E_ANALOG && rk < 12) return (uint16_t)(e << 8 | AN[rk]);
+  if (e == E_FM && rk < 4) return (uint16_t)(e << 8 | FM[rk]);
+  return pid;
+}
 static void ml_load(void)
 {
   of_learn t[ML_N];
   memset(ML, 0, sizeof ML);
   if (vibe_store_read("learn", t, sizeof t) != (int)sizeof t) return;   /* (an older build's table: forgotten) */
+  for (int i = 0; i < ML_N; i++) if (t[i].param == MLP_PAR && !t[i]._r) { t[i].pid = ml_pid_new(t[i].pid); t[i]._r = 1; }
   for (int i = 0, n = 0; i < ML_N; i++)                      /* the sound ones, packed */
     if (t[i].param && t[i].param < MLP_COUNT && t[i].layer < OF_LAYERS && ml_free_cc(t[i].cc) && (t[i].param != MLP_PAR || par_of(t[i].pid))) ML[n++] = t[i];
 }
@@ -86,7 +97,7 @@ static void ml_bind(int cc, int v)
   for (int i = 0; i < ML_N && slot < 0; i++) if (ML[i].param == MLP_NONE) slot = i;
   ml_state = ML_OFF;
   if (slot < 0) { toast("MIDI LEARN FULL: CLEAR ONE ON THE MIDI PAGE"); return; }
-  ML[slot].cc = (uint8_t)cc; ML[slot].layer = (uint8_t)ml_layer; ML[slot].param = (uint8_t)ml_param; ML[slot].last = (uint8_t)v; ML[slot].pid = (uint16_t)ml_pid;
+  ML[slot].cc = (uint8_t)cc; ML[slot].layer = (uint8_t)ml_layer; ML[slot].param = (uint8_t)ml_param; ML[slot].last = (uint8_t)v; ML[slot].pid = (uint16_t)ml_pid; ML[slot]._r = 1;
   ml_save();
   ml_describe(&ML[slot], ml_msg);
   toast(ml_msg);
@@ -163,7 +174,7 @@ static void draw_learn(void)
   vg_text("MIDI LEARN", 240, 113, VG_SMALL, TEAL, VG_CENTER);
   vg_text(t, 240, 129, VG_BOLD, FOAM, VG_CENTER);
   if (ml_state == ML_WAIT) {
-    of_learn m = { 0, (uint8_t)ml_layer, (uint8_t)ml_param, 0, (uint16_t)ml_pid, 0 };
+    of_learn m = { 0, (uint8_t)ml_layer, (uint8_t)ml_param, 0, (uint16_t)ml_pid, 1 };
     char b[48]; ml_describe(&m, b);
     vg_text(b + 6, 240, 148, VG_SMALL, TEAL, VG_CENTER);     /* (without the "CC 0  ") */
   }

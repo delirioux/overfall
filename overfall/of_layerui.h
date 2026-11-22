@@ -649,7 +649,7 @@ static void sv_osc(int l, int X0, int Y0, int W, int H, uint32_t col)
   int cw = 132;
   float ratio = vd_exp2(p->tune2 / 12.0f), drift = (float)(vibe_frames() % (uint64_t)(SR * 60)) / SR * p->detune * 0.05f;
   for (int o = 0; o < 2; o++) {
-    int x = X0 + o * (cw + 8), lit = sv_lit(o) || (o == 1 && (sv_lit(2) || sv_lit(3)));
+    int x = X0 + o * (cw + 8), lit = sv_lit(o) || (o == 1 && sv_lit(3));
     sv_card(x, Y0, cw, H, lit, col);
     sv_wave_box(x + 8, Y0 + 22, cw - 16, H - 30, o ? p->wave2 : p->wave1, 0, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, lit ? FOAM : col);
     char t[24] = "OSC 1  "; t[4] = (char)('1' + o); int n = 7;
@@ -697,17 +697,23 @@ static void sv_filter(int l, int X0, int Y0, int W, int H, float cut, float res,
     float dx = X0 + vd_log2(fc / 30.0f) / 9.3f * W, pk = Q > 1.0f ? 20.0f * vd_log2(Q) * 0.30103f : 0.0f;
     float dy = Y0 + 16 + (24.0f - vd_clamp(pk, -48.0f, 24.0f)) / 72.0f * (H - 20);
     if (dx >= X0 && dx <= X0 + W) {
-      int lit = sv_lit(1) || sv_lit(2);
+      int lit = sv_lit(0) || sv_lit(1);
       vg_circle(dx, dy, lit ? 9.0f : 7.0f, sv_mix(BG, pass ? FOAM : c, 0.4f)); vg_circle(dx, dy, lit ? 5.0f : 4.0f, pass ? FOAM : lit ? FOAM : c);
       if (!pass) { char b[12]; float hz = fc; if (hz >= 1000.0f) { int t = (int)(hz / 100.0f + 0.5f); vg_itoa(t / 10, b); int n = (int)strlen(b); b[n++] = '.'; b[n++] = (char)('0' + t % 10); b[n++] = 'k'; b[n] = 0; } else vg_itoa((int)hz, b);
         vg_text(b, (int)dx + (dx > X0 + W - 60 ? -10 : 10), (int)dy - 18, VG_SMALL, FOAM, dx > X0 + W - 60 ? VG_RIGHT : VG_LEFT); }
     }
   }
+  if (PUB.engine[u_sel] == E_ANALOG && ap->env_amt > 0.01f) {   /* ENV > CUT: how far a note lifts it */
+    float x0 = X0 + vd_log2(cut / 30.0f) / 9.3f * W, x1 = X0 + vd_log2(vd_minf(cut * vd_exp2(ap->env_amt), 19000.0f) / 30.0f) / 9.3f * W, y = Y0 + 26.0f;
+    uint32_t c = sv_lit(3) ? FOAM : WARN;
+    for (float xx = x0; xx < x1 - 8; xx += 8) vg_line(xx, y, vd_minf(xx + 4, x1 - 8), y, 2.0f, c);
+    vg_tri(x1 - 9, y - 5, x1 - 9, y + 5, x1, y, c);
+  }
   vg_text(live > 0.0f ? "FILTER  SWEEPING" : "FILTER", X0 + 8, Y0 + 4, VG_SMALL, live > 0.0f ? FOAM : DIM, VG_LEFT);
 }
 
-/* MIX (analog): what each knob does, over it – OSC 2 in the wave, the noise, the envelope's push on the filter, the glide */
-static void sv_mixview(int X0, int Y0, int W, int H, uint32_t col)
+/* CHARACTER (analog): what each knob does, over it – DETUNE two waves drifting apart, the noise, the glide, TONE's tilt */
+static void sv_char(const of_prow *row, int l, int X0, int Y0, int W, int H, uint32_t col)
 {
   const an_patch *p = &UL.patch.p.an;
   int tw = W / 4;
@@ -715,58 +721,83 @@ static void sv_mixview(int X0, int Y0, int W, int H, uint32_t col)
     int x = X0 + k * tw + 3, w = tw - 6, lit = sv_lit(k);
     sv_card(x, Y0, w, H, lit, col);
     uint32_t c = lit ? FOAM : col;
-    if (k == 0) sv_wave_box(x + 6, Y0 + 10, w - 12, H - 20, p->wave1, p->wave2, p->mix2, vd_exp2(p->tune2 / 12.0f), 0.0f, 0.0f, 1.0f, c);
+    if (k == 0) {                                        /* DETUNE: the two, drifting – as far apart as the cents */
+      float dr = (float)(vibe_frames() % (uint64_t)(SR * 60)) / SR * p->detune * 0.03f;
+      sv_wave_box(x + 6, Y0 + 10, w - 12, H - 20, p->wave1, 4, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, sv_mix(BG, c, 0.55f));
+      if (p->detune > 0.5f) { float o = vd_sin(dr) * (w - 12) * 0.08f * (p->detune / 50.0f + 0.2f);
+        sv_wave_box(x + 6 + (int)o, Y0 + 10, w - 12 - 8, H - 20, p->wave2, 4, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, FOAM); }
+    }
     else if (k == 1) sv_wave_box(x + 6, Y0 + 10, w - 12, H - 20, 4, 4, 0.0f, 1.0f, 0.0f, p->noise * 2.0f, 1.0f, c);
-    else if (k == 2) {                                   /* the envelope lifts the filter: an arrow as high as its octaves */
-      int bx = x + w / 2, by = Y0 + H - 14, top = by - (int)(p->env_amt / 6.0f * (H - 28));
-      vg_rect(x + 10, by, w - 20, 1, LINE);
-      float e = sv_env(p->fa, p->fd, p->fs, p->fr); int ly = e >= 0.0f ? by - (int)(e * (by - top)) : by;
-      sv_glow((float)bx, (float)by, (float)bx, (float)top, 3.0f, c);
-      vg_tri(bx - 8.0f, top + 10.0f, bx + 8.0f, top + 10.0f, (float)bx, top - 2.0f, c);
-      vg_circle((float)bx, (float)ly, 6.0f, FOAM);
-    } else {                                             /* GLIDE: one note to the next, as long as it takes */
+    else if (k == 2) {                                   /* GLIDE: one note to the next, as long as it takes */
       int x0 = x + 12, x1 = x + w - 12, y0 = Y0 + H - 18, y1 = Y0 + 18;
       float g = vd_clamp(p->glide, 0.0f, 1.0f); int m = 0;
       for (int i = 0; i <= 40; i++) { float u = i / 40.0f, uu = u < 0.2f ? 0.0f : (u - 0.2f) / 0.8f, k2 = g < 0.01f ? 1.0f : 1.0f - vd_exp2(-uu * 5.0f / (g * 3.0f + 0.05f));
         sv_px[m] = x0 + (x1 - x0) * u; sv_py[m] = y0 + (y1 - y0) * (u < 0.2f ? 0.0f : k2); m++; }
       sv_poly(sv_px, sv_py, m, 2.0f, c);
       vg_circle((float)x0, (float)y0, 4.0f, c); vg_circle((float)x1, (float)y1, 4.0f, c);
+    } else {                                             /* TONE: dark to bright – the overtones tilting */
+      float t = par_get(&row->p[3], l);
+      int nb = 10, bw = (w - 16) / nb;
+      for (int b = 0; b < nb; b++) { float lv = vd_clamp(1.0f - b / (float)nb * (1.6f - 1.4f * t), 0.04f, 1.0f); int hh = (int)(lv * (H - 24));
+        vg_rect_a(x + 8 + b * bw, Y0 + H - 8 - hh, bw - 2, hh, c, 0.25f + 0.5f * lv); }
     }
   }
 }
 
 /* FM: the four operators in their algorithm – a box each, as bright as its level, its ratio in it; wired to the output */
-static void sv_fm(int X0, int Y0, int W, int H, uint32_t col)
+static void sv_fm(int X0, int Y0, int W, int H, uint32_t col, int opk)
 {
   const fm_patch *p = &UL.patch.p.fm;
-  sv_card(X0, Y0, W, H, sv_lit(1), col);
-  /* where each operator sits (columns, rows from the top) per algorithm */
-  static const int8_t POS[4][4][2] = { { {0,3},{0,2},{0,1},{0,0} }, { {0,2},{0,1},{1,2},{1,1} }, { {1,2},{0,1},{1,1},{2,1} }, { {0,2},{1,2},{2,2},{1,1} } };
-  static const int8_t TO[4][4] = { { -1, 0, 1, 2 }, { -1, 0, -1, 2 }, { -1, 0, 0, 0 }, { -1, -1, -1, 0 } };   /* (whom it modulates; -1: the output) */
-  int a = p->algo & 3, bw = 70, bh = 18, cx0 = X0 + W / 2 - 120;
+  sv_card(X0, Y0, W, H, opk < 0 && sv_lit(0), col);
+  /* where each operator sits (column, row) per algorithm: the sound goes left to right, into OUT */
+  static const int8_t POS[4][4][2] = { { {3,1},{2,1},{1,1},{0,1} }, { {3,0},{2,0},{3,2},{2,2} }, { {3,1},{2,0},{2,1},{2,2} }, { {3,0},{3,1},{3,2},{2,1} } };
+  static const int8_t TO[4][4] = { { -1, 0, 1, 2 }, { -1, 0, -1, 2 }, { -1, 0, 0, 0 }, { -1, -1, -1, 0 } };   /* (whom it modulates; -1: OUT) */
+  int a = p->algo & 3, bw = 78, bh = 20, ox = X0 + W - 34;
   float live = sv_held && sv_lane == u_sel ? 0.5f + 0.5f * vd_sin((float)(vibe_frames() % 24000) / 24000.0f) : 0.0f;
   int bx[4], by[4];
-  for (int o = 0; o < 4; o++) { bx[o] = cx0 + POS[a][o][0] * 90; by[o] = Y0 + 12 + POS[a][o][1] * 22; }
-  int out_y = Y0 + H - 10;
-  for (int o = 0; o < 4; o++) {                           /* the wires first */
+  for (int o = 0; o < 4; o++) { bx[o] = X0 + 24 + POS[a][o][0] * 96; by[o] = Y0 + 16 + POS[a][o][1] * 25; }
+  for (int o = 0; o < 4; o++) {                           /* the wires: to whom it modulates, the carriers to OUT */
+    float x0 = (float)(bx[o] + bw), y0 = by[o] + bh / 2.0f;
+    if (a == 3 && o == 3) { for (int c = 0; c < 3; c++) sv_glow(x0, y0, (float)bx[c], by[c] + bh / 2.0f, 2.0f, col); continue; }
     int t = TO[a][o];
-    if (a == 3 && o == 3) { for (int c = 0; c < 3; c++) sv_glow(bx[3] + bw / 2.0f, by[3] + bh, bx[c] + bw / 2.0f, by[c], 2.0f, col); continue; }
-    if (t >= 0) sv_glow(bx[o] + bw / 2.0f, by[o] + bh, bx[t] + bw / 2.0f, (float)by[t], 2.0f, col);
-    else if (a != 3 || o < 3) sv_glow(bx[o] + bw / 2.0f, by[o] + bh, bx[o] + bw / 2.0f, (float)out_y, 2.0f, sv_mix(col, FOAM, live));
+    if (t >= 0) sv_glow(x0, y0, (float)bx[t], by[t] + bh / 2.0f, 2.0f, col);
+    else sv_glow(x0, y0, (float)ox, y0, 2.0f, sv_mix(col, FOAM, live));
   }
-  vg_rect(X0 + 20, out_y, W - 40, 2, sv_mix(col, FOAM, live)); vg_text("OUT", X0 + W - 22, out_y - 14, VG_SMALL, DIM, VG_RIGHT);
-  /* FEEDBACK: a loop on operator 4, as thick as it is */
-  if (p->feedback > 0.02f) { float r = 9.0f; for (int i = 0; i < 12; i++) { float t0 = i / 12.0f * 0.75f, t1 = (i + 1) / 12.0f * 0.75f; vg_line(bx[3] + bw + r * vd_sin(t0), by[3] + bh / 2 + r * vd_sin(t0 + 0.25f), bx[3] + bw + r * vd_sin(t1), by[3] + bh / 2 + r * vd_sin(t1 + 0.25f), 1.0f + p->feedback * 3.0f, sv_lit(2) ? FOAM : WARN); } }
+  vg_rect(ox, Y0 + 14, 3, H - 26, sv_mix(col, FOAM, live)); vg_text("OUT", ox + 8, Y0 + H / 2 - 7, VG_SMALL, DIM, VG_LEFT);
+  /* FEEDBACK: a loop over operator 4, as thick as it is */
+  if (p->feedback > 0.02f) { float r = 10.0f, cx = bx[3] + bw / 2.0f, cy = (float)by[3]; for (int i = 0; i < 14; i++) { float t0 = 0.5f + i / 14.0f * 0.5f, t1 = 0.5f + (i + 1) / 14.0f * 0.5f; vg_line(cx + r * vd_sin(t0 + 0.25f), cy + r * vd_sin(t0), cx + r * vd_sin(t1 + 0.25f), cy + r * vd_sin(t1), 1.0f + p->feedback * 3.0f, opk < 0 && sv_lit(1) ? FOAM : WARN); } }
   for (int o = 0; o < 4; o++) {
     float lv = vd_clamp(p->level[o], 0.0f, 1.0f);
-    uint32_t c = sv_mix(WELL, col, 0.25f + 0.75f * lv);
-    vg_round(bx[o] - 2, by[o] - 2, bw + 4, bh + 4, 5, sv_mix(BG, col, 0.3f + 0.4f * live * (TO[a][o] < 0)));
-    vg_round(bx[o], by[o], bw, bh, 4, c);
+    int lit = opk >= 0 && o == opk && sv_lit(o);
+    vg_round(bx[o] - 2, by[o] - 2, bw + 4, bh + 4, 6, lit ? FOAM : sv_mix(BG, col, 0.3f + 0.5f * live * (TO[a][o] < 0)));
+    vg_round(bx[o], by[o], bw, bh, 5, WELL);
+    vg_round(bx[o], by[o], 4 + (int)((bw - 4) * lv), bh, 5, sv_mix(WELL, col, 0.35f + 0.5f * lv));   /* (its level, as a bar in it) */
     char t[16] = "OP1 x"; t[2] = (char)('1' + o); int n = 5; float r = p->ratio[o]; int r100 = (int)(r * 100.0f + 0.5f);
     vg_itoa(r100 / 100, t + n); n = (int)strlen(t); t[n++] = '.'; t[n++] = (char)('0' + r100 / 10 % 10); t[n++] = (char)('0' + r100 % 10); t[n] = 0;
-    vg_text(t, bx[o] + bw / 2, by[o] + 2, VG_SMALL, lv > 0.5f ? BG : FOAM, VG_CENTER);
+    vg_text(t, bx[o] + bw / 2, by[o] + 3, VG_SMALL, FOAM, VG_CENTER);
   }
-  vg_text(ALGO_N[a], X0 + 8, Y0 + 4, VG_SMALL, sv_lit(1) ? FOAM : DIM, VG_LEFT);
+  vg_text(ALGO_N[a], X0 + 8, Y0 + 4, VG_SMALL, opk < 0 && sv_lit(0) ? FOAM : DIM, VG_LEFT);
+}
+/* FM's DECAYS / SUSTAINS: each operator's own envelope, side by side */
+static void sv_fm_envs(int X0, int Y0, int W, int H, uint32_t col)
+{
+  const fm_patch *p = &UL.patch.p.fm;
+  int tw = W / 4;
+  for (int o = 0; o < 4; o++) {
+    int x = X0 + o * tw + 3, w = tw - 6, lit = sv_lit(o);
+    sv_card(x, Y0, w, H, lit, col);
+    uint32_t c = lit ? FOAM : col;
+    float a = vd_sqrt(vd_maxf(p->attack, 0.001f)), d = vd_sqrt(vd_maxf(p->decay[o], 0.01f)), su = vd_clamp(p->sustain[o], 0.0f, 1.0f), r = vd_sqrt(vd_maxf(p->release, 0.01f));
+    float k = (w - 20 - 16.0f) / (a + d + r + 0.001f) * 0.75f, x0 = x + 8.0f, yb = Y0 + H - 10.0f, ht = H - 30.0f; int m = 0;
+    sv_px[m] = x0; sv_py[m] = yb; m++;
+    sv_px[m] = x0 + k * a; sv_py[m] = yb - ht; m++;
+    for (int i = 1; i <= 12; i++) { float u = i / 12.0f; sv_px[m] = x0 + k * a + k * d * u; sv_py[m] = yb - ht * (su + (1.0f - su) * vd_exp2(-u * 6.0f)); m++; }
+    sv_px[m] = sv_px[m - 1] + 16.0f; sv_py[m] = yb - ht * su; m++;
+    for (int i = 1; i <= 12; i++) { float u = i / 12.0f; sv_px[m] = sv_px[m - 1] + k * r / 12.0f; sv_py[m] = yb - ht * su * vd_exp2(-u * 6.0f); m++; }
+    for (int i = 1; i < m; i++) { float y0 = sv_py[i - 1]; for (int xx = (int)sv_px[i - 1]; xx < (int)sv_px[i]; xx++) vg_rect_a(xx, (int)y0, 1, (int)(yb - y0), c, 0.14f); }
+    sv_poly(sv_px, sv_py, m, 2.0f, c);
+    char t[6] = "OP 1"; t[3] = (char)('1' + o); vg_text(t, x + 6, Y0 + 4, VG_SMALL, lit ? FOAM : DIM, VG_LEFT);
+  }
 }
 
 /* the envelope's live dot: where the note is on its shape now (the same widths as draw_env_view) */
@@ -799,9 +830,11 @@ static int sv_view(const of_prow *row, int l, int X0, int Y0, int W, int H)
   if (ul_for != l) return 0;
   int eng = PUB.engine[l];
   if (eng == E_ANALOG && row->p[0].names == WAVE_N) { sv_osc(l, X0, Y0, W, H, col); return 1; }
-  if (eng == E_ANALOG && row->p[1].off == LO(patch.p.an.cutoff)) { const an_patch *p = &UL.patch.p.an; sv_filter(l, X0, Y0, W, H, p->cutoff, p->res, p->drive, col); return 1; }
-  if (eng == E_ANALOG && row->p[0].off == LO(patch.p.an.mix2)) { sv_mixview(X0, Y0, W, H, col); return 1; }
-  if (eng == E_FM && row->p[1].names == ALGO_N) { sv_fm(X0, Y0, W, H, col); return 1; }
+  if (eng == E_ANALOG && row->p[0].off == LO(patch.p.an.cutoff)) { const an_patch *p = &UL.patch.p.an; sv_filter(l, X0, Y0, W, H, p->cutoff, p->res, p->drive, col); return 1; }
+  if (eng == E_ANALOG && row->p[0].off == LO(patch.p.an.detune)) { sv_char(row, l, X0, Y0, W, H, col); return 1; }
+  if (eng == E_FM && row->p[0].names == ALGO_N) { sv_fm(X0, Y0, W, H, col, -1); return 1; }
+  if (eng == E_FM && (row->p[0].off == LO(patch.p.fm.ratio[0]) || row->p[0].off == LO(patch.p.fm.level[0]))) { sv_fm(X0, Y0, W, H, col, sv_k >= 0 && sv_k < 4 ? sv_k : 0); return 1; }
+  if (eng == E_FM && (row->p[0].off == LO(patch.p.fm.decay[0]) || row->p[0].off == LO(patch.p.fm.sustain[0]))) { sv_fm_envs(X0, Y0, W, H, col); return 1; }
   return 0;
 }
 
@@ -813,6 +846,16 @@ static void draw_sound(void)
   if (!R) return;
   if (pg_row >= n) pg_row = n - 1;
   { char b[8]; vg_itoa(pg_row + 1, b); int k = (int)strlen(b); b[k++] = '/'; vg_itoa(n, b + k); vg_text(b, 472, 31, VG_BOLD, DIM, VG_RIGHT); }
+  if (lt_ok(l)) {                                        /* the map: the sound's parts in order, this page lit */
+    int gap = 10, w = (464 - gap * (n - 1)) / n, x = 8;    /* (every part the same width: they always fit) */
+    for (int r = 0; r < n; r++) {
+      int sel = r == pg_row;
+      if (r) vg_tri(x - 8.0f, 56.0f, x - 8.0f, 64.0f, x - 3.0f, 60.0f, sel || r - 1 == pg_row ? TEAL : LINE);
+      vg_round(x, 51, w, 18, 9, sel ? TEAL : PANEL2);
+      of_text_fit(R[r].title, x + w / 2, 53, VG_SMALL, sel ? BG : DIM, VG_CENTER, w - 8);
+      x += w + gap;
+    }
+  }
   /* the pages as tabs (none when the layer's tabs show them) */
   int tw = 472 / n;
   for (int r = 0; r < n && !lt_ok(l); r++) {
