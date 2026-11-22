@@ -86,14 +86,15 @@ static void bd_shift(of_layer *ly, int sh)
   for (int s = 0; s < n; s++) { of_step *st = &ly->part[s]; for (int k = 0; k < st->n && k < OF_POLY; k++) { int v = st->note[k] + sh; while (v > 108) v -= 12; while (v < 24) v += 12; st->note[k] = (uint8_t)v; } }
 }
 /* 2 its own register: moved by octaves so its middle note sits nearest its role's place (a second lane of a role an
- *   octave up); the lead on top of the others */
+ *   octave up, a third back at its place); the lead on top of the others */
 static void bd_register(int li)
 {
   of_layer *ly = &S.L[li]; int r = ly->role;
   static const uint8_t AT[R_COUNT] = { 0, 0, 40, 62, 57, 74, 69, 0, 0, 0, 0, 0 };   /* bass E2, pad A3, chords D4, pluck A4, lead D5 */
   if (!AT[r]) return;
   { int n = bd_bars(ly) * ly_spb(ly); for (int s = 0; s < n; s++) if (ly->part[s].hand) return; }
-  int at = AT[r]; for (int i = 0; i < li; i++) if (S.L[i].role == r) at += 12;
+  int at = AT[r], same = 0; for (int i = 0; i < li; i++) if (S.L[i].role == r) same++;
+  if (same & 1) at += 12;                               /* (lanes of one kind: its place, an octave up, its place … – never climbing away) */
   int med = bd_median(ly); if (med < 0) return;
   int sh = 0; while (med + sh - at >= 6) sh -= 12; while (med + sh - at <= -6) sh += 12;
   if (r == R_LEAD) {                                     /* the lead on top: on another melodic lane's spot, or under it – an octave up, once */
