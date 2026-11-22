@@ -10,7 +10,7 @@
  *   DATA  the bar      KNOB 1 its chord (the key's I-VII, then the roots outside it)
  *   KNOB 2 KIND (as the key, major, minor, dominant, diminished, sus4)   KNOB 3 EXTENSION (7th, 9th, 11th, 13th, add9)
  *   KNOB 4 the slot for SAVE / LOAD
- *   PADS 1-7  the key's chord I-VII into the bar     PADS 9-13  a root outside the key (major), and on to the next
+ *   PADS 1-7  the key's chord I-VII into the bar     PADS 9-13  a root outside the key (major); the bar stays picked
  *   F1 LOCK  F2 SAVE  F3 LOAD  F4 BARS (4 / 8 / 16; SHIFT: COPY bars 1-4 over the rest)  F5 NEW (an idea)  F6 back
  * SEVENTHS and CHORD COLOUR (how often the composer reaches outside the scale): the GROOVE lane's FORM tab.
  */
@@ -73,10 +73,10 @@ static int chords_event(const vibe_event *e)
   if (ch_bar >= L) ch_bar = L - 1;
   if (e->type == VIBE_EV_PAD) {
     if (!e->down) return 1;
-    if (e->id < 7) { ch_pick(ch_bar, e->id); ch_bar = (ch_bar + 1) % L; }   /* I-VII into the bar, on to the next */
+    if (e->id < 7) ch_pick(ch_bar, e->id);            /* I-VII into the bar picked (it stays picked: turn a knob for another bar) */
     else if (e->id >= 8 && e->id < 13) {                 /* the roots outside the key */
       int lst[16], n = ch_list(lst);
-      if (7 + e->id - 8 < n) { ch_pick(ch_bar, lst[7 + e->id - 8]); ch_bar = (ch_bar + 1) % L; }
+      if (7 + e->id - 8 < n) ch_pick(ch_bar, lst[7 + e->id - 8]);
     }
     return 1;
   }
