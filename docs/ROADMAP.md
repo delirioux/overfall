@@ -313,6 +313,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] A pattern keeps its TIME SIGNATURE: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
   TIME SIGNATURE and tempo
 - [x] Tempo in whole BPM (22 Nov); HOME's section line stops short of the chord
+- [x] The band listens (22 Nov): bass on the real kick, registers, the lead in the gaps, one busy melodic lane
 - [x] The band suggests, you keep (22 Nov): F4 GENERATE and F5 EVOLVE on HOME replace the composer modes, the pads are
   yours alone (PATTERNS: F1 SAVE, F2 CLEAR), no FORM / sections / KEY CHANGE, HARMONY page, the start page NEW EMPTY GROOVE
   · LOAD · GENERATE · GENERATE STEP BY STEP

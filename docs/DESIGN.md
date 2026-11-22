@@ -380,6 +380,14 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **The band listens** (22 Nov, of_band.h): the composer still writes lane by lane, then fits each lane to the others –
+  1 the bass onto the drum lane's real kick (a note a 16th or two off moves onto it); 2 each melodic lane in its own
+  register by octaves (bass E2, pad A3, chords D4, pluck A4, lead D5; a second lane of a role an octave up), the lead
+  on top of the others; 3 the lead in the gaps (a note where another melodic lane starts one moves next to it, or rests
+  off the beat); 4 one busy melodic lane at a time (the others keep their beats and every other place; the bass is the
+  floor). After a lane is written and after the whole band is; only the composer's lanes, never a hand-set step; every
+  TIME SIGNATURE (a bar's 16ths), a triplet lane keeps out. Measured on ten random grooves (of_mkdemo.h, OF_BANDCHK):
+  bass on the kick 4-8 of ~25 → 12-20, lead clashes ~40 % → 0 (but over a 16th arp, which fills every place).
 - **TIME SIGNATURE, and KEY on TEMPO** (22 Nov): METER is called TIME SIGNATURE (TIME SIG over its knob); the TEMPO
   page's knob 4 is KEY: the whole band a semitone up or down, every note (your own lanes too), the chords with it.
 - **SEGUE is XFADE** (22 Nov): the GROOVE's page that crossfades two grooves (the tempo gliding along) is named as DJs

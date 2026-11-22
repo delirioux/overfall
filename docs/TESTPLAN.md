@@ -32,6 +32,8 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
 - [ ] NEW EMPTY GROOVE: ADD a lane, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
 - [ ] An old song file / session (with a FORM): it loads and plays as a loop; the demo plays its parts in order
+- [ ] The band by ear after GENERATE: the bass sits with the kick, no two melodic lanes in one octave, the lead on top
+  and in the gaps; a lane edited by hand stays exactly as you set it
 - [ ] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every lane with it
   (a lane edited by hand too); UNDO takes it back
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,

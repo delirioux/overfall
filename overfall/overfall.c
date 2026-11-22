@@ -668,7 +668,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
     { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }   /* a new take every time */
     uint32_t r = ly->seed * 2654435761u + S.seed;
-    if (all) gen_layer(li);
+    if (all) { gen_layer(li); band_fit_all(); }
     else if (ly->role == R_LEAD) {                        /* the lead writes in phrases: the other bars put back */
       static of_step sv[RT_STEPS_MAX];
       memcpy(sv, ly->part, sizeof sv);
@@ -778,6 +778,7 @@ static void apply_cmd(const of_cmdmsg *m)
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
+    band_fit_all();                                      /* (the band listens: of_band.h) */
     song_new(seed);
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
@@ -807,6 +808,7 @@ static void apply_cmd(const of_cmdmsg *m)
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);
+    band_fit_all();                                      /* (the band listens: of_band.h) */
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
@@ -1107,6 +1109,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_SEED_PROG: if (m->a < OF_BARS) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; } break;
   case C_RESEED:
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE) gen_layer(i);
+    band_fit_all();
     publish_session();
     break;
   }

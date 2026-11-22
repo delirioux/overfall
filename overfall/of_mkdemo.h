@@ -118,7 +118,45 @@ static void mk_dress(int d)
   }
 }
 
-#ifdef OF_MKMON
+#ifdef OF_BANDCHK
+/* the band's check: ten random grooves; per groove the bass on the kick, the lanes' middle notes, the lead's clashes,
+ * the busy lanes per bar – into the log. OF_BANDCHK 0: the band pass off (as before), 1: on */
+static void bc_line(void)
+{
+  char t[200]; int k = 0; const char *q;
+  #define BC_S(x) for (q = (x); *q && k < 190; q++) t[k++] = *q
+  #define BC_N(v) { char nb[12]; vg_itoa((int)(v), nb); BC_S(nb); }
+  BC_S("BANDCHK "); BC_S(PUB.style1 >= 1 && PUB.style1 <= ST_COUNT ? STYLE_NAME[PUB.style1 - 1] : "?");
+  int bon = 0, btot = 0, lc = 0, ltot = 0, busy2 = 0, bars = 0;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *l = &S.L[i]; if (!l->role || l->role >= R_TAKE) continue;
+    int spb = ly_spb(l), nb = bd_bars(l);
+    if (l->role == R_BASS) for (int b = 0; b < nb; b++) { uint32_t km = bd_kicks(b), om = bd_onsets(i, -1, b); btot += bd_pop(om); bon += bd_pop(om & km); }
+    if (l->role == R_LEAD) for (int b = 0; b < nb; b++) { uint32_t om = bd_onsets(i, -1, b), o2 = bd_onsets(-1, i, b); ltot += bd_pop(om); lc += bd_pop(om & o2); }
+    if (bd_mel(l->role) || l->role == R_BASS) {
+      int hist[128] = { 0 }, cnt = 0;
+      for (int s2 = 0; s2 < nb * spb; s2++) for (int j = 0; j < l->part[s2].n && j < OF_POLY; j++) { hist[l->part[s2].note[j] & 127]++; cnt++; }
+      int med = 0, c = 0; if (cnt) while (med < 127 && c + hist[med] <= cnt / 2) c += hist[med++];
+      BC_S(" "); BC_S(ROLE_NAME[l->role]); BC_S("="); BC_N(cnt ? med : -1);
+    }
+  }
+  for (int b = 0; b < 4; b++) { int nbz = 0; for (int i = 0; i < OF_LAYERS; i++) { const of_layer *l = &S.L[i]; if (bd_mel(l->role) && b < bd_bars(l) && bd_pop(bd_onsets(i, -1, b)) * 2 > g_bl) nbz++; } bars++; if (nbz >= 2) busy2++; }
+  BC_S(" "); BC_S(MT_NAME[g_meter % MT_COUNT]); BC_S(" | kick "); BC_N(bon); BC_S("/"); BC_N(btot); BC_S(" | leadclash "); BC_N(lc); BC_S("/"); BC_N(ltot); BC_S(" | 2busy "); BC_N(busy2); BC_S("/"); BC_N(bars);
+  t[k] = 0; vibe_log(t);
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at;
+  uint64_t now = vibe_frames();
+  if (n < 0) { g_band_fit = OF_BANDCHK & 1; n = 0; at = now + (uint64_t)SR; return; }
+  if (n >= 20 || now < at) return;
+  if (n % 2 == 0) { cmd_send(C_NEW, 0, (uint8_t)(n * 37 + 11), (uint8_t)(n * 91 + 5), 0.0f);
+    if (OF_BANDCHK >= 2) for (int l = 0; l < OF_LAYERS; l++) cmd_send(C_FEEL, (uint8_t)l, F_DENSITY, 0, 0.95f);   /* (2, 3: every lane busy) */
+    at = now + (uint64_t)(SR * 1.5f); }
+  else { bc_line(); at = now + (uint64_t)(SR * 0.5f); }
+  n++;
+}
+#elif defined(OF_MKMON)
 /* the demo's check: what plays when – METER, tempo, key, pattern – into the log (wasmtest prints it) */
 static void mk_tick(void)
 {

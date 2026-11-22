@@ -1313,7 +1313,10 @@ static void gen_bar(int li, int bar, uint32_t *r)
   if (g_bl == OF_STEPS) gen_bar16(li, bar, r); else { fr_make(RT_16, &f); fg_bar(li, bar, r, &f); }
   gr_end(ly, rt, bar, bar + 1);
 }
-static void gen_layer(int li)
+#include "of_band.h"
+static void gen_layer_w(int li);
+static void gen_layer(int li) { gen_layer_w(li); band_fit_one(li); }   /* written, then fitted to the band (of_band.h) */
+static void gen_layer_w(int li)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
