@@ -37,7 +37,7 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; SAVE TO a slot: LOAD A GROOVE lists it by
   name; EXPORT SONG FILE: the file carries the name; load it back: the name is there
 - [ ] THE DEMO by ear: 8 parts, the METER on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
-  on the beat across a change, the three SEGUE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
+  on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
 - [ ] EXPORT MIX of THE DEMO: the whole song, nothing cut at the end
 - [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed

@@ -6,12 +6,12 @@ minutes, then round again:
 | # | Part | Key | Tempo | Meter | Dressed with |
 |---|------|-----|-------|-------|--------------|
 | 1 | AMBIENT | D dorian | 90 | 4/4 | smooth: E PIANO, DREAMY PAD SOFT, REEL STRINGS, WARM BASS SOFT; the pad slowly ORBITs, an LFO gently opens it |
-| – | SEGUE | | 90 → 124 | | the tempo glides, the rest fades out and in |
+| – | XFADE | | 90 → 124 | | the tempo glides, the rest fades out and in |
 | 2 | HOUSE | A dorian | 124 | 4/4 | PUMP (sidechain) on chords, pad and bass, the filter breathing, a FILTER pedal |
-| – | SEGUE | | 124 → 138 | | |
+| – | XFADE | | 124 → 138 | | |
 | 3 | TRANCE | E minor | 138 | 4/4 | ARP (up, 1/16, 2 octaves), CHORUS on the pad, PUMP |
 | 4 | TECH HOUSE | F phrygian | 126 | 7/8 | DRIVE on the bass, CRUSH on the percussion |
-| – | SEGUE | | 126 → 110 | 7/8 → 3/4 | |
+| – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
 | 5 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS (Fm11, C#maj13 …), the lead SWAYs |
 | 6 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
 | 7 | COSMIC SYNTH | C# lydian | 100 | 5/4 | CHORDS at 9THS, FLANGER on the lead, the pad FLIES BY, an LFO pans the chords |
@@ -21,7 +21,7 @@ No pack needed. It is built into the firmware as well (packed: 716 KB in about 3
 GROOVE. After changing the song here, run `python3 tools/mkdemo.py` (it writes `overfall/of_demo.h`) and build.
 
 **Made by the firmware itself** (`overfall/of_mkdemo.h`, never in a release): each part composed by NEW SONG's template,
-dressed, caught on a pad, chained with SEGUEs and EXPORTed as a song file. To make it again:
+dressed, caught on a pad, chained with XFADEs and EXPORTed as a song file. To make it again:
 
     : > overfall/of_mkdemo_on.h && sh tools/build.sh
     node .sdk/tools/wasmtest.mjs build/overfall.wasm gen.json out   # gen.json: {"seconds": 70, "media": {"sd": {"dir": "@out", "write": true}}}

@@ -126,7 +126,7 @@ static int songset_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   if (ss_tab == SS_SEGUE && e->id == VB_F1) {
     int n = sg_n();
-    if (n < 2 || sg_from < 0 || sg_from + 1 >= n) { toast("SEGUE: A SEQUENCE OF TWO COMPOSITIONS FIRST (PATTERNS)"); return 1; }
+    if (n < 2 || sg_from < 0 || sg_from + 1 >= n) { toast("XFADE: A SEQUENCE OF TWO COMPOSITIONS FIRST (PATTERNS)"); return 1; }
     cmd_send(C_PAT, 0, PO_SEGUE, (uint8_t)sg_from, (float)sg_bars_each);
     return 1;
   }
@@ -180,7 +180,7 @@ static void sq_draw(void)
 {
   int n = sg_n();
   if (PUB.segue_ok) {
-    toast(PUB.segue_ok == 1 ? "SEGUE MADE: TWO PATTERNS IN BETWEEN (PATTERNS, TIMELINE)" : "NO ROOM: A SEGUE NEEDS TWO FREE PATTERNS AND SLOTS");
+    toast(PUB.segue_ok == 1 ? "XFADE MADE: TWO PATTERNS IN BETWEEN (PATTERNS, TIMELINE)" : "NO ROOM: A XFADE NEEDS TWO FREE PATTERNS AND SLOTS");
     if (PUB.segue_ok == 1) sg_from = -1;
     PUB.segue_ok = 0;
   }

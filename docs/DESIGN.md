@@ -267,7 +267,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **No clipping** (16 Nov): a look-ahead limiter at -1 dBFS before the master's soft ceiling; a layer gone wild (NaN) is
   silenced on its own.
 - **The demo is built in** (16 Nov; a tour since 22 Nov): it dresses to impress – eight styles in eight keys, every METER
-  but 12/8, SEGUE tempo glides, PUMP, pedals, ARP, LFOs, Siren Space, 9THS and 13THS, a KEY CHANGE – made by the firmware
+  but 12/8, XFADE tempo glides, PUMP, pedals, ARP, LFOs, Siren Space, 9THS and 13THS, a KEY CHANGE – made by the firmware
   itself (overfall/of_mkdemo.h) and packed in (tools/mkdemo.py). songs/README.md lists it.
 - **A pattern keeps its METER** (22 Nov): a song can change time signature. Caught, a pattern remembers its METER (in
   the harmony's spare byte: files keep their size); coming in with another, the bar count starts again on its bar 1.
@@ -324,8 +324,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Three ways to play** (18 Nov): the start page asks how you play today – GIG (a saved setup back, with its MIDI),
   LIVE SET (the band plays, you steer), MANUAL (every note yours: what you ADD starts empty, the composer only writes
   when asked). The cheat sheet opens with a workflow for each.
-- **SEGUE** (18 Nov): a live set of several compositions moves from one to the next as a band changes songs, with two
-  patterns made in between (GROOVE › SEGUE): OUT keeps the first one's drums and bass, fades the rest out and glides
+- **XFADE** (18 Nov): a live set of several compositions moves from one to the next as a band changes songs, with two
+  patterns made in between (GROOVE › XFADE): OUT keeps the first one's drums and bass, fades the rest out and glides
   the tempo to the next one's; IN brings the new drums and bass and fades the rest in. Each composition knows itself
   (a number kept with its patterns), and a pattern of another composition brings its own tempo; within one composition
   the tempo stays the session's, as you set it.
@@ -380,6 +380,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **SEGUE is XFADE** (22 Nov): the GROOVE's page that crossfades two grooves (the tempo gliding along) is named as DJs
+  know it.
 - **The band suggests, you keep** (22 Nov, replaces the composer modes): three things – lanes, your patterns on the pads,
   the song (your pads in order). The composer is no mode any more but an action: **F4 GENERATE** on HOME (the lane's part
   new; on the GROOVE lane new chords and every lane new) and **F5 EVOLVE** (on: the band keeps varying as it plays; off:
@@ -403,7 +405,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   page is gone). MENU › SYSTEM › MESSAGES: how long a message stays on screen, 1 to 10 s (1.6 s as before).
 - **Pages, not tabs** (19 Nov): every lane but the live input, and the GROOVE, is a row of pages – LAYER, the sound's
   pages (or TAPE / STRETCH, TRACKER), LFOs, ARP, GATE, a page per pedal, LEVELS, SPACE, FEEL 1-4 / 5-8, SEQ, WRITE,
-  PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, SEGUE. No tab row: a header names the lane, the page
+  PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, XFADE. No tab row: a header names the lane, the page
   and n / N; DATA and < > page, always – a page's bar, slot or cursor is on its knobs (CHORDS: knob 1 the bar, 2-4 the
   chord, kind, extension; SHIFT + knob 4 the save / load slot); no push into a page any more.
 - **One way to move** (19 Nov): DATA chooses on the page (a row, a lane); < > go to the page before /

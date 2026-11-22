@@ -308,7 +308,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   own kit (older sessions keep their sound: the new fields were zero)
 - [x] A demo song: songs/OVERFALL_DEMO_A_120.overfall – fifteen styles as a song of patterns (A, 120 BPM, 144 bars,
   4:48; remade 17 Nov)
-- [x] The demo a tour (22 Nov): songs/OVERFALL_DEMO_TOUR.overfall – 8 styles, 8 keys, 4/4 7/8 3/4 6/8 5/4, 3 SEGUE
+- [x] The demo a tour (22 Nov): songs/OVERFALL_DEMO_TOUR.overfall – 8 styles, 8 keys, 4/4 7/8 3/4 6/8 5/4, 3 XFADE
   glides, a KEY CHANGE, 152 bars, 4:56; made by overfall/of_mkdemo.h
 - [x] A pattern keeps its METER: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
   METER and tempo
@@ -345,7 +345,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   a walk on your own intervals, in the key, ending on the chord), CANON (behind you, a round); IN TURN (it waits until
   you stop, a bar without you, and answers in the gap) or BEHIND (every 1, 2 or 4 bars what you played before); MOVED
   within the key (a third, a fifth, a sixth, an octave). Its answer is written into its own part (seen on SEQ)
-- [x] SEGUE (the GROOVE lane's tab after TIMELINE): from one composition to the next in the sequence, two patterns made
+- [x] XFADE (the GROOVE lane's tab after TIMELINE): from one composition to the next in the sequence, two patterns made
   in between (2, 4 or 8 bars each) – OUT: the drums and bass play on, the rest fades out, the tempo glides to the next
   one's; IN: the new drums and bass, the rest fades in. A pattern of another composition brings its own tempo
 - [x] The start page asks how you play today: GIG (CONTINUE, LOAD A GIG: the sessions with LOAD picked), LIVE SET (A
