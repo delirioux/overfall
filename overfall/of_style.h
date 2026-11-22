@@ -126,6 +126,10 @@ static const of_sty STY[ST_COUNT] = {
   { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
     { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
       { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
+  /* DOWNTEMPO: wide and slow – a soft broken beat, warm pads, tines, a breathy flute far off (22 Nov) */
+  { 88, 0.12f, S3(S_DORIAN, S_AEOLIAN, S_LYDIAN), FORM_LOOP, 0, DS_BREAK, BS_SUSTAIN, 1, 0.35f, 0.40f, 0.55f, 0.40f,
+    { { R_DRUMS, "FEATHER KIT", 0 }, { R_BASS, "SUEDE BASS", 0 }, { R_PAD, "WARM BLANKET", 0 },
+      { R_CHORDS, "TINE PIANO", 0 }, { R_PLUCK, "NYLON PLUCK", 0 }, { R_TEXTURE, "MORNING MIST", 0 }, { R_LEAD, "BREATHY FLUTE", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -161,6 +165,12 @@ static void comp_tmpl(uint32_t seed)
       S.L[i].preset = (uint16_t)c; S.L[i].patch = *snd_patch(c); S.L[i].engine = S.L[i].patch.engine;
     }                                                      /* (a pack sound: the control flow loads it onto the layer next) */
     if (role != R_DRUMS && role != R_PERC) S.L[i].feel[F_SWING] *= 0.6f;
+    if (t.style == ST_DOWNTEMPO) {                         /* DOWNTEMPO: wide, a long room, hardly pumping */
+      of_layer *ly = &S.L[i];
+      if (ly->pump > 0.08f) ly->pump = 0.08f;
+      if (role != R_DRUMS && role != R_BASS) { if (ly->rev < 0.45f) ly->rev = 0.45f; if (ly->width < 0.6f) ly->width = 0.6f; }
+      if (role == R_LEAD || role == R_PLUCK) { if (ly->dly < 0.25f) ly->dly = 0.25f; }
+    }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;
     }

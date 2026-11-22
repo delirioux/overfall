@@ -278,6 +278,11 @@ static const of_sprog SPROGS[] = {
   { SB(ST_COSMIC), 1, 1, { CP(0, m_, 0), CP(8, M_, 0), CP(5, m_, 0), CP(7, M_, 0) } },
   { SB(ST_COSMIC), 0, 1, { CP(0, s_, 0), CP(0, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
   /* bossa nova */
+  /* DOWNTEMPO: slow, warm sevenths and ninths that drift (22 Nov) */
+  { SB(ST_DOWNTEMPO), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(3, M_, CE_7), CP(10, M_, CE_ADD9) } },
+  { SB(ST_DOWNTEMPO), 1, 3, { CP(0, m_, CE_7), CP(5, m_, CE_9), CP(0, m_, CE_7), CP(5, m_, CE_9) } },
+  { SB(ST_DOWNTEMPO), 0, 2, { CP(0, M_, CE_7), CP(5, M_, CE_7), CP(9, m_, CE_7), CP(5, M_, CE_9) } },
+  { SB(ST_DOWNTEMPO), 0, 2, { CP(2, m_, CE_9), CP(7, D_, CE_9), CP(0, M_, CE_7), CP(0, M_, CE_7) } },
   { SB(ST_BOSSA), 0, 3, { CP(5, M_, CE_7), CP(4, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 3, { CP(0, M_, CE_7), CP(2, D_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 2, { CP(0, M_, CE_7), CP(3, M_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
@@ -291,9 +296,9 @@ static const of_sprog SPROGS[] = {
 #undef o_
 #undef s_
 /* per style: how many bars a chord lasts, the least extension a chord has (CE_7: never a plain triad), the most */
-static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1 };
-static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7 };
-static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13 };
+static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2 };
+static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7 };
+static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9 };
 static int prog_hold(void) { return st_real(S.style) ? ST_HOLD[S.style] : 1; }
 
 /* is a chord the scale's own (root and kind)? */

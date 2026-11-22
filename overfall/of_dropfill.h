@@ -30,7 +30,7 @@ static int df_rep; static uint32_t df_rep_len, df_rep_start, df_rep_pos;
 static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
 
 static uint32_t df_rand(void) { df_nz = df_nz * 1664525u + 1013904223u; return df_nz >> 8; }
-static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC; }
+static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC || t == ST_DOWNTEMPO; }
 
 /* the kinds of fill and the step each starts on; soft styles keep to the gentle ones */
 enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N };

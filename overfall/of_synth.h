@@ -143,6 +143,7 @@ static const of_preset PRESET[] = {
   { "JAZZ BRUSHES", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.30f, 0.25f, 0.55f, 0.45f, 0.040f, 0.45f, 0.0f, KK_ACOUSTIC, SK_BRUSH, HK_ACOUSTIC) },
   { "BIG BAND KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.36f, 0.50f, 0.65f, 0.70f, 0.045f, 0.60f, 0.15f, KK_ACOUSTIC, SK_ACOUSTIC, HK_ACOUSTIC) },
   { "MARCHING KIT", RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(0.0f, 0.60f, 0.40f, 0.55f, 0.80f, 0.050f, 0.65f, 0.10f, KK_CONCERT, SK_MARCH, HK_ACOUSTIC) },
+  { "FEATHER KIT",  RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(-1.0f, 0.38f, 0.18f, 0.25f, 0.20f, 0.040f, 0.20f, 0.0f, KK_ROUND, SK_BRUSH, HK_DARK) },   /* DOWNTEMPO's: soft round kick, brushes, dark short hats */
   { "LOUNGE KIT",   RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(1.0f, 0.26f, 0.30f, 0.40f, 0.35f, 0.050f, 0.30f, 0.0f, KK_ACOUSTIC, SK_BRUSH, HK_DARK) },
   /* nature, for the SFX lane (1.0: appended; RB_STYLE: a rolled groove leaves them be – you pick them, or ADD) */
   { "RAIN",            RB_STYLE | RB(R_TEXTURE), PM(PM_RAIN, 1.0f, 0.50f, 0.40f, 0.50f, 0.0f, 2.5f, 0.0f) },

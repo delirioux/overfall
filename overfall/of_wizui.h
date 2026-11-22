@@ -300,11 +300,12 @@ static void draw_wiz(void)
   ut_load();
   vg_text("NEW SONG", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT  F3: KEEP AS A TEMPLATE" : "PUSH / F6: NEXT  F1: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
-  int tw = 472 / WZ_N;
-  for (int i = 0; i < WZ_N; i++) {
-    int x = 4 + i * tw, sel = i == wz_step;
+  int tw = 472 / (WZ_N - 1);
+  for (int i = 0, j = 0; i < WZ_N; i++) {
+    if (i == WZ_FORM) continue;                          /* (no FORM step: every groove is a loop) */
+    int x = 4 + j * tw, sel = i == wz_step;
     vg_round(x + 1, 48, tw - 2, 22, 4, sel ? TEAL : i < wz_step ? TEAL_D : PANEL2);
-    char b[12]; b[0] = (char)('1' + i); b[1] = ' '; int n = 2; for (const char *q = WZ_TAB[i]; *q; q++) b[n++] = *q; b[n] = 0;
+    char b[12]; b[0] = (char)('1' + j); b[1] = ' '; j++; int n = 2; for (const char *q = WZ_TAB[i]; *q; q++) b[n++] = *q; b[n] = 0;
     of_text_fit(b, x + tw / 2, 50, VG_BOLD, sel ? BG : i < wz_step ? FOAM : DIM, VG_CENTER, tw - 6);
   }
   vg_round(4, 74, 472, 206, 6, PANEL);
@@ -324,8 +325,7 @@ static void draw_wiz(void)
       if (i < ST_COUNT && st_real(wz_disp(i))) {
         const of_sty *sy = &STY[wz_disp(i)];
         int k = 0; vg_itoa((int)sy->bpm, w); k = (int)strlen(w);
-        const char *q = " BPM  "; while (*q) w[k++] = *q++;
-        for (q = FORM_NAME[sy->form]; *q; q++) w[k++] = *q;
+        const char *q = " BPM"; while (*q) w[k++] = *q++;   /* (no FORM: every groove is a loop now) */
         w[k] = 0; what = w;
       } else if (i == ST_COUNT - 1) what = "EVERYTHING ROLLED";
       else what = "YOUR TEMPLATE";
