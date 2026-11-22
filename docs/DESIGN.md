@@ -380,7 +380,16 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
-- **PATTERNS: SAVE is a key** (22 Nov): F3 SAVE, the pads blink, the pad tapped gets the band – also over the
+- **The band suggests, you keep** (22 Nov, replaces the composer modes): three things – lanes, your patterns on the pads,
+  the song (your pads in order). The composer is no mode any more but an action: **F4 GENERATE** on HOME (the lane's part
+  new; on the GROOVE lane new chords and every lane new) and **F5 EVOLVE** (on: the band keeps varying as it plays; off:
+  it stays). A lane you edit by hand is yours (EVOLVE leaves it; GENERATE gives it back). Gone: COMPOSER EVOLVES / SONG
+  ONLY / HOLDS / OFF, a lane's AUTO / ON REQUEST, FREE / KEEP / NEXT, FORM, sections, KEY CHANGE (a groove is a loop;
+  nothing of the composer's on the pads). The lane's WRITE page is its GENERATE page; the GROOVE's FORM page is HARMONY
+  (CHORD COLOUR, CHORDS). ANSWERS is a lane you ADD. The start page: NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
+  GENERATE A GROOVE STEP BY STEP (no FORM step); a generated groove starts with EVOLVE off. Old files load: a free-running
+  song form becomes a loop, SONG ONLY becomes EVOLVE; a song of patterns plays as it was (the demo).
+- **PATTERNS: SAVE is a key** (22 Nov; F1 since the band suggests): F3 SAVE, the pads blink, the pad tapped gets the band – also over the
   composer's own sections (INTRO, VERSE … that COMPOSE puts on pads 1-6). A plain tap still plays a pattern; F3 again or
   RETURN: not saved.
 - **A groove has a name** (22 Nov): a new groove from the start page is named first (the NAME page: a keyboard on the

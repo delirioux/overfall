@@ -119,21 +119,6 @@ static const uint8_t PT_LENS[5] = { 1, 2, 4, 8, 16 };
 static int u_sg_view;                    /* the GROOVE's PATTERNS (0) or SONG (1) page */
 static int u_psel;                       /* PATTERNS: the pattern knob 1 points at */
 
-/* KEEP / NEXT: the band into the first empty pattern (after the one playing in the song, if it is in it) */
-static void pt_keep_ui(void)
-{
-  int n = sg_n();
-  if (PUB.pt_mode == PT_SONG) { toast("THE SONG PLAYS: STOP IT ON SONG, THEN KEEP"); return; }
-  int k = 0; while (k < PT_N && pt_used(k)) k++;
-  if (k >= PT_N) { toast("ALL 16 PATTERNS ARE TAKEN (HOLD A PAD: SAVE OVER)"); return; }
-  int cur = PUB.pt_mode != PT_FREE ? PUB.pt_cur : -1, at = n;
-  if (cur >= 0) for (int i = 0; i < n; i++) if (slot_pat(i) == cur) { at = i + 1; break; }
-  if (n >= SG_N) at = 255;
-  for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.smp[l] < SM_MAX) sm_pinned[PUB.smp[l]] = 1;
-  cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)k, (float)at);
-  u_psel = k;
-  pt_say("PATTERN ", k, cur >= 0 ? ": A COPY TO CHANGE" : " KEPT: IT LOOPS, CHANGES STICK");
-}
 
 static int song_event(const vibe_event *e)
 {
@@ -184,8 +169,7 @@ static int song_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   static uint64_t armed; static int armed_k = -1;
   if (u_sg_view == 0) switch (e->id) {
-  case VB_F1: pt_keep_ui(); return 1;
-  case VB_F3:                                            /* SAVE: then the pad (F3 again: no) */
+  case VB_F1:                                            /* SAVE: then the pad (F1 again: no) */
     if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); }
     else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP THE PAD FOR IT"); }
     return 1;
@@ -194,7 +178,6 @@ static int song_event(const vibe_event *e)
     if (armed_k == p && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { cmd_send(C_PAT, 0, PO_CLEAR, (uint8_t)p, 0.0f); armed_k = -1; pt_say("PATTERN ", p, " CLEARED"); }
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
-  case VB_F6: cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); toast("FREE: THE COMPOSER WRITES AGAIN"); return 1;
   case VB_ENTER: case VB_DATA_PUSH:
     if (!pt_used(u_psel)) return 1;
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)u_psel, 0.0f); pt_say("PATTERN ", u_psel, u_playing ? " FROM THE NEXT BAR" : ""); return 1;
@@ -249,8 +232,8 @@ static void draw_song(void)
     k1[0] = 'P'; two(k1 + 1, u_psel + 1);
     if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2; }
     knobs4(K, Vv, 0x3);
-    static const char *const F[6] = { "KEEP", "CLEAR", "SAVE", "", "", "FREE" };
-    fkeys(F, (mode == PT_FREE ? 32 : 0) | (u_pt_arm && vibe_frames() < u_pt_arm ? 4 : 0));
+    static const char *const F[6] = { "SAVE", "CLEAR", "", "", "", "" };
+    fkeys(F, u_pt_arm && vibe_frames() < u_pt_arm ? 1 : 0);
     return;
   }
   /* SONG: the list, top to bottom */

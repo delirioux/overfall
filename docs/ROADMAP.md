@@ -313,6 +313,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] A pattern keeps its METER: a song changes time signature (22 Nov); EXPORT, SONG and TIMELINE count each slot's
   METER and tempo
 - [x] Tempo in whole BPM (22 Nov); HOME's section line stops short of the chord
+- [x] The band suggests, you keep (22 Nov): F4 GENERATE and F5 EVOLVE on HOME replace the composer modes, the pads are
+  yours alone (PATTERNS: F1 SAVE, F2 CLEAR), no FORM / sections / KEY CHANGE, HARMONY page, the start page NEW EMPTY GROOVE
+  · LOAD · GENERATE · GENERATE STEP BY STEP
 - [x] A groove's name (22 Nov): the NAME page before a new groove (Groove001 …), F1 NAME on the GROOVE's TEMPO page; the
   GROOVE lane, the stage, LOAD A GROOVE's slots and EXPORTed song files show it
 - [x] Building a groove (17 Nov): F6 KEEP / NEXT on PATTERNS (the band into the next pattern, held / a copy after it);

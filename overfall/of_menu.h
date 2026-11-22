@@ -15,7 +15,7 @@ static const uint8_t MENU_KIND[M_COUNT] = {
   MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "COMPOSE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "ABOUT",
+  "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "ABOUT",
 };
 /* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
 enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
@@ -67,7 +67,9 @@ static void settings_save(void)
   vibe_store_write("settings", &st, sizeof st);
 }
 
-static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD; }
+/* gone since 22 Nov (GENERATE and EVOLVE on HOME; a groove is a loop, a song your patterns): never shown, never picked */
+static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM; }
+static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD && !m_gone(i); }
 
 /* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
 static int m_sec = -1, m_hsel = 0;      /* the section open; the one picked in the list (its heading's row) */
@@ -76,7 +78,7 @@ static const char *sec_what(int h)
 {
   switch (h) {
   case M_H_START: return "NEW SONG, AN EMPTY ONE, ROLLED WITH THE NEW: SETTINGS, THE DEMO";
-  case M_H_NOW: return "COMPOSER, TEMPO, SWING, MOOD, FORM, CHORDS, HAND PLAY, REC";
+  case M_H_NOW: return "TEMPO, SWING, CHORDS, HAND PLAY, REC";
   case M_H_SES: return "SAVE, LOAD, EXPORT, SONG FILES";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
@@ -88,6 +90,7 @@ static void sec_open(int h)
 {
   if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
   m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
+  while (m_sel < M_COUNT - 1 && MENU_KIND[m_sel] != MI_HEAD && m_gone(m_sel)) m_sel++;   /* (a gone row first: the next one) */
 }
 
 static void menu_change(int i, float t)
@@ -111,7 +114,7 @@ static void menu_change(int i, float t)
     break;
   case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
   case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < -1) v = -1;   /* (-1: THE DEMO, always there, first) */ if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
-  case M_RESUME: pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); pw_save(); break;
+  case M_RESUME: pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); if (pw_mode == PW_CLEAN) pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); pw_save(); break;   /* (START CLEAN: the empty groove, as PLAY FREELY's) */
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;
   case M_XMAS: xmas_set(!u_xmas); break;
   case M_WHEEL: u_wflip = !u_wflip; vibe_store_write("wheel", &u_wflip, 1); break;
@@ -133,7 +136,7 @@ static void by_hand(void)
   empty_groove();
   cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
-  toast("PLAY FREELY: ADD A SYNTH (F1), PLAY IT, SEQ AND REC");
+  toast("AN EMPTY GROOVE: ADD A LANE (F1), PLAY IT OR GENERATE (F4)");
 }
 /* LOAD A GROOVE's saved slots: filled (this build's), and their key and tempo */
 static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1 && (slot || ss_resume_set.slot == 0); }   /* (0: THE LAST SESSION, the autosaved one) */
@@ -395,8 +398,9 @@ static void draw_menu(void)
   if (m_top < first) m_top = first;
   vg_rect(4, y0 - 2, 472, ROWS * rh + 4, PANEL);
   char v[48];
-  for (int r = 0; r < ROWS && m_top + r < end; r++) {
-    int i = m_top + r, y = y0 + r * rh;
+  for (int r = 0, i = m_top; r < ROWS && i < end; i++) {
+    if (m_gone(i)) continue;
+    int y = y0 + r * rh; r++;
     int k = MENU_KIND[i];
     int sel = i == m_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }

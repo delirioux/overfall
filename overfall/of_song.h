@@ -103,8 +103,8 @@ static void song_new(uint32_t seed)
   uint32_t r = seed * 2246822519u + 3266489917u;
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   S.root0 = S.h.root;
-  S.keychg = (uint8_t)(SET.keychg != 0);
-  song_plan(SET.form >= 0 && SET.form < FORM_COUNT ? SET.form : FORM_AUTO, &r);
+  S.keychg = 0;                                         /* (no sections, no KEY CHANGE: a groove is a loop; a song is your patterns) */
+  song_plan(FORM_LOOP, &r);
   song_harmony();
 }
 

@@ -100,7 +100,7 @@ static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
 enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "COMPOSE START CLEAN", "COMPOSE A GROOVE", "COMPOSE STEP BY STEP", "LOAD A GROOVE", "PLAY FREELY" };
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
@@ -193,12 +193,12 @@ static void ui_init(void)
   else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
   if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
-  else if (pw_mode == PW_CLEAN) { empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; }
+  else if (pw_mode == PW_CLEAN) by_hand();               /* (the empty groove, as the start page's) */
   else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "SPACE", "FEEL", "SONG" };
+  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
   u_sync();
@@ -446,6 +446,31 @@ static void go_home(void)
 }
 
 static void stage_event(const vibe_event *e);   /* (of_stage.h) */
+/* GENERATE (HOME's F4): on a lane, its part written new – it is the composer's again (EVOLVE may vary it); on the
+ * GROOVE lane, new chords and every part new. An empty groove's first GENERATE wakes the composer (holding: it waits) */
+static void generate(void)
+{
+  int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) any = 1;
+  if (!any) { toast("ADD A LANE FIRST (F1), THEN GENERATE"); return; }
+  if (PUB.composer == CM_OFF) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }
+  if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f);   /* (on a saved pattern: the band leaves it – SAVE keeps it) */
+  if (u_song) {
+    cmd_send(C_PROG, 0, PO2_NEW, 0, 0.0f);                /* new chords, then every lane written new on them (a new take each) */
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE && PUB.comp[l] != LC_ANSWER) {
+      cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
+      cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));
+    }
+    toast("GENERATED: NEW CHORDS, EVERY PART NEW");
+    return;
+  }
+  int l = u_sel;
+  if (!PUB.role[l] || PUB.role[l] >= R_TAKE) { toast("A TAKE OR AN INPUT: NOTHING TO GENERATE"); return; }
+  if (PUB.comp[l] == LC_ANSWER) { toast("IT ANSWERS WHAT YOU PLAY"); return; }
+  cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
+  cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));   /* (all bars, its own notes replaced) */
+  toast("GENERATED: A NEW PART");
+}
+
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
@@ -630,7 +655,11 @@ void vibe_on_event(const vibe_event *e)
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
     case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
-    case VB_F4: case VB_F5: break;                       /* (SPACE and FEEL are a lane's: ENTER, then its F keys) */
+    case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
+    case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
+      if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
+      else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast("EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
+      break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
       if (u_shift) { cue_toggle(); break; }              /* SHIFT + DATA push: CUE */
@@ -1063,13 +1092,14 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", 0, 0, "SONG" };
+  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const FS[6] = { "NEW", 0, 0, 0, 0, "DELETE" };   /* SHIFT: what the keys do then */
+  int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
-    int x = i * 80, sh = u_shift && FS[i];
+    int x = i * 80, sh = u_shift && FS[i], lit = i == 4 && evo && !sh;
     if (!F[i] && !sh) { vg_round(x + 3, 287, 74, 28, 4, PANEL); continue; }
-    vg_round(x + 3, 287, 74, 28, 4, sh ? TEAL_D : PANEL2);
-    vg_text(sh ? FS[i] : F[i], x + 40, 293, VG_BOLD, sh ? (i == 5 ? WARN : FOAM) : DIM, VG_CENTER);   /* (DELETE: twice, the layer goes) */
+    vg_round(x + 3, 287, 74, 28, 4, sh || lit ? TEAL_D : PANEL2);
+    of_text_fit(sh ? FS[i] : F[i], x + 40, 293, VG_BOLD, sh ? (i == 5 ? WARN : FOAM) : lit ? FOAM : DIM, VG_CENTER, 72);   /* (DELETE: twice, the layer goes) */
   }
 }
 

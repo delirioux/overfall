@@ -25,8 +25,13 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
 - [ ] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
-- [ ] PATTERNS: F3 SAVE, the pads blink, tap pad 1 (the composer's INTRO): the band is saved there, nothing switches;
-  F3 again / RETURN: NOT SAVED
+- [ ] GENERATE A GROOVE: PATTERNS is empty (nothing of the composer's on the pads); EVOLVE off, the band stays
+- [ ] HOME F4 on a lane: its part new (UNDO on its GENERATE page takes it back); on the GROOVE lane: new chords, every
+  lane new; F5 EVOLVE lit: the band varies, a lane you edited on SEQ does not
+- [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
+- [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
+- [ ] NEW EMPTY GROOVE: ADD a lane, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
+- [ ] An old song file / session (with a FORM): it loads and plays as a loop; the demo plays its parts in order
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE lane shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; SAVE TO a slot: LOAD A GROOVE lists it by

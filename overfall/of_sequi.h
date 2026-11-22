@@ -141,7 +141,7 @@ static int seq_event(const vibe_event *e)
     if (e->id == VE_1) wr_all = d > 0;
     else if (e->id == VE_2) { wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
     else if (e->id == VE_3) { wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
-    else { int v = (ul_for == l ? UL.comp : 0) + d; if (v < 0) v = 0; if (v >= LC_COUNT) v = LC_COUNT - 1;
+    else if (ul_for == l && UL.comp == LC_ANSWER) { int v = UL.comp + d;   /* (knob 4: only an ANSWERS lane's – back to a plain one) */ if (v < 0) v = 0; if (v >= LC_COUNT) v = LC_COUNT - 1;
            if (sq_drum(l) && v == LC_ANSWER) v = LC_REQUEST;   /* (a kit does not answer) */
            cmd_send(C_LCOMP, (uint8_t)l, (uint8_t)v, 0, 0.0f); if (ul_for == l) UL.comp = (uint8_t)v;
            toast(v == LC_ANSWER ? "ANSWERS: IT LISTENS AND PLAYS BACK (KNOBS 1-3, F1, F2)" : v ? "ON REQUEST: ONLY WRITE CHANGES ITS NOTES" : "AUTO: THE COMPOSER WRITES ALONG"); }
@@ -301,10 +301,10 @@ static void draw_seq(void)
       fkeys(F, 0);
       return;
     }
-    const char *K[4] = { "WRITE", "BUSY", "HEIGHT", "COMPOSER" };
-    const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
-    knobs4(K, Vv, 0xF);
-    const char *F[6] = { "WRITE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "LAYER" };
+    const char *K[4] = { "BARS", "BUSY", "HEIGHT", "" };
+    const char *Vv[4] = { kv[0], kv[1], kv[2], "" };
+    knobs4(K, Vv, 0x7);
+    const char *F[6] = { "GENERATE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "LAYER" };
     fkeys(F, 0);
     return;
   }

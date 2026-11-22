@@ -18,8 +18,8 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET). Version 0.5 has:
 
-- **The band:** up to 16 layers that write themselves – a composer with song forms (intro, verse, chorus, build, drop,
-  break, bridge, outro), 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
+- **The band suggests, you keep:** up to 16 lanes; GENERATE writes a lane (or the whole band, new chords too), EVOLVE
+  lets it keep varying; you SAVE what you like on a pad and play your pads in order as the song. 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
   bars, bells, flutes, and nature for the SFX lane: rain, a waterfall, droplets, rolling thunder), WAVE (wavetables), GRAIN, REELTAPE (tape keys) and samples.
 - **Your input:** CATCH turns a sung or played phrase – your voice, an instrument, chords on a keyboard, the keys or a MIDI
   keyboard – into notes, key and chords the band follows, an audio layer or a sample; LIVE puts
@@ -48,8 +48,8 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Looks:** ten themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.
-- **A start page** at power-on: play freely, load a groove (the demo, your saved slots, song files), start clean, or
-  compose one; **the demo** is a five-minute tour – eight styles, eight keys, 4/4, 7/8, 3/4, 6/8 and 5/4, tempo glides,
+- **A start page** at power-on: a new empty groove, load a groove (the demo, your saved slots, song files), or generate
+  one (at once or step by step); **the demo** is a five-minute tour – eight styles, eight keys, 4/4, 7/8, 3/4, 6/8 and 5/4, tempo glides,
   a key change – built in ([songs/](songs/)).
 - **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
   and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,

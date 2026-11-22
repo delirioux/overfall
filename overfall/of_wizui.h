@@ -142,6 +142,7 @@ static void wz_build(void)
   for (int i = 0; i < t.nl && i < OF_LAYERS; i++) if (t.snd[i] != TP_NONE && (t.snd[i] & TP_PACK)) pk_queue((t.snd[i] & 0xFF) % PK_N, i);
   u_sel = 0;
   toast("A NEW SONG");
+  cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS;   /* (EVOLVE off: it stays as you hear it, F5 lets it vary) */
   if (u_from_start) gname_flush(); else u_gname_pend = 0;   /* (its name, picked before it on the start page) */
   go_home();
 }
@@ -169,10 +170,10 @@ static int wiz_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
   int push = e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER);
   if (e->type == VIBE_EV_BUTTON && e->down) {
-    if (e->id == VB_F1) { if (wz_step > 0) wz_step--; wz_armed = 0; return 1; }
+    if (e->id == VB_F1) { if (wz_step > 0) wz_step--; if (wz_step == WZ_FORM) wz_step--; wz_armed = 0; return 1; }   /* (FORM: gone – a groove is a loop) */
     if (e->id == VB_F6 || (push && wz_step != WZ_DONE)) {
       if (wz_step == WZ_DONE) goto build;
-      wz_step++; wz_armed = 0; return 1;
+      wz_step++; if (wz_step == WZ_FORM) wz_step++; wz_armed = 0; return 1;
     }
   }
   switch (wz_step) {

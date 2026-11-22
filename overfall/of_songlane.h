@@ -107,18 +107,15 @@ static int songset_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
-    if (ss_tab == SS_FORM && PUB.composer == CM_OFF) { toast("THE COMPOSER IS OFF: TEMPO PAGE, KNOB 4"); return 1; }   /* (its settings rest, kept) */
     if (ss_tab == SS_TEMPO && e->id == VE_3) {            /* METER: the groove's bar (its parts laid out on it, the composer's written again) */
       int v = PUB.mt + d; if (v < 0) v = 0; if (v >= MT_COUNT) v = MT_COUNT - 1;
       if (v != PUB.mt) { cmd_send(C_METER, 0, (uint8_t)v, 0, 0.0f); PUB.mt = (uint8_t)v; PUB.bl = MT_BL[v]; toast(MT_WHAT[v]); }
-    } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_1) menu_change(M_FORM, (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_2) menu_change(M_KEYCHG, (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
+    } else if (ss_tab == SS_TEMPO && e->id != VE_4) menu_change(SL_KNOB[e->id - VE_1], (float)d);
+    if (ss_tab == SS_FORM && e->id == VE_1) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
       toast(v == 0 ? "THE KEY'S OWN CHORDS ONLY" : v < 40 ? "NOW AND THEN A CHORD FROM OUTSIDE THE KEY" : v < 70 ? "MORE CHORDS FROM OUTSIDE, MORE NINTHS" : "RICH: BORROWED CHORDS, NINTHS, ELEVENTHS, THIRTEENTHS"); }
-    if (ss_tab == SS_FORM && e->id == VE_4) {
+    if (ss_tab == SS_FORM && e->id == VE_2) {
       int v = PUB.seventh + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v >= CH_LV_N) v = CH_LV_N - 1;
       cmd_send(C_PROG, 0, PO2_SEV, 0, (float)v); PUB.seventh = (uint8_t)v;
     }
@@ -134,11 +131,6 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
-  if (ss_tab == SS_FORM && e->id == VB_F1) {
-    if (PUB.composer == CM_OFF) toast("THE COMPOSER IS OFF: NO SECTIONS");
-    else if (PUB.form) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION AT THE 4-BAR LINE"); } else toast("THE FORM IS LOOP: PICK A FORM FIRST");
-    return 1;
-  }
   if (ss_tab == SS_NEW) {
     static uint64_t armed;
     switch (e->id) {
@@ -229,80 +221,15 @@ static void draw_songset(void)
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
     (void)m;
     wz_knob(2, "METER", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
-    char cm[24]; menu_value(M_COMPOSER, cm);
-    wz_knob(3, "COMPOSER", cm, (float)PUB.composer / (CM_COUNT - 1), PUB.composer >= CM_HOLDS);
-    const char *K[4] = { "TEMPO", "SWING", "METER", "COMPOSER" }, *Vv[4] = { v[0], v[1], MT_NAME[PUB.mt % MT_COUNT], cm };
-    (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
+    /* (knob 4: nothing – GENERATE and EVOLVE are HOME's F4 and F5) */
     wz_kw = 120;
     static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
     fkeys(F, 0);
-  } else if (ss_tab == SS_FORM) {
-    menu_value(M_FORM, v[0]); menu_value(M_KEYCHG, v[1]);
-    if (PUB.composer == CM_OFF) {                         /* the composer OFF (PLAY FREELY): its settings rest, dimmed */
-      static const char *const KN[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "CHORDS" };
-      for (int k = 0; k < 4; k++) { int cx = k * 120 + 60; if (k) vg_rect(k * 120, 84, 1, 186, LINE);
-        vg_text(KN[k], cx, 82, VG_MED, FAINT, VG_CENTER); big_knob(cx, 150, 36, 0.0f, LINE); vg_text("OFF", cx, 200, VG_BIG, FAINT, VG_CENTER); }
-      vg_text("THE COMPOSER IS OFF", 240, 56, VG_BOLD, DIM, VG_CENTER);
-      static const char *const F0[6] = { "", "", "", "", "", "" };
-      fkeys(F0, 0);
-      return;
-    }
-    wz_knob(0, "FORM", v[0], (float)PUB.form / (float)(PUB.own_n ? FORM_CUSTOM : FORM_CUSTOM - 1), 0);
-    wz_knob(1, "KEY CHANGE", SET.keychg ? "ON" : "OFF", SET.keychg ? 1.0f : 0.0f, 0);
-    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
-    if (PUB.pt_mode == PT_SONG && sg_n()) {                /* the groove's sequence: its patterns, the one playing lit */
-      VIBE_ACQUIRE();
-      int n = SG.n < 16 ? SG.n : 16, w = 464 / n; if (w > 92) w = 92;
-      int x0 = 240 - n * w / 2;
-      for (int i = 0; i < n; i++) {
-        int cur = i == PUB.sg_slot, k = SG.s[i].pat % PT_N;
-        const of_pat *p = &PT[k];
-        vg_round(x0 + i * w + 1, 54, w - 2, 20, 4, cur ? SONG_COL : (p->_r & 0x80) ? PANEL2 : 0x3A2F5A);   /* (yours: violet) */
-        char b[24]; int m = 0;
-        for (const char *q = p->sect < SC_COUNT ? SECT_NAME[p->sect] : "LOOP"; *q; q++) b[m++] = *q;
-        if (w >= 70) { b[m++] = ' '; vg_itoa(pt_bars_of(k) * (SG.s[i].reps ? SG.s[i].reps : 1), b + m); } else b[m] = 0;
-        if (of_text_width(b, VG_SMALL) > w - 4) { b[0] = 'P'; b[1] = (char)('0' + (k + 1) / 10); b[2] = (char)('0' + (k + 1) % 10); b[3] = 0; }   /* (no room for the name: the pattern's number, as the top bar has it) */
-        of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
-      }
-    } else if (PUB.form && S.nsec) {                       /* the sections, the one playing lit */
-      int n = S.nsec < 16 ? S.nsec : 16, w = 464 / n; if (w > 92) w = 92;   /* a strip across the top: the one playing lit */
-      int x0 = 240 - n * w / 2;
-      for (int i = 0; i < n; i++) {
-        int cur = i == S.sec % S.nsec;
-        vg_round(x0 + i * w + 1, 54, w - 2, 20, 4, cur ? SONG_COL : PANEL2);
-        char b[24]; int k = 0; for (const char *q = SECT_NAME[S.sec_type[i] % SC_COUNT]; *q; q++) b[k++] = *q;
-        if (w >= 70) { b[k++] = ' '; vg_itoa(S.sec_len[i], b + k); } else b[k] = 0;
-        if (of_text_width(b, VG_SMALL) > w - 4) b[w >= 34 ? 3 : 2] = 0;   /* (no room: the name's first letters, VER, CHO, BRI) */
-        of_text_fit(b, x0 + i * w + w / 2, 56, VG_SMALL, cur ? 0x070D12 : TEXT2, VG_CENTER, w - 4);
-      }
-    }                                                    /* (a loop: nothing to say) */
-    const char *K[4] = { "FORM", "KEY CHANGE", "CHORD COLOUR", "CHORDS" }, *Vv[4] = { v[0], SET.keychg ? "LAST CHORUS UP" : "OFF", hc_text(), CH_LV_NAME[PUB.seventh % CH_LV_N] };
-    if (PUB.form) {                                       /* the section now: what it is for, who plays in it */
-      vg_rect(4, 238, 472, 44, PANEL);
-      char b[96]; int n = 0;
-      for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) b[n++] = *q;
-      b[n++] = ':'; b[n++] = ' ';
-      for (const char *q = SECT_DESC[PUB.sec_type % SC_COUNT]; *q && n < 90; q++) b[n++] = *q;
-      b[n] = 0;
-      of_text_fit(b, 240, 240, VG_BOLD, SONG_COL, VG_CENTER, 464);
-      char p[120]; int k = 0, any = 0;
-      for (const char *q = "PLAYS: "; *q; q++) p[k++] = *q;
-      for (int i = 0; i < OF_LAYERS && k < 100; i++) {
-        int r = PUB.role[i]; if (!r || r >= R_TAKE) continue;
-        if (!(PUB.arr & (1u << r)) && !PUB.once[i]) continue;
-        int dup = 0; for (int j = 0; j < i; j++) if (PUB.role[j] == r && ((PUB.arr & (1u << r)) || PUB.once[j])) dup = 1;
-        if (dup) continue;
-        if (any) p[k++] = ' ';
-        for (const char *q = ROLE_NAME[r]; *q; q++) p[k++] = *q;
-        any = 1;
-      }
-      if (!any) { const char *q = "NOTHING OF THIS BAND"; while (*q) p[k++] = *q++; }
-      p[k] = 0;
-      of_text_fit(p, 240, 261, VG_SMALL, TEXT2, VG_CENTER, 464);
-    }
-    (void)K; (void)Vv;                                  /* (the big knobs say it: no strip under them) */
-    static const char *const F[6] = { "NEXT", 0, 0, 0, 0, 0 };   /* F1: on to the next section */
+  } else if (ss_tab == SS_FORM) {                       /* HARMONY: the chords GENERATE writes – how colourful, how far */
+    wz_knob(0, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
+    wz_knob(1, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
+    wz_kw = 120;
+    static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();

@@ -77,7 +77,7 @@ static void ad_ok(void)
     if (src != 255) u_sel = src;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? "IT LISTENS: PLAY A PHRASE, STOP, IT ANSWERS (SEQ > WRITE)" : PUB.style1 == 254 ? "EMPTY, YOURS TO PLAY (WRITE ON SEQ: THE COMPOSER)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
+  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? "IT LISTENS: PLAY A PHRASE, STOP, IT ANSWERS" : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
 }
 
 static int add_event(const vibe_event *e)

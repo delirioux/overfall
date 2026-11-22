@@ -43,7 +43,7 @@ static const char *gname_or_style(char *o)
   o[n] = 0;
   if (n) return o;
   int s1 = PUB.style1;
-  return s1 == 255 ? "A COMPOSED GROOVE" : s1 == 254 ? "PLAY FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "GROOVE";
+  return s1 == 255 ? "A GENERATED GROOVE" : s1 == 254 ? "AN EMPTY GROOVE" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "GROOVE";
 }
 
 static void nm_open(int then)

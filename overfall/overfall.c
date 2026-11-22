@@ -71,7 +71,7 @@ static void publish_session(void)
   for (int i = 0; i < 14; i++) PUB.gname[i] = S.name[i];
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
-    PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset;
+    PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset; PUB.comp[i] = ly->comp;
     PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp
                : (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ? ly->patch.p.gr.smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
@@ -468,6 +468,8 @@ static void ss_audio_op(int op)
     memset(ARP, 0, sizeof ARP);
     g_meter = S.meter % MT_COUNT; g_bl = MT_BL[g_meter];   /* (the session's METER: its parts are laid out on it) */
     if (S.form == FORM_JAM && S.nsec == 1) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; }   /* (saved from inside a pattern before 0.4.x: its stand-in form, an endless intro) */
+    if (pt_mode == PT_FREE && S.form != FORM_LOOP) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; }   /* (a groove from before 22 Nov: a loop now) */
+    if (S.composer == CM_SONG) S.composer = CM_EVOLVES;   /* (SONG ONLY is gone: EVOLVE) */
     au_gc();
     if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
   }
@@ -806,6 +808,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_STEP: {                                         /* SEQ: a step set or cleared by hand; a = the step, f = note | vel << 8 | len << 16 */
     if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
+    if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (edited by hand: yours – EVOLVE leaves it, GENERATE gives it back) */
     of_step *st = &ly->part[m->a % (OF_STEPS * OF_MAXBARS)];
     if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; }
     else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }

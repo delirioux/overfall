@@ -1,5 +1,9 @@
 # Simplify: the map
 
+> **22 Nov – the band suggests, you keep:** the composer's modes are cut for two keys on HOME, F4 GENERATE and F5
+> EVOLVE. Cut: COMPOSER (EVOLVES / SONG ONLY / HOLDS / OFF), a lane's AUTO / ON REQUEST, FREE, KEEP / NEXT, FORM,
+> SECTION, KEY CHANGE, NEW: FORM, the wizard's FORM step, COMPOSE START CLEAN. The pads hold only what you SAVE.
+
 Overfall today: **30 pages, 61 menu items, 6 F keys on HOME and 6 on a lane.** This map proposes, for each, what to do
 with it. Nothing is deleted from the code: "hide" moves it under **MORE** in the menu (or behind SHIFT), for those who
 know; "cut" takes away a second way to the same place. Mark what you disagree with; then it goes one page at a time.
