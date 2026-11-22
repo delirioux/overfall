@@ -1179,6 +1179,7 @@ static void draw_frame(void)
   xu_work();
   xi_work();
   ss_work();
+  { static uint8_t seen; if (PUB.an_idle != seen) { seen = PUB.an_idle; toast("PRESS PLAY: ANSWER LISTENS WHILE THE BAND RUNS"); } }
   ud_work();
   ss_autosave(xu_busy() || XI.on || PUB.rec_state || (CT.state != CT_IDLE && CT.state != CT_DONE));   /* (AUTOSAVE, of_session.h) */
   mi_follow_sel();                                       /* (ONE LAYER A CHANNEL: the selected one is its channel's) */

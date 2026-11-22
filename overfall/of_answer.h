@@ -40,6 +40,7 @@ static void an_hear_on(int lane, int note, int vel)
     if (an_call0[i] < 0) an_call0[i] = (int32_t)a_barno;
     if (S.L[i].ans_src == i && an_from[i] >= 0) an_from[i] = -1;   /* the same layer: you play, it listens again */
   }
+  if (any && !a_playing) PUB.an_idle++;                 /* (said on the screen: PRESS PLAY) */
   if (!any || !a_playing) return;
   int k = an_w % AN_N; an_w++;
   AN[k].at = an_now(); AN[k].len = 1.0f; AN[k].note = (uint8_t)note; AN[k].vel = (uint8_t)(vel ? vel : 90); AN[k].lane = (uint8_t)lane; AN[k].open = 1;

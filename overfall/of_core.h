@@ -502,6 +502,7 @@ typedef struct {
   volatile char gname[14];                /* the groove's name, as S.name (empty: none) */
   volatile uint8_t comp[OF_LAYERS];       /* each lane: LC_AUTO (the composer's), LC_REQUEST (yours), LC_ANSWER */
   volatile uint8_t an_bars[OF_LAYERS];   /* COMPOSER ANSWERS: how long the answer playing now is */
+  volatile uint8_t an_idle;              /* COMPOSER ANSWERS: counts notes played to it with the band stopped (they wait for PLAY) */
   volatile uint8_t segue_ok;              /* a SEGUE was made (1) or there was no room (2): the control flow says so */
   volatile uint8_t ud_back, ud_fwd;       /* UNDO (of_undo.h): steps that can be undone, redone */
   volatile uint8_t ud_what;               /* the command the last UNDO / REDO took back or brought back (C_*) */
