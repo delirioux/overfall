@@ -24,6 +24,7 @@ static float fl_to(int l, int f)  { return f == F_COUNT ? PUB.hum[l] * 0.01f : P
    every lane moves by as much, so they keep their differences */
 static int fl_band(void) { return u_song; }
 static int fl_lane_ok(int l) { return PUB.role[l] && PUB.role[l] < R_TAKE; }
+static int fl_any(void) { for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) return 1; return 0; }   /* (an empty groove: no band to feel) */
 static float fl_avg(int f, int to)
 {
   float a = 0.0f; int k = 0;
@@ -45,6 +46,8 @@ static void fl_set(int l, int f, float v)
 
 static int feel_band_event(const vibe_event *e)
 {
+  if (!fl_any() && ((e->type == VIBE_EV_ENCODER && e->id <= VE_4) || (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F5 || e->id == VB_F6 || e->id == VB_DATA_PUSH)))) {
+    toast("NO LANES YET: ADD ONE ON HOME (F1)"); return 1; }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id > VE_4) return 0;
     int f = e->id + fl_bank * 4;
@@ -131,7 +134,7 @@ static void draw_feel(void)
   if (fl_band()) { const char *p = "THE BAND"; int n = 0; while (*p) b[n++] = *p++; b[n] = 0; }
   int tx = 12 + vg_text_width("FEEL", VG_BOLD) + 8;
   tx += vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
-  of_text_fit("GLIDES TO NEXT BAR", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
+  of_text_fit("MOVES WITHIN A BEAT", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   /* the layers as tabs – not on a lane's own pages (the header names the lane) */
   int list[OF_LAYERS], n = lt_ok(u_sel) ? 0 : active_list(list), at = 0;
   for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
@@ -173,6 +176,11 @@ static void draw_feel(void)
   static const char *const FP[6] = { "1-4", "5-8", "TO ALL", "PASTE", "RANDOM", "RESET" };
   static const char *const FB[6] = { "1-4", "5-8", "", "", "RANDOM", "RESET" };   /* (the band: no TO ALL, no COPY) */
   c_softkeys(fl_band() ? FB : fl_has_clip ? FP : F, fl_bank);
+  if (fl_band() && !fl_any()) {                         /* an empty groove: nothing to feel yet */
+    vg_rect(40, 110, 400, 60, PANEL); vg_frame(40, 110, 400, 60, 2, LINE);
+    vg_text("NO LANES YET", 240, 116, VG_BOLD, FOAM, VG_CENTER);
+    vg_text("ADD ONE ON HOME (F1)", 240, 142, VG_SMALL, TEXT2, VG_CENTER);
+  }
 }
 
 #endif
