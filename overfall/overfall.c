@@ -484,6 +484,18 @@ static void ss_audio_op(int op)
 #include "of_export.h"
 #include "of_undo.h"
 
+/* the Leslie (GOSPEL ORGAN): LFO 1 the horn's turn on the pitch, LFO 2 the sound going round – marked, so another
+   sound takes them away again (and only them) */
+#define LESLIE_MARK 0x4C
+static void leslie_set(of_layer *ly, int on)
+{
+  for (int k = 0; k < 2; k++) {
+    of_lfo *o = &ly->lfo[k];
+    if (on) { memset(o, 0, sizeof *o); o->on = 1; o->shape = LFS_SINE; o->sync = 0; o->rate = k ? 6.2f : 6.6f; o->dest = k ? LFD_PAN : LFD_PITCH; o->depth = k ? 0.45f : 0.012f; o->_r[0] = LESLIE_MARK; }
+    else if (o->_r[0] == LESLIE_MARK) memset(o, 0, sizeof *o);
+  }
+}
+
 static void apply_cmd(const of_cmdmsg *m)
 {
   int li = m->layer % OF_LAYERS;
@@ -591,6 +603,7 @@ static void apply_cmd(const of_cmdmsg *m)
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
     VIBE_ACQUIRE();
     ly->patch = SV_BACK; ly->engine = ly->patch.engine; ly->preset = (uint16_t)m->f;
+    leslie_set(ly, snd_ok((int)m->f) && (snd_roles((int)m->f) & RB_LESLIE) && ly->engine == snd_patch((int)m->f)->engine);
     publish_session();
     break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
@@ -600,6 +613,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if ((snd_patch(c)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     VIBE_ACQUIRE();
     ly->preset = (uint16_t)c; ly->patch = *snd_patch(c); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
+    leslie_set(ly, (snd_roles(c) & RB_LESLIE) != 0);      /* GOSPEL ORGAN: its Leslie on the LFOs; another sound: gone again */
     for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;   /* its setting is gone */
     publish_session();
     break; }

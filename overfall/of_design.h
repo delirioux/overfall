@@ -9,6 +9,7 @@
 #define OF_DESIGN_H
 
 #define RB_DESIGN (1u << 13)
+#define RB_LESLIE (1u << 12)                /* loading it sets the lane's two LFOs as a Leslie: the horn turning (pitch) and going round (place) */
 static const of_preset DSN[] = {
   /* SOOTHING */
   { "WARM BLANKET", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 0.07f, 9.0f, 0.6f, 0.0f, 900.0f, 0.1f, 1.0f, 1.2f, 2.0f, 0.6f, 2.5f, 1.4f, 2.0f, 0.9f, 3.0f, 0.0f, 0.0f) },
@@ -77,6 +78,7 @@ static const of_preset DSN[] = {
   { "TECHNO RUMBLE", RB(R_BASS) | RB_DESIGN, AN(3, 0, 0.0f, 15.0f, 0.3f, 0.05f, 300.0f, 0.3f, 1.2f, 0.01f, 0.6f, 0.3f, 0.4f, 0.01f, 0.8f, 0.6f, 0.5f, 0.6f, 0.0f) },
   { "PLUCKY BASS", RB(R_BASS) | RB_DESIGN, AN(2, 0, 0.0f, 2.0f, 0.3f, 0.0f, 900.0f, 0.3f, 2.5f, 0.002f, 0.15f, 0.0f, 0.15f, 0.002f, 0.35f, 0.3f, 0.2f, 0.15f, 0.0f) },
   /* KEYS & PLUCKS */
+  { "GOSPEL ORGAN", RB(R_CHORDS) | RB(R_PLUCK) | RB_LESLIE | RB_DESIGN, FM(3, 1.0f, 0.5f, 2.0f, 6.0f, 1.0f, 0.8f, 0.6f, 0.25f, 3.0f, 3.0f, 3.0f, 0.02f, 1.0f, 1.0f, 1.0f, 0.0f, 0.1f, 0.003f, 0.08f, 0.0f) },
   { "TINE PIANO", RB(R_CHORDS) | RB(R_PLUCK) | RB_DESIGN, FM(1, 1.0f, 1.0f, 1.0f, 7.0f, 1.0f, 0.2f, 0.8f, 0.25f, 2.5f, 0.6f, 3.0f, 1.0f, 0.2f, 0.0f, 0.3f, 0.0f, 0.0f, 0.002f, 0.6f, 0.6f) },
   { "CLAVINET", RB(R_CHORDS) | RB(R_PLUCK) | RB_DESIGN, FM(0, 1.0f, 3.0f, 1.0f, 5.0f, 1.0f, 0.5f, 0.3f, 0.2f, 0.6f, 0.2f, 0.3f, 0.2f, 0.3f, 0.0f, 0.0f, 0.0f, 0.2f, 0.002f, 0.15f, 0.8f) },
   { "HARPSI", RB(R_CHORDS) | RB(R_PLUCK) | RB_DESIGN, AN(0, 1, 12.0f, 4.0f, 0.5f, 0.0f, 3000.0f, 0.2f, 1.0f, 0.001f, 0.5f, 0.1f, 0.4f, 0.001f, 1.0f, 0.0f, 0.5f, 0.0f, 0.0f) },
@@ -125,7 +127,7 @@ static const of_preset DSN[] = {
 #define N_DSN (int)(sizeof DSN / sizeof DSN[0])
 /* the groups: their names and where each begins */
 static const char *const DSN_GROUP[] = { "SOOTHING", "SMOOTH", "WIND & FLUTE", "80S", "SUPERSAW", "BASS", "KEYS & PLUCKS", "LEADS", "DARK", "SPOOKY", "ALIEN" };
-static const uint8_t DSN_AT[] = { 0, 10, 20, 28, 40, 48, 60, 70, 80, 87, 93 };
+static const uint8_t DSN_AT[] = { 0, 10, 20, 28, 40, 48, 60, 71, 81, 88, 94 };
 #define N_DSN_GROUP (int)(sizeof DSN_AT / sizeof DSN_AT[0])
 
 #endif
