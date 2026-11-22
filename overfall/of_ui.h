@@ -502,6 +502,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_SAVE) { ss_host_save(); return; }
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
+    if (u_page == PG_SONG && u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); return; }   /* (PATTERNS' SAVE: not after all) */
     if (u_help) u_help = 0;
     else if (u_from_start && (u_page == PG_MENU || u_page == PG_WIZ)) { u_from_start = 0; m_edit = 0; m_sec = -1; u_page = PG_START; }   /* (came from the start page: back there) */
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }

@@ -380,6 +380,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in
   the plugin), the song files on the card, stick or media folder.
+- **PATTERNS: SAVE is a key** (22 Nov): F3 SAVE, the pads blink, the pad tapped gets the band – also over the
+  composer's own sections (INTRO, VERSE … that COMPOSE puts on pads 1-6). A plain tap still plays a pattern; F3 again or
+  RETURN: not saved.
 - **A groove has a name** (22 Nov): a new groove from the start page is named first (the NAME page: a keyboard on the
   display, Groove001, Groove002 … filled in; DATA / ◀ ▶ / knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE,
   F2 SPACE, F3 abc / ABC, F5 CLEAR, F6 DONE); renamed on the GROOVE's TEMPO page (F1 NAME). The GROOVE lane shows it big

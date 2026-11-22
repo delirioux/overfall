@@ -25,6 +25,8 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
 - [ ] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
+- [ ] PATTERNS: F3 SAVE, the pads blink, tap pad 1 (the composer's INTRO): the band is saved there, nothing switches;
+  F3 again / RETURN: NOT SAVED
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE lane shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; SAVE TO a slot: LOAD A GROOVE lists it by
