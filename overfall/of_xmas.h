@@ -100,7 +100,7 @@ static void xm_note(const xm_ev *e)
     v->active = 1; v->layer = 0; v->note = e->note; v->vel = e->vel; v->held = 0; v->gate = (int32_t)e->len;
     v->freq = v->target = vd_mtof((float)e->note);
     xm_pk[best] = e->kind;
-    pm_on(v, 0, &XM_PP[e->kind]);
+    vo_sounding = 0; pm_on(v, 0, &XM_PP[e->kind]);
     return;
   }
   int best = 0; float q = 1e9f;

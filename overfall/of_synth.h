@@ -339,6 +339,8 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   }
   of_voice *v = &V[best];
   int legato = mono && v->active && v->layer == layer && v->amp.stage && v->amp.stage != 3;
+  int sounding = v->active && v->amp.level > 0.0005f;   /* (still heard: its wave and filter go on – no jump, no click) */
+  vo_sounding = sounding;
   float f = vd_mtof((float)note);
   v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held; v->sus = 0;
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
@@ -360,15 +362,16 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     const an_patch *p = &ly->patch.p.an;
     if (!legato || p->glide <= 0.0f) v->freq = f;
     if (!legato) {
-      v->ph1 = 0.0f; v->ph2 = 0.37f; v->flt.ic1 = v->flt.ic2 = 0.0f; v->nz.s = 0x1234567u + voice_clock * 7919u;
+      if (!sounding) { v->ph1 = 0.0f; v->ph2 = 0.37f; v->flt.ic1 = v->flt.ic2 = 0.0f; }
+      v->nz.s = 0x1234567u + voice_clock * 7919u;
       vd_env_set(&v->amp, p->aa, p->ad, p->as, p->ar, SR); vd_env_set(&v->fenv, p->fa, p->fd, p->fs, p->fr, SR);
       vd_env_gate(&v->amp, 1); vd_env_gate(&v->fenv, 1);
     }
   } else {
     const fm_patch *p = &ly->patch.p.fm;
     v->freq = f;
-    for (int k = 0; k < 4; k++) { v->oph[k] = 0.0f; v->oenv[k] = 1.0f; }
-    v->fb_prev = 0.0f;
+    for (int k = 0; k < 4; k++) { if (!sounding) v->oph[k] = 0.0f; v->oenv[k] = 1.0f; }
+    if (!sounding) v->fb_prev = 0.0f;
     vd_env_set(&v->amp, p->attack, 0.05f, 1.0f, p->release, SR);
     vd_env_gate(&v->amp, 1);
   }

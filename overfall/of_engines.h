@@ -173,10 +173,12 @@ static void nt_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
   #undef NT_SVF
 }
 
+static int vo_sounding;                 /* voice_on: the voice taken is still heard – its state goes on (no jump, no click) */
 static void pm_on(of_voice *v, int vi, const pm_patch *p)
 {
   float f = v->freq;
-  v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; v->pm_t = 0.0f; v->pm_type = p->type;
+  if (!vo_sounding || v->pm_type != p->type) { v->pm_w = 0; v->pm_lp = 0.0f; v->pm_lp2 = 0.0f; }
+  v->pm_t = 0.0f; v->pm_type = p->type;
   if (pm_nature(p->type)) {                              /* nature: rain and the waterfall fade in, drops and thunder at once */
     vd_env_set(&v->amp, p->type == PM_RAIN || p->type == PM_FALLS ? 0.8f : 0.002f, 0.1f, 1.0f, p->release, SR);
     vd_env_gate(&v->amp, 1); nt_on(v, vi, p, 1); return;
@@ -375,7 +377,7 @@ static inline float wt_read(const float *w, float ph)
 
 static void wt_on(of_voice *v, const wt_patch *p)
 {
-  v->ph1 = 0.0f; v->ph2 = 0.5f; v->flt.ic1 = v->flt.ic2 = 0.0f;
+  if (!vo_sounding) { v->ph1 = 0.0f; v->ph2 = 0.5f; v->flt.ic1 = v->flt.ic2 = 0.0f; }
   vd_env_set(&v->amp, p->aa, p->ad, p->as, p->ar, SR);
   vd_env_set(&v->fenv, 0.002f, p->pos_decay, 0.0f, p->pos_decay, SR);
   vd_env_gate(&v->amp, 1); vd_env_gate(&v->fenv, 1);
@@ -430,7 +432,7 @@ static void me_on(of_voice *v, const me_patch *p)
   v->md[0][1] = (float)(key - ME_LO);                    /* (its key; as it is let go, its tape is noted) */
   float back = (float)((me_clock - me_rel[v->layer % OF_LAYERS][key - ME_LO]) / SR) * ME_REWIND;
   float pos = me_pos[v->layer % OF_LAYERS][key - ME_LO] - back; if (pos < 0.0f) pos = 0.0f;
-  v->ph1 = 0.0f; v->ph2 = 0.31f; v->oph[0] = 0.67f; v->flt.ic1 = v->flt.ic2 = 0.0f;
+  if (!vo_sounding) { v->ph1 = 0.0f; v->ph2 = 0.31f; v->oph[0] = 0.67f; v->flt.ic1 = v->flt.ic2 = 0.0f; }
   float att = pos > 0.05f ? 0.004f : p->attack;            /* (mid-tape: the recording's swell is past) */
   vd_env_set(&v->amp, att > 0.004f ? att : 0.004f, 0.2f, 1.0f, p->release > 0.01f ? p->release : 0.01f, SR);
   vd_env_gate(&v->amp, 1);
@@ -546,7 +548,7 @@ static void gr_init(void)
 
 static void gr_on(of_voice *v, const gr_patch *p)
 {
-  for (int g = 0; g < 8; g++) v->gl[g] = 0;
+  if (!vo_sounding) for (int g = 0; g < 8; g++) v->gl[g] = 0;   /* (grains still sounding play out) */
   v->gnext = 0.0f; v->gscan = p->pos;
   vd_env_set(&v->amp, p->aa, 0.2f, 1.0f, p->ar, SR);
   vd_env_gate(&v->amp, 1);
