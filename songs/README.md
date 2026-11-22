@@ -5,7 +5,7 @@ minutes, then round again:
 
 | # | Part | Key | Tempo | Meter | Dressed with |
 |---|------|-----|-------|-------|--------------|
-| 1 | AMBIENT | D dorian | 90 | 4/4 | the pad ORBITs in Siren Space, an LFO opens its filter over 4 bars, the lead drifts across |
+| 1 | AMBIENT | D dorian | 90 | 4/4 | smooth: E PIANO, DREAMY PAD SOFT, REEL STRINGS, WARM BASS SOFT; the pad slowly ORBITs, an LFO gently opens it |
 | – | SEGUE | | 90 → 124 | | the tempo glides, the rest fades out and in |
 | 2 | HOUSE | A dorian | 124 | 4/4 | PUMP (sidechain) on chords, pad and bass, the filter breathing, a FILTER pedal |
 | – | SEGUE | | 124 → 138 | | |

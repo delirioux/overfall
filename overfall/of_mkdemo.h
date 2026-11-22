@@ -75,9 +75,8 @@ static void mk_dress(int d)
   (void)dr;
   switch (d) {
   case MX_AMBIENT:
-    mk_space(pd >= 0 ? pd : ch, MV_ORBIT, 4, 0.8f, 0.6f);
-    mk_lfo_sound(pd >= 0 ? pd : ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);       /* the pad opens and closes over 4 bars */
-    mk_lfo_plain(ld, 0, LFD_PAN, LFS_TRI, 5, 0.7f);
+    mk_space(pd >= 0 ? pd : ch, MV_ORBIT, 4, 0.5f, 0.5f);                            /* the pad slowly round you */
+    mk_lfo_sound(pd >= 0 ? pd : ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.25f);      /* and gently opening over 4 bars */
     break;
   case MX_HOUSE:
     if (ch >= 0) set_pump(ch, 0.75f);
@@ -150,6 +149,15 @@ static void mk_tick(void)
     wz_from_style(m->st);
     WZ.key = m->key; WZ.scale = m->scale; WZ.bpm = m->bpm; WZ.meter = m->meter;
     if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
+    if (m->dress == MX_AMBIENT) {                        /* the way in: smooth – electric piano, a soft pad, tape strings, a soft bass */
+      static const struct { uint8_t role; const char *nm; } SM[] = { { R_CHORDS, "E PIANO" }, { R_PAD, "DREAMY PAD SOFT" }, { R_PAD, "REEL STRINGS" }, { R_BASS, "WARM BASS SOFT" } };
+      WZ.nl = 0;
+      for (int i = 0; i < 4; i++) {
+        uint16_t k = wz_find(SM[i].nm);
+        if (k == TP_NONE) { mk_log("MKDEMO NO SOUND", i); continue; }
+        WZ.role[WZ.nl] = SM[i].role; WZ.snd[WZ.nl] = k; wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
+      }
+    }
     if (m->swing >= 0.0f) WZ.swing = m->swing;
     wz_form(FORM_LOOP); wz_roll();
     wz_build();
