@@ -82,7 +82,7 @@ Legend: **KEEP** · **MERGE** (two places become one) · **HIDE** (under MORE / 
 | NOW PLAYING | COMPOSER · TEMPO · SWING · MOOD · FORM · SECTION · KEY CHANGE · CHORDS | **CUT**: the GROOVE lane has them (to check one by one: SECTION and MOOD) |
 | | HAND PLAY | **HIDE** (MORE, into MIDI) |
 | | REC (NOTES INTO A PART) | **CUT** (SEQ F5) |
-| SESSIONS | SAVE TO · LOAD · EXPORT · LOAD A GROOVE · AT POWER-ON | **KEEP** (5) |
+| SESSIONS | EXPORT · LOAD A GROOVE · AT POWER-ON | **KEEP** (3; SAVE TO / LOAD gone 22 Nov: every groove keeps itself) |
 | CONNECTIONS | MIDI, CLOCK & CV · CLK IN · PEDAL · CUE · FIRMWARE LIBRARY | **HIDE** (MORE > CONNECTIONS; CLK IN into MIDI) |
 | | HEADPHONES | **KEEP** |
 | SYSTEM | THEME · CHRISTMAS | **KEEP** (2) |

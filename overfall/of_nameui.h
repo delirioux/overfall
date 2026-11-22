@@ -47,14 +47,23 @@ static const char *gname_or_style(char *o)
   return s1 == 255 ? "A GENERATED GROOVE" : s1 == 254 ? "AN EMPTY GROOVE" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "GROOVE";
 }
 
+/* the next Groove001, Groove002 … (taken: the number counts on) */
+static void gname_next(char *o, int take)
+{
+  uint16_t c = 0; vibe_store_read("gnum", &c, sizeof c);
+  int k = c % 999 + 1, n = 0;
+  for (const char *q = "Groove"; *q; q++) o[n++] = *q;
+  o[n++] = (char)('0' + k / 100); o[n++] = (char)('0' + k / 10 % 10); o[n++] = (char)('0' + k % 10); o[n] = 0;
+  if (take) { c++; vibe_store_write("gnum", &c, sizeof c); }
+}
+/* a groove saved without a name gets one (of_session.h) */
+static void gname_default(void) { char b[NM_LEN + 1]; gname_next(b, 1); gname_send(b); }
+
 static void nm_open(int then)
 {
   memset(nm_buf, 0, sizeof nm_buf);
   if (then >= 0) {                                       /* a new groove: Groove001, Groove002 … (the next number) */
-    uint16_t c = 0; vibe_store_read("gnum", &c, sizeof c);
-    int k = c % 999 + 1, n = 0;
-    for (const char *q = "Groove"; *q; q++) nm_buf[n++] = *q;
-    nm_buf[n++] = (char)('0' + k / 100); nm_buf[n++] = (char)('0' + k / 10 % 10); nm_buf[n++] = (char)('0' + k % 10);
+    gname_next(nm_buf, 0);
     nm_lower = 0;
   } else {                                               /* a rename: as it is */
     for (int i = 0; i < NM_LEN && PUB.gname[i]; i++) nm_buf[i] = PUB.gname[i];
@@ -68,7 +77,7 @@ static void nm_done(void)
 {
   while (nm_len > 0 && nm_buf[nm_len - 1] == ' ') nm_buf[--nm_len] = 0;   /* (no spaces at the end) */
   if (nm_then >= 0) {
-    uint16_t c = 0; vibe_store_read("gnum", &c, sizeof c); c++; vibe_store_write("gnum", &c, sizeof c);
+    { char t[NM_LEN + 1]; gname_next(t, 1); }
     memcpy(u_gname_next, nm_buf, sizeof u_gname_next); u_gname_pend = 1;
     int then = nm_then; nm_then = -1;
     u_page = PG_START;

@@ -134,14 +134,10 @@ static int songset_event(const vibe_event *e)
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
   if (ss_tab == SS_NEW) {
-    static uint64_t armed;
     switch (e->id) {
     case VB_F1: wz_open(); return 1;
     case VB_F2: new_groove(); go_home(); return 1;
-    case VB_F3:
-      if (armed && vibe_frames() < armed) { armed = 0; empty_groove(); }
-      else { armed = vibe_frames() + (uint64_t)(SR * 3.0f); toast("F3 AGAIN: EMPTY (THE GROOVE NOW GOES)"); }
-      return 1;
+    case VB_F3: if (!gs_hold(empty_go, 0)) empty_go(0); return 1;   /* (this groove is kept: no F3 AGAIN) */
     case VB_F4: go_home(); demo_start(); return 1;
     default: break;
     }

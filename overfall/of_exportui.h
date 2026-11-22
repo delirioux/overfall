@@ -382,9 +382,13 @@ static int xi_is_song(const char *n)
   for (int i = 0; i < 9; i++) if ((n[l - 9 + i] | 32) != x[i]) return 0;
   return 1;
 }
+static char xi_wait[VIBE_MEDIA_PATH];
+static void xi_go(int a) { (void)a; xi_start(xi_wait); }
 static void xi_start(const char *path)
 {
   if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
+  if (path != xi_wait) { int n = 0; while (path[n] && n < VIBE_MEDIA_PATH - 1) { xi_wait[n] = path[n]; n++; } xi_wait[n] = 0; }
+  if (gs_hold(xi_go, 0)) return;                         /* (the groove now saved first) */
   memset(&XI, 0, sizeof XI);
   int n = 0; while (path[n] && n < VIBE_MEDIA_PATH - 1) { XI.path[n] = path[n]; n++; } XI.path[n] = 0;
   XI.on = 1; XI.stage = 0; xi_data = xi_mem; xi_cap = sizeof xi_mem;
@@ -402,9 +406,11 @@ static int xi_take(void *d, uint64_t off, int n)       /* as vibe_media_read: fr
   memcpy(d, xi_mem + DEMO_AT + off, (size_t)n);
   return n;
 }
+static void demo_go(int a) { (void)a; demo_start(); }
 static void demo_start(void)
 {
   if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
+  if (gs_hold(demo_go, 0)) return;                       /* (the groove now saved first) */
   uint8_t *o = xi_mem + DEMO_AT; uint32_t n = 0, p = 0;
   while (p < DEMO_PACKED && n < DEMO_RAW) {             /* the packing: tools/mkdemo.py */
     uint32_t t = DEMO_Z[p++];

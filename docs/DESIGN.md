@@ -376,6 +376,13 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (20 Nov: the band starts empty – the last session is
   LOAD A GROOVE › THE LAST SESSION; a DAW's project still comes back as it kept it); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
+- **Grooves, not slots** (22 Nov): one way to keep a groove. Every groove gets its own place on the device (50; 0 stays
+  a DAW's, 9 EXPORT's) the first time AUTOSAVE keeps it; unnamed it gets the next GrooveNNN. Starting another groove or
+  loading one saves this one first ("SAVING THIS GROOVE FIRST"). LOAD A GROOVE lists PLAY THE DEMO, the grooves by name,
+  the last used on top (key, scale, tempo), then the song files; F2 DELETE (twice) on a groove. At 50 the one not opened
+  longest makes room, said in a toast. MENU › SESSIONS lost SAVE TO and LOAD; EMPTY needs no second push any more.
+  Old slots 1–8 are grooves now; the old autosave (place 0) shows as THE LAST SESSION until it is saved as a groove.
+  AT POWER-ON › THE LAST SESSION opens the groove used last.
 - **LOAD A GROOVE, one screen** (20 Nov): PLAY THE DEMO, the filled saved slots (SLOT 1–8, with key and tempo), then
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in

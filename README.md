@@ -48,14 +48,14 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Looks:** ten themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE); the
   picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
   and the browser.
-- **A start page** at power-on: a new empty groove, load a groove (the demo, your saved slots, song files), or generate
+- **A start page** at power-on: a new empty groove, load a groove (the demo, your grooves, song files), or generate
   one (at once or step by step); **the demo** is a five-minute tour – eight styles, eight keys, 4/4, 7/8, 3/4, 6/8 and 5/4, tempo glides,
   a key change – built in ([songs/](songs/)).
 - **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
   and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
   brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
 - **UNDO / REDO** (SHIFT + ◀ / ▶) for everything you change, 24 steps, while the band plays on.
-- **Sessions:** saved on the device with their samples and takes (8 slots), AUTOSAVE every 45 s when something changed, back at power-on, kept with your DAW project;
+- **Sessions:** every groove kept on the device by name with its samples and takes (up to 50; AUTOSAVE every 45 s when something changed), back at power-on, kept with your DAW project;
   **EXPORT** the song as a `.overfall` file (IMPORT it on any VIBE FM), as a WAV mix and as WAV stems (a layer each, plus
   the room) – 32-bit float, 24-bit or 16-bit.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.

@@ -29,7 +29,8 @@ static void ss_name(char *o, int slot, const char *file, int k)
 {
   int n = 0;
   for (const char *p = "sessions/"; *p; p++) o[n++] = *p;
-  o[n++] = (char)('0' + slot); o[n++] = '/';
+  if (slot >= 10) o[n++] = (char)('0' + slot / 10);      /* (sessions/0 .. sessions/51) */
+  o[n++] = (char)('0' + slot % 10); o[n++] = '/';
   for (const char *p = file; *p; p++) o[n++] = *p;
   if (k >= 0) { if (k >= 10) o[n++] = (char)('0' + k / 10); o[n++] = (char)('0' + k % 10); }
   o[n] = 0;
@@ -396,9 +397,11 @@ static int ss_read_head(int slot)
   return ss_head_ok(&SSF.h);
 }
 
+static int gs_hold(void (*f)(int), int a);
 static void ss_load(int slot)
 {
   if (ss_state != SS_IDLE) return;
+  if (gs_hold(ss_load, slot)) return;                   /* (the groove now saved first) */
   if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
   ss_slot = slot; ss_state = SS_LOAD_CLEAR;
   cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
@@ -406,25 +409,81 @@ static void ss_load(int slot)
   toast("LOADING ...");
 }
 
-/* power-on (vibe_on_init, before the audio runs): the last session straight in */
-static void ss_resume(void)
+/* ---- GROOVES (22 Nov): every groove its own place – 1-8 and 10-51, 50 of them (0: a DAW's, 9: EXPORT's) – and AUTOSAVE
+   keeps it there; a new groove takes its place at its first save. LOAD A GROOVE lists them, the last used on top; at 50
+   the one not opened longest makes room. Starting another groove (or loading one) saves this one first. ---------------- */
+#define GS_MAX 50
+static int ss_cur = -1;                 /* the groove's place now (-1: none yet) */
+static uint8_t gs_from0;                /* loaded from place 0 (the old LAST SESSION): saved as a groove, 0 goes */
+static uint16_t gs_order[SS_SLOTS], gs_seq;
+static uint8_t gs_ord_in;
+static void (*gs_then)(int); static int gs_arg;
+static void gname_default(void);        /* (of_nameui.h: Groove001 …) */
+static int gs_ok(int s) { return s >= 1 && s < SS_SLOTS && s != SS_XSLOT; }
+static int gs_hostkept(void) { uint8_t h = 0; vibe_store_read("hostkept", &h, 1); return h; }
+static void gs_ord(void)
 {
-  int had = vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) == (int)sizeof ss_resume_set;
-  if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
-  if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
-  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
-  /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
-  uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
-  if ((pw_mode != PW_LAST && !(pw_mode == PW_ASK && host)) || !ss_read_head(ss_resume_set.slot)) return;
-  uint8_t play = a_playing;
-  ss_audio_op(SS_OP_CLEAR);
-  ss_fill_pools(ss_resume_set.slot);
-  ss_heavy_bypass(&SSF.s);
-  ss_audio_op(SS_OP_APPLY);
-  a_playing = play;                                        /* AT START decides, as for a new groove */
-  ss_ui_from(&SSF.s);
-  ss_resumed = 1;
-  ss_mark = 1;
+  if (gs_ord_in) return;
+  gs_ord_in = 1; memset(gs_order, 0, sizeof gs_order);
+  vibe_store_read("gorder", gs_order, sizeof gs_order);
+  for (int s = 0; s < SS_SLOTS; s++) if (gs_order[s] > gs_seq) gs_seq = gs_order[s];
+}
+static unsigned gs_age(int s) { gs_ord(); return s >= 0 && s < SS_SLOTS ? gs_order[s] : 0; }
+static void gs_touch(int s) { if (!gs_ok(s)) return; gs_ord(); gs_order[s] = ++gs_seq; vibe_store_write("gorder", gs_order, sizeof gs_order); }
+/* a place emptied: every file under sessions/<s>/ */
+static void gs_delete(int s)
+{
+  static char L[16384]; char pre[24]; ss_name(pre, s, "", -1);
+  for (int round = 0; round < 8; round++) {             /* (a list as long as fits: again, until none is left) */
+    int n = vibe_store_list(L, (int)sizeof L - 1), del = 0; if (n <= 0) break; L[n] = 0;
+    for (char *p = L; *p; ) {
+      char *e = p; while (*e && *e != '\n') e++;
+      char c = *e; *e = 0;
+      const char *a = p, *b = pre; while (*b && *a == *b) { a++; b++; }
+      if (!*b) { vibe_store_delete(p); del++; }
+      *e = c; p = c ? e + 1 : e;
+    }
+    if (!del) break;
+  }
+  gs_ord(); gs_order[s] = 0; vibe_store_write("gorder", gs_order, sizeof gs_order);
+  ss_info_ok = 0; if (ss_cur == s) ss_cur = -1;
+}
+/* a place for a new groove: a free one, else the one not opened longest (it makes room, said so) */
+static int gs_alloc(void)
+{
+  if (!ss_info_ok) ss_info_load();
+  for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && !ss_info[s].ok) return s;
+  gs_ord(); int old = -1;
+  for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && (old < 0 || gs_order[s] < gs_order[old])) old = s;
+  { char t[48]; int n = 0; const char *q; for (q = "50 GROOVES: "; *q; q++) t[n++] = *q;
+    for (q = ss_info[old].name[0] ? ss_info[old].name : "THE OLDEST"; *q && n < 30; q++) t[n++] = *q;
+    for (q = " MADE ROOM"; *q; q++) t[n++] = *q; t[n] = 0; toast(t); }
+  gs_delete(old);
+  return old;
+}
+/* anything in it worth a place? (an empty band without patterns: no) */
+static int gs_worth(void) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) return 1; for (int k = 0; k < PT_N; k++) if (PT[k].used) return 1; return 0; }
+/* this groove saved into its place now (quietly) */
+static void gs_save_now(void)
+{
+  if (!gs_worth()) return;
+  if (!gs_ok(ss_cur)) ss_cur = gs_alloc();
+  if (!PUB.gname[0]) gname_default();                    /* (every groove a name: Groove001 …) */
+  ss_quiet = 1; ss_save(ss_cur);
+}
+/* before another groove (new or loaded): this one saved first, if it changed – then f(a) goes on */
+static uint32_t ss_state_hash(void);
+static uint32_t ss_auto_h;
+static int gs_hold(void (*f)(int), int a)
+{
+  if (gs_then || ss_state != SS_IDLE || ss_mark || !gs_worth()) return 0;
+  uint32_t h = ss_state_hash();
+  if (h == ss_auto_h) return 0;
+  ss_auto_h = h; gs_then = f; gs_arg = a;
+  gs_save_now();
+  if (ss_state == SS_IDLE) { gs_then = 0; return 0; }    /* (it could not start: go on) */
+  toast("SAVING THIS GROOVE FIRST");
+  return 1;
 }
 
 /* every frame: the audio flow's answers */
@@ -441,7 +500,9 @@ static void ss_work(void)
     int ok = ss_write(ss_slot) == 0;
     if (ss_slot == SS_XSLOT) ss_x_done = ok ? 1 : -1;      /* EXPORT's song file: it writes on from here */
     else if (ss_quiet) { if (!ok) toast("AUTOSAVE FAILED: THE CARD IS FULL?"); }
-    else if (ok) { ss_say("SAVED TO SLOT ", ss_slot); ss_mark = 1; ss_auto_at = 0; } else toast("SAVING FAILED: THE CARD IS FULL?");
+    else if (ok) { toast("SAVED"); ss_mark = 1; ss_auto_at = 0; } else toast("SAVING FAILED: THE CARD IS FULL?");
+    if (ok && gs_ok(ss_slot)) { gs_touch(ss_slot); ss_info_ok = 0; if (gs_from0) { gs_from0 = 0; if (!gs_hostkept()) gs_delete(0); } }   /* (the list: newest on top; the old LAST SESSION, saved as a groove: gone) */
+    if (gs_then) { void (*f)(int) = gs_then; gs_then = 0; f(gs_arg); }   /* (what waited for this groove to be saved) */
     ss_quiet = 0;
   } else if (ss_state == SS_LOAD_CLEAR) {
     ss_fill_pools(ss_slot);
@@ -465,16 +526,48 @@ static void ss_work(void)
       if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }
       else toast("THE SONG IS IN: PRESS PLAY");
     }
-    else ss_say("LOADED SLOT ", ss_slot);
+    else toast("LOADED");
+    ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);   /* (this groove's place: AUTOSAVE keeps it there) */
     if (by) toast("MORE THAN TWO VOCODERS OR HARMONYS: THE REST ON BYPASS");
     ss_mark = 1; ss_auto_at = vibe_frames();              /* AUTOSAVE: this is what is saved (looked at once the load is in) */
   }
 }
 
-/* ---- AUTOSAVE: every 45 s, if the session changed, it is kept in slot AUTO (0) – quietly; a crash or a pulled plug
+/* the groove used last (power-on's THE LAST SESSION): -1 none */
+static int gs_last(void)
+{
+  if (!ss_info_ok) ss_info_load();
+  gs_ord(); int b = -1;
+  for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && ss_info[s].ok == 1 && (b < 0 || gs_order[s] > gs_order[b])) b = s;
+  return b;
+}
+
+/* power-on (vibe_on_init, before the audio runs): the last session straight in */
+static void ss_resume(void)
+{
+  int had = vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) == (int)sizeof ss_resume_set;
+  if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
+  if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
+  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
+  /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
+  uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
+  if (pw_mode == PW_LAST && !host) { int g = gs_last(); if (g > 0) ss_resume_set.slot = (uint8_t)g; }   /* (the groove used last; else the old place 0) */
+  if ((pw_mode != PW_LAST && !(pw_mode == PW_ASK && host)) || !ss_read_head(ss_resume_set.slot)) return;
+  uint8_t play = a_playing;
+  ss_audio_op(SS_OP_CLEAR);
+  ss_fill_pools(ss_resume_set.slot);
+  ss_heavy_bypass(&SSF.s);
+  ss_audio_op(SS_OP_APPLY);
+  a_playing = play;                                        /* AT START decides, as for a new groove */
+  ss_ui_from(&SSF.s);
+  ss_resumed = 1;
+  ss_mark = 1;
+  ss_cur = gs_ok(ss_resume_set.slot) ? ss_resume_set.slot : -1; gs_from0 = ss_resume_set.slot == 0;
+}
+
+/* ---- AUTOSAVE: every 45 s, if the session changed, it is kept in its place (GROOVES above) – quietly; a crash or a pulled plug
    costs at most that much. Not on the start page, not while recording, saving, exporting or importing. ---------------- */
 static of_session ss_tmp;
-static uint32_t ss_auto_h;
 static uint32_t ss_state_hash(void)
 {
   VIBE_ACQUIRE();
@@ -496,7 +589,7 @@ static void ss_autosave(int busy)
   if (ss_mark) { ss_mark = 0; ss_auto_h = h; return; }   /* (just loaded or saved: nothing new) */
   if (h == ss_auto_h || u_page == PG_START) return;
   ss_auto_h = h;
-  ss_quiet = 1; ss_save(0);
+  gs_save_now();
 }
 
 /* ---- UNDO / REDO (SHIFT + LEFT / SHIFT + RIGHT; the audio flow's part: of_undo.h) ---------------------------------- */

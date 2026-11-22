@@ -738,28 +738,41 @@ static void sb_enter(void)
   else ld_start(p, THEN_PREVIEW);
 }
 
-/* the song loader's rows: -1 THE DEMO, -2 THE LAST SESSION (autosaved), -2 - n the saved SLOT n (1-8, only the filled ones), then the browser's sources,
- * folders and song files (no WAVs) */
+/* the song loader's rows: -1 THE DEMO, -2 - n the groove in place n (the last used on top; 0: THE LAST SESSION from before), then the
+ * browser's sources, folders and song files (no WAVs) */
 static int sf_slot_ok(int slot);                 /* (of_menu.h) */
 static void sf_slot_info(int slot, char *o);
 static const char *sf_slot_name(int slot, const char *dflt);   /* (of_menu.h: its NAME, else SLOT n) */
 static void ss_load(int slot);                   /* (of_session.h) */
+static unsigned gs_age(int s);                   /* (of_session.h: the groove's order, newest highest) */
+static void gs_delete(int s);
 static int sf_rows(int *r)
 {
   int n = 0; r[n++] = -1;
-  for (int k = 0; k <= 8; k++) if (sf_slot_ok(k)) r[n++] = -2 - k;
+  int m = n;
+  for (int k = 1; k < SS_SLOTS; k++) if (sf_slot_ok(k)) {   /* (newest first: put in by its order) */
+    int j = n++; while (j > m && gs_age(-2 - r[j - 1]) < gs_age(k)) { r[j] = r[j - 1]; j--; } r[j] = -2 - k;
+  }
+  if (sf_slot_ok(0)) r[n++] = -2;
   for (int i = 0; i < sb_n && n < SB_MAX + 1; i++) if (sb_e[i].kind != 0 || xi_is_song(sb_e[i].name)) r[n++] = i;
   return n;
 }
 static void demo_start(void);
 static int songfile_event(const vibe_event *e)
 {
-  static int r[SB_MAX + 9]; int n = sf_rows(r);
+  static int r[SB_MAX + SS_SLOTS + 1]; int n = sf_rows(r);
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id == VE_DATA || e->id == VE_1) { sf_sel += e->id == VE_DATA ? wl(e->value > 0 ? 1 : -1) : (e->value > 0 ? 1 : -1); if (sf_sel < 0) sf_sel = 0; if (sf_sel >= n) sf_sel = n - 1; }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  static int del_armed = -99;
+  if (e->id == VB_F2 && r[sf_sel % n] < -1) {             /* DELETE a groove: pushed twice */
+    int i = r[sf_sel % n];
+    if (del_armed != i) { del_armed = i; toast("F2 AGAIN: DELETE THIS GROOVE"); return 1; }
+    del_armed = -99; gs_delete(-2 - i); toast("DELETED"); return 1;
+  }
+  del_armed = -99;
   if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1) {
     int i = r[sf_sel % n];
     if (i == -1) { go_home(); demo_start(); return 1; }
@@ -820,7 +833,7 @@ static int sf_nslots(const int *r, int n) { int k = 0; for (int j = 0; j < n; j+
 static void draw_songfiles(void)
 {
   vg_text("LOAD A GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  static int r[SB_MAX + 9]; int n = sf_rows(r);
+  static int r[SB_MAX + SS_SLOTS + 1]; int n = sf_rows(r);
   if (sf_sel >= n) sf_sel = n - 1;
   static int top; if (sf_sel < top) top = sf_sel; if (sf_sel >= top + 7) top = sf_sel - 6;
   vg_rect(4, 50, 472, 230, PANEL);
@@ -828,7 +841,7 @@ static void draw_songfiles(void)
     int row = top + k, i = r[row], y = 56 + k * 32, sel = row == sf_sel;
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
-    char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' - 2 - i);
+    char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */
     const char *src = i == -1 ? "PLAY THE DEMO" : i == -2 ? "THE LAST SESSION" : i < -1 ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
     for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(i >= 0 && *q >= 'a' && *q <= 'z' ? *q - 32 : *q);   /* (a file in capitals; a groove as it was named) */
     nm[m] = 0;
@@ -837,8 +850,8 @@ static void draw_songfiles(void)
     if (i < -1) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
   if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO SONG FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
-  static const char *const F[6] = { "LOAD", "", "", "", "", "" };
-  fkeys(F, 0);
+  static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "" }, *const G[6] = { "LOAD", "", "", "", "", "" };
+  fkeys(n && r[sf_sel % n] < -1 ? F : G, 0);
 }
 
 static void draw_samples(void)

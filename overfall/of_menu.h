@@ -68,7 +68,7 @@ static void settings_save(void)
 }
 
 /* gone since 22 Nov (GENERATE and EVOLVE on HOME; a groove is a loop, a song your patterns): never shown, never picked */
-static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM; }
+static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
 static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD && !m_gone(i); }
 
 /* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
@@ -139,7 +139,7 @@ static void by_hand(void)
   toast("AN EMPTY GROOVE: ADD A LANE (F1), PLAY IT OR GENERATE (F4)");
 }
 /* LOAD A GROOVE's saved slots: filled (this build's), and their key and tempo */
-static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1 && (slot || ss_resume_set.slot == 0); }   /* (0: THE LAST SESSION, the autosaved one) */
+static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1 && slot != SS_XSLOT && (slot || !gs_hostkept()); }   /* (0: THE LAST SESSION from before the grooves; a DAW's is back already) */
 static const char *sf_slot_name(int slot, const char *dflt) { return ss_info[slot].name[0] ? ss_info[slot].name : dflt; }
 static void sf_slot_info(int slot, char *o)
 {
@@ -160,6 +160,7 @@ static void gig_open(void)
 
 static void empty_groove(void)
 {
+  ss_cur = -1;                                           /* (a new groove: its own place at its first save) */
   of_tmpl t; memset(&t, 0, sizeof t);
   t.style = ST_SURPRISE; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   t.plen = 4; for (int i = 0; i < 4; i++) t.prog[i] = PUB.prog[i] % 7;
@@ -173,8 +174,12 @@ static void empty_groove(void)
   go_home();
 }
 
+static void new_go(int a) { (void)a; new_groove(); }
+static void empty_go(int a) { empty_groove(); if (a) { cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; } }
 static void new_groove(void)
 {
+  if (gs_hold(new_go, 0)) return;                        /* (the groove now saved first) */
+  ss_cur = -1;
   uint64_t f = vibe_frames();
   cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
   toast("A NEW GROOVE");
@@ -228,8 +233,7 @@ static int menu_event(const vibe_event *e)
       m_confirm = -1; ss_load(m_load_slot); return 1;
     }
     if (m_sel == M_EMPTY) {
-      if (m_confirm != M_EMPTY) { m_confirm = M_EMPTY; toast("ENTER AGAIN: EMPTY (THE GROOVE NOW GOES)"); return 1; }
-      m_confirm = -1; empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; return 1;   /* (COMPOSE START CLEAN: the composer ON) */
+      m_confirm = -1; if (!gs_hold(empty_go, 1)) empty_go(1); return 1;   /* (this groove is kept: no ENTER AGAIN) */   /* (COMPOSE START CLEAN: the composer ON) */
     }
     m_confirm = -1;
     if (m_sel == M_RESUME) menu_change(M_RESUME, 1.0f);
@@ -271,7 +275,7 @@ static void menu_value(int i, char *out)
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_DEMO: case M_EMPTY: { const char *s = "ENTER"; if (i == M_EMPTY) s = "ENTER TWICE"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_DEMO: case M_EMPTY: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_AUTOSTART: { const char *s = SET.autostart ? "THE BAND PLAYS" : "WAIT FOR PLAY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }

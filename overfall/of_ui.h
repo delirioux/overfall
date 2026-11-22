@@ -117,6 +117,7 @@ static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */
+static void new_groove(void);              /* (of_menu.h) */
 static void gname_flush(void);             /* (of_nameui.h) */
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
@@ -651,7 +652,7 @@ void vibe_on_event(const vibe_event *e)
     switch (e->id) {
     case VB_F2: c_open(); u_page = PG_CATCH; break;
     case VB_F1:
-      if (u_shift) { uint64_t f = vibe_frames(); cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f); toast("A NEW GROOVE"); }
+      if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
     case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
