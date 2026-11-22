@@ -9,49 +9,52 @@
 #ifndef OF_ADDUI_H
 #define OF_ADDUI_H
 
-enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY };
+enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY, AK_HEAD };   /* (HEAD: a group's name, not picked) */
 typedef struct { const char *name, *what; uint8_t kind, role; const char *sound; uint8_t style; } of_addrow;
-static const of_addrow ADDROW[] = {
-  /* ready-made: a sound and a way of playing, the part written to the chords there are */
-  { "STRING BED",      "TAPE VIOLINS, LONG CHORDS",                      AK_READY, R_PAD, "REEL STRINGS", AS_SPARSE },
-  { "REELTAPE FLUTES", "THE TAPE FLUTES, SOFT CHORDS",                        AK_READY, R_PAD, "REEL FLUTE", AS_AUTO },
-  { "REELTAPE CHOIR",  "AAH ON THE CHORDS",                                   AK_READY, R_PAD, "REEL CHOIR", AS_SPARSE },
-  { "BRASS STABS",     "SHORT HITS ON THE CHORDS",                            AK_READY, R_CHORDS, "REEL BRASS", AS_SPARSE },
-  { "ORGAN",           "CHORDS IN RHYTHM",                                    AK_READY, R_CHORDS, "ORGAN", AS_AUTO },
-  { "KEYS",            "ELECTRIC KEYS, COMPING",                              AK_READY, R_CHORDS, "PPG KEYS", AS_AUTO },
-  { "PIZZICATO",       "PLUCKED STRINGS, LIGHT",                              AK_READY, R_PLUCK, "NYLON", AS_SPARSE },
-  { "ARPEGGIO",        "THE CHORDS UP AND DOWN IN 16THS",                     AK_READY, R_PLUCK, "DIGI PLUCK", AS_ARP },
-  { "GATED PAD",       "A PAD CHOPPED BY THE TRANCE GATE",                    AK_READY, R_PAD, "SWEEP PAD", AS_GATE },
-  { "MARIMBA",         "WOODEN BARS, A RUNNING FIGURE",                       AK_READY, R_PLUCK, "MARIMBA", AS_AUTO },
-  { "BELL MELODY",     "A TUNE ON BELLS, ON TOP",                             AK_READY, R_LEAD, "BELLS", AS_AUTO },
-  { "FLUTE MELODY",    "A TUNE ON A FLUTE",                                   AK_READY, R_LEAD, "FLUTE", AS_AUTO },
+static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up – each group its role first, the composer's sound) */
+  { "PERCUSSION", 0, AK_HEAD, 0, 0, 0 },
+  { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
+  { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC, 0, 0 },
+  { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
+  { "BASS", 0, AK_HEAD, 0, 0, 0 },
+  { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },
   { "SUB BASS",        "LOW AND FEW NOTES",                                   AK_READY, R_BASS, "SUB BASS", AS_SPARSE },
   { "BUSY BASS",       "A MOVING BASS LINE",                                  AK_READY, R_BASS, "ROUND BASS", AS_BUSY },
-  { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
+  { "HARMONY", 0, AK_HEAD, 0, 0, 0 },
+  { "CHORDS",          "THE HARMONY, IN RHYTHM",                              AK_ROLE, R_CHORDS, 0, 0 },
+  { "PAD",             "LONG CHORDS UNDERNEATH",                              AK_ROLE, R_PAD, 0, 0 },
+  { "STRING BED",      "TAPE VIOLINS, LONG CHORDS",                      AK_READY, R_PAD, "REEL STRINGS", AS_SPARSE },
+  { "ORGAN",           "CHORDS IN RHYTHM",                                    AK_READY, R_CHORDS, "ORGAN", AS_AUTO },
+  { "KEYS",            "ELECTRIC KEYS, COMPING",                              AK_READY, R_CHORDS, "PPG KEYS", AS_AUTO },
+  { "BRASS STABS",     "SHORT HITS ON THE CHORDS",                            AK_READY, R_CHORDS, "REEL BRASS", AS_SPARSE },
+  { "GATED PAD",       "A PAD CHOPPED BY THE TRANCE GATE",                    AK_READY, R_PAD, "SWEEP PAD", AS_GATE },
+  { "REELTAPE CHOIR",  "AAH ON THE CHORDS",                                   AK_READY, R_PAD, "REEL CHOIR", AS_SPARSE },
+  { "REELTAPE FLUTES", "THE TAPE FLUTES, SOFT CHORDS",                        AK_READY, R_PAD, "REEL FLUTE", AS_AUTO },
+  { "MELODY", 0, AK_HEAD, 0, 0, 0 },
+  { "LEAD",            "A MELODY ON TOP",                                     AK_ROLE, R_LEAD, 0, 0 },
+  { "PLUCK",           "SHORT NOTES, AN ARPEGGIO FEEL",                       AK_ROLE, R_PLUCK, 0, 0 },
+  { "MARIMBA",         "WOODEN BARS, A RUNNING FIGURE",                       AK_READY, R_PLUCK, "MARIMBA", AS_AUTO },
+  { "PIZZICATO",       "PLUCKED STRINGS, LIGHT",                              AK_READY, R_PLUCK, "NYLON", AS_SPARSE },
+  { "ARPEGGIO",        "THE CHORDS UP AND DOWN IN 16THS",                     AK_READY, R_PLUCK, "DIGI PLUCK", AS_ARP },
+  { "FLUTE MELODY",    "A TUNE ON A FLUTE",                                   AK_READY, R_LEAD, "FLUTE", AS_AUTO },
+  { "BELL MELODY",     "A TUNE ON BELLS, ON TOP",                             AK_READY, R_LEAD, "BELLS", AS_AUTO },
+  { "ANSWER",          "IT LISTENS TO THE LAYER YOU'RE ON AND PLAYS BACK",    AK_READY, R_LEAD, "SOFT LEAD", AS_ANSWER },
+  { "ATMOSPHERE", 0, AK_HEAD, 0, 0, 0 },
+  { "SFX",             "AIR, MOVEMENT AND EFFECTS IN THE BACK",               AK_ROLE, R_TEXTURE, 0, 0 },
   { "DRONE",           "A SLOW BED THAT HARDLY MOVES",                        AK_READY, R_TEXTURE, "DRIFT", AS_SPARSE },
   { "CHOIR CLOUD",     "GRAINS OF VOICES, FLOATING",                          AK_READY, R_TEXTURE, "CLOUD PAD", AS_SPARSE },
-  { "ANSWER",          "IT LISTENS TO THE LAYER YOU'RE ON AND PLAYS BACK",    AK_READY, R_LEAD, "SOFT LEAD", AS_ANSWER },
   { "RAIN",            "RAIN ON THE ROOF: AMOUNT, DEPTH, BRIGHT",             AK_READY, R_TEXTURE, "RAIN", AS_SPARSE },
   { "WATERFALL",       "FALLING WATER, CHURNING ON ITS OWN",                  AK_READY, R_TEXTURE, "WATERFALL", AS_SPARSE },
   { "DROPLETS",        "DRIPS IN A CAVE, ON THE KEY'S PITCH",                 AK_READY, R_TEXTURE, "DROPLETS", AS_SPARSE },
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
-  /* a role: the composer picks the sound */
-  { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
-  { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },
-  { "CHORDS",          "THE HARMONY, IN RHYTHM",                              AK_ROLE, R_CHORDS, 0, 0 },
-  { "PAD",             "LONG CHORDS UNDERNEATH",                              AK_ROLE, R_PAD, 0, 0 },
-  { "LEAD",            "A MELODY ON TOP",                                     AK_ROLE, R_LEAD, 0, 0 },
-  { "PLUCK",           "SHORT NOTES, AN ARPEGGIO FEEL",                       AK_ROLE, R_PLUCK, 0, 0 },
-  { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC, 0, 0 },
-  { "SFX",             "AIR, MOVEMENT AND EFFECTS IN THE BACK",               AK_ROLE, R_TEXTURE, 0, 0 },
-  /* your own, and what comes from outside */
+  { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
   { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },
   { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
   { "THE LIVE INPUT",  "WHAT COMES IN, AS A LAYER WITH ITS PEDALS",           AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
-static int ad_sel;
+static int ad_sel = 1;                    /* (0: the first group's name) */
 
 static int ad_free_slot(void) { for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) return i; return -1; }
 
@@ -60,6 +63,7 @@ static const char *ad_answer_msg(void) { return ad_msg; }
 static void ad_ok(void)
 {
   const of_addrow *a = &ADDROW[ad_sel];
+  if (a->kind == AK_HEAD) return;
   if (a->kind == AK_SAMPLE) { sb_open(); u_page = PG_SAMPLES; return; }
   if (a->kind == AK_TAKE) { c_open(); u_page = PG_CATCH; return; }
   if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
@@ -93,7 +97,9 @@ static void ad_ok(void)
 static int add_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
-    if (e->id == VE_DATA) { ad_sel += wl(e->value > 0 ? 1 : -1); if (ad_sel < 0) ad_sel = 0; if (ad_sel >= N_ADDROW) ad_sel = N_ADDROW - 1; }
+    if (e->id == VE_DATA) { int d = wl(e->value > 0 ? 1 : -1), k = ad_sel + d;
+      while (k >= 0 && k < N_ADDROW && ADDROW[k].kind == AK_HEAD) k += d > 0 ? 1 : -1;   /* (over a group's name) */
+      if (k >= 0 && k < N_ADDROW) ad_sel = k; }
     return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) { ad_ok(); return 1; }
@@ -108,18 +114,18 @@ static void draw_add(void)
     vg_text(b, 472, 31, VG_SMALL, used >= OF_LAYERS ? HOT : DIM, VG_RIGHT); }
   const int rows = 9, rh = 22, y0 = 48;
   static int top;
-  if (ad_sel < top) top = ad_sel;
+  if (ad_sel - 1 < top) top = ad_sel - 1 < 0 ? 0 : ad_sel - 1;   /* (a group's name in view above its first) */
   if (ad_sel >= top + rows) top = ad_sel - rows + 1;
   vg_rect(4, y0 - 2, 472, rows * rh + 4, PANEL);
   for (int r = 0; r < rows && top + r < N_ADDROW; r++) {
     int i = top + r, y = y0 + r * rh, sel = i == ad_sel;
     const of_addrow *a = &ADDROW[i];
+    if (a->kind == AK_HEAD) { if (i) vg_rect(10, y + 1, 460, 1, LINE); vg_text(a->name, 16, y + 6, VG_SMALL, TEAL, VG_LEFT); continue; }   /* a group */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     uint32_t c = a->kind == AK_ROLE || a->kind == AK_READY ? ROLE_COLOUR[a->role % R_COUNT] : a->kind == AK_DESIGN ? WARN : TEAL;
     vg_rect(16, y + 6, 8, 8, c);
     int nx = 32 + vg_text(a->name, 32, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT) + 10;
     of_text_fit(a->what, 470, y + 5, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT, 470 - nx);
-    if (i && ADDROW[i].kind != ADDROW[i - 1].kind && (ADDROW[i].kind <= AK_DESIGN || ADDROW[i - 1].kind == AK_READY)) vg_rect(10, y - 1, 460, 1, LINE);   /* (the groups) */
   }
   if (N_ADDROW > rows) { int h = rows * rh * rows / N_ADDROW, y = y0 + rows * rh * top / N_ADDROW; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
   vg_rect(0, 254, 480, 26, PANEL);
