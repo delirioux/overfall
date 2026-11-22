@@ -180,7 +180,7 @@ static void sq_draw(void)
 {
   int n = sg_n();
   if (PUB.segue_ok) {
-    toast(PUB.segue_ok == 1 ? "XFADE MADE: TWO PATTERNS IN BETWEEN (PATTERNS, TIMELINE)" : "NO ROOM: A XFADE NEEDS TWO FREE PATTERNS AND SLOTS");
+    toast(PUB.segue_ok == 1 ? "XFADE MADE: TWO PATTERNS IN BETWEEN (PATTERNS, TIMELINE)" : "NO ROOM: AN XFADE NEEDS TWO FREE PATTERNS AND SLOTS");
     if (PUB.segue_ok == 1) sg_from = -1;
     PUB.segue_ok = 0;
   }

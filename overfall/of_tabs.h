@@ -100,7 +100,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;
-  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "HARMONY" : t.sub == SS_XFADE ? "SEGUE" : "NEW"; break;
+  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "HARMONY" : t.sub == SS_SEGUE ? "XFADE" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
   case PG_SONG: s = t.sub ? "SONG" : "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
