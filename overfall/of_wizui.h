@@ -193,7 +193,7 @@ static int wiz_event(const vibe_event *e)
     if (e->type != VIBE_EV_ENCODER || !d) return 0;
     if (e->id == VE_1 || e->id == VE_DATA) { WZ.bpm = vd_clamp((float)(int)(WZ.bpm + 0.5f) + d, 40.0f, 240.0f); return 1; }
     if (e->id == VE_2) { int k = WZ.key + d; if (k < -1) k = 11; if (k > 11) k = -1; WZ.key = (int8_t)k; return 1; }
-    if (e->id == VE_3) { WZ.scale = (uint8_t)((WZ.scale + d + S_COUNT) % S_COUNT); return 1; }
+    if (e->id == VE_3) { WZ.scale = (uint8_t)scale_step(WZ.scale, d); return 1; }   /* (major, minor, then the rest) */
     if (e->id == VE_4) { WZ.swing = vd_clamp(WZ.swing + d * 0.01f, 0.0f, 0.8f); return 1; }
     return 0;
   case WZ_FORM:
@@ -342,7 +342,7 @@ static void draw_wiz(void)
     vg_itoa((int)(WZ.swing * 100.0f + 0.5f), sw); { int n = (int)strlen(sw); sw[n++] = ' '; sw[n++] = '%'; sw[n] = 0; }
     wz_knob(0, "TEMPO", t, (WZ.bpm - 40.0f) / 200.0f, 0);
     wz_knob(1, "KEY", k, (WZ.key + 1) / 12.0f, 0);
-    wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], WZ.scale / (float)(S_COUNT - 1), 0);
+    wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], scale_pos(WZ.scale) / (float)(S_COUNT - 1), 0);
     wz_knob(3, "SWING", sw, WZ.swing / 0.8f, 0);
     static char mt[16]; { const char *q = "METER "; int n = 0; while (*q) mt[n++] = *q++; for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
     const char *F[6] = { "BACK", mt, 0, 0, 0, "NEXT" };

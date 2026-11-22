@@ -314,6 +314,16 @@ enum of_scale { S_IONIAN, S_DORIAN, S_PHRYGIAN, S_LYDIAN, S_MIXOLYDIAN, S_AEOLIA
 #define S_CURATED S_LOCRIAN              /* the scales before it are the everyday ones */
 static const char *const SCALE_NAME[S_COUNT] = { "MAJOR", "DORIAN", "PHRYGIAN", "LYDIAN", "MIXOLYD", "MINOR", "HARM MIN",
                                                     "LOCRIAN", "MEL MIN", "PHR DOM", "HARM MAJ", "DBL HARM", "HUNG MIN" };
+/* the order a knob turns through them: what people use first – major, minor, then the modes and the rest, the rare ones
+ * last (the numbers above stay: saved files keep theirs) */
+static const uint8_t SCALE_ORDER[S_COUNT] = { S_IONIAN, S_AEOLIAN, S_DORIAN, S_MIXOLYDIAN, S_HARMMINOR, S_LYDIAN, S_PHRYGIAN,
+                                              S_MELMINOR, S_LOCRIAN, S_PHRYGDOM, S_HARMMAJOR, S_HUNGMINOR, S_DBLHARM };
+static inline int scale_pos(int s) { int i = 0; while (i < S_COUNT && SCALE_ORDER[i] != s) i++; return i % S_COUNT; }   /* (where it sits in that order) */
+static inline int scale_step(int s, int d)
+{
+  int i = 0; while (i < S_COUNT && SCALE_ORDER[i] != s) i++;
+  return SCALE_ORDER[((i % S_COUNT) + d % S_COUNT + S_COUNT) % S_COUNT];
+}
 /* Krumhansl-Kessler key profiles (CATCH and FOLLOW) */
 static const float KRUM_MAJ[12] = { 6.35f, 2.23f, 3.48f, 2.33f, 4.38f, 4.09f, 2.52f, 5.19f, 2.39f, 3.66f, 2.29f, 2.88f };
 static const float KRUM_MIN[12] = { 6.33f, 2.68f, 3.52f, 5.38f, 2.60f, 3.53f, 2.54f, 4.75f, 3.98f, 2.69f, 3.34f, 3.17f };
