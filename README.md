@@ -68,7 +68,7 @@ All seven things the FM-1 can't do:
   or an audio layer), FOLLOW, GRAB and RESAMPLE.
 - **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, TAPE and STRETCH, Siren Space; and a 1280 x 720 stage in the
   plugin and the browser.
-- **Pads:** mutes and solos, scenes, patterns, DROP / FILL, the keys.
+- **Pads:** mutes and solos, scenes, patterns, LIVE (fills, build-ups, drum parts out, drops, repeats, fades), the keys.
 - **Four knobs:** every tab is a set of four.
 - **CV:** CV and gate out per layer, clock in and out.
 - **DAW song position:** in the plugin Overfall follows the host's tempo and position, bar for bar.

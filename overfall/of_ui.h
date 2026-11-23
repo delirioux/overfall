@@ -94,7 +94,7 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
  * the same on the screen */
 static const uint32_t PM_COL[PMODE_N] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF, 0xE8F0F2 };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME, PG_PERF };   /* (PERF: the LIVE page – PG_LIVE is the pedals') */
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
@@ -204,9 +204,9 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "CATCH", "", "GENERATE", "EVOLVE", "SONG" };   /* (F3: LIVE was here – the inputs are lanes now, ADD) */
+  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
-  for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
+  for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
 }
 
@@ -302,48 +302,100 @@ static void layer_note(int note, int down, float vel)
   sv_note(u_sel, down);
 }
 
-/* DROP / FILL (of_dropfill.h): the map, top row first */
-static const char *const DF_NAME[16] = { "FILL", "DROP", "DROP", "DROP", "RISER", "SWEEP", "TAPE", "DROP",
-                                         "1/4", "1/8", "1/16", "1/32", "KICK", "SNARE", "CLAP", "STAB" };
-static const char *const DF_SUB[16] = { "RANDOM", "DRUMS", "BASS", "BOTH", "4 BARS", "1 BAR DOWN", "HOLD", "THE BAND",
-                                        "HOLD", "HOLD", "HOLD", "HOLD", "ONE-SHOT", "ONE-SHOT", "ONE-SHOT", "THE BAND" };
-static const uint32_t DF_COL[4] = { 0xC9822E, 0xC0444A, 0x6C63D9, 0xB59A3A };
+/* LIVE (23 Nov; was DROP / FILL): one page for what you do live – two banks of 16 pads, top row first. DRUMS: the fills
+ * picked (and one at random), the build-ups, the drum parts out, one-shots. BAND: the drops, the riser, the sweep, the
+ * tape stop, the beat repeats, the fades (the lane picked, BASS, HARMONY, MELODY, everything). The page: HOME F3, or
+ * SHIFT + pad 3 (the pads stay LIVE's from any page after) */
+enum { LK_DF, LK_SHOT, LK_STAB, LK_CUT, LK_FADE };
+typedef struct { const char *name, *sub; uint8_t kind, arg; } of_lvpad;
+static const of_lvpad LV_PAD[2][16] = {
+  { { "ROLL", "FILL", LK_DF, DF_FROLL }, { "TOMS", "FILL", LK_DF, DF_FTOMS }, { "KICKS", "FILL", LK_DF, DF_FKICKS }, { "OPEN HAT", "FILL", LK_DF, DF_FOHAT },
+    { "BUILD", "2 BARS", LK_DF, DF_BUILD2 }, { "BUILD", "4 BARS", LK_DF, DF_BUILD4 }, { "FILL", "RANDOM", LK_DF, DF_FILL }, { "CRASH", "ONE-SHOT", LK_SHOT, 49 },
+    { "KICK", "OUT / IN", LK_CUT, 1 }, { "SNARE", "CLAP: OUT / IN", LK_CUT, 2 }, { "HATS", "OUT / IN", LK_CUT, 4 }, { "PERC", "OUT / IN", LK_CUT, 8 },
+    { "KICK", "ONE-SHOT", LK_SHOT, 36 }, { "SNARE", "ONE-SHOT", LK_SHOT, 38 }, { "CLAP", "ONE-SHOT", LK_SHOT, 39 }, { "STAB", "THE BAND", LK_STAB, 0 } },
+  { { "DROP", "DRUMS", LK_DF, DF_DDRUMS }, { "DROP", "BASS", LK_DF, DF_DBASS }, { "DROP", "BOTH", LK_DF, DF_DBOTH }, { "DROP", "THE BAND", LK_DF, DF_DALL },
+    { "RISER", "4 BARS", LK_DF, DF_RISER }, { "SWEEP", "1 BAR DOWN", LK_DF, DF_SWEEP }, { "TAPE", "HOLD", LK_DF, DF_TAPE }, { "FADE", "EVERYTHING", LK_FADE, 4 },
+    { "1/4", "HOLD", LK_DF, DF_REP4 }, { "1/8", "HOLD", LK_DF, DF_REP8 }, { "1/16", "HOLD", LK_DF, DF_REP16 }, { "1/32", "HOLD", LK_DF, DF_REP32 },
+    { "FADE", "THE LANE", LK_FADE, 0 }, { "FADE", "BASS", LK_FADE, 1 }, { "FADE", "HARMONY", LK_FADE, 2 }, { "FADE", "MELODY", LK_FADE, 3 } } };
+static const uint32_t LV_COL[2][4] = { { 0xC9822E, 0xD9A441, 0xC0444A, 0xB59A3A }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 } };
+static int lv_bank, lv_fade = 3, lv_build = 70;          /* FADE: CUT, 1 BEAT, 2 BEATS, 1 BAR, 2 BARS; BUILD: how hard, % */
 static uint8_t df_held[16];
 static uint64_t df_stab_off;                             /* the stab's notes end then */
 static uint8_t df_stab_note[OF_LAYERS];
 
-/* a drop that is on (or waiting for the bar line) shows on its pad */
+static int lv_in(int g, int l)                           /* lane l in fade group g (0 the picked lane, 1 BASS, 2 HARMONY, 3 MELODY, 4 all) */
+{
+  int r = PUB.role[l];
+  if (!r) return 0;
+  switch (g) {
+  case 0: return l == u_sel && !u_song;
+  case 1: return r == R_BASS;
+  case 2: return r == R_CHORDS || r == R_PAD;
+  case 3: return r == R_LEAD || r == R_PLUCK || r == R_TAKE;
+  default: return 1;
+  }
+}
+static float lv_fade_secs(void)
+{
+  float beat = 60.0f / (PUB.bpm > 20.0f ? PUB.bpm : 120.0f), bar = beat * (PUB.bl ? PUB.bl : 16) / 4.0f;
+  static const float B[5] = { 0, 1, 2, 0, 0 };
+  return lv_fade == 3 ? bar : lv_fade == 4 ? bar * 2.0f : B[lv_fade % 5] * beat;
+}
+/* a pad that is on (or waiting for the line) shows it */
 static int df_lit(int p)
 {
+  const of_lvpad *d = &LV_PAD[lv_bank & 1][p & 15];
   int o = PUB.df_on;
-  return p == 1 ? (o & 1) && !(o & 2) : p == 2 ? (o & 2) && !(o & 1) : p == 3 ? (o & 3) == 3 : p == 7 ? (o & 4) != 0 : 0;
+  switch (d->kind) {
+  case LK_CUT: return ((PUB.df_cut | PUB.df_cut >> 4) & d->arg) != 0;
+  case LK_FADE: { int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) { if (!(PUB.lv_out >> l & 1)) return 0; any = 1; } return any; }
+  case LK_DF:
+    if (d->arg == DF_BUILD2 || d->arg == DF_BUILD4) return PUB.df_build;
+    return d->arg == DF_DDRUMS ? (o & 1) && !(o & 2) : d->arg == DF_DBASS ? (o & 2) && !(o & 1) : d->arg == DF_DBOTH ? (o & 3) == 3 : d->arg == DF_DALL ? (o & 4) != 0 : 0;
+  default: return 0;
+  }
 }
 
 static void df_pad(int pad, int down, float vel)
 {
+  pad &= 15;
   df_held[pad] = (uint8_t)down;
-  if (pad < 12) {
-    static const uint8_t A[12] = { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32 };
-    static uint64_t up_at[12];
-    int b = down;
-    if (pad >= 1 && pad <= 3) {                          /* the drops: a double tap holds them until tapped again */
-      if (down && up_at[pad] && vibe_frames() - up_at[pad] < (uint64_t)(SR * 0.3f)) b = 2;
-      if (!down) up_at[pad] = vibe_frames();
-    } else if (pad == 7) { if (down && up_at[7] && vibe_frames() - up_at[7] < (uint64_t)(SR * 0.3f)) b = 2; if (!down) up_at[7] = vibe_frames(); }
-    if (b == 2) { up_at[pad] = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
-    if (pad == 0 && !down) return;
-    if (pad >= 4 && pad <= 5 && !down) return;
-    cmd_send(C_DF, 0, A[pad], (uint8_t)b, 0.0f);
+  const of_lvpad *d = &LV_PAD[lv_bank & 1][pad];
+  switch (d->kind) {
+  case LK_DF: {
+    static uint64_t up_at[2][16];
+    int b = down, drop = d->arg == DF_DDRUMS || d->arg == DF_DBASS || d->arg == DF_DBOTH || d->arg == DF_DALL;
+    uint64_t *u = &up_at[lv_bank & 1][pad];
+    if (drop) {                                          /* the drops: a double tap holds them until tapped again */
+      if (down && *u && vibe_frames() - *u < (uint64_t)(SR * 0.3f)) b = 2;
+      if (!down) *u = vibe_frames();
+      if (b == 2) { *u = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
+    } else if (!down && d->arg != DF_TAPE && (d->arg < DF_REP4 || d->arg > DF_REP32)) return;   /* (only TAPE and the repeats are held) */
+    cmd_send(C_DF, 0, d->arg, (uint8_t)b, d->arg == DF_BUILD2 || d->arg == DF_BUILD4 ? lv_build / 100.0f : 0.0f);
+    return; }
+  case LK_CUT:
+    if (!down) return;
+    { int want = ((PUB.df_cut >> 4) ^ d->arg) & 15; cmd_send(C_DF, 0, DF_CUT, (uint8_t)want, 0.0f); PUB.df_cut = (uint8_t)((PUB.df_cut & 15) | want << 4); }
     return;
-  }
-  if (pad < 15) {                                        /* a one-shot on the first drum layer */
-    static const uint8_t N[3] = { 36, 38, 39 };
+  case LK_FADE: {
+    if (!down) return;
+    int any = 0, in = 0;
+    for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) { any = 1; if (!(PUB.lv_out >> l & 1)) in = 1; }
+    if (!any) { toast(d->arg ? "NO SUCH LANE IN THE BAND" : "PICK A LANE FIRST (DATA)"); return; }
+    float t = lv_fade_secs();
+    for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) {   /* any of them in: all out; all out: all back */
+      cmd_send(C_DF, (uint8_t)l, DF_FADE, (uint8_t)!in, t);
+      if (in) PUB.lv_out |= (uint16_t)(1u << l); else PUB.lv_out &= (uint16_t)~(1u << l);
+    }
+    return; }
+  case LK_SHOT:                                          /* a one-shot on the first drum layer */
     for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) {
-      if (down) cmd_send(C_NOTE_ON, (uint8_t)l, N[pad - 12], (uint8_t)vd_clamp((vel > 0.0f ? vel : 0.9f) * 127.0f, 1.0f, 127.0f), 0.0f);
-      else cmd_send(C_NOTE_OFF, (uint8_t)l, N[pad - 12], 0, 0.0f);
+      if (down) cmd_send(C_NOTE_ON, (uint8_t)l, d->arg, (uint8_t)vd_clamp((vel > 0.0f ? vel : 0.9f) * 127.0f, 1.0f, 127.0f), 0.0f);
+      else cmd_send(C_NOTE_OFF, (uint8_t)l, d->arg, 0, 0.0f);
       break;
     }
     return;
+  default: break;
   }
   if (!down) return;                                     /* STAB: the band's chord, short, on its chord-playing layers */
   for (int l = 0; l < OF_LAYERS; l++) {
@@ -361,6 +413,7 @@ static void df_tick(void)
   df_stab_off = 0;
   for (int l = 0; l < OF_LAYERS; l++) if (df_stab_note[l]) { cmd_send(C_NOTE_OFF, (uint8_t)l, df_stab_note[l], 0, 0.0f); df_stab_note[l] = 0; }
 }
+#include "of_perfui.h"                                  /* (the LIVE page: after its pads) */
 
 /* < > (see the global buttons): pages where there are; the lane only where the page is the lane's */
 static int nav_lane_page(void)
@@ -374,6 +427,7 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
+  if (u_page == PG_PERF) { lv_bank = d > 0; return; }   /* LIVE: DRUMS < > BAND */
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
@@ -401,7 +455,7 @@ static void pad_event(int pad, int down, float vel)
       if (pad == PM_MUTE) toast("MUTE: TAP MUTES A LANE, HOLD SOLOS IT");
       if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
       if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
-      if (pad == PM_DROP) toast("DROP / FILL: FILLS, DROPS, REPEATS, ONE-SHOTS");
+      if (pad == PM_DROP) { u_page = PG_PERF; toast("LIVE: FILLS, BUILDS, DROPS, FADES (F1 / F2)"); }   /* (the page with it) */
     }
     return;
   }
@@ -410,7 +464,7 @@ static void pad_event(int pad, int down, float vel)
     if (down && pad < OF_LAYERS && PUB.role[pad]) { u_sel = pad; u_song = 0; }
     return;
   }
-  if (u_padmode == PM_DROP) { df_pad(pad, down, vel); return; }
+  if (u_padmode == PM_DROP || u_page == PG_PERF) { df_pad(pad, down, vel); return; }   /* LIVE (its page: always) */
   if (u_padmode == PM_MUTE) {
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
@@ -554,7 +608,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
     else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
-    else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
+    else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || u_page == PG_PERF || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
@@ -614,6 +668,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   if (u_page == PG_CREDITS && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && credits_event(e)) return;
+  if (u_page == PG_PERF && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && perf_event(e)) return;
   /* what a page did not take is not HOME's: its F keys, ENTER, DATA and knobs work on HOME only (the keys, the pads and
      OCT stay everywhere) – else an F key on CREDITS opened LIVE, a knob there changed the picked lane's sound unseen */
   if (u_page != PG_MAIN && ((e->type == VIBE_EV_BUTTON && e->id != VB_OCT_DOWN && e->id != VB_OCT_UP) || e->type == VIBE_EV_ENCODER)) return;
@@ -662,7 +717,7 @@ void vibe_on_event(const vibe_event *e)
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
-    case VB_F3: break;                                   /* (LIVE was here: an input is a lane now – ADD, INPUT) */
+    case VB_F3: u_page = PG_PERF; u_padmode = PM_DROP; break;   /* LIVE: fills, builds, drops, fades (the pads with it) */
     case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
@@ -1101,7 +1156,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "CATCH", 0, "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const FS[6] = { "NEW", 0, 0, 0, 0, "DELETE" };   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
@@ -1114,7 +1169,7 @@ static void draw_softkeys(void)
 
 static void draw_padmode(void)
 {
-  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "DROP/FILL", "SCENE", "SELECT" };
+  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "LIVE", "SCENE", "SELECT" };
   vg_rect(4, 30, HW, 30, BG);
   for (int i = 0; i < PMODE_N; i++) {
     int x = 6 + i * 94, on = i == u_padmode;
@@ -1135,7 +1190,7 @@ static void update_leds(void)
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
-    else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
+    else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank & 1][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
     vibe_led_pad(p, c, lv);
   }
@@ -1157,7 +1212,11 @@ void vibe_on_draw(uint16_t *fb)
 #endif
   of_fb = fb; of_w = 480; of_h = 320;
   vf_begin(); of_vf_on = 1;
+  memset(of_fklab, 0, sizeof of_fklab);
   draw_frame();
+  { static char sent[6][8]; static int first = 1;          /* the physical F keys: what the page's key row says (sent when it changes) */
+    for (int i = 0; i < 6; i++) if (first || strcmp(sent[i], of_fklab[i])) { memcpy(sent[i], of_fklab[i], 8); vibe_label(VB_F1 + i, sent[i]); }
+    first = 0; }
   of_vf_on = 0; vf_end(0xFF8A1F);
 #ifdef OF_MKDEMO
   mk_after(fb);
@@ -1206,7 +1265,7 @@ static void draw_frame(void)
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
-    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
+    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_PERF) draw_perf(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
     if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
@@ -1239,18 +1298,6 @@ static void draw_frame(void)
   }
   if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(pc, 470, 268, VG_SMALL, WARN, VG_RIGHT, 470 - hdr_end); }   /* (the pedal, under the lanes) */
   int step = PUB.step;
-  if (u_padmode == PM_DROP && !u_shift) {                /* DROP / FILL: the pads' map */
-    vg_rect(4, 28, HW, 24, BG);
-    vg_text("DROP / FILL", 12, 31, VG_SMALL, TEAL, VG_LEFT);
-    vg_text("SHIFT + PAD 1: PLAY AGAIN", 470, 31, VG_SMALL, FAINT, VG_RIGHT);
-    for (int p = 0; p < 16; p++) {
-      int x = 6 + (p % 4) * 118, y = 52 + (p / 4) * 56, h = df_held[p] || df_lit(p);
-      vg_round(x, y, 114, 52, 4, h ? DF_COL[p / 4] : PANEL2);
-      vg_rect(x, y, 114, 3, DF_COL[p / 4]);
-      vg_text(DF_NAME[p], x + 57, y + 8, VG_BOLD, h ? BG : FOAM, VG_CENTER);
-      of_text_sdk(DF_SUB[p], x + 57, y + 29, VG_SMALL, h ? BG : DIM, VG_CENTER);
-    }
-  } else
   { int y = 30;
     draw_song_lane(y, u_song, step); y += LANE_H;        /* the GROOVE lane, always on top, always two rows */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {

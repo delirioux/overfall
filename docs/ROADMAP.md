@@ -254,6 +254,13 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] LIVE page (23 Nov; HOME F3, SHIFT + pad 3 – DROP / FILL folded in): F1 DRUMS – ROLL, TOMS, KICKS, OPEN HAT
+  fills picked, BUILD 2 / 4 bars (the snare 4ths to 32nds, louder, the kick on the beats, a crash after; BUILD knob: how
+  hard – over 50 % the riser with it), FILL RANDOM, CRASH, KICK / SNARE / HATS / PERC out from the next beat, one-shots;
+  F2 BAND – the drops, RISER, SWEEP, TAPE, FADE EVERYTHING, the repeats, FADE the lane (DATA), BASS, HARMONY, MELODY.
+  FADE knob: CUT, 1 or 2 beats, 1 or 2 bars. Measured: KICK out 15-20 dB less kick, back on the beat; the fades; the build
+  10 > 14 > 17 > 24 snare hits a bar
+- [x] The physical F keys say what the page's key row says (they kept HOME's ADD .. SONG on every page)
 - [x] Pedals: MIX on knob 1 (and the pedal's left knob), at 0 when added – for live mixing; stored as before (files stay)
 - [x] The METAL hats (BOOM, CLUB, TECHNO, TRAP KIT) 12-15 dB under the other kits' (measured, tools/mklevels.sh): gain
   0.30 -> 1.6, the six square waves started apart (all edges at the hit: a click) – now -29 to -33 dB RMS as the rest,

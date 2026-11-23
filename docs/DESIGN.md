@@ -93,7 +93,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 ## 5. Perform and keep
 
 - **Pad modes:** hold SHIFT and the top row of pads picks the mode: PLAY (the selected layer in its scale, or a drum
-  kit), MUTE (pad = layer; tap mutes, hold solos), DROP / FILL (fills and risers, drops of 1, 2 or 4 bars and a break,
+  kit), MUTE (pad = layer; tap mutes, hold solos), LIVE (23 Nov, was DROP / FILL; its own page on HOME F3: DRUMS – the fills picked, BUILD 2 / 4 bars, KICK / SNARE / HATS / PERC out, one-shots; BAND – drops, riser, sweep, tape, repeats, fades of the lane, BASS, HARMONY, MELODY, everything over FADE: cut to 2 bars; and fills and risers, drops of 1, 2 or 4 bars and a break,
   beat repeats and tape stop, one-shots) and SCENE (the song sections). The pads light in role colours; the screen stays
   teal. SEQ (steps) and SPACE (floor plan) take the pads over while they are open.
 - **Scenes are song sections** (intro, verse, build, chorus, break, drop, bridge, end), stored from the current state,
@@ -140,7 +140,7 @@ sections on the pads.
 
 ![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
 
-The pad modes, SHIFT held, with the DROP / FILL map:
+The pad modes, SHIFT held, with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
 
 ![Pads](mockups/pads.png)
 

@@ -392,7 +392,10 @@ static void step_fire(int gstep, float sps, int any_solo)
       int32_t gate = (int32_t)(len16 * sps * hg);
       if (ly->comp != LC_ANSWER) an_hear_part(i, st->note, nplay < OF_POLY ? nplay : OF_POLY, (double)a_barno * g_bl + jb * sx, len16);   /* (heard by an ANSWER on this lane) */
       if (arp_active(ly)) { arp_part(i, st, (int)vel, len16 + d / sps); continue; }   /* ARP plays the chord */
-      for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
+      for (int k = 0; k < nplay; k++) {
+        if (df_cutmask && (ly->role == R_DRUMS || ly->role == R_PERC) && (df_cutmask & df_part(st->note[k]))) continue;   /* LIVE: a drum part out */
+        schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
+      }
     }
   }
 }
@@ -455,7 +458,7 @@ static void ss_audio_op(int op)
     a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
     a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
   }
-  pt_reset(op == SS_OP_CLEAR); rc_stop(); rc_undo_ok = 0;                           /* (a load fills the patterns between CLEAR and APPLY) */
+  pt_reset(op == SS_OP_CLEAR); rc_stop(); rc_undo_ok = 0; df_live_reset();                          /* (a load fills the patterns between CLEAR and APPLY) */
   if (op == SS_OP_CLEAR) {
     memset(S.L, 0, sizeof S.L);
     memset(AU, 0, sizeof AU);
@@ -842,7 +845,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break;
   case C_NEW: {
     pt_reset(1);                                         /* a new groove: the old one's patterns go (they hold its band) */
-    rc_stop(); rc_undo_ok = 0;
+    rc_stop(); rc_undo_ok = 0; df_live_reset();
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
@@ -882,11 +885,11 @@ static void apply_cmd(const of_cmdmsg *m)
     break; }
   case C_GNAME: if (m->a < 13) { S.name[m->a] = (char)m->b; S.name[13] = 0; } publish_session(); break;   /* the groove's name, a letter at a time (0 ends it) */
   case C_EXPORT: xp_start(m->a); break;
-  case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
+  case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
     pt_reset(TPL.nl == 0);                               /* START CLEAN (no parts): the patterns and the sequence go; NEW SONG keeps your own (a demo, a set built style by style) */
-    rc_stop(); rc_undo_ok = 0;
+    rc_stop(); rc_undo_ok = 0; df_live_reset();
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);
@@ -1507,7 +1510,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; a SEGUE) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
