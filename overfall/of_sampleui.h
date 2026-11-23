@@ -267,7 +267,7 @@ static void sb_go(const char *path);
 static void sb_seek_next(void)
 {
   while (sb_seek_i < sb_src_n && sb_key[sb_seek_i][0] == '*') sb_seek_i++;
-  if (sb_seek_i >= sb_src_n) { sb_seek = 0; sb_go(""); toast("NO SONG FILES IN VIBE FM/OVERFALL"); return; }
+  if (sb_seek_i >= sb_src_n) { sb_seek = 0; sb_go(""); return; }   /* (none: the list says NO SONG FILES HERE – once) */
   char p[VIBE_MEDIA_PATH]; int n = 0;
   for (const char *q = sb_key[sb_seek_i++]; *q && n < 15; q++) p[n++] = *q;
   for (const char *q = "/VIBE FM/overfall"; *q; q++) p[n++] = *q;
