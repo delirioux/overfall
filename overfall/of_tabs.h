@@ -16,13 +16,20 @@ typedef struct { uint8_t page, sub; } lt_tab;
 #define LT_MAX 40
 
 /* every lane but the live input (its own page, LIVE) has its pages; a synth's are the most */
-static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r != R_INPUT); }
+static int lt_ok(int l) { return u_song || PUB.role[l]; }   /* (the input lane too, 23 Nov: LAYER, its pedals, GATE, LEVELS, SPACE) */
+static int lt_input(int l) { return !u_song && PUB.role[l] == R_INPUT; }
+/* a lane's board: the input lane's is LIVE's (1 or 2), every other lane's its own */
+static of_pedal *lt_board(int l, int *n)
+{
+  if (lt_input(l)) { int two = LV2.on && LV2.slot == l; *n = two ? u_board2_n : u_board_n; return two ? u_board2 : u_board; }
+  *n = u_lboard_n[l] > BOARD_N ? BOARD_N : u_lboard_n[l]; return u_lboard[l];
+}
 static int lt_synth(int l) { int r = PUB.role[l]; return r && r < R_TAKE && PUB.engine[l] != E_SAMPLE; }
 static int lt_page(int pg)
 {
   if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE || pg == PG_FEEL;   /* the GROOVE lane's pages */
   return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
-      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && u_bt >= 0); }
+      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
 
 static int lt_build(int l, lt_tab *t)
 {
@@ -36,6 +43,13 @@ static int lt_build(int l, lt_tab *t)
   }
   int audio = PUB.role[l] == R_AUDIO;
   t[n++] = (lt_tab){ PG_LAYER, 0 };
+  if (lt_input(l)) {                                     /* the input lane: its pedals (LIVE's board), GATE, LEVELS, SPACE */
+    int pn; lt_board(l, &pn);
+    if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };
+    for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
+    t[n++] = (lt_tab){ PG_ARP, 1 }; t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
+    return n;
+  }
   if (audio) { t[n++] = (lt_tab){ PG_TAPE, 0 }; t[n++] = (lt_tab){ PG_TAPE, 1 }; }   /* a take or a loop: TAPE, STRETCH */
   else if (!lt_synth(l)) t[n++] = (lt_tab){ PG_TRACKER, 0 };                       /* a sample layer: TRACKER */
   else {
@@ -80,7 +94,9 @@ static void lt_go(int l, lt_tab t)
   switch (t.page) {
   case PG_SOUND: pg_row = t.sub; break;
   case PG_ARP: arp_row = t.sub; break;
-  case PG_LIVE: u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
+  case PG_LIVE:
+    if (lt_input(l)) { u_bt = -1; live_open(); u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; break; }   /* (the input: LIVE's board) */
+    u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
   case PG_SONGSET: ss_tab = t.sub; break;
   case PG_SEQ: sq_tab = t.sub; break;
   case PG_CHORDS: ch_from_menu = 0; break;
@@ -99,7 +115,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }
   case PG_LFO: s = lf_tab ? "LFO 2" : "LFO 1"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
-  case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
+  case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; int pn; const of_pedal *b = lt_board(l, &pn); s = PEDAL_NAME[b[t.sub % BOARD_N].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;
   case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "KEY" : t.sub == SS_SEGUE ? "XFADE" : t.sub == SS_ARC ? "ARC" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
@@ -159,7 +175,7 @@ static uint32_t lt_col(int l, lt_tab t)
   case PG_LFO: return ok && (UL.lfo[0].on || UL.lfo[1].on) ? TEAL : DIM;
   case PG_ARP: return ok && (t.sub ? UL.gt_on : UL.arp_on) ? TEAL : DIM;
   case PG_SOUND: { int rows, env; ptab(PUB.engine[l], &rows, &env); return t.sub == env ? WARN : TEXT2; }
-  case PG_LIVE: return t.sub != 255 && !u_lboard[l][t.sub].on ? FAINT : TEXT2;
+  case PG_LIVE: { int pn; const of_pedal *b = lt_board(l, &pn); return t.sub != 255 && t.sub < pn && !b[t.sub].on ? FAINT : TEXT2; }
   default: return TEXT2;
   }
 }
