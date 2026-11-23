@@ -401,6 +401,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## After the contest
 
+- [ ] An INSTRUMENT file (EXPORT): one lane's sound – settings and all its samples (a multisample, a kit) – in one file,
+  loaded again through ADD › A SAMPLE as a whole instrument, on another device too (asked 23 Nov)
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
 - [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
   not touch files: the firmware writes them), and a song dropped onto the browser window is loaded
