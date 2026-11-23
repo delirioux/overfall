@@ -204,7 +204,7 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "CATCH", "", "GENERATE", "EVOLVE", "SONG" };   /* (F3: LIVE was here – the inputs are lanes now, ADD) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
   u_sync();
@@ -374,13 +374,6 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
-  if (u_page == PG_LIVE && u_bt < 0 && u_pick < 0) {     /* LIVE: LIVE 1 / LIVE 2 (its lane picked, when it is on) */
-    u_lc = !u_lc; u_pedal_sel = 0;
-    const of_livepub *c = u_lc ? &LV2 : &LV;
-    if (c->on && PUB.role[c->slot] == R_INPUT) u_sel = c->slot;
-    if (u_lc && !u_board2_init) { board_default(u_board2, &u_board2_n); u_board2_init = 1; }
-    return;
-  }
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
@@ -669,7 +662,7 @@ void vibe_on_event(const vibe_event *e)
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
-    case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
+    case VB_F3: break;                                   /* (LIVE was here: an input is a lane now – ADD, INPUT) */
     case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
@@ -884,7 +877,7 @@ static void draw_topbar(void)
 /* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
  * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
  * playhead, the note or chord under the playhead, and its state (PLAYS, RESTS, MUTED, SOLO, HAND) */
-/* an input lane's name: which LIVE and which jack (LIVE 1 IN 1, LIVE 2 IN 2) */
+/* an input lane's name: which input and which jack (INPUT 1 IN 1, INPUT 2 IN 2) */
 static const char *live_lane_name(int l)
 {
   static char b[2][16];
@@ -892,12 +885,12 @@ static const char *live_lane_name(int l)
   const of_livepub *c = two ? &LV2 : &LV;
   if (!c->on || c->slot != l) return "AUDIO IN";
   char *o = b[two]; int n = 0;
-  for (const char *q = two ? "LIVE 2  " : "LIVE 1  "; *q; q++) o[n++] = *q;
+  for (const char *q = two ? "INPUT 2  " : "INPUT 1  "; *q; q++) o[n++] = *q;
   for (const char *q = c->mode == 0 ? "IN 1" : c->mode == 1 ? "IN 2" : "IN 1+2"; *q; q++) o[n++] = *q;
   o[n] = 0;
   return o;
 }
-static const char *live_lane_short(int l) { return LV2.on && LV2.slot == l ? "LIVE 2" : LV.on && LV.slot == l ? "LIVE 1" : "AUDIO IN"; }
+static const char *live_lane_short(int l) { return LV2.on && LV2.slot == l ? (LV2.follow ? "INPUT 2 FOLLOWED" : "INPUT 2") : LV.on && LV.slot == l ? (LV.follow ? "INPUT 1 FOLLOWED" : "INPUT 1") : "AUDIO IN"; }
 static const char *lane_sound(int l)
 {
   int role = PUB.role[l];
@@ -1108,7 +1101,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "CATCH", 0, "GENERATE", "EVOLVE", "SONG" };
   static const char *const FS[6] = { "NEW", 0, 0, 0, 0, "DELETE" };   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {

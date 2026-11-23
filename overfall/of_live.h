@@ -42,7 +42,7 @@ typedef struct {
 } of_livepub;
 static of_livepub LV;
 static of_livepub LV2;                  /* LIVE 2: a second input channel – mono, IN 1 or IN 2, its own board (a guitar on one,
-                                           a mic on the other); FOLLOW listens to LIVE 1 only */
+                                           a mic on the other); FOLLOW listens to one of the two (follow set on one at most) */
 
 /* the audio flow's own */
 static of_pedal board[BOARD_N];
@@ -141,7 +141,6 @@ static int fw_cur;                      /* the bar being heard, set by the seque
 
 static void fw_hear(float midi, float energy)
 {
-  if (!LV.follow) return;
   int pc = (((int)(midi + 0.5f)) % 12 + 12) % 12;
   float w = energy > 0.01f ? 1.0f : 0.4f + 60.0f * energy;   /* soft notes count less */
   fw_bar[fw_cur % OF_BARS][pc] += w; fw_key[pc] += w; fw_tot += w;
@@ -152,7 +151,7 @@ static void fw_reset(void) { memset(fw_bar, 0, sizeof fw_bar); memset(fw_key, 0,
 /* at a 4-bar boundary: 1 when the harmony changed (the caller regenerates the band) */
 static int fw_cycle(void)
 {
-  if (!LV.on || !LV.follow) return 0;
+  if (!(LV.on && LV.follow) && !(LV2.on && LV2.follow)) return 0;   /* (INPUT 1 or INPUT 2: the one FOLLOW is on) */
   int changed = 0;
   if (fw_tot > 90.0f) {                                  /* ~0.75 s of pitched sound in 4 bars */
     /* the key: Krumhansl-Kessler, with the current key favoured so it doesn't flip on one stray note */
@@ -200,7 +199,8 @@ static void vy_detect(void)
   for (int i = 0; i < n; i++) vy_x[i] = vy_ring[(vy_pos - n + i + VY_RING) % VY_RING];
   float e = 0.0f;
   for (int i = 0; i < VY_W; i++) e += vy_x[i] * vy_x[i];
-  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; if (P == &pbs[0]) LV.heard = -1; return; }
+  of_livepub *hc = P == &pbs[0] ? &LV : P == &pbs[PB_L2] ? &LV2 : 0;   /* (the channel this board is: what it hears is shown, and followed) */
+  if (e / VY_W < 0.00004f) { vy_midi = -1.0f; if (hc) hc->heard = -1; return; }
   int tmin = (int)(fs / 1000.0f), tmax = (int)(fs / 70.0f); if (tmax > VY_T) tmax = VY_T;
   float run = 0.0f; int best = -1;
   vy_dd[0] = 1.0f;
@@ -210,11 +210,11 @@ static void vy_detect(void)
     run += sm; vy_dd[t] = run > 0.0f ? sm * t / run : 1.0f;
     if (t > tmin + 1 && best < 0 && vy_dd[t - 1] < 0.18f && vy_dd[t] > vy_dd[t - 1]) { best = t - 1; break; }
   }
-  if (best < 0) { vy_midi = -1.0f; if (P == &pbs[0]) LV.heard = -1; return; }
+  if (best < 0) { vy_midi = -1.0f; if (hc) hc->heard = -1; return; }
   float tau = (float)best;
   if (best > 1) { float a = vy_dd[best - 1], b = vy_dd[best], c = vy_dd[best + 1], den = a - 2.0f * b + c; if (den > 1e-9f) tau += 0.5f * (a - c) / den; }
   vy_midi = 69.0f + 12.0f * vd_log2(fs / tau / 440.0f);
-  if (P == &pbs[0]) { LV.heard = (int8_t)(vy_midi + 0.5f); fw_hear(vy_midi, e / VY_W); }
+  if (hc) { hc->heard = (int8_t)(vy_midi + 0.5f); if (hc->follow) fw_hear(vy_midi, e / VY_W); }
 }
 
 /* feed one input sample; runs the tracker every 128 decimated samples (~8 ms) */
@@ -539,10 +539,11 @@ static void live2_tick(const float *in1, const float *in2, int s0, int m, float 
   P = &pbs[PB_L2];
   of_pbscan c; pb_scan(board2, board2_n, &c);
   float pk = LV2.in_l, po = LV2.out_l;
+  int voice = c.voice || LV2.follow;                     /* (FOLLOW on INPUT 2: its tracker runs) */
   for (int k = 0; k < m; k++) {
     float a = LV2.mode == 1 ? (in2 ? in2[s0 + k] : 0.0f) : (in1 ? in1[s0 + k] : 0.0f);
     if (vd_absf(a) > pk) pk = vd_absf(a);
-    if (c.voice) pb_voice(&c, a);
+    if (voice) pb_voice(&c, a);
     if (!LV2.dry) for (int i = 0; i < board2_n; i++) if (board2[i].on && (pd_ok_live2 >> i & 1)) a = pedal_tick(&board2[i], i, a, 0);
     pb_advance(&c);
     a = vd_clamp(a, -2.0f, 2.0f);

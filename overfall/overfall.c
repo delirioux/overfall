@@ -958,7 +958,7 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session();
     break;
   case C_MONITOR: if (m->layer == 1) LV2.dry = m->a; else LV.dry = m->a; break;
-  case C_FOLLOW: LV.follow = m->a; fw_reset(); break;
+  case C_FOLLOW: if (m->layer == 1) { LV2.follow = m->a; if (m->a) LV.follow = 0; } else { LV.follow = m->a; if (m->a) LV2.follow = 0; } fw_reset(); break;   /* (layer: the channel; one follows at most) */
   case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:
     if (m->a < BOARD_N) {
@@ -1027,8 +1027,8 @@ static void apply_cmd(const of_cmdmsg *m)
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) V[i].active = 0;
       for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }
       for (int i = 0; i < mo_n; ) { if (mo[i].layer == li) midi_off_now(i, 0); else i++; }
-      if (ly->role == R_INPUT && LV.on && LV.slot == li) LV.on = 0;
-      if (ly->role == R_INPUT && LV2.on && LV2.slot == li) LV2.on = 0;
+      if (ly->role == R_INPUT && LV.on && LV.slot == li) { LV.on = 0; LV.follow = 0; }   /* (FOLLOW goes with its lane) */
+      if (ly->role == R_INPUT && LV2.on && LV2.slot == li) { LV2.on = 0; LV2.follow = 0; }
       if (RS.layer == li && (RS.state == RS_WAIT || RS.state == RS_REC)) RS.state = RS_IDLE;
       memset(ly, 0, sizeof *ly);
       a_hand_end[li] = 0; a_mute_g[li] = 0.0f;

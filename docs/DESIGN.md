@@ -46,13 +46,14 @@ it.
 - **Audio layer:** a take kept as audio and played as a layer, following the tempo. Change its sound: pitch and speed,
   chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE. STRETCH
   (K2) makes it longer or shorter with its pitch kept, the way the 90s samplers did it: in slices.
-- **Input channel (LIVE):** the audio input as a channel in the mixer, like any layer – a synth, guitar, drum machine,
+- **Input lanes (INPUT 1, INPUT 2 – ADD › INPUT; once LIVE):** the audio input as a lane in the mixer, like any layer – a synth, guitar, drum machine,
   phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
   Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
   flanger, tape, and for voices autotune (subtle to hard snap), harmoniser (harmonies that follow the chords) and vocoder
   (your voice shapes a synth layer). Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
-  off): the band listens to the input and plays along. **MONITOR**: processed, or DRY (the effects skipped).
-- LIVE and CATCH are separate functions on the same input: LIVE shapes and mixes the sound continuously, CATCH records
+  off, on one input lane at most): the band listens to that input and plays along. The lane's LAYER page: INPUT
+  (the jack), VOLUME, TYPE (LINE, MIC, HI-Z), HEARS; FOLLOW, GATE, FX, SPACE, DRY. **MONITOR**: processed, or DRY (the effects skipped).
+- An input lane and CATCH are separate functions on the same input: the lane shapes and mixes the sound continuously, CATCH records
   one take. CATCH records the input dry, before the pedals, for the cleanest notes.
 - One pitch detector serves both: careful for CATCH, quick for the input channel.
 - CATCH also writes down the keys played during the take (the VIBE's keys, a MIDI keyboard, the DAW): with three or more,

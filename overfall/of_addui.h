@@ -51,7 +51,7 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
   { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },
   { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
-  { "THE LIVE INPUT",  "WHAT COMES IN, AS A LAYER WITH ITS PEDALS",           AK_INPUT, 0, 0, 0 },
+  { "INPUT",           "WHAT COMES IN, AS A LANE WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
 static int ad_sel = 1;                    /* (0: the first group's name) */
@@ -66,7 +66,7 @@ static void ad_ok(void)
   if (a->kind == AK_HEAD) return;
   if (a->kind == AK_SAMPLE) { sb_open(); u_page = PG_SAMPLES; return; }
   if (a->kind == AK_TAKE) { c_open(); u_page = PG_CATCH; return; }
-  if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
+  if (a->kind == AK_INPUT) { int sl = in_add(); if (sl >= 0) { u_sel = sl; u_song = 0; u_page = PG_LAYER; toast(LV.on ? "INPUT 2 ON IN 2: KNOB 1 PICKS THE JACK" : "INPUT 1 ON IN 1: KNOB 1 PICKS THE JACK"); } return; }   /* (two at most) */
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
   int pr = -1, from = u_sel, src = 255;

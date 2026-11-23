@@ -71,6 +71,47 @@ static void live_set_mode(int mode)
   if (mode >= 0) board_send();
 }
 
+/* ---- the input lanes (23 Nov): ADD, INPUT makes one – two at most, the device has two channels; its LAYER page
+ * holds what LIVE did: the jack, its type, DRY, FOLLOW (the band follows one input at most) ---------------------- */
+static int in_ch(int l) { return LV2.on && LV2.slot == l ? 1 : 0; }
+static const of_livepub *in_pub(int l) { return in_ch(l) ? &LV2 : &LV; }
+static void in_use(int l) { u_bt = -1; u_lc = in_ch(l); }   /* (UB, LM: this lane's channel) */
+static int in_add(void)                                  /* the next free channel on: INPUT 1 on IN 1, INPUT 2 on IN 2; the slot it takes */
+{
+  int ch = !LV.on ? 0 : !LV2.on ? 1 : -1;
+  if (ch < 0) { toast("TWO INPUTS AT MOST: THE DEVICE HAS TWO"); return -1; }
+  int slot = -1; for (int i = 0; i < OF_LAYERS && slot < 0; i++) if (!PUB.role[i]) slot = i;   /* (as the audio flow picks it) */
+  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return -1; }
+  u_bt = -1; u_lc = ch; live_open(); u_lc = ch;
+  live_set_mode(ch ? 1 : 0);
+  PUB.role[slot] = R_INPUT;                              /* (shown at once; the audio flow says the same soon) */
+  return slot;
+}
+static void in_mode_step(int l, int d)                   /* INPUT: IN 1, IN 2, IN 1 + 2 (INPUT 1 only: stereo) */
+{
+  in_use(l);
+  int m = LM + d, top = u_lc ? 1 : 2; if (m < 0) m = 0; if (m > top) m = top;
+  if (m != LM) live_set_mode(m);
+}
+static void in_type_step(int l, int d)                   /* TYPE: LINE, MIC, HI-Z (a guitar) */
+{
+  in_use(l);
+  int a = LM == 1 ? 1 : 0, t = u_in_type[a] + d; if (t < 0) t = 0; if (t > 2) t = 2;
+  u_in_type[a] = (uint8_t)t; if (LM == 2) u_in_type[1] = u_in_type[0];
+  vibe_store_write("inputs", u_in_type, 2); inputs_apply();
+}
+static void in_follow(int l)
+{
+  int ch = in_ch(l); const of_livepub *c = in_pub(l);
+  cmd_send(C_FOLLOW, (uint8_t)ch, (uint8_t)!c->follow, 0, 0.0f);
+  toast(c->follow ? "FOLLOW OFF" : ch ? "FOLLOW: THE BAND FOLLOWS INPUT 2 (KEY, CHORDS)" : "FOLLOW: THE BAND FOLLOWS INPUT 1 (KEY, CHORDS)");
+}
+static void in_dry(int l)
+{
+  int ch = in_ch(l);
+  cmd_send(C_MONITOR, (uint8_t)ch, (uint8_t)!in_pub(l)->dry, 0, 0.0f); toast(in_pub(l)->dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED");
+}
+
 /* ADD: every pedal there is, to choose from (those on the board already are marked) */
 static const char *const PEDAL_WHAT[PD_COUNT] = { "LOW, BAND OR HIGH-PASS", "WARM OVERDRIVE", "HARD, SQUARED DIRT", "WIDE AND MOVING",
                                                   "THE JET SWEEP", "WOW, FLUTTER, WARMTH", "PULLED TO THE KEY", "VOICES ON THE CHORD",
@@ -141,35 +182,9 @@ static int live_event(const vibe_event *e)
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (u_bt >= 0 && e->id == VB_F3) goto remove;        /* a layer's board: F3 REMOVE */
-  if (u_bt >= 0 && (e->id == VB_F1 || e->id == VB_F2)) return 1;   /* LIVE's own keys */
+  if (e->id == VB_F3) goto remove;                      /* F3 REMOVE (an input lane's board too, 23 Nov: INPUT, FOLLOW, DRY are on its LAYER page) */
+  if (e->id == VB_F1 || e->id == VB_F2) return 1;
   switch (e->id) {
-  case VB_F1: {                                         /* INPUT: off, IN 1, IN 2, IN 1 + 2 stereo; SHIFT: its type */
-    if (u_shift) {
-      if (LM < 0) { toast("PICK AN INPUT FIRST"); return 1; }
-      int a = LM == 1 ? 1 : 0;
-      u_in_type[a] = (uint8_t)((u_in_type[a] + 1) % 3);
-      if (LM == 2) u_in_type[1] = u_in_type[0];
-      vibe_store_write("inputs", u_in_type, 2);
-      inputs_apply();
-      toast(IN_TYPE[u_in_type[a]]);
-      return 1;
-    }
-    int m = LM + 1; if (m > (u_lc ? 1 : 2)) m = -1;    /* (LIVE 2: mono – IN 1 or IN 2) */
-    if (m >= 0 && LM < 0) {
-      int free = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) free = 1;
-      if (!free) { toast("ALL 16 LAYERS ARE IN USE"); return 1; }
-    }
-    live_set_mode(m);
-    toast(m < 0 ? "INPUT CHANNEL OFF" : m == 0 ? "IN 1" : m == 1 ? "IN 2" : "IN 1 + 2 STEREO");
-    return 1; }
-  case VB_F2:
-    if (u_lc) { toast("FOLLOW LISTENS TO LIVE 1"); return 1; }
-    if (!LV.on) { toast("PICK AN INPUT FIRST (F1)"); return 1; }
-    cmd_send(C_FOLLOW, 0, (uint8_t)!LV.follow, 0, 0.0f);
-    toast(LV.follow ? "FOLLOW OFF" : "FOLLOW: THE BAND LISTENS");
-    return 1;
-  case VB_F3: cmd_send(C_MONITOR, (uint8_t)u_lc, (uint8_t)!LVC->dry, 0, 0.0f); toast(LVC->dry ? "PEDALS ON" : "DRY: PEDALS SKIPPED"); return 1;
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
     remove:                                              /* the selected pedal off the board */
@@ -270,7 +285,7 @@ static void draw_live(void)
   if (lb && !UBN) vg_text("ADD (F4) puts a pedal on", 240, 132, VG_BOLD, DIM, VG_CENTER);
   if (!lb && LM < 0) {
     vg_round(100, 120, 280, 40, 6, TEAL_D);
-    vg_text("INPUT (F1) switches the input channel on", 240, 132, VG_BOLD, FOAM, VG_CENTER);
+    vg_text("THE INPUT IS OFF", 240, 132, VG_BOLD, FOAM, VG_CENTER);
   }
   if (!lb && LM >= 0 && PUB.role[LVC->slot] == R_INPUT) {
     buf[0] = (char)('0' + (LVC->slot + 1) / 10); buf[1] = (char)('0' + (LVC->slot + 1) % 10); buf[2] = 0;
@@ -301,14 +316,8 @@ static void draw_live(void)
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(Vv[i], x + 10, FOAM);
   }
-  static const char *const F[6] = { "INPUT", "FOLLOW", "DRY", "ADD", "MOVE", "BYPASS" };
-  static const char *const FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };
-  for (int i = 0; i < 6; i++) {
-    int x = i * 80, lit = !lb && ((i == 2 && LVC->dry) || (i == 0 && LM >= 0) || (i == 1 && !u_lc && LV.follow));
-    if (lb) { vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); continue; }
-    vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
-    vg_text(i == 3 && u_shift ? "REMOVE" : F[i], x + 40, 293, VG_BOLD, lit ? FOAM : i == 3 && u_shift ? WARN : DIM, VG_CENTER);   /* SHIFT + F4: REMOVE */
-  }
+  static const char *const FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };   /* (every board the same: a lane's, an input lane's) */
+  for (int i = 0; i < 6; i++) { int x = i * 80; vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); }
 }
 
 #endif

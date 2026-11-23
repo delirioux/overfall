@@ -58,8 +58,9 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
 
 **Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
-- [ ] LIVE 1 and LIVE 2 at the same time, each through three or four pedals: no crackle
-- [ ] Every pedal alone on LIVE 1, each knob end to end
+- [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle
+- [ ] FOLLOW on INPUT 2 (a guitar on IN 2): the band moves to its key and chords; FOLLOW on INPUT 1 switches it off on 2
+- [ ] Every pedal alone on INPUT 1, each knob end to end
 - [ ] Two VOCODERs and two HARMONYs in a session: the third is refused
 - [ ] CATCH a sung phrase and a played one: the notes, key and chords make sense
 - [ ] CATCH with a MIDI keyboard (and the VIBE's keys): play a chord progression for 4 bars on the click, then BOTH –

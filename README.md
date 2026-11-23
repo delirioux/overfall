@@ -22,7 +22,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
   lets it keep varying; you SAVE what you like on a pad and play your pads in order as the song. 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
   bars, bells, flutes, and nature for the SFX lane: rain, a waterfall, droplets, rolling thunder), WAVE (wavetables), GRAIN, REELTAPE (tape keys) and samples.
 - **Your input:** CATCH turns a sung or played phrase – your voice, an instrument, chords on a keyboard, the keys or a MIDI
-  keyboard – into notes, key and chords the band follows, an audio layer or a sample; LIVE puts
+  keyboard – into notes, key and chords the band follows, an audio layer or a sample; an INPUT lane (two at most) puts
   the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
   key and chords from you.
 - **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, tracker tricks.
@@ -64,7 +64,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 
 All seven things the FM-1 can't do:
 
-- **Audio inputs:** LIVE (the input as a channel through ten pedals), CATCH (a phrase sung or played becomes notes, chords
+- **Audio inputs:** INPUT lanes (an input as a lane through ten pedals, two at most), CATCH (a phrase sung or played becomes notes, chords
   or an audio layer), FOLLOW, GRAB and RESAMPLE.
 - **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, TAPE and STRETCH, Siren Space; and a 1280 x 720 stage in the
   plugin and the browser.
