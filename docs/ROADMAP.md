@@ -254,6 +254,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] VARIATION (23 Nov): CHORDS, PAD, SFX and the plain DRUMS ignored it (their part chosen by the lane's seed alone);
+  now CHORDS another rhythm, inversion and voicing, PAD another inversion and voicing, SFX another interval and register,
+  DRUMS another kick, snare or clap, open hats – 0 the part as made
 - [x] COMPOSE A SONG (23 Nov): a start item – intro to outro by the composer, sections that come back evolved, the
   filters moving subtly with the sections; ARC on the GROOVE lane: SHAPE, LENGTH, PEAK, KEY CHANGE, the song drawn
 - [x] ANSWER (23 Nov): made on a lane, it answers that lane – what the lane plays itself too, not only your hand –

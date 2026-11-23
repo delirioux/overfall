@@ -476,6 +476,19 @@ static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK",
 enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_COUNT };
 static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA" };
 
+/* VARIATION where a part was chosen by its seed alone (23 Nov: CHORDS, PAD, SFX and the plain DRUMS ignored it): 0 = the part as made; others another rhythm (its
+   seed), another inversion (var % 3: the lowest notes an octave up) and voicing (var / 3 % 3: open – the top up an
+   octave – or deeper – the bottom down one) */
+static uint32_t var_seed(const of_layer *ly) { return ly->seed + ly->var * 2654435761u; }
+static void var_voice(const of_layer *ly, uint8_t *c, int n)
+{
+  if (!ly->var || n < 2) return;
+  int inv = ly->var % 3, sp = ly->var / 3 % 3;
+  for (int k = 0; k < inv && k < n - 1; k++) c[k] += 12;
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && c[j - 1] > c[j]; j--) { uint8_t t = c[j]; c[j] = c[j - 1]; c[j - 1] = t; }
+  if (sp == 1 && c[n - 1] < 104) c[n - 1] += 12;
+  else if (sp == 2 && c[0] > 36) c[0] -= 12;
+}
 static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 {
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
@@ -624,18 +637,18 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
   if (e > 0.55f) { for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ve + 8, 4); }
   else {
     static const uint8_t K[][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 8, 255, 255 }, { 0, 6, 8, 14 } };
-    const uint8_t *k = K[(ly->seed >> 3) % 4];
+    const uint8_t *k = K[(var_seed(ly) >> 3) % 4];
     for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 8, 4);
   }
   /* backbeat: snare or clap */
-  int bb = (ly->seed & 1) ? 39 : 38;
+  int bb = (var_seed(ly) & 1) ? 39 : 38;
   step_add(&b[4], bb, ve, 4); step_add(&b[12], bb, ve, 4);
   /* ghosts */
   for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn * cx * 0.35f) step_add(&b[s], 38, 34 + of_ri(r, 14), 2);
   /* hats */
   if (dn < 0.35f) { for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 10 : ve - 30, 2); }
   else for (int s = 0; s < 16; s++) step_add(&b[s], 42, (s % 2 == 0) ? ve - 18 : ve - 42 + of_ri(r, 10), 2);
-  if (e > 0.6f && (ly->seed & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
+  if (e > 0.6f && (var_seed(ly) & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
   /* a fill at the end of the last bar */
   if (bar == OF_BARS - 1 && cx > 0.4f) {
     static const uint8_t F[] = { 47, 47, 45, 41 };
@@ -692,11 +705,13 @@ static void gen_chords(of_layer *ly, int bar, uint32_t *r)
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
+  var_voice(ly, c, n);
   static const uint8_t T[][8] = {
     { 0, 255 }, { 0, 8, 255 }, { 2, 6, 10, 14, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 6, 8, 14, 255 },
   };
   static const uint8_t LEN[] = { 60, 24, 6, 8, 10 };
-  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
+  uint32_t sd = var_seed(ly);
+  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(sd % 2) : (int)(1 + (sd % 4));
   if (t > 4) t = 4;
   (void)r;
   for (int i = 0; T[t][i] != 255; i++) {
@@ -715,6 +730,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
     cs_plain();
     int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
     n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+    var_voice(ly, c, n);
     for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(50 + 25 * ly->feel[F_ENERGY]), amb_len(bar));
     if (!b[0].hand) b[0].len = (uint8_t)amb_len(bar);
     (void)r; return;
@@ -724,6 +740,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
   cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+  var_voice(ly, c, n);
   (void)r;
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(55 + 30 * ly->feel[F_ENERGY]), 63);
   if (!b[0].hand) b[0].len = 63;
@@ -735,9 +752,9 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
   (void)r;
   if (amb()) { if (chord_start(bar)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
   if (bar % 2) return;
-  int deg = S.h.prog[bar];
-  step_add(&b[0], sc_note(deg, 4), 60, 127);
-  step_add(&b[0], sc_note(deg + 4, 4), 60, 127);
+  int deg = S.h.prog[bar], iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
+  step_add(&b[0], sc_note(deg, 4 + oc), 60, 127);
+  step_add(&b[0], sc_note(deg + iv, 4 + oc), 60, 127);
 }
 
 static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
@@ -985,12 +1002,12 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     if (ds == DS_SPARSE) { if (i == 0) step_add(&b[0], 36, ve - 15, 4); continue; }
     if (four || ((f->kick >> i) & 1)) step_add(&b[f->at[i]], 36, ve + 8, 4);
   }
-  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && ((ly->seed >> 3) & 1))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
+  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && ((var_seed(ly) >> 3) & 1))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
     int kb = 0; for (int i = 1; i < nb && !kb; i++) if ((f->kick >> i) & 1) kb = i;
     step_add(&b[fr_lp(f, kb ? kb : nb > 2 ? nb - 2 : 0)], 36, ve, 4);
   }
   /* the backbeat */
-  int bb = ds == DS_DISCO ? 38 : (ly->seed & 1) ? 39 : 38;
+  int bb = ds == DS_DISCO ? 38 : (var_seed(ly) & 1) ? 39 : 38;
   for (int i = 0; i < nb; i++) {
     if (ds == DS_SPARSE) break;
     if (waltz && i > 0) { step_add(&b[f->at[i]], bb, ve - 18, 4); continue; }
@@ -1007,7 +1024,7 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     if (f->trip && !every && k == 1) { int i = 0; while (i + 1 < nb && f->at[i + 1] <= s) i++; if (s != fr_lp(f, i)) continue; }   /* (a shuffle) */
     step_add(&b[s], 42, k == 2 ? ve - 18 : k == 1 ? ve - 26 : ve - 42 + of_ri(r, 10), 2);
   }
-  if ((ds == DS_FOUR || ds == DS_DISCO || (e > 0.6f && (ly->seed & 4))) && ds != DS_SPARSE)
+  if ((ds == DS_FOUR || ds == DS_DISCO || (e > 0.6f && (var_seed(ly) & 4))) && ds != DS_SPARSE)
     for (int i = 0; i < nb; i++) { of_step *st = &b[fr_lp(f, i)]; if (st->hand) continue; if (st->n == 1 && st->note[0] == 42) st->n = 0; step_add(st, 46, ve - 20, 6); }
   /* a fill on the last beat of the last bar: a run down the toms (80S: always) */
   if (fill || (last && ds == DS_80S)) {
@@ -1110,9 +1127,11 @@ static void fg_chords(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
-  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
+  var_voice(ly, c, n);
+  uint32_t sd = var_seed(ly);
+  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(sd % 2) : (int)(1 + (sd % 4));
   if (t > 4) t = 4;
-  if (nb == 3 && !f->comp && t == 1 && (ly->seed & 8)) t = 4;   /* 3/4: pah-pah now and then */
+  if (nb == 3 && !f->comp && t == 1 && (sd & 8)) t = 4;   /* 3/4: pah-pah now and then */
   int vel = (int)(68 + 40 * e);
   for (int s = 0; s < W; s++) {
     int k = f->kind[s], i = 0; while (i + 1 < nb && f->at[i + 1] <= s) i++;
@@ -1140,6 +1159,7 @@ static void fg_pad(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+  var_voice(ly, c, n);
   int len = fr_len((amb() ? chord_run(bar) : 1) * f->W);
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)((amb() ? 50 : 55) + (amb() ? 25 : 30) * ly->feel[F_ENERGY]), len);
   if (!b[0].hand) b[0].len = (uint8_t)len;
@@ -1152,8 +1172,9 @@ static void fg_texture(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   int deg = S.h.prog[bar];
   if (amb()) { if (chord_start(bar)) step_add(&b[0], sc_note(deg + 4, 4), 48, fr_len(chord_run(bar) * f->W)); return; }
   if (bar % 2) return;
-  step_add(&b[0], sc_note(deg, 4), 60, fr_len(2 * f->W));
-  step_add(&b[0], sc_note(deg + 4, 4), 60, fr_len(2 * f->W));
+  { int iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
+    step_add(&b[0], sc_note(deg, 4 + oc), 60, fr_len(2 * f->W));
+    step_add(&b[0], sc_note(deg + iv, 4 + oc), 60, fr_len(2 * f->W)); }
 }
 
 static void fg_pluck(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
