@@ -415,6 +415,7 @@ static void ss_load(int slot)
 #define GS_MAX 50
 static int ss_cur = -1;                 /* the groove's place now (-1: none yet) */
 static uint8_t gs_from0;                /* loaded from place 0 (the old LAST SESSION): saved as a groove, 0 goes */
+static uint8_t gs_from_x, gs_user;      /* the demo or a song file: kept as a groove only once you touched it (playing it changes it too) */
 static uint16_t gs_order[SS_SLOTS], gs_seq;
 static uint8_t gs_ord_in;
 static void (*gs_then)(int); static int gs_arg;
@@ -467,6 +468,7 @@ static int gs_worth(void) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role)
 static void gs_save_now(void)
 {
   if (!gs_worth()) return;
+  if (gs_from_x && !gs_user) return;                    /* (only listened to: not yours yet) */
   if (!gs_ok(ss_cur)) ss_cur = gs_alloc();
   if (!PUB.gname[0]) gname_default();                    /* (every groove a name: Groove001 …) */
   ss_quiet = 1; ss_save(ss_cur);
@@ -527,7 +529,8 @@ static void ss_work(void)
       else toast("THE SONG IS IN: PRESS PLAY");
     }
     else toast("LOADED");
-    ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);   /* (this groove's place: AUTOSAVE keeps it there) */
+    ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);
+    gs_from_x = ss_slot == SS_XSLOT; gs_user = 0;   /* (this groove's place: AUTOSAVE keeps it there) */
     if (by) toast("MORE THAN TWO VOCODERS OR HARMONYS: THE REST ON BYPASS");
     ss_mark = 1; ss_auto_at = vibe_frames();              /* AUTOSAVE: this is what is saved (looked at once the load is in) */
   }

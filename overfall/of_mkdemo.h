@@ -13,7 +13,7 @@
 enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
-  { ST_CALM,      2, S_DORIAN,     MT_44,  90, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 0 D,  the way in */
+  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 0 D,  the way in: DOWNTEMPO's own smooth band (23 Nov) */
   { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 1 A,  PUMP, the filter breathing */
   { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 2 E,  ARP, CHORUS */
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 3 F,  7/8, DRIVE, CRUSH */
@@ -92,12 +92,13 @@ static void mk_dress(int d)
     mk_lfo_sound(ld, 0, "CUTOFF", "TONE", LFS_SINE, 5, 0.4f);
     break;
   case MX_TECH:
-    mk_pedal(bs, 0, PD_DRIVE, 0.55f, 0.5f, 0.55f, 0.9f);
-    mk_pedal(pc, 0, PD_CRUSH, 0.35f, 0.45f, 0.3f, 0.7f);
+    mk_pedal(bs, 0, PD_DRIVE, 0.30f, 0.5f, 0.55f, 0.6f);   /* (softer, 23 Nov) */
+    mk_pedal(pc, 0, PD_CRUSH, 0.20f, 0.45f, 0.3f, 0.4f);
     if (ch >= 0) set_pump(ch, 0.6f);
     break;
   case MX_JAZZ:
     cmd_send(C_PROG, 0, PO2_SEV, 0, 4.0f);                    /* CHORDS: 13THS */
+    { uint16_t k = wz_find("GOSPEL ORGAN"); if (ch >= 0 && k != TP_NONE) cmd_send(C_PRESET, (uint8_t)ch, 0, 0, (float)k); else mk_log("MKDEMO NO ORGAN", ch); }   /* the chords on the GOSPEL ORGAN, its Leslie turning */
     mk_space(ld, MV_SWAY, 2, 0.4f, 0.3f);
     break;
   case MX_BOSSA:
@@ -106,7 +107,7 @@ static void mk_dress(int d)
     break;
   case MX_COSMIC:
     cmd_send(C_PROG, 0, PO2_SEV, 0, 2.0f);                    /* CHORDS: 9THS */
-    mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.15f, 0.7f, 0.6f, 0.6f);
+    mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.10f, 0.5f, 0.4f, 0.35f);   /* (lighter, 23 Nov) */
     mk_space(pd >= 0 ? pd : ch, MV_FLYBY, 4, 0.9f, 0.5f);
     mk_lfo_plain(ch, 0, LFD_PAN, LFS_SINE, 4, 0.6f);
     break;
@@ -196,15 +197,6 @@ static void mk_tick(void)
     wz_from_style(m->st);
     WZ.key = m->key; WZ.scale = m->scale; WZ.bpm = m->bpm; WZ.meter = m->meter;
     if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
-    if (m->dress == MX_AMBIENT) {                        /* the way in: smooth – electric piano, a soft pad, tape strings, a soft bass */
-      static const struct { uint8_t role; const char *nm; } SM[] = { { R_CHORDS, "E PIANO" }, { R_PAD, "DREAMY PAD SOFT" }, { R_PAD, "REEL STRINGS" }, { R_BASS, "WARM BASS SOFT" } };
-      WZ.nl = 0;
-      for (int i = 0; i < 4; i++) {
-        uint16_t k = wz_find(SM[i].nm);
-        if (k == TP_NONE) { mk_log("MKDEMO NO SOUND", i); continue; }
-        WZ.role[WZ.nl] = SM[i].role; WZ.snd[WZ.nl] = k; wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
-      }
-    }
     if (m->swing >= 0.0f) WZ.swing = m->swing;
     wz_form(FORM_LOOP); wz_roll();
     wz_build();

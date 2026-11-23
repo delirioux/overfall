@@ -1,20 +1,20 @@
 # Songs
 
-`OVERFALL_DEMO_TOUR.overfall` – the demo (22 Nov): a tour that shows what Overfall does, as a song of patterns, about 5
+`OVERFALL_DEMO_TOUR.overfall` – the demo (23 Nov): a tour that shows what Overfall does, as a song of patterns, about 5
 minutes, then round again:
 
 | # | Part | Key | Tempo | Meter | Dressed with |
 |---|------|-----|-------|-------|--------------|
-| 1 | AMBIENT | D dorian | 90 | 4/4 | smooth: E PIANO, DREAMY PAD SOFT, REEL STRINGS, WARM BASS SOFT; the pad slowly ORBITs, an LFO gently opens it |
-| – | XFADE | | 90 → 124 | | the tempo glides, the rest fades out and in |
+| 1 | DOWNTEMPO | D dorian | 88 | 4/4 | its own smooth band: FEATHER KIT, SUEDE BASS, WARM BLANKET, TINE PIANO, NYLON PLUCK, MORNING MIST; the pad slowly ORBITs, an LFO gently opens it |
+| – | XFADE | | 88 → 124 | | the tempo glides, the rest fades out and in |
 | 2 | HOUSE | A dorian | 124 | 4/4 | PUMP (sidechain) on chords, pad and bass, the filter breathing, a FILTER pedal |
 | – | XFADE | | 124 → 138 | | |
 | 3 | TRANCE | E minor | 138 | 4/4 | ARP (up, 1/16, 2 octaves), CHORUS on the pad, PUMP |
-| 4 | TECH HOUSE | F phrygian | 126 | 7/8 | DRIVE on the bass, CRUSH on the percussion |
+| 4 | TECH HOUSE | F phrygian | 126 | 7/8 | a little DRIVE on the bass, a little CRUSH on the percussion |
 | – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
-| 5 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS (Fm11, C#maj13 …), the lead SWAYs |
+| 5 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS on the GOSPEL ORGAN (its Leslie turning), the lead SWAYs |
 | 6 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
-| 7 | COSMIC SYNTH | C# lydian | 100 | 5/4 | CHORDS at 9THS, FLANGER on the lead, the pad FLIES BY, an LFO pans the chords |
+| 7 | COSMIC SYNTH | C# lydian | 100 | 5/4 | CHORDS at 9THS, a light FLANGER on the lead, the pad FLIES BY, an LFO pans the chords |
 | 8 | 80S POP | C major → D major | 118 | 4/4 | the finale: once in C, then a KEY CHANGE a tone up |
 
 No pack needed. It is built into the firmware as well (packed: 716 KB in about 31 KB): PLAY THE DEMO, first in LOAD A

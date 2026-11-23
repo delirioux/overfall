@@ -484,6 +484,10 @@ static void generate(void)
 void vibe_on_event(const vibe_event *e)
 {
   u_sync();
+  /* a touch of yours (not PLAY, STOP, the way round – HOME, MENU, RETURN, < >, DATA): a loaded demo or song file is yours now */
+  if ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_PLAY && e->id != VB_STOP && e->id != VB_HOME && e->id != VB_MENU && e->id != VB_RETURN
+       && e->id != VB_LEFT && e->id != VB_RIGHT && e->id != VB_DATA_PUSH && e->id != VB_SHIFT && e->id != VB_ENTER && u_page != PG_SAMPLES && u_page != PG_START)
+      || (e->type == VIBE_EV_ENCODER && e->id != VE_DATA) || (e->type == VIBE_EV_PAD && e->down) || (e->type == VIBE_EV_NOTE && e->down)) gs_user = 1;
   e = lt_rewrite(e);                                     /* inside a layer's tab: DATA is the framed knob */
   if (e->type == VIBE_EV_STAGE) { if (e->id <= VIBE_STAGE_WHEEL) stage_event(e); return; }   /* the stage (of_stage.h) */
   if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
