@@ -421,7 +421,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   new; on the GROOVE lane new chords and every lane new) and **F5 EVOLVE** (on: the band keeps varying as it plays; off:
   it stays). A lane you edit by hand is yours (EVOLVE leaves it; GENERATE gives it back). Gone: COMPOSER EVOLVES / SONG
   ONLY / HOLDS / OFF, a lane's AUTO / ON REQUEST, FREE / KEEP / NEXT, FORM, sections, KEY CHANGE (a groove is a loop;
-  nothing of the composer's on the pads). The lane's WRITE page is its GENERATE page; the GROOVE's FORM page is HARMONY
+  nothing of the composer's on the pads). The lane's WRITE page is its GENERATE page; the GROOVE's FORM page is KEY (KEY, SCALE, CHORD COLOUR, CHORDS – before CHORDS, 23 Nov)
   (CHORD COLOUR, CHORDS). ANSWERS is a lane you ADD. The start page: NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
   GENERATE A GROOVE STEP BY STEP (no FORM step); a generated groove starts with EVOLVE off. Old files load: a free-running
   song form becomes a loop, SONG ONLY becomes EVOLVE; a song of patterns plays as it was (the demo).

@@ -602,7 +602,7 @@ static const char *ud_word(int c)
 {
   switch (c) {
   case C_LEVEL: return "LEVEL"; case C_MASTER: return "MASTER VOLUME"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
-  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_PAT: return "PATTERNS";
+  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_SCALE: return "SCALE"; case C_PAT: return "PATTERNS";
   case C_SEED_KEY: return "KEY"; case C_SEED_PROG: case C_PROG: return "CHORDS"; case C_RESEED: return "NEW PARTS";
   case C_TEMPO: return "TEMPO"; case C_SWING: return "SWING";
   case C_BOARD_CLEAR: case C_PEDAL_PUT: case C_PEDAL_PARAM: case C_TB_CLEAR: case C_TB_PUT: case C_TB_PARAM: return "PEDALS";

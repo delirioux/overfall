@@ -30,7 +30,7 @@ static int lt_build(int l, lt_tab *t)
   if (u_song) {                                          /* the SONG lane: TEMPO, FEEL, CHORDS, HARMONY, PATTERNS, SONG, TIMELINE, SEGUE */
     t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; if (PUB.arc_on) t[n++] = (lt_tab){ PG_SONGSET, SS_ARC };   /* (ARC: a song COMPOSE A SONG made) */
     t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };   /* (FEEL: the whole band) */
-    t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
+    t[n++] = (lt_tab){ PG_SONGSET, SS_FORM }; t[n++] = (lt_tab){ PG_CHORDS, 0 };   /* KEY, then the progression */
     t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_SONG, 1 }; t[n++] = (lt_tab){ PG_TLINE, 0 };   /* PATTERNS, SONG */ t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
     return n;
   }
@@ -101,7 +101,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;
-  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "HARMONY" : t.sub == SS_SEGUE ? "XFADE" : t.sub == SS_ARC ? "ARC" : "NEW"; break;
+  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "KEY" : t.sub == SS_SEGUE ? "XFADE" : t.sub == SS_ARC ? "ARC" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
   case PG_SONG: s = t.sub ? "SONG" : "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
@@ -140,6 +140,11 @@ static int lt_event(const vibe_event *e)
     if (c < 0) c = 0;
     if (c >= n) c = n - 1;
     lt_go(l, t[c]);
+    return 1;
+  }
+  if (u_song && e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH && !u_shift) {   /* the GROOVE: a DATA push the next page; after the last, home (as a lane's) */
+    lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + 1;
+    if (c >= n) go_home(); else lt_go(l, t[c]);
     return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { go_home(); u_bt = -1; return 1; }   /* RETURN: back to the layers */

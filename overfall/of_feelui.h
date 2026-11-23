@@ -58,7 +58,7 @@ static int feel_band_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH:                                    /* the control turned last, every lane back to the middle */
+  case VB_DATA_PUSH: case VB_ENTER:                     /* the control turned last, every lane back to the middle (on the GROOVE: ENTER, a push pages) */
     for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) fl_set(l, fl_last, fl_last == F_SWING || fl_last == F_COUNT ? 0.0f : 0.5f);
     toast("THE BAND: BACK TO THE MIDDLE"); return 1;
   case VB_F1: fl_bank = 0; return 1;
@@ -98,8 +98,8 @@ static int feel_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH:                                    /* the control turned last, back to the middle */
-    if (u_shift) { cue_toggle(); return 1; }
+  case VB_DATA_PUSH: case VB_ENTER:                     /* the control turned last, back to the middle */
+    if (u_shift) { if (e->id == VB_DATA_PUSH) cue_toggle(); return 1; }
     fl_set(u_sel, fl_last, 0.5f); toast("BACK TO THE MIDDLE");
     return 1;
   case VB_F1: fl_bank = 0; return 1;

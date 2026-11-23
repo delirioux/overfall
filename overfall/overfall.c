@@ -866,6 +866,20 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
+  case C_SCALE: {                                       /* SCALE (the KEY page, 23 Nov): a = S_*; every note moves to the new scale's same step, yours too */
+    int o = S.h.scale % S_COUNT, nw = m->a % S_COUNT;
+    if (o == nw) break;
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *l2 = &S.L[i];
+      if (!l2->role || l2->role >= R_TAKE || l2->role == R_DRUMS || l2->role == R_PERC) continue;
+      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { of_step *st = &l2->part[s2]; for (int k = 0; k < st->n && k < OF_POLY; k++) {
+        int r = ((st->note[k] - S.h.root) % 12 + 12) % 12;
+        for (int d = 0; d < 7; d++) if (SCALE[o][d] == r) { int n2 = st->note[k] + SCALE[nw][d] - SCALE[o][d]; st->note[k] = (uint8_t)(n2 < 0 ? 0 : n2 > 127 ? 127 : n2); break; }   /* (a note outside the old scale stays) */
+      } }
+    }
+    S.h.scale = (uint8_t)nw;
+    all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
+    break; }
   case C_GNAME: if (m->a < 13) { S.name[m->a] = (char)m->b; S.name[13] = 0; } publish_session(); break;   /* the groove's name, a letter at a time (0 ends it) */
   case C_EXPORT: xp_start(m->a); break;
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */

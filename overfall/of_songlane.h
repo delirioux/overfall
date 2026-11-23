@@ -113,11 +113,16 @@ static int songset_event(const vibe_event *e)
     } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* KEY: the band a semitone up / down, every note with it */
       cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12);
     } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_1) {             /* CHORD COLOUR: 0-100 %, in fives */
+    if (ss_tab == SS_FORM && e->id == VE_1) {             /* KEY: the band a semitone up / down, every note with it (as TEMPO's) */
+      cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12); return 1; }
+    if (ss_tab == SS_FORM && e->id == VE_2) {             /* SCALE: every note to the new scale's same step */
+      int p = scale_pos(PUB.scale) + d; if (p < 0) p = 0; if (p >= S_COUNT) p = S_COUNT - 1;
+      int s = SCALE_ORDER[p]; if (s != PUB.scale) { cmd_send(C_SCALE, 0, (uint8_t)s, 0, 0.0f); PUB.scale = (uint8_t)s; } return 1; }
+    if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
       toast(v == 0 ? "THE KEY'S OWN CHORDS ONLY" : v < 40 ? "NOW AND THEN A CHORD FROM OUTSIDE THE KEY" : v < 70 ? "MORE CHORDS FROM OUTSIDE, MORE NINTHS" : "RICH: BORROWED CHORDS, NINTHS, ELEVENTHS, THIRTEENTHS"); }
-    if (ss_tab == SS_FORM && e->id == VE_2) {
+    if (ss_tab == SS_FORM && e->id == VE_4) {
       int v = PUB.seventh + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v >= CH_LV_N) v = CH_LV_N - 1;
       cmd_send(C_PROG, 0, PO2_SEV, 0, (float)v); PUB.seventh = (uint8_t)v;
     }
@@ -279,10 +284,21 @@ static void draw_songset(void)
     knobs4(K, Vv, 0);
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
-  } else if (ss_tab == SS_FORM) {                       /* HARMONY: the chords GENERATE writes – how colourful, how far */
-    wz_knob(0, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(1, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
+  } else if (ss_tab == SS_FORM) {                       /* KEY: the key, its scale, and the chords GENERATE writes – how colourful, how far */
+    { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
+      static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" }, *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
+      for (int dg = 0; dg < 7; dg++) {
+        int th = (sc[(dg + 2) % 7] - sc[dg] + 12) % 12, fi = (sc[(dg + 4) % 7] - sc[dg] + 12) % 12, cx = 34 + dg * 68;
+        char nm[12], rn[8]; chord_name(dg, 0, nm);
+        { const char *q = th == 4 ? RN[dg] : RL[dg]; int k = 0; while (*q) rn[k++] = *q++; if (fi == 6) rn[k++] = 'o'; else if (fi == 8) rn[k++] = '+'; rn[k] = 0; }
+        vg_text(rn, cx - 2, 58, VG_SMALL, dg ? DIM : TEAL, VG_RIGHT);   /* (one line: the step, its chord) */
+        of_text_fit(nm, cx + 2, 58, VG_SMALL, dg ? TEXT2 : FOAM, VG_LEFT, 40);
+      } }
     wz_kw = 120;
+    wz_knob(0, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);
+    wz_knob(1, "SCALE", SCALE_NAME[PUB.scale % S_COUNT], scale_pos(PUB.scale) / (float)(S_COUNT - 1), 0);
+    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
+    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_SEGUE) {
