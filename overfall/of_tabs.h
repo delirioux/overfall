@@ -138,7 +138,7 @@ static const vibe_event *lt_rewrite(const vibe_event *e) { return e; }
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) return 0;
+  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0 || ps_on) return 0;   /* (a list open over the page – SAVE, a pedal to add, PRESETS – has DATA and < >) */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
     static uint64_t at; static int dir;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
@@ -228,6 +228,7 @@ static void draw_ltabs(void)
   if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
   int x = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 12;
   char s[24]; lt_name(l, t[c], s);
+  if (u_page == PG_SOUND && ps_on) { const char *q = "PRESETS"; int k = 0; while (*q) s[k++] = *q++; s[k] = 0; }
   vg_text(s, x, 28, VG_MED | OF_UP, lt_col(l, t[c]) == FAINT ? FAINT : FOAM, VG_LEFT);
   char pn[16]; int k = 0;
   if (c > 0) { pn[k++] = '<'; pn[k++] = ' '; }

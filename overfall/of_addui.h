@@ -78,7 +78,7 @@ static void ad_ok(void)
   }
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
-  u_sel = slot;
+  u_sel = slot; u_song = 0;                              /* (the new lane picked – not the GROOVE, if that was) */
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
     cmd_send(C_ANSWER, (uint8_t)slot, 1, 0, (float)AM2_CONTINUE);   /* (the lane's own line: it goes on with it, every 2 bars – WHAT YOU PLAY on knob 1: IN TURN) */

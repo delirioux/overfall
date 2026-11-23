@@ -513,7 +513,7 @@ static void draw_presets(void)
     if (on) vg_circle(20.0f, y + rh / 2.0f, 4.0f, col);
   }
   { int h = rows * rh * rows / PS_ROWS, y = y0 + rows * rh * top / PS_ROWS; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
-  static const char *const F[6] = { "BACK", 0, "KEEP", 0, 0, "KEEP" };
+  static const char *const F[6] = { "BACK", 0, 0, 0, 0, "KEEP" };   /* (F3, PUSH, ENTER keep it too) */
   fkeys(F, 0);
 }
 
