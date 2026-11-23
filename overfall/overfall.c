@@ -108,6 +108,7 @@ static void publish_song(void)
 }
 
 static int an_lbar(const of_layer *ly, int i);   /* (of_answer.h) */
+static void an_hear_part(int lane, const uint8_t *notes, int n, double at, float len);
 /* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
 static void publish_bar(int gbar)
 {
@@ -388,6 +389,7 @@ static void step_fire(int gstep, float sps, int any_solo)
       if (vel < 1.0f) vel = 1.0f;
       float len16 = st->len * 0.25f * sx;                   /* its length, in sixteenths */
       int32_t gate = (int32_t)(len16 * sps * hg);
+      if (ly->comp != LC_ANSWER) an_hear_part(i, st->note, nplay < OF_POLY ? nplay : OF_POLY, (double)a_barno * g_bl + jb * sx, len16);   /* (heard by an ANSWER on this lane) */
       if (arp_active(ly)) { arp_part(i, st, (int)vel, len16 + d / sps); continue; }   /* ARP plays the chord */
       for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
     }

@@ -118,7 +118,11 @@ static int seq_event(const vibe_event *e)
       int v = UL.ans_src == 255 ? -1 : UL.ans_src, k = 0;
       do { v += d; if (v < -1) v = -1; if (v >= OF_LAYERS) { v = OF_LAYERS - 1; break; } if (++k > 20) break; } while (v >= 0 && !PUB.role[v]);
       if (v >= 0 && !PUB.role[v]) v = UL.ans_src == 255 ? -1 : UL.ans_src;
+      int was = UL.ans_src;
       UL.ans_src = (uint8_t)(v < 0 ? 255 : v); cmd_send(C_ANSWER, (uint8_t)l, 0, 0, (float)UL.ans_src);
+      if ((was == 255) != (UL.ans_src == 255) && UL.ans_mode != AM2_CANON) {   /* your hands: IN TURN (it waits for you); a lane playing on: BEHIND */
+        UL.ans_when = UL.ans_src == 255 ? 0 : 1; cmd_send(C_ANSWER, (uint8_t)l, 2, 0, (float)UL.ans_when);
+        toast(UL.ans_when ? "A LANE: IT ANSWERS EVERY LENGTH BARS (BEHIND)" : "WHAT YOU PLAY: IT WAITS UNTIL YOU STOP (IN TURN)"); }
     } else if (e->id == VE_2) {
       int v = UL.ans_mode + d; if (v < 0) v = 0; if (v >= AM2_COUNT) v = AM2_COUNT - 1;
       if (v == AM2_CANON && UL.ans_src == l) v = AM2_CONTINUE;   /* (on itself: no round over your own notes) */

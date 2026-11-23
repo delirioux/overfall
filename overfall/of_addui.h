@@ -81,6 +81,8 @@ static void ad_ok(void)
   u_sel = slot;
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
+    cmd_send(C_ANSWER, (uint8_t)slot, 1, 0, (float)AM2_CONTINUE);   /* (the lane's own line: it goes on with it, every 2 bars – WHAT YOU PLAY on knob 1: IN TURN) */
+    cmd_send(C_ANSWER, (uint8_t)slot, 2, 0, 1.0f);
     u_sel = src; u_peek = slot; u_peek_sel = src;       /* (the keys play what it answers; HOME shows the new lane too) */
     u_padmode = PM_PLAY;                                 /* (the pads play the call, band running or not) */
     char *t = ad_msg; int n = 0;
