@@ -149,6 +149,12 @@ static void bc_line(void)
     BC_S(" SAMESOUND="); BC_N(dup); }
   { int dup = 0; for (int i = 0; i < OF_LAYERS; i++) for (int j = 0; j < i; j++) if (S.L[i].role && S.L[j].role && S.L[i].role < R_TAKE && S.L[j].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].preset == S.L[j].preset) dup++;
     BC_S(" SAMESOUND="); BC_N(dup); }
+  { uint16_t sc = 0; for (int k = 0; k < 7; k++) sc |= (uint16_t)(1u << ((S.h.root + SCALE[S.h.scale % S_COUNT][k]) % 12));
+    BC_S(" OUTKEY");
+    for (int i = 0; i < OF_LAYERS; i++) { const of_layer *l = &S.L[i]; if (!l->role || l->role >= R_TAKE || l->role == R_DRUMS || l->role == R_PERC) continue;
+      int spb = ly_spb(l), nbb = l->bars ? l->bars : 4, out = 0, all = 0;
+      for (int s2 = 0; s2 < nbb * spb; s2++) for (int j = 0; j < l->part[s2].n && j < OF_POLY; j++) { all++; if (!(sc >> (l->part[s2].note[j] % 12) & 1)) out++; }
+      BC_S(" "); BC_S(ROLE_NAME[l->role]); BC_S("="); BC_N(out); BC_S("/"); BC_N(all); } }
   BC_S(" "); BC_S(MT_NAME[g_meter % MT_COUNT]); BC_S(" | kick "); BC_N(bon); BC_S("/"); BC_N(btot); BC_S(" | leadclash "); BC_N(lc); BC_S("/"); BC_N(ltot); BC_S(" | 2busy "); BC_N(busy2); BC_S("/"); BC_N(bars);
   t[k] = 0; vibe_log(t);
 }
@@ -157,6 +163,12 @@ static void mk_tick(void)
   static int n = -1; static uint64_t at;
   uint64_t now = vibe_frames();
   if (n < 0) { g_band_fit = OF_BANDCHK & 1; n = 0; at = now + (uint64_t)SR; return; }
+  if (OF_BANDCHK >= 4) {                                  /* (4, 5: every style's template, one after the other) */
+    if (n >= 2 * ST_COUNT || now < at) return;
+    if (n % 2 == 0) { if (n / 2 == ST_SURPRISE) { n += 2; return; } wz_from_style(n / 2); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
+    else { bc_line(); at = now + (uint64_t)(SR * 0.5f); }
+    n++; return;
+  }
   if (n >= 20 || now < at) return;
   if (n % 2 == 0) { cmd_send(C_NEW, 0, (uint8_t)(n * 37 + 11), (uint8_t)(n * 91 + 5), 0.0f);
     if (OF_BANDCHK >= 2) for (int l = 0; l < OF_LAYERS; l++) cmd_send(C_FEEL, (uint8_t)l, F_DENSITY, 0, 0.95f);   /* (2, 3: every lane busy) */

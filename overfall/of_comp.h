@@ -600,14 +600,15 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     break;
   case BS_WALK: {                                          /* quarter notes: the root, a step, the fifth, a step to the next chord */
     int nb = (bar + 1) % prog_len(&S.h), next = S.h.prog[nb];
-    int to;
+    int to, ap, up = of_ri(r, 2);
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);
-      cs_begin(nb); to = sc_note(next, 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }   /* (its own colour) */
+      cs_begin(nb); to = sc_note(next, 1); ap = sc_note(next + (up ? 1 : -1), 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }   /* (its own colour) */
     if (to < 33) to += 12;
+    while (ap < to - 6) ap += 12; while (ap > to + 6) ap -= 12;   /* the step to the next root: a note of the key, not a semitone off it (23 Nov) */
     step_set(&b[0], root, vel, 14);
     step_set(&b[4], sc_note(deg + 1 + of_ri(r, 2), 1) + (sc_note(deg + 1, 1) < root ? 12 : 0), vel - 10, 14);
     step_set(&b[8], fifth, vel - 6, 14);
-    step_set(&b[12], to + (of_ri(r, 2) ? 1 : -1), vel - 10, 14);
+    step_set(&b[12], ap, vel - 10, 14);
     break; }
   default: break;
   }
@@ -1070,12 +1071,13 @@ static void fg_bass(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     return;
   case BS_BOSSA: for (int i = 0; i < nb; i++) { step_set(&b[f->at[i]], i & 1 ? fifth : root, vel - (i ? 8 : 5), fr_len(P * 2)); if (i & 1 || i == nb - 1) step_set(&b[fr_lp(f, i)], i & 1 ? root : fifth, vel - 15, 2); } return;
   case BS_WALK: {                                         /* a note a beat: the root, steps up, the last one leading to the next chord */
-    int nbar = (bar + 1) % prog_len(&S.h), next = S.h.prog[nbar], to;
+    int nbar = (bar + 1) % prog_len(&S.h), next = S.h.prog[nbar], to, ap, up = of_ri(r, 2);
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);
-      cs_begin(nbar); to = sc_note(next, 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
+      cs_begin(nbar); to = sc_note(next, 1); ap = sc_note(next + (up ? 1 : -1), 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
     if (to < 33) to += 12;
+    while (ap < to - 6) ap += 12; while (ap > to + 6) ap -= 12;   /* (a note of the key, 23 Nov) */
     for (int i = 0; i < nb; i++) {
-      int nt = i == 0 ? root : i == nb - 1 ? to + (of_ri(r, 2) ? 1 : -1) : i == nb / 2 ? fifth : sc_note(deg + i + of_ri(r, 2), 1);
+      int nt = i == 0 ? root : i == nb - 1 ? ap : i == nb / 2 ? fifth : sc_note(deg + i + of_ri(r, 2), 1);
       while (nt < root - 5) nt += 12;
       step_set(&b[f->at[i]], nt, i ? vel - 8 : vel, fr_len(fr_end(f, i) - f->at[i]) - 2);
     }

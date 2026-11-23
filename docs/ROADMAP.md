@@ -254,6 +254,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] The walking bass (23 Nov): its step to the next chord a note of the key (the scale step beside the next root), not
+  a semitone off it – it bit the chords held (the demo's jazz waltz on the organ); the demo made again. BANDCHK counts
+  the notes out of key per lane (OUTKEY), and with 4 or 5 goes through every style
 - [x] The demo again (23 Nov): opens on DOWNTEMPO, the jazz waltz on the GOSPEL ORGAN, TECH HOUSE and COSMIC softer;
   a demo or song file only listened to is not kept as a groove (AUTOSAVE waits for a touch of yours)
 - [x] DOWNTEMPO (22 Nov): a style – 88 BPM, a soft broken beat on its own FEATHER KIT (round kick, brushes, dark short
