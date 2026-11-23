@@ -446,7 +446,7 @@ static void drum_on(int layer, int note, float vel)
     int k = d->kind = (uint8_t)(p->hat_kind % HK_N);
     float dec = (type == D_CHH ? p->hat_decay : p->hat_decay * 7.0f) * (k == HK_DARK ? 1.3f : 1.0f);
     d->c1 = vd_coef(dec, SR); d->f0 = tune;
-    if (k == HK_METAL) { vd_svf_set(&d->fc, 8500.0f + 3000.0f * p->hat_tone, 1.0f, SR); d->gain = 0.30f; }
+    if (k == HK_METAL) { vd_svf_set(&d->fc, 8500.0f + 3000.0f * p->hat_tone, 1.0f, SR); d->gain = 1.6f; }
     else if (k == HK_ACOUSTIC) { vd_svf_set(&d->fc, 9000.0f + 3000.0f * p->hat_tone, 0.6f, SR); d->gain = 0.24f; }
     else if (k == HK_DARK) { vd_svf_set(&d->fc, 3500.0f + 2500.0f * p->hat_tone, 0.9f, SR); d->gain = 0.26f; }
     else { vd_svf_set(&d->fc, 6500.0f + 4000.0f * p->hat_tone, 0.7f, SR); d->gain = 0.22f; }
@@ -541,7 +541,8 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
   case D_CHH: case D_OHH: {
     if (d->kind == HK_METAL) {                           /* six square waves, not tuned to each other (the 808's way) */
       static const float MF[6] = { 205.3f, 304.4f, 369.6f, 522.7f, 540.0f, 800.0f };
-      float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * MF[i] * d->f0) < 0.5f ? 1.0f : -1.0f;
+      static const float PH[6] = { 0.13f, 0.41f, 0.77f, 0.29f, 0.58f, 0.91f };   /* (spread starts: six edges at once at the hit were a click 26 dB over the hat) */
+      float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * MF[i] * d->f0 + PH[i]) < 0.5f ? 1.0f : -1.0f;
       vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, x * (1.0f / 6.0f));
       out = (o.bp * 0.7f + o.hp * 0.6f) * d->e1;
     } else if (d->kind == HK_ACOUSTIC) {                 /* cymbal bronze: noise and a shimmer of high partials */

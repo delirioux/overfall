@@ -254,6 +254,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] The METAL hats (BOOM, CLUB, TECHNO, TRAP KIT) 12-15 dB under the other kits' (measured, tools/mklevels.sh): gain
+  0.30 -> 1.6, the six square waves started apart (all edges at the hit: a click) – now -29 to -33 dB RMS as the rest,
+  peaks -8 dBFS
 - [x] LIVE folded into the INPUT lanes (23 Nov): ADD › INPUT makes one (INPUT 1 on IN 1, INPUT 2 on IN 2, two at most);
   its LAYER page: INPUT (the jack), VOLUME, TYPE, HEARS; FOLLOW, GATE, FX, SPACE, DRY. FOLLOW on either input, one at
   a time (INPUT 2 got its own tracker for it); deleting the lane ends its FOLLOW. HOME's F3 (LIVE) is free
