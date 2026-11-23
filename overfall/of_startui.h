@@ -13,11 +13,12 @@
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
 
-enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_N, SP_DEMO };   /* (THE DEMO: in LOAD A GROOVE, first) */
+enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_SONG, SP_N, SP_DEMO };   /* (THE DEMO: in LOAD A GROOVE, first) */
 static const char *const SP_NAME[SP_N] = { "NEW EMPTY GROOVE", "LOAD A GROOVE", "", "GENERATE A GROOVE",
-                                           "GENERATE A GROOVE STEP BY STEP" };
-static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1 };   /* '>': a page of its own comes next */
-static int sp_items(int *it) { int n = 0; for (int i = 0; i < SP_N; i++) if (i != SP_CLEAN) it[n++] = i; return n; }   /* (START CLEAN: the empty groove now) */
+                                           "GENERATE A GROOVE STEP BY STEP", "COMPOSE A SONG" };
+static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1, 0 };   /* '>': a page of its own comes next */
+/* (START CLEAN: the empty groove now; COMPOSE A SONG – intro to outro on an ARC, 23 Nov – after GENERATE) */
+static int sp_items(int *it) { static const uint8_t O[] = { SP_FREE, SP_GIG, SP_RANDOM, SP_SONG, SP_SETUP }; for (int i = 0; i < (int)sizeof O; i++) it[i] = O[i]; return (int)sizeof O; }
 
 static void nm_open(int then);   /* (of_nameui.h) */
 /* the choice made: a new groove gets its NAME first (the NAME page), then is made (sp_do) */
@@ -28,6 +29,7 @@ static void sp_do(int what)
   case SP_CLEAN: empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; break;   /* (the composer ON, even after PLAY FREELY) */
   case SP_RANDOM: new_groove(); cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; go_home(); break;   /* rolled now; EVOLVE off: it stays as you hear it */
   case SP_SETUP: wz_open(); u_from_start = 1; break;
+  case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A SONG: INTRO TO OUTRO - ITS ARC ON THE GROOVE LANE"); break;
   case SP_DEMO: go_home(); demo_start(); break;
   case SP_FREE: by_hand(); break;
   }
@@ -35,7 +37,7 @@ static void sp_do(int what)
 static void sp_go(int what)
 {
   if (gs_hold(sp_go, what)) return;                      /* (the groove now saved first) */
-  if (what == SP_FREE || what == SP_CLEAN || what == SP_RANDOM || what == SP_SETUP) nm_open(what); else sp_do(what);
+  if (what == SP_FREE || what == SP_CLEAN || what == SP_RANDOM || what == SP_SETUP || what == SP_SONG) nm_open(what); else sp_do(what);
 }
 
 static int start_event(const vibe_event *e)

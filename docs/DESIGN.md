@@ -376,6 +376,15 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (20 Nov: the band starts empty – the last session is
   LOAD A GROOVE › THE LAST SESSION; a DAW's project still comes back as it kept it); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
+- **COMPOSE A SONG** (23 Nov): the one place the composer makes a whole song – intro, verse, chorus, build, drop, break,
+  bridge, outro – from a fresh band; GENERATE A GROOVE and STEP BY STEP stay loops. The song plays as the composer's
+  sequence of patterns, a section each; a section that comes back is a step further (the band evolved once before it
+  is caught), the last chorus a tone up (KEY CHANGE). The GROOVE lane gets an ARC tab (only for such a song): SHAPE
+  (POP, CLUB, HIP HOP, AMBIENT, JAM), LENGTH (SHORT, MEDIUM, LONG: sections on 4, 8, 16 or 16s of bars), PEAK (how much
+  harder and fuller the chorus and drop are than the quiet parts), KEY CHANGE; the song drawn above them – the
+  sections as blocks as high as they go, the curve over them, where it is now. The filters move with the sections,
+  subtly: a touch darker in the intro, a break and the outro, a touch brighter in a chorus and a drop, the build rising
+  – gliding there over seconds, scaled by PEAK. A song keeps itself as one (arc_on); older grooves still load as loops.
 - **Grooves, not slots** (22 Nov): one way to keep a groove. Every groove gets its own place on the device (50; 0 stays
   a DAW's, 9 EXPORT's) the first time AUTOSAVE keeps it; unnamed it gets the next GrooveNNN. Starting another groove or
   loading one saves this one first ("SAVING THIS GROOVE FIRST"). LOAD A GROOVE lists PLAY THE DEMO, the grooves by name,

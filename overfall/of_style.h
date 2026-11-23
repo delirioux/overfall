@@ -189,7 +189,7 @@ static void comp_tmpl(uint32_t seed)
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   prog_roll(&r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(&r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);   /* the chorus's, the bridge's */
   if (!t.pmode && L == 4) prog_take(0);                  /* (two bars a chord where the style holds them) */
-  S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0;   /* (a groove is a loop: no sections on the pads; a song is your patterns) */
+  S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; S.arc_on = 0;   /* (a groove is a loop: COMPOSE A SONG makes a song) */
   comp_grids(&r);
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) gen_layer(i);
   if (S.form != FORM_LOOP) song_harmony();

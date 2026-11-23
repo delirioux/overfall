@@ -64,7 +64,7 @@ static void pt_form_back(void)
   memcpy(S.sec_type, pt_form.sec_type, sizeof S.sec_type); memcpy(S.sec_len, pt_form.sec_len, sizeof S.sec_len);
   memcpy(S.progs, pt_form.progs, sizeof S.progs);
   pt_form_kept = 0;
-  sec_bright = 0.0f;
+  sec_bright_t = 0.0f;
 }
 
 /* the section a pattern was caught in: a song of that one section, as long as the pattern (its fills, its push, the
@@ -73,7 +73,7 @@ static void pt_sect(int k)
 {
   pt_form_keep();
   S.keychg = 0; S.jump = 0;
-  if (PT[k].sect >= SC_COUNT) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; sec_bright = 0.0f; return; }
+  if (PT[k].sect >= SC_COUNT) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; sec_bright_t = 0.0f; return; }
   S.form = FORM_JAM; S.nsec = 1; S.sec = 0; S.sec_bar = 0;
   S.sec_type[0] = PT[k].sect; S.sec_len[0] = (uint8_t)pt_bars_of(k);
   song_bright(PT[k].sect, 0, pt_bars_of(k));
@@ -479,6 +479,11 @@ static void pt_from_form(int playing)
     if (i == last_ch && map[t] >= 0) {
       int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
       if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); pt_capture(k, pb); PT[k]._r |= 0x80;
+        int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
+    }
+    if (map[t] >= 0 && S.arc_on) {                       /* ARC: a section that comes back, a step further – the band evolved once */
+      int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
+      if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); comp_evolve(); pt_capture(k, pb); PT[k]._r |= 0x80; map[t] = k;
         int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
     }
     if (map[t] < 0) {

@@ -405,7 +405,8 @@ typedef struct {
   uint8_t meter;                 /* MT_*: the groove's bar (0 = 4/4) */
   uint8_t mvol;                  /* the master volume, as far down as it is: 0.5 dB a step (0 = full, as before; 200 = off) */
   char name[14];                /* the groove's name (the NAME page; 0: none – it shows its style), out of the spare bytes */
-  uint8_t spare[20];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t arc_on, arc_len, arc_peak;   /* ARC (23 Nov): a song COMPOSE made – its sections kept; LENGTH 0 short 1 medium 2 long; PEAK 0..100 (0 as 50) */
+  uint8_t spare[17];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -434,7 +435,7 @@ enum { AM2_ECHO, AM2_REVERSE, AM2_CONTINUE, AM2_CANON, AM2_COUNT };   /* COMPOSE
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH, C_ARC };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_OFF, CM_COUNT };   /* OFF (MANUAL's): nothing by itself – no sections, no variation,
                                                                no fills; only what you play, and a WRITE you ask for */
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS", "OFF" };
@@ -486,7 +487,8 @@ typedef struct {
   volatile uint8_t hum[OF_LAYERS];               /* HUMANIZE, per layer (FEEL's eighth) */  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
   volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;
-  volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */   /* the song form, for the top bar */
+  volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */
+  volatile uint8_t arc_on, arc_len, arc_peak, keychg;   /* ARC: S.arc_*, S.keychg */   /* the song form, for the top bar */
   volatile uint8_t composer;              /* S.composer, for the screen */
   volatile uint16_t arr;
   volatile float sp_az[OF_LAYERS], sp_dist[OF_LAYERS], sp_h[OF_LAYERS];   /* Siren Space: where each layer is now */

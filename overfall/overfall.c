@@ -98,7 +98,8 @@ static int layer_bars(const of_layer *ly) { int b = ly->bars ? ly->bars : OF_BAR
 
 static void publish_song(void)
 {
-  PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);   /* (the sequence plays the form: the form it came from) */
+  PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);
+  PUB.arc_on = S.arc_on; PUB.arc_len = S.arc_len; PUB.arc_peak = S.arc_peak ? S.arc_peak : 50; PUB.keychg = pt_form_kept ? pt_form.keychg : S.keychg;   /* (playing as patterns: the song's own setting) */   /* (the sequence plays the form: the form it came from) */
   PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles_now(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
@@ -472,7 +473,7 @@ static void ss_audio_op(int op)
     memset(ARP, 0, sizeof ARP);
     g_meter = S.meter % MT_COUNT; g_bl = MT_BL[g_meter];   /* (the session's METER: its parts are laid out on it) */
     if (S.form == FORM_JAM && S.nsec == 1) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; }   /* (saved from inside a pattern before 0.4.x: its stand-in form, an endless intro) */
-    if (pt_mode == PT_FREE && S.form != FORM_LOOP) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; }   /* (a groove from before 22 Nov: a loop now) */
+    if (pt_mode == PT_FREE && S.form != FORM_LOOP && !S.arc_on) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; }   /* (a groove from before 22 Nov: a loop now) */
     if (S.composer == CM_SONG) S.composer = CM_EVOLVES;   /* (SONG ONLY is gone: EVOLVE) */
     au_gc();
     if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
@@ -598,6 +599,48 @@ static void apply_cmd(const of_cmdmsg *m)
     if (S.nsec > 1 && S.sec_type[0] == SC_INTRO) S.sec = 1;   /* a band already playing skips the intro */
     if (S.form == FORM_LOOP) { if (!S.h.user) prog_take(0); S.h.root = S.root0; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].comp == LC_AUTO) gen_layer(i); sec_bright = 0.0f; }
     else { song_harmony(); pt_from_form(a_playing); }    /* the form as the composer's patterns in a sequence */
+    publish_session(); publish_song();
+    break; }
+  case C_ARC: {                                          /* ARC (23 Nov): a = 0 the song on with SHAPE f (COMPOSE A SONG), 1 SHAPE, 2 LENGTH, 3 PEAK, 4 KEY CHANGE */
+    uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xA5C3u;
+    int v = (int)(m->f + 0.5f);
+    if (m->a == 0 || m->a == 1) {
+      int form = v % FORM_COUNT;
+      if (form == FORM_LOOP || form == FORM_CUSTOM) form = FORM_AUTO;
+      if (form == FORM_AUTO) {                           /* (AUTO: by the band's energy and mood, as the composer always picked) */
+        float e = 0.5f, mo = 0.5f;
+        for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { e = S.L[i].feel[F_ENERGY]; mo = S.L[i].feel[F_MOOD]; }
+        form = e > 0.62f ? FORM_CLUB : e < 0.38f ? FORM_AMBIENT : (mo > 0.5f ? FORM_POP : FORM_HIPHOP);
+      }
+      if (m->a == 0) { S.arc_on = 1; S.arc_len = 1; S.arc_peak = 50; S.keychg = 1; S.composer = CM_EVOLVES; }
+      if (!S.arc_on) break;
+      if (pt_mode != PT_FREE) pt_free();
+      if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }
+      song_plan(form, &r);
+      song_harmony(); pt_from_form(a_playing);
+    } else if (S.arc_on) {
+      if (m->a == 2) {                                   /* LENGTH: the same song, its sections longer or shorter – the chords and where it is kept */
+        S.arc_len = (uint8_t)(v < 0 ? 0 : v > 2 ? 2 : v);
+        uint8_t pg[2][OF_BARS], px[2][OF_BARS], pq[2][OF_BARS]; memcpy(pg, S.progs[1], sizeof pg); memcpy(px, S.pcx[1], sizeof px); memcpy(pq, S.pcq[1], sizeof pq);
+        int ks = pt_form_kept ? pt_form.sec : S.sec, f = pt_form_kept ? pt_form.form : S.form;
+        if (pt_mode != PT_FREE) pt_free();
+        song_plan(f, &r);
+        memcpy(S.progs[1], pg, sizeof pg); memcpy(S.pcx[1], px, sizeof px); memcpy(S.pcq[1], pq, sizeof pq);
+        S.sec = (uint8_t)(S.nsec ? ks % S.nsec : 0);
+        song_harmony(); pt_from_form(a_playing);
+      }
+      else if (m->a == 3) S.arc_peak = (uint8_t)(v < 1 ? 1 : v > 100 ? 100 : v);
+      else if (m->a == 4) {                              /* KEY CHANGE: the last chorus a tone up – the sequence written again with it */
+        int kc = v ? 1 : 0, ks = pt_form_kept ? pt_form.sec : S.sec, f = pt_form_kept ? pt_form.form : S.form;
+        uint8_t pg[2][OF_BARS], px[2][OF_BARS], pq[2][OF_BARS];
+        if (pt_mode != PT_FREE) pt_free();
+        memcpy(pg, S.progs[1], sizeof pg); memcpy(px, S.pcx[1], sizeof px); memcpy(pq, S.pcq[1], sizeof pq);
+        S.keychg = (uint8_t)kc; song_plan(f, &r); S.keychg = (uint8_t)kc;
+        memcpy(S.progs[1], pg, sizeof pg); memcpy(S.pcx[1], px, sizeof px); memcpy(S.pcq[1], pq, sizeof pq);
+        S.sec = (uint8_t)(S.nsec ? ks % S.nsec : 0);
+        song_harmony(); pt_from_form(a_playing);
+      }
+    }
     publish_session(); publish_song();
     break; }
   case C_PATCH: {                                        /* a sound put back as it was (SV_BACK), f = its number */
@@ -1158,6 +1201,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   VIBE_ACQUIRE();
   for (uint32_t k = cmd_r; k != w; k++) apply_cmd(&cmd_q[k % CMD_N]);
   VIBE_RELEASE(); cmd_r = w;
+  song_glide(frames);                                    /* (the sections' colour: gliding) */
   pd_heavy_ok(board, board_n, LV.on && S.L[LV.slot].role == R_INPUT, S.L);                /* (two VOCODERs, two HARMONYs at most: the rest play dry) */
   au_copy();
   if (wl_layer >= 0 && wl_layer < OF_LAYERS) {           /* the layer page's layer, as it is now */

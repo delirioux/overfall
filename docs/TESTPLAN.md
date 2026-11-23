@@ -150,3 +150,14 @@ way each time and every button, SHIFT + F key and knob is tried once; the log li
 DEAD` – a labelled F key that changed nothing (screen, groove, page). The knob column is rough: lists and pictures there
 count as "labelled". 23 Nov: no broken control; the labelled F keys that did nothing only had nothing to do (CANCEL
 without a take, CLEAR on an empty pattern, BYPASS without pedals, BACK on the first step).
+
+## COMPOSE A SONG (23 Nov)
+
+- [ ] Start page › COMPOSE A SONG: the GROOVE lane shows INTRO 1/n, then VERSE …; the intro has no drums (the bass in
+  its second half); the second chorus / drop is not the first one again
+- [ ] GROOVE lane › ARC: the sections drawn, the line moving; SHAPE changes the song (the toast names it), LENGTH LONG
+  about twice as long (the bars at the top), PEAK 100 %: the quiet parts quieter, the loud ones fuller; KEY CHANGE OFF:
+  the last chorus stays in key
+- [ ] Listen for the filters: the intro a little darker, a chorus a little brighter, never a jump
+- [ ] Save (45 s), power off and on, LOAD A GROOVE: it comes back as a song (ARC there); GENERATE A GROOVE: a loop, no ARC
+

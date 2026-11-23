@@ -280,7 +280,8 @@ static of_voice V[OF_VOICES];
 static of_dvoice DV[OF_DVOICES];
 static float SR = 48000.0f;
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
-static float sec_bright;                /* the song form's sweep (a build), added to every layer's brightness */
+static float sec_bright, sec_bright_t;  /* the song form's colour (a build's sweep, a darker intro…), added to every layer's brightness;
+                                           gliding to its target over a few seconds (23 Nov: subtle) */
 static double me_clock;                 /* REELTAPE: samples played (one motor drives every tape: its wow is shared) */
 #include "of_engines.h"
 static uint32_t voice_clock;
