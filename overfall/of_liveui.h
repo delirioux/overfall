@@ -20,6 +20,8 @@ static int u_bt = -1;
 #define LVC (u_lc ? &LV2 : &LV)                        /* the channel shown */
 #define LM (*(u_lc ? &u_live_mode2 : &u_live_mode))    /* its input: -1 off, 0 IN 1, 1 IN 2, 2 IN 1 + 2 (LIVE 1 only) */
 
+/* the knobs: MIX first (live mixing, 23 Nov), then the pedal's own three – kept as stored (p[3] is MIX), so files stay */
+static const uint8_t PK_OF[4] = { 3, 0, 1, 2 };
 static void ub_param(int i, int k, float v)
 {
   if (u_bt < 0) cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, (uint8_t)k, v);
@@ -133,8 +135,9 @@ static void pd_add(int t)
   of_pedal *p = &UB[at];
   p->type = (uint8_t)t; p->on = 1;
   for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[t][k];
+  p->p[3] = 0.0f;                                        /* MIX at 0: it comes in as you turn knob 1 */
   UBN++; u_pedal_sel = at; u_pick = -1;
-  board_send(); toast(PEDAL_NAME[t]);
+  board_send(); { static char m[40]; int n = 0; for (const char *q = PEDAL_NAME[t]; *q; q++) m[n++] = *q; for (const char *q = ": MIX 0, TURN KNOB 1"; *q; q++) m[n++] = *q; m[n] = 0; toast(m); }
 }
 static void draw_pick(void)
 {
@@ -174,7 +177,7 @@ static int live_event(const vibe_event *e)
     }
     if (e->id <= VE_4 && UBN) {
       of_pedal *p = &UB[u_pedal_sel];
-      int k = e->id;
+      int k = PK_OF[e->id];
       p->p[k] = vd_clamp(p->p[k] + e->value * 0.01f, 0.0f, 1.0f);
       ub_param(u_pedal_sel, k, p->p[k]);
       return 1;
@@ -232,10 +235,10 @@ static void draw_pedal(int x, int y, const of_pedal *p, int sel, int dim)
   vg_round(x, y, w, h, 6, PEDAL_COLOUR[p->type]);
   vg_round(x + 4, y + 4, w - 8, 18, 3, WELL);
   vg_text(PEDAL_NAME[p->type], x + w / 2, y + 6, VG_BOLD, on ? FOAM : FAINT, VG_CENTER);
-  lknob(x + 22, y + 48, 13, p->p[0], on ? FOAM : FAINT);
-  lknob(x + 62, y + 48, 13, p->p[1], on ? FOAM : FAINT);
-  vg_text(PEDAL_KNOB[p->type][0], x + 22, y + 66, VG_SMALL, DIM, VG_CENTER);
-  vg_text(PEDAL_KNOB[p->type][1], x + 62, y + 66, VG_SMALL, DIM, VG_CENTER);
+  lknob(x + 22, y + 48, 13, p->p[3], on ? FOAM : FAINT);   /* (MIX, then its first own) */
+  lknob(x + 62, y + 48, 13, p->p[0], on ? FOAM : FAINT);
+  vg_text(PEDAL_KNOB[p->type][3], x + 22, y + 66, VG_SMALL, DIM, VG_CENTER);
+  vg_text(PEDAL_KNOB[p->type][0], x + 62, y + 66, VG_SMALL, DIM, VG_CENTER);
   vg_circle(x + w / 2, y + 96, 5, p->on ? 0xFF4A3D : 0x3A1A1A);
   if (p->on) vg_circle(x + w / 2, y + 96, 2, 0xFFC0B0);
   vg_round(x + 18, y + 112, w - 36, 28, 6, LINE);
@@ -304,9 +307,10 @@ static void draw_live(void)
   if (UBN) {
     const of_pedal *p = &UB[u_pedal_sel];
     for (int k = 0; k < 4; k++) {
-      K[k] = PEDAL_KNOB[p->type][k];
-      if (p->type == PD_FILTER && k == 2) { const char *s = p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS"; int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }
-      else { vg_itoa((int)(p->p[k] * 100.0f + 0.5f), v[k]); int n = (int)strlen(v[k]); v[k][n] = ' '; v[k][n + 1] = '%'; v[k][n + 2] = 0; }
+      int q = PK_OF[k];
+      K[k] = PEDAL_KNOB[p->type][q];
+      if (p->type == PD_FILTER && q == 2) { const char *s = p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS"; int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }
+      else { vg_itoa((int)(p->p[q] * 100.0f + 0.5f), v[k]); int n = (int)strlen(v[k]); v[k][n] = ' '; v[k][n + 1] = '%'; v[k][n + 2] = 0; }
     }
   }
   vg_rect(0, 238, 480, 42, PANEL);
