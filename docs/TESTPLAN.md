@@ -141,3 +141,12 @@ git fetch origin && git tag v0.6.0 origin/dev && git push origin v0.6.0
 
 Or on GitHub: Releases > Draft a new release > a new tag `v0.6.0` on `dev` > Publish. Either way the release workflow
 builds Overfall and adds overfall.wasm, overfall.zip, the icon and the screenshot to the release.
+
+## The control check (automatic, 23 Nov)
+
+`echo '#define OF_CTLCHK 1' > overfall/of_mkdemo_on.h`, build, run the wasm in wasmtest for about 3000 s with an empty
+`"steps"` and a fresh store, then delete of_mkdemo_on.h and build again. Every page (42) is opened from HOME the same
+way each time and every button, SHIFT + F key and knob is tried once; the log lists `CK <page> | <control> LABELLED BUT
+DEAD` – a labelled F key that changed nothing (screen, groove, page). The knob column is rough: lists and pictures there
+count as "labelled". 23 Nov: no broken control; the labelled F keys that did nothing only had nothing to do (CANCEL
+without a take, CLEAR on an empty pattern, BYPASS without pedals, BACK on the first step).

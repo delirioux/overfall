@@ -1162,6 +1162,9 @@ void vibe_on_draw(uint16_t *fb)
   vf_begin(); of_vf_on = 1;
   draw_frame();
   of_vf_on = 0; vf_end(0xFF8A1F);
+#ifdef OF_MKDEMO
+  mk_after(fb);
+#endif
 }
 
 static void draw_frame(void)

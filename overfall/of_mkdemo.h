@@ -118,7 +118,10 @@ static void mk_dress(int d)
   }
 }
 
-#ifdef OF_BANDCHK
+#if defined(OF_CTLCHK)
+#include "of_ctlchk.h"
+#elif defined(OF_BANDCHK)
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* the band's check: ten random grooves; per groove the bass on the kick, the lanes' middle notes, the lead's clashes,
  * the busy lanes per bar – into the log. OF_BANDCHK 0: the band pass off (as before), 1: on */
 static void bc_line(void)
@@ -161,6 +164,7 @@ static void mk_tick(void)
   n++;
 }
 #elif defined(OF_MKMON)
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo's check: what plays when – METER, tempo, key, pattern – into the log (wasmtest prints it) */
 static void mk_tick(void)
 {
@@ -179,6 +183,7 @@ static void mk_tick(void)
   }
 }
 #else
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* one step every so often, from vibe_on_draw (the control flow) */
 static void mk_tick(void)
 {
