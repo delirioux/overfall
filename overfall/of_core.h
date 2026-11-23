@@ -259,7 +259,9 @@ typedef struct {
   uint8_t st_smooth;             /* 0 a hard cut (the buzz) .. 100 slices crossfaded */
   uint8_t st_bits;               /* 0 full, 1 12-bit at half the rate, 2 8-bit at a quarter */
   uint8_t voices;                /* VOICES (22 Nov): 0 as the part has it (bass, lead, take: one note), 1 CHORDS, 2 ONE NOTE */
-  uint8_t spare[40];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t pkind;                 /* PK_* (24 Nov): what a PERCUSSION lane plays – 0 as the style has it (shakers, rims, toms; congas,
+                                    claves, a tambourine where the style wants them), else CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS */
+  uint8_t spare[39];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
@@ -444,7 +446,8 @@ enum { LC_AUTO, LC_REQUEST, LC_ANSWER, LC_COUNT };
 static const char *const LC_NAME[LC_COUNT] = { "AUTO", "ON REQUEST", "ANSWERS" };
 enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
 enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY, PO2_COL, PO2_COLOUR };   /* C_PROG: a = which; b = the bar; f = the value */
-enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER };   /* C_LAYER_ADD: how the new layer plays */
+enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER, AS_CONGAS, AS_CLAVES, AS_COWBELL, AS_TAMB, AS_TOMS };   /* C_LAYER_ADD: how the new layer plays */
+enum { PK_AUTO, PK_CONGAS, PK_CLAVES, PK_COWBELL, PK_TAMB, PK_TOMS, PK_COUNT };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];

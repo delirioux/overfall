@@ -274,7 +274,8 @@ typedef struct {
   vd_svf flt; vd_svf_c fc;
 } of_dvoice;
 
-enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER, D_RIDE, D_CRASH, D_COUNT };
+enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER, D_RIDE, D_CRASH,
+       D_CONGAHI, D_CONGALO, D_COWBELL, D_TAMB, D_CLAVE, D_TOMMID, D_COUNT };   /* (24 Nov: the percussion's own – a PERC lane's only) */
 
 static of_voice V[OF_VOICES];
 static of_dvoice DV[OF_DVOICES];
@@ -304,6 +305,24 @@ static int drum_type(int note)
   case 49: case 52: case 55: case 57: return D_CRASH;
   case 69: case 70: case 82: return D_SHAKER;
   default: return D_RIM;
+  }
+}
+
+/* a PERCUSSION lane's notes (24 Nov): the hand percussion and the mid tom are its own – a DRUMS lane keeps drum_type,
+ * so the kits sound as before. 62 a muted high conga, 63 the high one open, 64 the low; 54 tambourine, 56 cowbell,
+ * 75 claves, 47 the mid tom */
+static int perc_type(int note, int *muted)
+{
+  *muted = 0;
+  switch (note) {
+  case 62: *muted = 1; return D_CONGAHI;
+  case 63: return D_CONGAHI;
+  case 64: return D_CONGALO;
+  case 54: return D_TAMB;
+  case 56: return D_COWBELL;
+  case 75: return D_CLAVE;
+  case 47: return D_TOMMID;
+  default: return drum_type(note);
   }
 }
 
@@ -401,7 +420,7 @@ static void all_off(void)
 static void drum_on(int layer, int note, float vel)
 {
   const dr_patch *p = &S.L[layer].patch.p.dr;
-  int type = drum_type(note);
+  int muted = 0, type = S.L[layer].role == R_PERC ? perc_type(note, &muted) : drum_type(note);
   /* a closed hat chokes the open one */
   if (type == D_CHH) for (int i = 0; i < OF_DVOICES; i++) if (DV[i].active && DV[i].layer == layer && DV[i].type == D_OHH) DV[i].c1 = vd_coef(0.01f, SR);
   int best = 0; float lo = 2.0f;
@@ -466,6 +485,25 @@ static void drum_on(int layer, int note, float vel)
     break;
   case D_SHAKER:
     d->c1 = vd_coef(0.055f, SR); d->c2 = vd_coef(0.004f, SR); vd_svf_set(&d->fc, 5200.0f, 0.9f, SR); d->gain = 0.16f;
+    break;
+  case D_CONGAHI: case D_CONGALO:                        /* a skin under the hand: the tone a little high at first, the slap */
+    d->kind = (uint8_t)muted;
+    d->f0 = (type == D_CONGAHI ? 330.0f : 220.0f) * tune;
+    d->c1 = vd_coef(muted ? 0.045f : type == D_CONGAHI ? 0.17f : 0.24f, SR); d->c2 = vd_coef(muted ? 0.012f : 0.006f, SR); d->cp = vd_coef(0.012f, SR);
+    vd_svf_set(&d->fc, muted ? 2200.0f : 1500.0f, 1.0f, SR); d->gain = 0.4f;   /* (measured: under the kick, as a tom in a fill) */
+    break;
+  case D_COWBELL:                                        /* two squares a fifth-ish apart through a band (the drum machine's) */
+    d->f0 = tune; d->c1 = vd_coef(0.035f, SR); d->c2 = vd_coef(0.22f, SR); vd_svf_set(&d->fc, 2600.0f, 1.8f, SR); d->gain = 0.55f;
+    break;
+  case D_TAMB:                                           /* jingles: bright noise in little shakes, metal over it */
+    d->f0 = tune; d->c1 = vd_coef(0.15f, SR); vd_svf_set(&d->fc, 7500.0f, 0.8f, SR); d->gain = 0.3f;
+    break;
+  case D_CLAVE:                                          /* two hardwood sticks: one high ring, very short */
+    d->f0 = 2500.0f * tune; d->c1 = vd_coef(0.05f, SR); d->c2 = vd_coef(0.002f, SR); vd_svf_set(&d->fc, 2500.0f, 4.0f, SR); d->gain = 0.38f;
+    break;
+  case D_TOMMID:
+    d->f0 = 122.0f * tune; d->c1 = vd_coef(0.30f, SR); d->cp = vd_coef(0.08f, SR); d->c2 = vd_coef(0.01f, SR);
+    d->gain = 0.75f;
     break;
   }
 }
@@ -558,7 +596,7 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     }
     d->e1 *= d->c1;
     break; }
-  case D_TOMLO: case D_TOMHI: {
+  case D_TOMLO: case D_TOMHI: case D_TOMMID: {
     float f = d->f0 * (1.0f + 0.6f * d->pe);
     d->ph += f * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
     n = vd_noise_next(&d->nz);
@@ -593,6 +631,37 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
     float att = d->t < 0.006f ? d->t / 0.006f : 1.0f;
     out = o.bp * d->e1 * att;
     if (d->t >= 0.006f) d->e1 *= d->c1;
+    break; }
+  case D_CONGAHI: case D_CONGALO: {
+    float f = d->f0 * (1.0f + 0.12f * d->pe);
+    d->ph += f * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    out = (vd_sin(d->ph) + 0.25f * vd_sin(dr_fr(d->t * f * 1.52f))) * d->e1 + o.bp * d->e2 * (d->kind ? 1.4f : 0.8f);
+    d->e1 *= d->c1; d->e2 *= d->c2; d->pe *= d->cp;
+    break; }
+  case D_COWBELL: {
+    float x = (dr_fr(d->t * 540.0f * d->f0) < 0.5f ? 1.0f : -1.0f) + (dr_fr(d->t * 800.0f * d->f0 + 0.3f) < 0.5f ? 1.0f : -1.0f);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, x * 0.5f);
+    out = (o.bp + o.lp * 0.25f) * (0.65f * d->e1 + 0.35f * d->e2);
+    d->e1 *= d->c1; d->e2 *= d->c2;
+    break; }
+  case D_TAMB: {
+    float ms = d->t * 1000.0f;
+    float shake = ms < 45.0f ? (0.55f + 0.45f * vd_sin(dr_fr(d->t * 55.0f))) : 1.0f;   /* (the jingles settle) */
+    float x = (dr_fr(d->t * 5130.0f * d->f0) < 0.5f ? 1.0f : -1.0f) + (dr_fr(d->t * 7270.0f * d->f0) < 0.5f ? 1.0f : -1.0f) + (dr_fr(d->t * 8810.0f * d->f0) < 0.5f ? 1.0f : -1.0f);
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n + x * 0.12f);
+    float att = d->t < 0.002f ? d->t / 0.002f : 1.0f;
+    out = o.hp * d->e1 * shake * att;
+    d->e1 *= d->c1;
+    break; }
+  case D_CLAVE: {
+    d->ph += d->f0 * dt; if (d->ph >= 1.0f) d->ph -= 1.0f;
+    n = vd_noise_next(&d->nz);
+    vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
+    out = vd_sin(d->ph) * d->e1 + o.bp * d->e2 * 0.4f;
+    d->e1 *= d->c1; d->e2 *= d->c2;
     break; }
   }
   d->t += dt;

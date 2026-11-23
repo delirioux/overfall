@@ -566,8 +566,8 @@ static void kit_build(void)
   } else {
     int type_of[KIT_E], taken[D_COUNT] = { 0 };
     for (int i = 0; i < kb_n; i++) { type_of[i] = kb_idx[i] >= 0 ? name_drum(kb_file[i]) : -2; if (type_of[i] >= 0) { if (taken[type_of[i]]) type_of[i] = -1; else taken[type_of[i]] = 1; } }
-    static const int FREE[D_COUNT] = { D_RIM, D_SHAKER, D_TOMHI, D_TOMLO, D_CLAP, D_OHH, D_CHH, D_SNARE, D_KICK };
-    for (int i = 0; i < kb_n; i++) if (type_of[i] == -1) for (int f = 0; f < D_COUNT; f++) if (!taken[FREE[f]]) { type_of[i] = FREE[f]; taken[FREE[f]] = 1; break; }
+    static const int FREE[9] = { D_RIM, D_SHAKER, D_TOMHI, D_TOMLO, D_CLAP, D_OHH, D_CHH, D_SNARE, D_KICK };
+    for (int i = 0; i < kb_n; i++) if (type_of[i] == -1) for (int f = 0; f < 9; f++) if (!taken[FREE[f]]) { type_of[i] = FREE[f]; taken[FREE[f]] = 1; break; }
     int ent_of_type[D_COUNT]; for (int t = 0; t < D_COUNT; t++) ent_of_type[t] = -1;
     for (int i = 0; i < kb_n && kt->n < KIT_E; i++) {
       if (type_of[i] < 0) continue;

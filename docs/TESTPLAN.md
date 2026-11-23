@@ -58,6 +58,7 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
 
 **Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
+- [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
 - [ ] LIVE page: each pad of both banks while the band plays; a build-up into a chorus; HATS out and back on the beat; FADE THE LANE at every FADE length
 - [ ] The F keys' captions on the device follow every page
 - [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle

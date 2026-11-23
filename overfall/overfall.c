@@ -1174,6 +1174,7 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
       case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
       case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
+      case AS_CONGAS: case AS_CLAVES: case AS_COWBELL: case AS_TAMB: case AS_TOMS: ly->pkind = (uint8_t)(PK_CONGAS + m->b - AS_CONGAS); break;   /* (the percussion's own) */
       case AS_ANSWER: ly->comp = LC_ANSWER; ly->ans_src = 255; ly->ans_mode = AM2_ECHO; ly->ans_when = 0; ly->ans_len = 2; ly->ans_shift = 0; an_from[li] = -1; an_call0[li] = -1; break;
       default: break;
       }

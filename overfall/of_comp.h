@@ -656,8 +656,61 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
   }
 }
 
+/* ---- the percussion's own (24 Nov): CONGAS (a tumbao: the muted high one on the beats, the slap on the backbeat, the
+ * low one open on the last beat), CLAVES (the son clave over two bars – 3 then 2; BOSSA's), COWBELL (the beats, the
+ * ands as it gets busy), TAMBOURINE (sixteenths shaken, the backbeat hit), TOMS (low on the beats, the mid one between,
+ * a roll down into the next bar). On any bar: kind[s] 2 a beat, 1 a pulse, 0 between; AUTO: the style's own */
+static int pk_of(const of_layer *ly)
+{
+  if (ly->pkind && ly->pkind < PK_COUNT) return ly->pkind;
+  int t = S.style;
+  return t == ST_LATIN ? PK_CONGAS : t == ST_BOSSA ? PK_CLAVES : (t == ST_DISCO || t == ST_80S) ? PK_TAMB : PK_AUTO;
+}
+static void pk_write(of_layer *ly, of_step *b, int W, const uint8_t *kind, int bar, uint32_t *r, int pk)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  int ve = (int)(60 + 45 * e), nb = 0, bi[32], last = 0;
+  for (int s = 0; s < W; s++) { if (kind[s] == 2) nb++; bi[s] = nb - 1; }   /* (each step's beat) */
+  last = nb - 1;
+  for (int s = 0; s < W; s++) {
+    int k = kind[s], i = bi[s] < 0 ? 0 : bi[s];
+    switch (pk) {
+    case PK_CONGAS:
+      if (k == 2) step_add(&b[s], i == last ? 64 : (i & 1) ? 63 : 62, i == last ? ve : (i & 1) ? ve + 5 : ve - 25, 3);
+      else if (k == 1) { if (i == last) step_add(&b[s], 64, ve - 5, 3); else if (of_rf(r) < 0.3f + dn * 0.5f) step_add(&b[s], of_rf(r) < cx * 0.4f ? 63 : 62, ve - 28, 2); }
+      else if (dn > 0.6f && of_rf(r) < (dn - 0.6f) * 1.5f) step_add(&b[s], 62, ve - 35, 2);
+      break;
+    case PK_CLAVES: {
+      int hit = 0;
+      if (W == 16) { static const uint8_t SON[2][3] = { { 0, 6, 12 }, { 4, 8, 255 } }, BOS[2][3] = { { 0, 6, 12 }, { 4, 10, 255 } };
+        const uint8_t *P = (S.style == ST_BOSSA ? BOS : SON)[bar & 1]; for (int j = 0; j < 3; j++) if (P[j] == s) hit = 1; }
+      else if (bar & 1) hit = k == 2 && (i == 1 || (i == nb - 2 && nb > 3));
+      else hit = (k == 2 && (i == 0 || i == last)) || (k == 1 && i == nb / 2 - 1);
+      if (hit) step_add(&b[s], 75, ve, 2);
+      break; }
+    case PK_COWBELL:
+      if (k == 2) step_add(&b[s], 56, i == 0 ? ve + 5 : ve - 5, 3);
+      else if (k == 1 && of_rf(r) < 0.15f + dn * 0.7f) step_add(&b[s], 56, cx > 0.5f ? ve : ve - 20, 2);
+      break;
+    case PK_TAMB:
+      if (k == 2) step_add(&b[s], 54, (i & 1) ? ve + 8 : ve - 12, 3);
+      else if (k == 1) step_add(&b[s], 54, ve - 18, 2);
+      else if (of_rf(r) < dn * 0.9f) step_add(&b[s], 54, ve - 32, 2);
+      break;
+    case PK_TOMS:
+      if (k == 2) step_add(&b[s], (i & 1) && cx > 0.3f ? 47 : 43, i == 0 ? ve + 5 : ve - 8, 4);
+      else if (k == 1 && of_rf(r) < 0.2f + dn * 0.5f) step_add(&b[s], 47, ve - 20, 3);
+      if ((bar & 3) == 3 && i == last && k != 2 && of_rf(r) < 0.3f + cx * 0.6f) step_add(&b[s], s == W - 1 ? 43 : 48, ve - 5, 3);   /* (into the next phrase) */
+      break;
+    default: break;
+    }
+  }
+}
+
 static void gen_perc(of_layer *ly, int bar, uint32_t *r)
 {
+  { int pk = pk_of(ly);
+    if (pk) { uint8_t K[16]; for (int s = 0; s < 16; s++) K[s] = (uint8_t)(s % 4 == 0 ? 2 : s % 2 == 0 ? 1 : 0); pk_write(ly, &ly->part[bar * OF_STEPS], 16, K, bar, r, pk); return; } }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   int ve = (int)(55 + 45 * e);
@@ -1036,6 +1089,7 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
 
 static void fg_perc(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
 {
+  { int pk = pk_of(ly); if (pk) { pk_write(ly, &ly->part[bar * f->W], f->W, f->kind, bar, r, pk); return; } }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * f->W];
   int ve = (int)(55 + 45 * e), rims = 0;

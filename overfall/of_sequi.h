@@ -48,8 +48,16 @@ static int sq_padstep(int l, int pad) { int spb = sq_spb(l), pp = sq_pp(l), per 
 /* the drum machine's drums by name, one note each (a sample kit keeps its numbers: its own pads) */
 static const uint8_t SQ_DN[11] = { 36, 38, 39, 42, 46, 37, 45, 48, 70, 51, 49 };
 static const char *const SQ_DNAME[11] = { "KICK", "SNARE", "CLAP", "HAT", "OPEN HAT", "RIM", "LOW TOM", "HIGH TOM", "SHAKER", "RIDE", "CRASH" };
+/* a PERCUSSION lane's (24 Nov): the hand percussion and the mid tom too */
+static const uint8_t SQ_PN[17] = { 36, 38, 39, 42, 46, 37, 45, 47, 48, 70, 51, 49, 62, 63, 64, 56, 54 };
+static const char *const SQ_PNAME[18] = { "KICK", "SNARE", "CLAP", "HAT", "OPEN HAT", "RIM", "LOW TOM", "MID TOM", "HIGH TOM", "SHAKER", "RIDE", "CRASH",
+                                          "CONGA MUTE", "CONGA HIGH", "CONGA LOW", "COWBELL", "TAMBOURINE", "CLAVES" };
 static int sq_named(int l) { return sq_drum(l) && PUB.kit[l] >= KIT_MAX; }
-static int sq_dk(int note) { for (int k = 0; k < 11; k++) if (SQ_DN[k] == note) return k; return -1; }
+static int sq_pc(int l) { return PUB.role[l] == R_PERC; }
+static int sq_dn_n(int l) { return sq_pc(l) ? 18 : 11; }
+static int sq_dn_at(int l, int k) { return sq_pc(l) ? (k < 17 ? SQ_PN[k] : 75) : SQ_DN[k]; }
+static const char *sq_dn_name(int l, int k) { return sq_pc(l) ? SQ_PNAME[k] : SQ_DNAME[k]; }
+static int sq_dkl(int l, int note) { for (int k = 0; k < sq_dn_n(l); k++) if (sq_dn_at(l, k) == note) return k; return -1; }
 static int sq_pen_note(int l) { return sq_pen[l] ? sq_pen[l] : sq_drum(l) ? 36 : 60; }
 
 /* a key played on the layer: the pen takes it */
@@ -171,7 +179,7 @@ static int seq_event(const vibe_event *e)
       int pp = sq_pp(l), at = sq_bar * pp + sq_half % pp + d;
       if (at < 0) at = 0; if (at >= bars * pp) at = bars * pp - 1;
       sq_bar = at / pp; sq_half = at % pp; return 1; }
-    if (e->id == VE_2 && sq_named(l)) { int k = sq_dk(sq_pen_note(l)); k = k < 0 ? 0 : k + d; if (k < 0) k = 0; if (k > 10) k = 10; sq_pen[l] = SQ_DN[k]; return 1; }   /* (drums: one by name) */
+    if (e->id == VE_2 && sq_named(l)) { int k = sq_dkl(l, sq_pen_note(l)); k = k < 0 ? 0 : k + d; if (k < 0) k = 0; if (k >= sq_dn_n(l)) k = sq_dn_n(l) - 1; sq_pen[l] = sq_dn_at(l, k); return 1; }   /* (drums: one by name) */
     if (e->id == VE_2) { int n = sq_pen_note(l) + d; sq_pen[l] = n < 0 ? 0 : n > 127 ? 127 : n; return 1; }
     if (e->id == VE_3) { int s = (sq_len + 1) / 4 + d; if (s < 1) s = 1; if (s > 16) s = 16; sq_len = s * 4 - 1; return 1; }
     if (e->id == VE_4) { sq_vel += d * 4; if (sq_vel < 1) sq_vel = 1; if (sq_vel > 127) sq_vel = 127; return 1; }
@@ -276,7 +284,7 @@ static void draw_seq(void)
   /* the knobs, the keys */
   static char kv[4][16];
   vg_itoa(sq_bar + 1, kv[0]); { int n = (int)strlen(kv[0]); if (sq_pp(l) > 1) { kv[0][n++] = (char)('A' + sq_half % sq_pp(l)); } kv[0][n++] = '/'; vg_itoa(bars, kv[0] + n); }
-  if (sq_named(l) && sq_dk(pen) >= 0) md_cpy(kv[1], SQ_DNAME[sq_dk(pen)]);
+  if (sq_named(l) && sq_dkl(l, pen) >= 0) md_cpy(kv[1], sq_dn_name(l, sq_dkl(l, pen)));
   else if (sq_drum(l)) vg_itoa(pen, kv[1]); else { const char *nm = NOTE_NAME[pen % 12]; int n = 0; while (*nm) kv[1][n++] = *nm++; vg_itoa(pen / 12 - 1, kv[1] + n); }
   { int s = (sq_len + 1) / 4; vg_itoa(s, kv[2]); int n = (int)strlen(kv[2]); const char *q = s == 1 ? " STEP" : " STEPS"; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; }
   vg_itoa(sq_vel, kv[3]);
