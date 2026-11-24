@@ -471,10 +471,12 @@ static void c_kill_preview(void)
   c_slot = -1; c_kept = 0;
 }
 
+/* the lane's length for the take: its bars, to the next of 1, 2, 4, 8, 16 (24 Nov: 1 and 2 too) */
+static int c_take_bars(void) { int b = A.bars; return b <= 1 ? 1 : b <= 2 ? 2 : b <= 4 ? 4 : b <= 8 ? 8 : 16; }
 /* SNAP: 1/8, 1/8T, 1/16, QUINT, 1/16T (coarse to fine) – the grids that fit the METER and the take's bars */
 static int c_snap_ok(int g)
 {
-  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  int bars = c_take_bars();
   return rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX;
 }
 static int c_snap_step(int d)
@@ -492,8 +494,8 @@ static int c_make_layer(void)
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
-  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
-  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(A.src != AK_VOICE ? "E PIANO" : A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)(A.grid + (A.src == AK_KEYS ? 100 : 0)));   /* (on SNAP's grid; keys: the sound they were played with, +100) */
+  int bars = c_take_bars();
+  cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(c_lane_mode || A.src != AK_VOICE ? "E PIANO" : A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)(A.grid + (A.src == AK_KEYS ? 100 : 0)));   /* (on SNAP's grid; keys: the sound they were played with, +100) */
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
@@ -524,7 +526,7 @@ static void c_apply(void)
     c_target = c_slot; c_slot = -1; c_kept = 1; c_applied = 1; u_sel = c_target;
     return;
   }
-  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  int bars = c_take_bars();
   cmd_send(C_TAKE_INTO, (uint8_t)c_target, (uint8_t)bars, (uint8_t)(!c_applied && !c_new_lane), (float)A.grid);
   c_send_notes(c_target);
   c_applied = 1;
@@ -568,7 +570,7 @@ static int c_make_audio(void)
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
   if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST"); return 0; }
-  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;
+  int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;   /* (tape: 4, 8, 16) */
   cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
   u_lboard_n[slot] = 0; tape_ui_new(slot);
   u_sel = slot;
@@ -819,7 +821,7 @@ static void draw_catch_result(void)
   if (A.src == AK_CHORDS) { const char *s = "CHORDS"; int n = 0; while (*s) buf[n++] = *s++; buf[n] = 0; }
   else { vg_itoa(A.nn, buf); int n = (int)strlen(buf); const char *s = " NOTES"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, x, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
+  vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = A.bars == 1 ? " BAR" : " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 31, VG_SMALL, DIM, VG_RIGHT);
 
   int x0 = 36, y0 = 70, w = 436, h = 160, bars = A.bars;

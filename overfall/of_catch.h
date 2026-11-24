@@ -57,10 +57,10 @@ static void ct_arm(int bars, int band, int input, float gain, int nocount)
   CT.state = CT_WAIT;
 }
 
-/* REC pressed again: ends on the bar line just passed when that is under a quarter bar ago, else on the next one */
+/* REC pressed again: ends on the nearest bar line – the one just passed when under half a bar ago, else the next */
 static void ct_stop(void)
 {
-  if (CT.state == CT_REC && CT.bars_done >= 1 && ct_bar_at > ct_bar_prev && CT.len - ct_bar_at < (ct_bar_at - ct_bar_prev) / 4) {
+  if (CT.state == CT_REC && CT.bars_done >= 1 && ct_bar_at > ct_bar_prev && CT.len - ct_bar_at < (ct_bar_at - ct_bar_prev) / 2) {
     CT.len = ct_bar_at; CT.state = CT_DONE; CT.take_no = CT.take_no + 1; return;
   }
   if (CT.state == CT_WAIT || CT.state == CT_COUNT) { CT.state = CT_IDLE; CT.len = 0; return; }   /* (nothing yet: off) */

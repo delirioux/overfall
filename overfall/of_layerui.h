@@ -65,10 +65,11 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
 static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_BROWSE; }
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
-static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAKE && (PUB.engine[l] != E_SAMPLE || PUB.kit[l] < KIT_MAX); }   /* (a pack instrument may go back to a synth) */
+static int instr_ok(int l) { int role = PUB.role[l]; return role && role <= R_TAKE && (PUB.engine[l] != E_SAMPLE || PUB.kit[l] < KIT_MAX); }   /* (a pack instrument may go back to a synth) */
 static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
 /* the sounds that suit a role: the built-in ones, the INIT starts, then your own */
-static int instr_fits(int c, int role) { return snd_ok(c) && (snd_roles(c) & RB(role)); }
+static int instr_fits(int c, int role)                 /* (a take: what any played lane may have, 24 Nov) */
+{ return snd_ok(c) && (snd_roles(c) & (role == R_TAKE ? RB(R_BASS) | RB(R_CHORDS) | RB(R_PAD) | RB(R_LEAD) | RB(R_PLUCK) : RB(role))); }
 /* REC on a lane (24 Nov): sing or play into IN 1 / IN 2, REC again stops on the bar line; the notes replace the
    lane's part. l < 0 (HOME): a new lane. An input lane: a new lane from its jack. Drums and audio: not here. */
 static void lane_rec(int l)

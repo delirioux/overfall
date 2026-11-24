@@ -661,7 +661,7 @@ static void apply_cmd(const of_cmdmsg *m)
     break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
     int c = (int)m->f;
-    if (!ly->role || ly->role >= R_TAKE || !snd_ok(c)) break;   /* (a sampled instrument may go back to a synth) */
+    if (!ly->role || ly->role > R_TAKE || !snd_ok(c)) break;   /* (a take too, 24 Nov; a sampled instrument may go back to a synth) */
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
     if ((snd_patch(c)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     VIBE_ACQUIRE();
@@ -998,7 +998,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_CT_CANCEL: ct_cancel(); break;
   case C_TAKE_MAKE: {
     /* a new layer for a take: its part is filled by C_TAKE_NOTE */
-    int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
+    int bars = m->a == 1 || m->a == 2 || m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
     memset(ly, 0, sizeof *ly);
     ly->role = R_TAKE; ly->bars = (uint8_t)bars;
     int g = (int)m->f, played = g >= 100; g %= 100;      /* (+100: a take from the keys – the lane they played) */
@@ -1022,7 +1022,7 @@ static void apply_cmd(const of_cmdmsg *m)
                                                             kept for UNDO; f = SNAP's grid); C_TAKE_NOTE fills it */
     if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
     if (m->b || tk_layer != li) { memcpy(tk_undo, ly->part, sizeof tk_undo); tk_bars = ly->bars; tk_rate = ly->rate; tk_comp = ly->comp; tk_layer = (int8_t)li; }
-    int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS, g = (int)m->f;
+    int bars = m->a == 1 || m->a == 2 || m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS, g = (int)m->f;
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
     memset(ly->part, 0, sizeof ly->part);
     ly->bars = (uint8_t)bars;
