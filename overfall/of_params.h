@@ -30,7 +30,7 @@ static const char *const SNARE_N[SK_N] = { "CLASSIC", "909", "808", "BRUSH", "CR
 static const char *const HAT_N[HK_N] = { "NOISE", "METAL", "DARK", "ACOUSTIC" };
 static const char *const ALGO_N[4] = { "4>3>2>1", "2>1 + 4>3", "2+3+4>1", "4>1,2,3" };
 static const char *const PMT_N[PM_COUNT] = { "STRING", "BLOWN", "MARIMBA", "VIBES", "BELL", "KALIMBA", "RAIN", "DROPS", "WATERFALL", "THUNDER",
-                                                   "SLEIGH", "HANDBELL", "CHURCH", "CELESTA" };
+                                                   "SLEIGH", "HANDBELL", "CHURCH", "CELESTA", "E-GUITAR", "AMP GUITAR", "SCRATCH" };
 static const char *const GSRC_N[4] = { "VOICES", "GLASS", "BREATH", "SAMPLE" };
 static const char *const ONOFF_N[2] = { "OFF", "ON" };
 
@@ -138,7 +138,7 @@ static int par_shown(const of_par *p, int l)
 {
   if (!p->name) return 0;
   if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS) return 1;
-  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && !pm_nature(m);
+  int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && !pm_nature(m) && m <= PM_CELESTA;
   size_t o = p->off;
   if (pm_nature(m)) {                                    /* nature: SPREAD for the drops, DROP / ROLL for drops and thunder */
     if (o == LO(patch.p.pm.vib)) return 0;
@@ -146,9 +146,9 @@ static int par_shown(const of_par *p, int l)
     if (o == LO(patch.p.pm.decay)) return m == PM_DROPS || m == PM_THUNDER;
     return 1;
   }
-  if (o == LO(patch.p.pm.body)) return m == PM_STRING;
+  if (o == LO(patch.p.pm.body)) return pm_str(m) || m == PM_SCRATCH;   /* (AMP GUITAR: how tight; SCRATCH: the fader) */
   if (o == LO(patch.p.pm.detune)) return modal;
-  if (o == LO(patch.p.pm.vib)) return m != PM_STRING;
+  if (o == LO(patch.p.pm.vib)) return !pm_str(m) && m != PM_SCRATCH;
   if (o == LO(patch.p.pm.decay)) return m != PM_BLOWN;
   return 1;
 }

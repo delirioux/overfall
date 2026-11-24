@@ -288,6 +288,14 @@ static const of_sprog SPROGS[] = {
   { SB(ST_BOSSA), 0, 2, { CP(0, M_, CE_7), CP(3, M_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 2, { CP(2, m_, CE_9), CP(7, D_, CE_9), CP(0, M_, CE_9), CP(0, M_, CE_9) } },
   { SB(ST_BOSSA), 1, 2, { CP(0, m_, CE_7), CP(5, m_, CE_7), CP(2, o_, CE_7), CP(7, D_, CE_7) } },
+  /* NU-METAL: minor and heavy – i bVI bIII bVII, the half step down, the pedal and its fall (24 Nov) */
+  { SB(ST_NUMETAL) | SB(ST_NUBALLAD), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 3, { CP(0, m_, 0), CP(0, m_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 2, { CP(0, m_, 0), CP(1, M_, 0), CP(0, m_, 0), CP(8, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 2, { CP(0, m_, 0), CP(5, m_, 0), CP(8, M_, 0), CP(7, m_, 0) } },
+  { SB(ST_NUMETAL) | SB(ST_NUBALLAD), 1, 2, { CP(8, M_, 0), CP(10, M_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
+  { SB(ST_NUBALLAD), 1, 3, { CP(0, m_, CE_ADD9), CP(8, M_, CE_ADD9), CP(5, m_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUBALLAD), 1, 2, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, CE_ADD9), CP(10, M_, 0) } },
 };
 #define N_SPROGS (int)(sizeof SPROGS / sizeof SPROGS[0])
 #undef M_
@@ -296,9 +304,9 @@ static const of_sprog SPROGS[] = {
 #undef o_
 #undef s_
 /* per style: how many bars a chord lasts, the least extension a chord has (CE_7: never a plain triad), the most */
-static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2 };
-static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7 };
-static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9 };
+static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1 };
+static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7, 0, 0 };
+static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9, CE_TRIAD, CE_ADD9 };
 static int prog_hold(void) { return st_real(S.style) ? ST_HOLD[S.style] : 1; }
 
 /* is a chord the scale's own (root and kind)? */
@@ -471,10 +479,10 @@ static void clear_bar(of_layer *ly, int bar)
 }
 
 /* ---- the styles' beats and bass lines (NEW SONG, of_style.h); 0 = Overfall's own as before ---------------------- */
-enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_COUNT };
-static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA" };
-enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_COUNT };
-static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA" };
+enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_METAL, DS_COUNT };
+static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA", "METAL" };
+enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_RIFF, BS_COUNT };
+static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA", "RIFF" };
 
 /* VARIATION where a part was chosen by its seed alone (23 Nov: CHORDS, PAD, SFX and the plain DRUMS ignored it): 0 = the part as made; others another rhythm (its
    seed), another inversion (var % 3: the lowest notes an octave up) and voicing (var / 3 % 3: open – the top up an
@@ -488,6 +496,36 @@ static void var_voice(const of_layer *ly, uint8_t *c, int n)
   for (int i = 1; i < n; i++) for (int j = i; j > 0 && c[j - 1] > c[j]; j--) { uint8_t t = c[j]; c[j] = c[j - 1]; c[j - 1] = t; }
   if (sp == 1 && c[n - 1] < 104) c[n - 1] += 12;
   else if (sp == 2 && c[0] > 36) c[0] -= 12;
+}
+/* ---- NU-METAL's riff (24 Nov): one riff a groove, the guitar, the bass and the kick on it. X an open power chord (the
+ * bar's chord), x a palm-muted chug on the low tonic (drop-tuned: D2 .. C#3), . rest. The fourth bar of four: another. */
+static const char *const NM_RIFF[6] = { "X..x..x.X..x.x..", "X.xx.xx.X.xx.x.x", "X...x.x.X...x.xx",
+                                        "X..X..X.x.x.X...", "Xxx.Xxx.Xx.xX...", "X.x.x..xX.x.x..x" };
+static int nm_ballad(void) { return S.style == ST_NUBALLAD; }
+static const char *nm_riff(int bar) { int k = (int)((S.seed >> 5) % 6u); return NM_RIFF[(bar & 3) == 3 ? (k + 1) % 6 : k]; }
+static int nm_low(int n) { return 38 + ((n - 38) % 12 + 12) % 12; }            /* into drop D: 38 .. 49 */
+static int nm_heavy(const of_layer *ly) { return ly->feel[F_ENERGY] >= 0.5f && !nm_ballad(); }   /* chugs; else open chords held */
+static int nm_amp(const of_layer *ly) { return ly->engine == E_PHYS && ly->patch.p.pm.type == PM_DGTR; }
+/* the guitar: power chords on the riff (root, fifth, octave) – held open where it is calm */
+static void gen_nm_guitar(of_layer *ly, int bar)
+{
+  float e = ly->feel[F_ENERGY];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int ve = (int)(78 + 40 * e), tonic = nm_low(S.h.root), root = nm_low(sc_note(S.h.prog[bar % OF_MAXBARS], 2));
+  if (!nm_heavy(ly)) {                                   /* open: the chord on one (and three, a bit busier) */
+    int half = ly->feel[F_DENSITY] > 0.45f;
+    for (int h = 0; h < (half ? 2 : 1); h++) { int s = h * 8, n[3] = { root, root + 7, root + 12 };
+      for (int k = 0; k < 3; k++) step_add(&b[s], n[k], ve - 6, half ? 31 : 63); }
+    return;
+  }
+  const char *R = nm_riff(bar);
+  for (int s = 0; s < 16; s++) {
+    if (R[s] == '.') continue;
+    int nx = s + 1; while (nx < 16 && R[nx] == '.') nx++;
+    int open = R[s] == 'X', n = open ? root : tonic, len = open ? (nx - s) * 4 - 1 : 3;
+    step_add(&b[s], n, open ? ve : ve - 14, len); step_add(&b[s], n + 7, open ? ve : ve - 14, len);
+    if (open) step_add(&b[s], n + 12, ve - 6, len);
+  }
 }
 static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 {
@@ -504,6 +542,18 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     if (ds == DS_SPARSE && dn > 0.3f) for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2);
     if (last && cx > 0.5f && ds != DS_SPARSE) for (int s = 12; s < 16; s++) if (of_rf(r) < 0.35f + cx * 0.4f) step_add(&b[s], 38, ve - 20 + s * 2, 2);
     break;
+  case DS_METAL: {                                       /* NU-METAL: the kick on the riff, the snare on two and four (half time:
+                                                            three) – slow or calm: half time; loud: the ride and the crash */
+    int half = nm_ballad() || e < 0.4f;
+    const char *R = nm_riff(bar);
+    for (int s = 0; s < 16; s++) if (R[s] == 'X' || (R[s] == 'x' && e > 0.6f)) step_add(&b[s], 36, R[s] == 'X' ? ve + 8 : ve - 4, 3);
+    if (!half) { step_add(&b[4], 38, ve + 10, 5); step_add(&b[12], 38, ve + 10, 5); } else step_add(&b[8], 38, ve + 10, 6);
+    if (e > 0.7f && !half) for (int s = 0; s < 16; s += 2) step_add(&b[s], 51, s % 4 ? ve - 30 : ve - 18, 3);
+    else for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, s % 4 ? ve - 34 : ve - 20, 2);
+    if (bar % 2 == 0 && e > 0.55f) step_add(&b[0], 49, ve, 8);   /* a crash every other bar */
+    if (dn > 0.6f && !half) for (int s = 6; s < 16; s += 8) if (of_rf(r) < cx * 0.5f) step_add(&b[s], 38, 34 + of_ri(r, 12), 2);   /* ghosts */
+    if (last && cx > 0.35f) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) step_add(&b[s], T[s - 12], ve - 6, 3); }
+    break; }
   case DS_BREAK: case DS_DNB: {
     static const uint8_t K[3][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 3, 10, 255 } };
     const uint8_t *k = K[ds == DS_DNB ? 0 : (ly->seed >> 3) % 3];
@@ -608,6 +658,16 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     step_set(&b[0], root, vel, 6); step_set(&b[8], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, 6);
     if (of_rf(r) < cx * 0.6f) step_set(&b[12], root + 12 > 52 ? root : root + 12, vel - 18, 3);
     break;
+  case BS_RIFF: {                                          /* NU-METAL: under the guitar's riff, the octave below; calm: held */
+    int tonic = nm_low(S.h.root) - 12, rt = nm_low(sc_note(deg, 2)) - 12;
+    if (!nm_heavy(ly)) { step_set(&b[0], rt, vel - 5, nm_ballad() ? 63 : 31); if (!nm_ballad()) step_set(&b[8], rt, vel - 10, 31); break; }
+    const char *R = nm_riff(bar);
+    for (int s = 0; s < 16; s++) {
+      if (R[s] == '.') continue;
+      int nx = s + 1; while (nx < 16 && R[nx] == '.') nx++;
+      step_set(&b[s], R[s] == 'X' ? rt : tonic, R[s] == 'X' ? vel : vel - 12, R[s] == 'X' ? (nx - s) * 4 - 1 : 3);
+    }
+    break; }
   case BS_BOSSA:                                           /* root, the fifth on the and of two, root, the fifth again */
     step_set(&b[0], root, vel - 5, 10); step_set(&b[6], fifth, vel - 15, 2); step_set(&b[8], fifth, vel - 8, 10); step_set(&b[14], root, vel - 15, 2);
     break;
@@ -754,6 +814,7 @@ static void gen_bass(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_chords(of_layer *ly, int bar, uint32_t *r)
 {
+  if (nm_amp(ly)) { gen_nm_guitar(ly, bar); (void)r; return; }   /* an amp guitar on CHORDS: power chords on the riff */
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
@@ -805,6 +866,13 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   (void)r;
   if (amb()) { if (chord_start(bar)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
+  if (ly->engine == E_PHYS && ly->patch.p.pm.type == PM_SCRATCH) {   /* SCRATCHES: the DJ answers the riff – the bar's end, more as it gets loud */
+    float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY];
+    int n = sc_note(S.h.prog[bar], 4), ve = (int)(70 + 40 * e);
+    if ((bar & 1) || e > 0.75f) { step_add(&b[12], n, ve, 7); step_add(&b[14], n + 5, ve - 6, 7); }
+    if ((bar & 3) == 3 && dn > 0.4f) { step_add(&b[8], n, ve - 4, 15); }
+    return;
+  }
   if (bar % 2) return;
   int deg = S.h.prog[bar], iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
   step_add(&b[0], sc_note(deg, 4 + oc), 60, 127);

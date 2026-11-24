@@ -130,6 +130,15 @@ static const of_sty STY[ST_COUNT] = {
   { 88, 0.12f, S3(S_DORIAN, S_AEOLIAN, S_LYDIAN), FORM_LOOP, 0, DS_BREAK, BS_SUSTAIN, 1, 0.35f, 0.40f, 0.55f, 0.40f,
     { { R_DRUMS, "FEATHER KIT", 0 }, { R_BASS, "SUEDE BASS", 0 }, { R_PAD, "WARM BLANKET", 0 },
       { R_CHORDS, "TINE PIANO", 0 }, { R_PLUCK, "NYLON PLUCK", 0 }, { R_TEXTURE, "MORNING MIST", 0 }, { R_LEAD, "BREATHY FLUTE", 0 } } },
+  /* NU-METAL: drop-tuned power chords on a riff the bass and the kick lock to, a clean guitar for the verses, a piano
+     hook, a string machine, the DJ's scratches – a song: soft verses, heavy choruses (24 Nov) */
+  { 100, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_AEOLIAN), FORM_POP, 0, DS_METAL, BS_RIFF, 0, 0.85f, 0.60f, 0.45f, 0.50f,
+    { { R_DRUMS, "METAL KIT", 0 }, { R_BASS, "DIRTY BASS", 0 }, { R_CHORDS, "DIST GUITAR", 0 },
+      { R_PLUCK, "CLEAN GUITAR", 0 }, { R_LEAD, "GRAND PIANO", 0 }, { R_PAD, "STRING MACHINE", 0 }, { R_TEXTURE, "SCRATCHES", 0 } } },
+  /* NU-METAL BALLAD: the slow ones – a grand, a clean guitar picking, strings, half time; the amp guitars held open */
+  { 70, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_POP, 0, DS_METAL, BS_RIFF, 0, 0.45f, 0.40f, 0.40f, 0.45f,
+    { { R_DRUMS, "METAL KIT", 0 }, { R_BASS, "PICK BASS", 0 }, { R_CHORDS, "GRAND PIANO", 0 },
+      { R_PLUCK, "CLEAN GUITAR", 0 }, { R_PAD, "REEL STRINGS", 0 }, { R_CHORDS, "DIST GUITAR", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -170,6 +179,12 @@ static void comp_tmpl(uint32_t seed)
       if (ly->pump > 0.08f) ly->pump = 0.08f;
       if (role != R_DRUMS && role != R_BASS) { if (ly->rev < 0.45f) ly->rev = 0.45f; if (ly->width < 0.6f) ly->width = 0.6f; }
       if (role == R_LEAD || role == R_PLUCK) { if (ly->dly < 0.25f) ly->dly = 0.25f; }
+    }
+    if (t.style == ST_NUMETAL || t.style == ST_NUBALLAD) {   /* NU-METAL: no pumping; the amp guitars wide and close, the rest in a room */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role == R_CHORDS && nm_amp(ly)) { ly->width = 0.85f; if (ly->rev > 0.12f) ly->rev = 0.12f; ly->dly = 0.0f; }
+      else if (role == R_PLUCK) { if (ly->dly < 0.22f) ly->dly = 0.22f; if (ly->rev < 0.30f) ly->rev = 0.30f; }
+      else if (role != R_DRUMS && role != R_BASS) { if (ly->rev < (t.style == ST_NUBALLAD ? 0.40f : 0.25f)) ly->rev = t.style == ST_NUBALLAD ? 0.40f : 0.25f; }
     }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;

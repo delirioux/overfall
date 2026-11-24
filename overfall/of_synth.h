@@ -155,6 +155,17 @@ static const of_preset PRESET[] = {
   { "HANDBELLS",       RB_STYLE | RB(R_LEAD) | RB(R_PLUCK), PM(PM_HANDBELL, 3.5f, 0.60f, 0.0f, 0.30f, 0.0f, 2.00f, 0.0f) },
   { "CHURCH BELL",     RB_STYLE | RB(R_TEXTURE), PM(PM_CHURCH, 7.0f, 0.60f, 0.0f, 0.50f, 0.0f, 6.00f, 0.0f) },
   { "CELESTA",         RB_STYLE | RB(R_PLUCK) | RB(R_LEAD) | RB(R_CHORDS), PM(PM_CELESTA, 1.6f, 0.60f, 0.0f, 0.40f, 0.0f, 0.60f, 0.0f) },
+  /* NU-METAL (24 Nov, appended: the numbers before stay): drop-tuned guitars through an amp, a clean one, a tight kit, the
+     DJ's scratches, a grand for the ballads, a bass that growls. The amp guitars and the kit are the style's own. */
+  { "DIST GUITAR",     RB_STYLE | RB(R_CHORDS) | RB(R_LEAD), PM(PM_DGTR, 3.0f, 0.55f, 0.65f, 0.65f, 0.0f, 0.06f, 0.0f) },
+  { "LEAD GUITAR",     RB_STYLE | RB(R_LEAD), PM(PM_DGTR, 5.0f, 0.65f, 0.30f, 0.85f, 0.0f, 0.25f, 0.0f) },
+  { "CLEAN GUITAR",    RB(R_PLUCK) | RB(R_CHORDS), PM(PM_EGTR, 2.4f, 0.60f, 0.30f, 0.55f, 0.0f, 0.35f, 0.0f) },
+  { "METAL KIT",       RB_STYLE | RB(R_DRUMS) | RB(R_PERC), DRK(-1.0f, 0.30f, 0.95f, 0.70f, 0.85f, 0.040f, 0.65f, 0.30f, KK_HARD, SK_ACOUSTIC, HK_ACOUSTIC) },
+  { "SCRATCHES",       RB_STYLE | RB(R_TEXTURE), PM(PM_SCRATCH, 1.5f, 0.60f, 0.40f, 0.30f, 0.0f, 0.05f, 0.0f) },
+  { "GRAND PIANO",     RB(R_CHORDS) | RB(R_PLUCK) | RB(R_LEAD), FM(1, 1.0f, 1.0f, 1.003f, 7.0f, 1.0f, 0.45f, 0.6f, 0.12f, 3.5f, 1.2f, 2.5f, 0.08f,
+                                0.0f, 0.0f, 0.0f, 0.0f, 0.05f, 0.001f, 0.40f, 0.7f) },
+  { "DIRTY BASS",      RB_STYLE | RB(R_BASS), AN(0, 1, -12.0f, 4.0f, 0.40f, 0.0f, 1100.0f, 0.20f, 1.5f, 0.001f, 0.20f, 0.40f, 0.10f,
+                                0.002f, 0.30f, 0.90f, 0.08f, 0.95f, 0.0f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 /* the Christmas joke's own (SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA): only PLAY JINGLE BELLS plays them – never

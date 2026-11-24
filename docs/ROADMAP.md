@@ -265,6 +265,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] NU-METAL and NU-METAL BALLAD (24 Nov, asked): two styles (GENERATE A GROOVE STEP BY STEP, the SOUNDS filter,
+  names NuMetal001 / NuBallad001), FORM POP: whole songs. A riff a groove (DS_METAL, BS_RIFF): drop-D power chords,
+  palm-muted chugs on the tonic, the bass and the kick on it; calm or the ballad: chords held open, half time. New
+  sounds (appended): DIST GUITAR, LEAD GUITAR (PHYS AMP GUITAR), CLEAN GUITAR (E-GUITAR), METAL KIT, SCRATCHES (PHYS
+  SCRATCH: a record moved by hand, the fader), GRAND PIANO (FM), DIRTY BASS; trims measured
 - [x] A PERC lane's INSTRUMENT is the instrument in the kit (24 Nov): CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS, SHAKERS &
   RIMS (turning it writes the lane for it; HOME and the stage show it); the kit is on SOUNDS (F6). ADD > PERCUSSION
   picks one at random (it was shakers only: hi-hats, as heard); SHAKERS & RIMS keeps its own

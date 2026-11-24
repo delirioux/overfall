@@ -94,7 +94,9 @@ enum { HK_NOISE, HK_METAL, HK_DARK, HK_ACOUSTIC, HK_N };
 /* PHYSICAL: a modelled instrument */
 enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA,
        PM_RAIN, PM_DROPS, PM_FALLS, PM_THUNDER,   /* nature (SFX): rain, droplets, a waterfall, rolling thunder */
-       PM_SLEIGH, PM_HANDBELL, PM_CHURCH, PM_CELESTA, PM_COUNT };   /* Christmas: struck metal, as the bars and bells */
+       PM_SLEIGH, PM_HANDBELL, PM_CHURCH, PM_CELESTA,   /* Christmas: struck metal, as the bars and bells */
+       PM_EGTR, PM_DGTR, PM_SCRATCH, PM_COUNT };   /* NU-METAL (24 Nov): an electric guitar clean and through an amp, a turntable scratch */
+static inline int pm_str(int t) { return t == PM_STRING || t == PM_EGTR || t == PM_DGTR; }   /* (the plucked strings) */
 #define PM_NATURE PM_RAIN                 /* nature's models: one voice a layer, it goes on while held */
 static inline int pm_nature(int t) { return t >= PM_RAIN && t <= PM_THUNDER; }
 typedef struct {

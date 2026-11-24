@@ -30,17 +30,17 @@ static const uint16_t LR_ROLES[LR_COUNT] = { RB(R_BASS), RB(R_PAD) | RB(R_CHORDS
 enum { ST_HOUSE, ST_TECHHOUSE, ST_DEEP, ST_DISCO, ST_EURO, ST_TRANCE, ST_AMBIENT, ST_OLDSKOOL, ST_80S, ST_SYNTHWAVE,
        ST_LOFI, ST_LATIN, ST_JAZZ, ST_CHAMBER, ST_DNB,
        ST_SURPRISE,                      /* 15: NEW SONG's SURPRISE ME (kept in sessions and templates: it stays 15) */
-       ST_BIGBAND, ST_FANFARE, ST_LOUNGE, ST_CALM, ST_COSMIC, ST_BOSSA, ST_DOWNTEMPO, ST_COUNT };
+       ST_BIGBAND, ST_FANFARE, ST_LOUNGE, ST_CALM, ST_COSMIC, ST_BOSSA, ST_DOWNTEMPO, ST_NUMETAL, ST_NUBALLAD, ST_COUNT };   /* (NU-METAL and its ballads: 24 Nov) */
 static int st_real(int i) { return i >= 0 && i < ST_COUNT && i != ST_SURPRISE; }
 static const char *const STYLE_NAME[ST_COUNT] = { "HOUSE", "TECH HOUSE", "DEEP HOUSE", "FRENCH DISCO", "EURODANCE", "TRANCE",
                                                   "AMBIENT TECHNO", "OLDSKOOL", "80S POP", "SYNTHWAVE", "LO-FI", "LATIN",
-                                                  "JAZZ", "CHAMBER", "DRUM & BASS", "SURPRISE ME", "BIG BAND", "FANFARE", "LOUNGE", "AMBIENT", "COSMIC SYNTH", "BOSSA NOVA", "DOWNTEMPO" };
+                                                  "JAZZ", "CHAMBER", "DRUM & BASS", "SURPRISE ME", "BIG BAND", "FANFARE", "LOUNGE", "AMBIENT", "COSMIC SYNTH", "BOSSA NOVA", "DOWNTEMPO", "NU-METAL", "NU-METAL BALLAD" };
 /* CHORD COLOUR per style: which coloured progressions fit (HT_*), and how much (0 diatonic, 1 a little, 2 rich) */
 static const uint8_t ST_HTAGS[ST_COUNT] = {
   HT_HOUSE | HT_POP, HT_HOUSE | HT_DARK, HT_HOUSE | HT_JAZZ, HT_HOUSE | HT_JPOP | HT_POP, HT_POP | HT_JPOP | HT_CINE, HT_CINE | HT_POP,
   HT_HOUSE | HT_SYNTH, HT_HOUSE, HT_POP | HT_JPOP | HT_CINE, HT_SYNTH | HT_CINE | HT_POP, HT_JAZZ | HT_JPOP | HT_HOUSE, HT_LATIN,
-  HT_JAZZ, HT_CINE, HT_DARK | HT_CINE, 0xFF, HT_JAZZ, HT_POP, HT_JAZZ | HT_HOUSE | HT_JPOP, HT_CINE | HT_SYNTH, HT_SYNTH | HT_CINE, HT_JAZZ | HT_LATIN, HT_JAZZ | HT_CINE | HT_HOUSE };
-static const uint8_t ST_HCOL[ST_COUNT] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 0, 1, 0, 1, 2, 1 };   /* RICH: jazz, big band, bossa */
+  HT_JAZZ, HT_CINE, HT_DARK | HT_CINE, 0xFF, HT_JAZZ, HT_POP, HT_JAZZ | HT_HOUSE | HT_JPOP, HT_CINE | HT_SYNTH, HT_SYNTH | HT_CINE, HT_JAZZ | HT_LATIN, HT_JAZZ | HT_CINE | HT_HOUSE, HT_DARK | HT_CINE, HT_CINE | HT_DARK | HT_POP };
+static const uint8_t ST_HCOL[ST_COUNT] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 0, 1, 0, 1, 2, 1, 0, 0 };   /* RICH: jazz, big band, bossa */
 typedef struct { uint8_t moods; uint32_t fams; } of_stag;
 static const of_stag STAG[ST_COUNT] = {
   { MB(MD_WARM) | MB(MD_BRIGHT), FB(FA_SAW) | FB(FA_SQUARE) | FB(FA_FM) | FB(FA_ORGAN) | FB(FA_PIANO) | FB(FA_DRUMS) },
@@ -66,6 +66,8 @@ static const of_stag STAG[ST_COUNT] = {
   { MB(MD_BRIGHT) | MB(MD_DREAMY) | MB(MD_COLD) | MB(MD_WARM), FB(FA_SAW) | FB(FA_SQUARE) | FB(FA_SYNC) | FB(FA_BRASS) | FB(FA_STRINGS) | FB(FA_TAPE) | FB(FA_DRUMS) },
   { MB(MD_WARM) | MB(MD_DREAMY), FB(FA_PLUCKED) | FB(FA_MALLET) | FB(FA_PIANO) | FB(FA_FM) | FB(FA_WIND) | FB(FA_SOFT) | FB(FA_DRUMS) },
   { MB(MD_WARM) | MB(MD_DREAMY), FB(FA_SOFT) | FB(FA_TAPE) | FB(FA_PIANO) | FB(FA_PLUCKED) | FB(FA_CLOUD) | FB(FA_WIND) | FB(FA_FM) | FB(FA_DRUMS) },   /* DOWNTEMPO */
+  { MB(MD_DARK) | MB(MD_HARD), FB(FA_PLUCKED) | FB(FA_GROWL) | FB(FA_PIANO) | FB(FA_DIGI) | FB(FA_STRINGS) | FB(FA_TAPE) | FB(FA_DRUMS) },   /* NU-METAL */
+  { MB(MD_DARK) | MB(MD_DREAMY), FB(FA_PIANO) | FB(FA_PLUCKED) | FB(FA_STRINGS) | FB(FA_SOFT) | FB(FA_FM) | FB(FA_DRUMS) },   /* NU-METAL BALLAD */
 };
 
 /* ---- the made sounds ------------------------------------------------------------------------------------------ */
@@ -231,7 +233,7 @@ static void lib_tag_preset(int i, int *mood, int *fam)
   case E_ANALOG: *fam = p->p.an.wave1 == 1 ? FA_SQUARE : p->p.an.wave1 >= 2 ? FA_SOFT : FA_SAW; cut = p->p.an.cutoff; break;
   case E_FM: *fam = FA_FM; break;
   case E_DRUM: *fam = FA_DRUMS; break;
-  case E_PHYS: *fam = pm_nature(p->p.pm.type) ? FA_NATURE : p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
+  case E_PHYS: *fam = pm_nature(p->p.pm.type) ? FA_NATURE : pm_str(p->p.pm.type) ? FA_PLUCKED : p->p.pm.type == PM_SCRATCH ? FA_TAPE : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
   case E_WAVE: { static const uint8_t T[8] = { FA_SAW, FA_SQUARE, FA_VOWEL, FA_DIGI, FA_ORGAN, FA_GLASS, FA_SYNC, FA_GROWL }; *fam = T[p->p.wt.table & 7]; cut = p->p.wt.cutoff; break; }
   case E_GRAIN: *fam = FA_CLOUD; break;
   case E_REEL: *fam = FA_TAPE; break;

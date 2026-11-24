@@ -54,7 +54,7 @@ static const char *gname_or_style(char *o)
 #define GN_SONG -2
 static const char *const ST_SHORT[ST_COUNT] = { "House", "TechHouse", "DeepHouse", "Disco", "Eurodance", "Trance", "AmbTechno",
   "Oldskool", "80sPop", "Synthwave", "LoFi", "Latin", "Jazz", "Chamber", "DnB", "", "BigBand", "Fanfare", "Lounge", "Ambient",
-  "Cosmic", "BossaNova", "Downtempo" };
+  "Cosmic", "BossaNova", "Downtempo", "NuMetal", "NuBallad" };
 static int gn_kind(int style) { return style >= 0 && style < ST_COUNT && ST_SHORT[style][0] ? style : GN_GROOVE; }
 static void gname_next(char *o, int take, int kind)
 {

@@ -49,7 +49,7 @@ static int df_part(int note)                             /* a drum note's part: 
 }
 
 static uint32_t df_rand(void) { df_nz = df_nz * 1664525u + 1013904223u; return df_nz >> 8; }
-static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC || t == ST_DOWNTEMPO; }
+static int df_soft(void) { int t = S.style; return t == ST_CALM || t == ST_BOSSA || t == ST_LOUNGE || t == ST_AMBIENT || t == ST_JAZZ || t == ST_CHAMBER || t == ST_COSMIC || t == ST_DOWNTEMPO || t == ST_NUBALLAD; }
 
 /* the kinds of fill and the step each starts on; soft styles keep to the gentle ones */
 enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N };

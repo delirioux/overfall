@@ -11,6 +11,7 @@
 
 typedef struct { const char *name; int8_t half_db; } of_lvl;   /* the trim in half dB */
 static const of_lvl LVL[] = {
+  { "DIST GUITAR", 2 }, { "LEAD GUITAR", 2 }, { "CLEAN GUITAR", -13 }, { "METAL KIT", -1 }, { "SCRATCHES", -17 }, { "GRAND PIANO", 2 }, { "DIRTY BASS", 10 },   /* NU-METAL (24 Nov, measured; the rest as before) */
   { "ABYSS", 3 }, { "ACID LINE", 2 }, { "AIR", -4 }, { "BASIC BASS", -5 }, { "BELLS", -26 }, { "BIG BAND KIT", 0 },
   { "BLACK VELVET", -2 }, { "BOOM KIT", 0 }, { "BRASS LEAD", 3 }, { "BREATH", -13 }, { "BREATHY FLUTE", -2 },
   { "BRIGHT BASS FM", -2 }, { "BRIGHT BASS GROWL", -7 }, { "BRIGHT BASS PLUCKED", -24 }, { "BRIGHT BASS SAW", 0 },
