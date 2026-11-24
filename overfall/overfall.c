@@ -894,7 +894,8 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    pt_reset(TPL.nl == 0);                               /* START CLEAN (no parts): the patterns and the sequence go; NEW SONG keeps your own (a demo, a set built style by style) */
+    pt_reset(1);                                         /* the patterns and the sequence go: they were the old groove's (saved first) – 24 Nov: a
+                                                            NEW SONG kept them, and TIMELINE played the old groove's song */
     rc_stop(); rc_undo_ok = 0; df_live_reset();
     all_off(); pend_n = 0; midi_all_off();
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);

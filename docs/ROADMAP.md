@@ -265,6 +265,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] STEP BY STEP kept the old groove's patterns and song (24 Nov, found: TIMELINE played the demo in a NU-METAL
+  groove) – a new song now starts without them (the old groove saved first). Measured: demo, then NU-METAL: SONG 0 bars
 - [x] THE DEMO is never saved (24 Nov, asked): change it all you like – no AUTOSAVE, no SAVE (it says so), not saved
   first when another groove comes, no song file in EXPORT (the mix and stems are fine); a song file of yours as before.
   Measured: the demo changed, 60 s on: nothing written (a groove of yours: slot 1). Also: STEP BY STEP made its song in
