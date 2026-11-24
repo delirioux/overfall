@@ -1255,7 +1255,7 @@ static void lane_db(int li, char *a);   /* (of_ui.h) */
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
-  { static const char *const H[5] = { "MIXER:", "1 VOL", "2 PUMP", "3 ENERGY", "4 WIDTH" };   /* spread over the top */
+  { static const char *const H[5] = { "MIXER:", "K1 MUTE", "K2 SOLO", "DATA: LANE", "KNOBS: LEVELS" };   /* spread over the top (the knobs: below) */
     int w[5], sum = 0; for (int i = 0; i < 5; i++) { w[i] = vg_text_width(H[i], VG_BOLD); sum += w[i]; }
     int gap = (464 - sum) / 4, x = 8;                   /* even gaps, edge to edge */
     for (int i = 0; i < 5; i++) { vg_text(H[i], x, 3, VG_BOLD, i ? DIM : TEAL, VG_LEFT); x += w[i] + gap; } }
@@ -1284,6 +1284,13 @@ static int mixer_event(const vibe_event *e)
 {
   int l = u_sel;
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH)) return 1;   /* (no push: DATA picks the lane, knobs 1-4 its VOL, PUMP, ENERGY, WIDTH) */
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_K1 || e->id == VB_K2)) {   /* K1 MUTE, K2 SOLO the lane picked (24 Nov: the pads' MUTE mode, for a device without pads) */
+    if (e->down && PUB.role[l]) {
+      if (e->id == VB_K1) { u_mute[l] = !u_mute[l]; cmd_send(C_MUTE, (uint8_t)l, u_mute[l], 0, 0.0f); toast(u_mute[l] ? "MUTED" : "UNMUTED"); }
+      else { u_solo[l] = !u_solo[l]; cmd_send(C_SOLO, (uint8_t)l, u_solo[l], 0, 0.0f); toast(u_solo[l] ? "SOLO" : "SOLO OFF"); }
+    }
+    return 1;
+  }
   if (e->type != VIBE_EV_ENCODER) return 0;
   float t = e->value;
   if (e->id == VE_DATA) {

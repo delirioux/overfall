@@ -734,6 +734,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_F3: u_page = PG_PERF; u_padmode = PM_DROP; break;   /* LIVE: fills, builds, drops, fades (the pads with it) */
     case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
+      if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
       else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast("EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
       break;
@@ -1171,7 +1172,7 @@ static void draw_meters_at(int x0, int y0)
 static void draw_softkeys(void)
 {
   static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
-  static const char *const FS[6] = { "NEW", 0, 0, 0, 0, "DELETE" };   /* SHIFT: what the keys do then */
+  static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
     int x = i * 80, sh = u_shift && FS[i], lit = i == 4 && evo && !sh;
