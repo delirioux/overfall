@@ -143,8 +143,9 @@ static void wz_build(void)
   u_sel = 0;
   toast("A NEW SONG");
   cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS;   /* (EVOLVE off: it stays as you hear it, F5 lets it vary) */
-  if (u_from_start) { gname_style(t.style); gname_flush(); } else u_gname_pend = 0;   /* (its name, picked before it on the start page) */
+  u_gname_pend = 0;
   go_home();
+  nm_open_after(t.style);                                /* its name now, the style's proposed (24 Nov: it was asked before the style) */
 }
 
 static void wz_save_template(void)

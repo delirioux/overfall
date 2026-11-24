@@ -286,7 +286,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] AUTOTUNE SCALE / CHROMATIC (24 Nov, F1 on the pedal): CHROMATIC snaps to the nearest of all twelve notes, so you may
   sing outside the band's scale (kept in the pedal's spare byte: files keep their size). Measured in F# MAJOR: C4 sung,
   SCALE B3, CHROMATIC C4
-- [x] Groove names after the style (24 Nov): STEP BY STEP left as proposed is named after its style (Downtempo001,
+- [x] Groove names after the style (24 Nov): STEP BY STEP asks the name once built (the style chosen first), proposing the style's (Downtempo001,
   TechHouse001 …, each style counting on its own), COMPOSE A SONG Song001, the rest Groove001; a groove saved without a
   name its style's
 - [x] Pedal knobs that choose (FILTER MODE, AUTOTUNE and VOCODER OCTAVE, HARMONY LOWER): one stop a detent (they moved 1 %: 33 detents to the next), named on screen

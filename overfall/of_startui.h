@@ -37,7 +37,7 @@ static void sp_do(int what)
 static void sp_go(int what)
 {
   if (gs_hold(sp_go, what)) return;                      /* (the groove now saved first) */
-  if (what == SP_FREE || what == SP_CLEAN || what == SP_RANDOM || what == SP_SETUP || what == SP_SONG) nm_open(what); else sp_do(what);
+  if (what == SP_FREE || what == SP_CLEAN || what == SP_RANDOM || what == SP_SONG) nm_open(what); else sp_do(what);   /* (STEP BY STEP: named once built) */
 }
 
 static int start_event(const vibe_event *e)

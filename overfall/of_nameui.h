@@ -6,8 +6,8 @@
  *   DATA, ◀ ▶, knob 1   along the keys          knob 2   up and down a row
  *   ENTER, DATA pushed  types the key (DONE, picked first: the name as it is)            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
  *   F5 CLEAR            F6 DONE                  RETURN   back (nothing changed)
- * A new groove starts as Groove001, Groove002 … (COMPOSE A SONG: Song001; STEP BY STEP left as proposed: the style's,
- * Downtempo001); no name at all: the groove shows its style.
+ * A new groove starts as Groove001, Groove002 … (COMPOSE A SONG: Song001; STEP BY STEP: named once built, the style's
+ * proposed, Downtempo001); no name at all: the groove shows its style.
  */
 #ifndef OF_NAMEUI_H
 #define OF_NAMEUI_H
@@ -73,15 +73,16 @@ static void gname_next(char *o, int take, int kind)
 }
 /* a groove saved without a name gets one (of_session.h): its style's, else Groove */
 static void gname_default(void) { char b[NM_LEN + 1]; int s1 = PUB.style1; gname_next(b, 1, gn_kind(s1 >= 1 && s1 <= ST_COUNT ? s1 - 1 : -1)); gname_send(b); }
-/* STEP BY STEP: the name proposed was left as it was – once built, it is named after the style picked (of_wizui.h) */
-static uint8_t u_gname_auto;
-static void gname_style(int style)
+/* STEP BY STEP (24 Nov): the name after the style – once built, the page proposes the style's (NuMetal001 …) */
+#define NM_AFTER -2
+static int nm_kind;
+static void nm_open_after(int style)
 {
-  if (!u_gname_auto) return;
-  u_gname_auto = 0;
-  int kind = gn_kind(style);
-  if (kind == GN_GROOVE) { char t[NM_LEN + 1]; gname_next(t, 1, GN_GROOVE); return; }   /* (no style: Groove, as proposed) */
-  gname_next(u_gname_next, 1, kind);
+  memset(nm_buf, 0, sizeof nm_buf);
+  nm_kind = gn_kind(style); gname_next(nm_buf, 0, nm_kind);
+  nm_len = (int)strlen(nm_buf); nm_lower = 0;
+  nm_then = NM_AFTER; nm_back = PG_MAIN; nm_key = NM_DONE;
+  u_page = PG_NAME;
 }
 
 static void nm_open(int then)
@@ -104,13 +105,17 @@ static void nm_done(void)
   if (nm_then >= 0) {
     int kind = nm_then == SP_SONG ? GN_SONG : GN_GROOVE;
     char t[NM_LEN + 1]; gname_next(t, 0, kind);
-    u_gname_auto = nm_then == SP_SETUP && !strcmp(t, nm_buf);   /* (STEP BY STEP, left as proposed: the style's name once built) */
-    if (!u_gname_auto) gname_next(t, 1, kind);
+    if (!strcmp(t, nm_buf)) gname_next(t, 1, kind);     /* (taken as proposed: the number counts on) */
     memcpy(u_gname_next, nm_buf, sizeof u_gname_next); u_gname_pend = 1;
     int then = nm_then; nm_then = -1;
     u_page = PG_START;
     sp_do(then);                                         /* the groove itself (its name goes with it, gname_flush) */
-    if (then != SP_SETUP) gname_flush();                 /* (STEP BY STEP: once it is built) */
+    gname_flush();
+  } else if (nm_then == NM_AFTER) {                      /* STEP BY STEP, built: its name */
+    char t[NM_LEN + 1]; gname_next(t, 0, nm_kind);
+    if (!strcmp(t, nm_buf)) gname_next(t, 1, nm_kind);
+    if (nm_len) gname_send(nm_buf);
+    nm_then = -1; go_home();
   } else {
     gname_send(nm_buf);
     u_page = nm_back;
@@ -139,14 +144,15 @@ static int name_event(const vibe_event *e)
   case VB_F3: nm_lower = !nm_lower; return 1;
   case VB_F5: memset(nm_buf, 0, sizeof nm_buf); nm_len = 0; return 1;
   case VB_F6: nm_done(); return 1;
-  case VB_RETURN: u_page = nm_then >= 0 ? PG_START : nm_back; nm_then = -1; return 1;
+  case VB_RETURN: if (nm_then == NM_AFTER) { nm_then = -1; go_home(); return 1; }   /* (no name now: SAVE gives it the style's) */
+    u_page = nm_then >= 0 ? PG_START : nm_back; nm_then = -1; return 1;
   default: return 0;
   }
 }
 
 static void draw_name(void)
 {
-  vg_text(nm_then >= 0 ? "NAME YOUR GROOVE" : "THE GROOVE'S NAME", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text(nm_then >= 0 || nm_then == NM_AFTER ? "NAME YOUR GROOVE" : "THE GROOVE'S NAME", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   vg_rect(4, 50, 472, 54, PANEL);
   int w = vg_text(nm_len ? nm_buf : " ", 20, 56, VG_BIG, nm_len ? FOAM : FAINT, VG_LEFT);
   if (!nm_len) w = 0;

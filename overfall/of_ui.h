@@ -119,7 +119,7 @@ static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */
 static void new_groove(void);              /* (of_menu.h) */
 static void gname_flush(void);             /* (of_nameui.h) */
-static void gname_style(int style);       /* (of_nameui.h) */
+static void nm_open_after(int style);     /* (of_nameui.h) */
 static void lane_rec(int l);              /* (of_layerui.h) */
 static int u_on_layer_page(void);
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
