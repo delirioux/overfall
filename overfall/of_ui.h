@@ -836,11 +836,17 @@ static int bar_kind(int bar)
 static void bar_name(int bar, char *out)
 {
   bar %= OF_MAXBARS;
-  int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4;
-  if (!x && !k0 && e == CE_AUTO && PUB.seventh < 2) { chord_name(PUB.prog[bar] % 7, PUB.seventh, out); return; }
-  if (!x && !k0 && e == CE_AUTO) e = ext_up(PUB.prog[bar] % 7, PUB.seventh, SCALE[PUB.scale % S_COUNT]);   /* (the CHORDS knob: 9THS and up) */
+  int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4, sev = PUB.seventh, plain = !ext_bar_ok(PUB.prog, bar);
+  if (plain) {                      /* a plain bar: as the composer plays it (of_comp.h chord_notes) */
+    int kk = k0 ? k0 : x ? CQ_MAJ : -1;
+    if (!PUB.puser && e != CE_AUTO && kk != CQ_DOM) e = CE_AUTO;
+    if (e == CE_AUTO) sev = 0;
+  }
+  if (!x && !k0 && e == CE_AUTO && sev < 2) { chord_name(PUB.prog[bar] % 7, sev, out); return; }
+  if (!x && !k0 && e == CE_AUTO) e = ext_up(PUB.prog[bar] % 7, sev, SCALE[PUB.scale % S_COUNT]);   /* (the CHORDS knob: 9THS and up) */
   int k = bar_kind(bar);
-  if (e == CE_AUTO) e = (PUB.seventh || k == CQ_DOM) ? CE_7 : CE_TRIAD;
+  if (plain && !k0 && !x && k == CQ_DOM && !PUB.puser) k = CQ_MAJ;   /* (its ninth taken: no longer a dominant – a plain V) */
+  if (e == CE_AUTO) e = (sev || k == CQ_DOM) ? CE_7 : CE_TRIAD;
   if (!x && !k0 && e == CE_7) { chord_name(PUB.prog[bar] % 7, 1, out); return; }   /* (the scale's own seventh) */
   static const char *const SUF[CQ_COUNT][CE_COUNT] = {
     { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" }, { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" },

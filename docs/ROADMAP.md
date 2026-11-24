@@ -265,6 +265,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] Not every chord extended (24 Nov, asked): in every four bars one chord (the 2nd or the 4th) wears the seventh,
+  ninth or more – now and then two; the rest are triads (a dominant keeps its 7th; MOOD's tension too only there; your
+  own chords as you set them); the names on screen the same (ext_bar_ok, both sides)
 - [x] CHORDS: turning a chord shows the list (24 Nov) – the key's I-VII first, then from outside it (violet), the one
   picked lit; numerals are degrees of the key (PHRYGIAN: II, not bII; outside it: #II, bV), on the bars too
 - [x] Everything is a groove (24 Nov, asked): no "song" on any screen or in the cheatsheet – COMPOSE A GROOVE (named

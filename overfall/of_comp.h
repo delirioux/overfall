@@ -32,7 +32,7 @@ static const uint8_t PROGS[][OF_BARS] = {
 static const int8_t CQ_MODE[CQ_COUNT][7] = {
   { 0, 2, 4, 5, 7, 9, 11 }, { 0, 2, 4, 6, 7, 9, 11 }, { 0, 2, 3, 5, 7, 9, 10 },
   { 0, 2, 4, 5, 7, 9, 10 }, { 0, 1, 3, 5, 6, 8, 10 }, { 0, 2, 5, 5, 7, 9, 10 } };
-static uint8_t cs_on, cs_ext, cs_kind;
+static uint8_t cs_on, cs_ext, cs_kind, cs_xok = 1;   /* (cs_xok: this bar may wear an extension, ext_bar_ok) */
 static uint8_t cs_maxlv = CH_LV_N;      /* a holding part (cs_plain): the CHORDS knob a seventh at most */
 static int8_t cs_sc[7];
 /* the scale's own kind of chord on a degree */
@@ -47,6 +47,7 @@ static void cs_begin(int bar)
   bar = ((bar % OF_MAXBARS) + OF_MAXBARS) % OF_MAXBARS;
   int x = S.hx[bar], q = S.hq[bar] & 15;
   cs_ext = (uint8_t)(S.hq[bar] >> 4); cs_on = 0; cs_kind = 0; cs_maxlv = CH_LV_N;
+  cs_xok = (uint8_t)ext_bar_ok(S.h.prog, bar);
   if (!x && !q) return;
   int deg = S.h.prog[bar] % 7;
   int root = x ? x - 1 : SCALE[S.h.scale % S_COUNT][deg];
@@ -60,7 +61,7 @@ static void cs_begin(int bar)
   for (int i = 0; i < 7; i++) { int j = deg + i; cs_sc[j % 7] = (int8_t)(root + CQ_MODE[q][i] - (j >= 7 ? 12 : 0)); }
   cs_on = 1;
 }
-static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; cs_maxlv = CH_LV_N; }
+static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; cs_maxlv = CH_LV_N; cs_xok = 1; }
 /* a part that holds or repeats the chord (pads, plucks): a seventh at most, the ninths and up are the chords' alone */
 static void cs_plain(void) { if (cs_ext > CE_7) cs_ext = cs_ext == CE_ADD9 ? CE_TRIAD : CE_7; cs_maxlv = 1; }
 
@@ -399,6 +400,10 @@ static int chord_notes(int deg, int sevenths, int centre, uint8_t *out)
   static const uint8_t TONES[CE_COUNT][4] = { { 0, 2, 4, 6 }, { 0, 2, 4, 255 }, { 0, 2, 4, 6 }, { 0, 2, 6, 8 },
                                               { 0, 2, 6, 10 }, { 0, 2, 6, 12 }, { 0, 2, 4, 8 } };
   int e = cs_ext < CE_COUNT ? cs_ext : 0;
+  if (!cs_xok) {                                         /* a plain bar: a triad (a dominant keeps its seventh; your own chords as you set them) */
+    if (!S.h.user && e != CE_AUTO && cs_kind != CQ_DOM) e = CE_AUTO;
+    if (e == CE_AUTO) sevenths = 0;
+  }
   if (sevenths > cs_maxlv) sevenths = cs_maxlv;
   if (sevenths > 1 && cs_kind) sevenths = 1;            /* (a chord from outside the key: a seventh at most) */
   if (e == CE_AUTO && sevenths >= 2) e = ext_up(deg, sevenths, SCALE[S.h.scale % S_COUNT]);
@@ -422,7 +427,7 @@ static int chord_mood(const of_layer *ly, int deg, int n, int centre, uint8_t *c
 {
   float mo = ly->feel[F_MOOD];
   if (cs_ext > CE_TRIAD) return n;                       /* (a chord with its extension chosen: as it is) */
-  if (mo < 0.35f) {
+  if (mo < 0.35f && cs_xok) {                            /* (tense: on the bars that may wear it) */
     int extra[2] = { sc_note(deg + 8, 4), sc_note(deg + 6, 4) };
     int want = mo < 0.15f ? 2 : 1;
     for (int k = 0; k < want && n < OF_POLY; k++) {

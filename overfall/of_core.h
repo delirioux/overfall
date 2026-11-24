@@ -344,6 +344,16 @@ enum { CE_AUTO, CE_TRIAD, CE_7, CE_9, CE_11, CE_13, CE_ADD9, CE_COUNT };
 /* the GROOVE's CHORDS knob (S.h.sevenths): 0 TRIADS, 1 7THS, 2 9THS, 3 11THS, 4 13THS – each as far up as the chord
    takes it in its scale: no ninth over a flat ninth, an eleventh only where it is the minor's or the sharp eleventh,
    a thirteenth only where it is the major sixth; a diminished chord stays a seventh */
+/* which bars may wear a seventh, a ninth or more (24 Nov: not every chord – that is exotic): in every four, one (the
+ * second or the fourth, by the chords themselves), now and then both; the rest plain. The same answer on both sides. */
+static inline int ext_bar_ok(const volatile uint8_t *prog, int bar)
+{
+  int g = bar & ~3, p = bar & 3;
+  unsigned h = (unsigned)(prog[g % 16] % 7) * 31u + (unsigned)(prog[(g + 1) % 16] % 7) * 17u
+             + (unsigned)(prog[(g + 2) % 16] % 7) * 7u + (unsigned)(prog[(g + 3) % 16] % 7) * 3u + (unsigned)g;
+  int first = (h & 1) ? 3 : 1, both = h % 3 == 0;
+  return p == first || (both && p == 4 - first);
+}
 #define CH_LV_N 5
 static const char *const CH_LV_NAME[CH_LV_N] = { "TRIADS", "7THS", "9THS", "11THS", "13THS" };
 static int ext_up(int deg, int lv, const int8_t *sc)
