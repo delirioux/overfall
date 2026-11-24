@@ -209,6 +209,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.7 Hands-on (until 3 December)
 
+- [ ] The LIVE workflow overhauled (asked 24 Nov): the LIVE page (DRUMS / BAND / SCENES, HOME F3) as a whole; e.g. FADE
+  and THE LANE show on DRUMS, where they do nothing, and THE LANE is not where the one-shots go
 - [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
   the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
   with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
