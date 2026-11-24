@@ -974,6 +974,7 @@ static const char *lane_sound(int l)
   int role = PUB.role[l];
   if (role == R_AUDIO) return "AUDIO TAKE";
   if (role == R_INPUT) return live_lane_name(l);
+  if (role == R_PERC && PUB.engine[l] != E_SAMPLE && PUB.pk[l] && PUB.pk[l] < PK_COUNT) return PK_UI[PUB.pk[l]];   /* (the instrument in the kit) */
   if (PUB.kit[l] < KIT_MAX) return kit_name[PUB.kit[l]];
   if (PUB.smp[l] < SM_MAX) return sm_name[PUB.smp[l]];
   return snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];

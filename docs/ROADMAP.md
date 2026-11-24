@@ -265,6 +265,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] A PERC lane's INSTRUMENT is the instrument in the kit (24 Nov): CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS, SHAKERS &
+  RIMS (turning it writes the lane for it; HOME and the stage show it); the kit is on SOUNDS (F6). ADD > PERCUSSION
+  picks one at random (it was shakers only: hi-hats, as heard); SHAKERS & RIMS keeps its own
 - [x] REC on a lane (24 Nov): REC = audio in only. On a lane page (SEQ too) REC records IN 1 / IN 2, from the next bar
   (a count-in when stopped); REC again ends on the nearest bar line. The notes replace
   the lane's part at once; the review (KEY, OCTAVE, SNAP, NOTE heard in the lane) has DONE, RETRY, UNDO (SHIFT: AUDIO,

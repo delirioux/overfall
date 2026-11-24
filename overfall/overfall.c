@@ -75,6 +75,7 @@ static void publish_session(void)
     PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp
                : (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ? ly->patch.p.gr.smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
+    { int k = ly->role == R_PERC ? pk_of(ly) : 0; PUB.pk[i] = (uint8_t)(ly->role == R_PERC ? (k ? k : PK_SHAKER) : 0); }
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
     PUB.spb_move[i] = ly->sp_move; PUB.spb_bars[i] = ly->sp_bars; PUB.width[i] = ly->width;
@@ -1031,6 +1032,13 @@ static void apply_cmd(const of_cmdmsg *m)
     tk_into = (int8_t)li;
     publish_session();
     break; }
+  case C_PKIND:                                          /* a PERC lane's instrument in the kit (INSTRUMENT, 24 Nov): its part played on it */
+    if (ly->role != R_PERC || m->a < 1 || m->a >= PK_COUNT) break;
+    ly->pkind = m->a;
+    { int any = 0; for (int s2 = 0; s2 < RT_STEPS_MAX && !any; s2++) any = ly->part[s2].n != 0;
+      if (any || ly->comp == LC_AUTO) gen_layer(li); }   /* (an empty lane of yours stays empty: WRITE fills it) */
+    publish_session();
+    break;
   case C_TAKE_UNDO:                                      /* the lane's part as it was before REC */
     if (tk_layer == li) {
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
@@ -1201,8 +1209,9 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_ARP: ly->arp_on = 1; ly->arp_mode = AM_UPDOWN; ly->arp_rate = AR_16; ly->arp_oct = 2; ly->arp_len = 0.6f; break;
       case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
       case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
-      case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
+      case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; if (role == R_PERC) ly->pkind = PK_SHAKER; break;
       case AS_CONGAS: case AS_CLAVES: case AS_COWBELL: case AS_TAMB: case AS_TOMS: ly->pkind = (uint8_t)(PK_CONGAS + m->b - AS_CONGAS); break;   /* (the percussion's own) */
+      case AS_AUTO: if (role == R_PERC) { static uint32_t pk_r = 0x5EED; ly->pkind = (uint8_t)(PK_CONGAS + of_ri(&pk_r, PK_COUNT - 1)); } break;   /* (PERCUSSION: an instrument of the kit, 24 Nov) */
       case AS_ANSWER: ly->comp = LC_ANSWER; ly->ans_src = 255; ly->ans_mode = AM2_ECHO; ly->ans_when = 0; ly->ans_len = 2; ly->ans_shift = 0; an_from[li] = -1; an_call0[li] = -1; break;
       default: break;
       }

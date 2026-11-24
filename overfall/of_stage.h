@@ -94,7 +94,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
     char nb[4] = { (char)('0' + (li + 1) / 10), (char)('0' + (li + 1) % 10), 0, 0 };
     of_text_fit(nb, lx + 20, 96, VG_SMALL | VG_X2, sel ? TEAL : DIM, VG_LEFT, w - 24);
     of_text_fit(ROLE_NAME[role % R_COUNT], lx + 20, 122, VG_BOLD | VG_X2, u_mute[li] ? FAINT : rc, VG_LEFT, w - 24);
-    const char *snd = PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : PUB.smp[li] < SM_MAX ? sm_name[PUB.smp[li]] : role == R_INPUT ? live_lane_name(li) : role == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[li]);
+    const char *snd = role == R_PERC && PUB.engine[li] != E_SAMPLE && PUB.pk[li] && PUB.pk[li] < PK_COUNT ? PK_UI[PUB.pk[li]] : PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : PUB.smp[li] < SM_MAX ? sm_name[PUB.smp[li]] : role == R_INPUT ? live_lane_name(li) : role == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[li]);
     of_text_fit(snd, lx + 8, 154, VG_SMALL, TEXT2, VG_LEFT, w - 12);
     /* the fader, the meter */
     int fx = lx + (int)(w * 0.30f);

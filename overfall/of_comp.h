@@ -662,6 +662,7 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
  * a roll down into the next bar). On any bar: kind[s] 2 a beat, 1 a pulse, 0 between; AUTO: the style's own */
 static int pk_of(const of_layer *ly)
 {
+  if (ly->pkind == PK_SHAKER) return PK_AUTO;           /* (shakers and rims: gen_perc's own) */
   if (ly->pkind && ly->pkind < PK_COUNT) return ly->pkind;
   int t = S.style;
   return t == ST_LATIN ? PK_CONGAS : t == ST_BOSSA ? PK_CLAVES : (t == ST_DISCO || t == ST_80S) ? PK_TAMB : PK_AUTO;
