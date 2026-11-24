@@ -22,6 +22,12 @@ static int u_bt = -1;
 
 /* the knobs: MIX first (live mixing, 23 Nov), then the pedal's own three – kept as stored (p[3] is MIX), so files stay */
 static const uint8_t PK_OF[4] = { 3, 0, 1, 2 };
+/* a knob that chooses rather than turns (24 Nov: it moved 1 % a detent – 33 to the next): its stops, else 0 */
+static int pk_stops(int type, int k)
+{
+  if (k != 2) return 0;
+  return type == PD_FILTER || type == PD_AUTOTUNE || type == PD_VOCODER ? 3 : type == PD_HARMONY ? 2 : 0;
+}
 static void ub_param(int i, int k, float v)
 {
   if (u_bt < 0) cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, (uint8_t)k, v);
@@ -177,8 +183,9 @@ static int live_event(const vibe_event *e)
     }
     if (e->id <= VE_4 && UBN) {
       of_pedal *p = &UB[u_pedal_sel];
-      int k = PK_OF[e->id];
-      p->p[k] = vd_clamp(p->p[k] + e->value * 0.01f, 0.0f, 1.0f);
+      int k = PK_OF[e->id], st = pk_stops(p->type, k);
+      if (st) { int at = (int)(p->p[k] * (st - 1) + 0.5f) + (e->value > 0 ? 1 : e->value < 0 ? -1 : 0); if (at < 0) at = 0; if (at > st - 1) at = st - 1; p->p[k] = (float)at / (float)(st - 1); }   /* (one stop a detent) */
+      else p->p[k] = vd_clamp(p->p[k] + e->value * 0.01f, 0.0f, 1.0f);
       ub_param(u_pedal_sel, k, p->p[k]);
       return 1;
     }
@@ -309,7 +316,11 @@ static void draw_live(void)
     for (int k = 0; k < 4; k++) {
       int q = PK_OF[k];
       K[k] = PEDAL_KNOB[p->type][q];
-      if (p->type == PD_FILTER && q == 2) { const char *s = p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS"; int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }
+      if (pk_stops(p->type, q)) {                         /* (a choice: its name) */
+        const char *s = p->type == PD_FILTER ? (p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS")
+                      : p->type == PD_HARMONY ? (p->p[2] > 0.5f ? "BELOW" : "ABOVE")
+                      : (p->p[2] < 0.33f ? "-1 OCT" : p->p[2] > 0.66f ? "+1 OCT" : "0");
+        int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }
       else { vg_itoa((int)(p->p[q] * 100.0f + 0.5f), v[k]); int n = (int)strlen(v[k]); v[k][n] = ' '; v[k][n + 1] = '%'; v[k][n + 2] = 0; }
     }
   }
