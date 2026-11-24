@@ -69,6 +69,7 @@ static void pd_catch(int l)
   int st = CT.state;
   if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); toast("CATCH: ENDS ON THE BAR LINE"); return; }
   int audio = PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO;
+  if (!audio) { lane_rec(u_on_layer_page() ? l : -1); return; }   /* (as REC: into the lane, or a new one) */
   if (audio && PUB.role[l] == R_INPUT) c_input = (pd_ch(l) ? LV2.mode : LV.mode) == 1 ? 1 : 0;   /* (its channel's jack) */
   c_open(); c_kill_preview();
   pd_auto_audio = audio; pd_take0 = CT.take_no;

@@ -44,9 +44,12 @@ static uint8_t ct_click;                /* click during the take even with the b
 static uint8_t ct_div = 1, ct_phase;
 static float ct_gain = 1.0f;
 static float clk_env, clk_ph, clk_f;
+static uint8_t ct_nocount;              /* the band already runs: the take starts on the next bar line, no count-in */
+static uint32_t ct_bar_at, ct_bar_prev; /* rec_buf samples at the last two bar lines (a stop near one ends there) */
 
-static void ct_arm(int bars, int band, int input, float gain)
+static void ct_arm(int bars, int band, int input, float gain, int nocount)
 {
+  ct_nocount = (uint8_t)nocount;
   CT.bars = (uint8_t)bars; CT.band = (uint8_t)band; CT.input = (uint8_t)input;
   ct_gain = gain;
   CT.bars_done = 0; ct_stop_req = 0;
@@ -54,22 +57,32 @@ static void ct_arm(int bars, int band, int input, float gain)
   CT.state = CT_WAIT;
 }
 
+/* REC pressed again: ends on the bar line just passed when that is under a quarter bar ago, else on the next one */
+static void ct_stop(void)
+{
+  if (CT.state == CT_REC && CT.bars_done >= 1 && ct_bar_at > ct_bar_prev && CT.len - ct_bar_at < (ct_bar_at - ct_bar_prev) / 4) {
+    CT.len = ct_bar_at; CT.state = CT_DONE; CT.take_no = CT.take_no + 1; return;
+  }
+  if (CT.state == CT_WAIT || CT.state == CT_COUNT) { CT.state = CT_IDLE; CT.len = 0; return; }   /* (nothing yet: off) */
+  ct_stop_req = 1;
+}
 static void ct_cancel(void) { CT.state = CT_IDLE; CT.len = 0; }
 
 /* a bar line in the sequencer */
 static void ct_bar_line(float bpm, int bar)
 {
   switch (CT.state) {
-  case CT_WAIT: CT.state = CT_COUNT; break;
+  case CT_WAIT: if (!ct_nocount) { CT.state = CT_COUNT; break; }   /* (fall through: no count-in) */
+  /* fall through */
   case CT_COUNT:
     ct_div = SR > 50000.0f ? 2 : 1; ct_phase = 0;
     CT.rate = SR / ct_div; CT.bpm = bpm;
     CT.lat = (int32_t)((vibe_latency_in() + vibe_latency_out()) / ct_div);
-    CT.len = 0; CT.bars_done = 0; CT.bar0 = (uint8_t)bar; ctm_n = 0;
+    CT.len = 0; CT.bars_done = 0; CT.bar0 = (uint8_t)bar; ctm_n = 0; ct_bar_at = ct_bar_prev = 0;
     CT.state = CT_REC;
     break;
   case CT_REC:
-    CT.bars_done = (uint8_t)(CT.bars_done + 1);
+    CT.bars_done = (uint8_t)(CT.bars_done + 1); ct_bar_prev = ct_bar_at; ct_bar_at = CT.len;
     if (CT.bars_done >= CT.bars || ct_stop_req) { CT.state = CT_DONE; CT.take_no = CT.take_no + 1; }
     break;
   default: break;

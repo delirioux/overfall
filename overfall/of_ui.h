@@ -120,6 +120,8 @@ static void by_hand(void);                 /* (of_menu.h) */
 static void new_groove(void);              /* (of_menu.h) */
 static void gname_flush(void);             /* (of_nameui.h) */
 static void gname_style(int style);       /* (of_nameui.h) */
+static void lane_rec(int l);              /* (of_layerui.h) */
+static int u_on_layer_page(void);
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
@@ -205,7 +207,7 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
@@ -588,9 +590,10 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
     u_help = 0;
-    if (u_page == PG_SEQ) sq_rec_toggle();               /* on SEQ: notes into the layer's part */
-    else if (u_page == PG_CATCH) catch_event(e);         /* on CATCH: record, stop */
-    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); c_open(); u_page = PG_CATCH; }
+    if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
+    else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
+    else if (u_on_layer_page() || u_page == PG_SEQ) lane_rec(u_sel);   /* on a lane: the take into it (24 Nov) */
+    else { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); lane_rec(-1); }   /* HOME, elsewhere: a new lane */
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -627,6 +630,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
     else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || u_page == PG_PERF || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
+    else if (u_page == PG_CATCH && c_lane_mode) { if (CT.state == CT_DONE && A.stage == 2) c_lane_leave(0); }   /* (the review: kept) */
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
@@ -730,7 +734,7 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: c_open(); u_page = PG_CATCH; break;
+    case VB_F2: lane_rec(-1); break;                     /* (TAKE: as REC on HOME, a new lane) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
@@ -1175,7 +1179,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "SONG" };
   static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {

@@ -69,6 +69,22 @@ static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAK
 static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
 /* the sounds that suit a role: the built-in ones, the INIT starts, then your own */
 static int instr_fits(int c, int role) { return snd_ok(c) && (snd_roles(c) & RB(role)); }
+/* REC on a lane (24 Nov): sing or play into IN 1 / IN 2, REC again stops on the bar line; the notes replace the
+   lane's part. l < 0 (HOME): a new lane. An input lane: a new lane from its jack. Drums and audio: not here. */
+static void lane_rec(int l)
+{
+  int st = CT.state;
+  if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { if (u_page == PG_CATCH) return; cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); return; }
+  if (l >= 0 && PUB.role[l] == R_INPUT) { c_input = in_pub(l)->mode == 1 ? 1 : 0; l = -1; }
+  else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO LANE: REC ON HOME MAKES A NEW LANE"); return; }
+  else if (l >= 0 && (!PUB.role[l] || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || (PUB.engine[l] == E_SAMPLE && PUB.kit[l] < KIT_MAX))) {
+    toast("DRUMS: REC INTO A LANE THAT PLAYS NOTES"); return;
+  }
+  if (l < 0) { int fr = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) fr = 1; if (!fr) { toast("ALL 16 LANES ARE IN USE"); return; } }
+  c_target = l; c_new_lane = l < 0;
+  c_lane_arm();
+}
+
 /* turning INSTRUMENT on the lane page: the list of what suits the lane shows while you turn (24 Nov) */
 static int u_ipop_l = -1, u_ipop_c;
 static uint64_t u_ipop_until;

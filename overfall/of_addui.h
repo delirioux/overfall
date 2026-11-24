@@ -70,7 +70,7 @@ static void ad_ok(void)
   const of_addrow *a = &ADDROW[ad_sel];
   if (a->kind == AK_HEAD) return;
   if (a->kind == AK_SAMPLE) { sb_open(); u_page = PG_SAMPLES; return; }
-  if (a->kind == AK_TAKE) { c_open(); u_page = PG_CATCH; return; }
+  if (a->kind == AK_TAKE) { lane_rec(-1); return; }   /* (records at once: REC again stops) */
   if (a->kind == AK_INPUT) { int sl = in_add(); if (sl >= 0) { u_sel = sl; u_song = 0; u_page = PG_LAYER; toast(LV.on ? "INPUT 2 ON IN 2: KNOB 1 PICKS THE JACK" : "INPUT 1 ON IN 1: KNOB 1 PICKS THE JACK"); } return; }   /* (two at most) */
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }

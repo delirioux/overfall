@@ -263,6 +263,12 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] REC on a lane (24 Nov): REC = audio in only. On a lane page (SEQ too) REC records IN 1 / IN 2, from the next bar
+  (a count-in when stopped); REC again ends on the bar line (under a quarter bar past it: that one). The notes replace
+  the lane's part at once; the review (KEY, OCTAVE, SNAP, NOTE heard in the lane) has DONE, RETRY, UNDO (SHIFT: AUDIO,
+  SAMPLE). REC on HOME, HOME F2 TAKE, ADD > A TAKE: a new lane. An input lane: a new lane from its jack. Drums, audio: no.
+  Keys played meanwhile do not count; notes from keys or MIDI are SEQ's F1 REC. SEED is hidden. Measured: 15 notes into
+  02 BASS, UNDO gives the part back
 - [x] Turning INSTRUMENT on a lane page shows the list of what suits the lane (24 Nov), the one picked lit, 1.5 s
 - [x] AUTOTUNE SCALE / CHROMATIC (24 Nov, F1 on the pedal): CHROMATIC snaps to the nearest of all twelve notes, so you may
   sing outside the band's scale (kept in the pedal's spare byte: files keep their size). Measured in F# MAJOR: C4 sung,

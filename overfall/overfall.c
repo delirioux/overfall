@@ -164,6 +164,10 @@ static uint8_t rc_state, rc_count, rc_pass, rc_bars;
 static uint8_t rc_done;                         /* bar lines passed while recording */
 static of_step rc_undo[OF_STEPS * OF_MAXBARS];
 static uint8_t rc_undo_bars, rc_undo_ok;
+/* REC on a lane (CATCH into a lane): the part before, for UNDO; tk_into: the lane C_TAKE_NOTE may write */
+static of_step tk_undo[OF_STEPS * OF_MAXBARS];
+static uint8_t tk_bars, tk_rate, tk_comp;
+static int8_t tk_layer = -1, tk_into = -1;
 static uint32_t rc_repl[OF_STEPS * OF_MAXBARS / 32];   /* REPLACE: steps already cleared in this pass */
 static uint8_t rc_new[OF_STEPS * OF_MAXBARS];   /* a note written ahead of the playhead: the step's old notes + 1 (heard live already) */
 static int16_t rc_held_step[128];               /* a held key: the step its note went to (-1 none) */
@@ -987,10 +991,10 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.swing = vd_clamp(m->f, 0.0f, 1.0f);
     break;
   case C_CT_ARM:
-    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f); ct_click = (m->b >> 2) & 1;
+    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing); ct_click = (m->b >> 2) & 1;
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
     break;
-  case C_CT_STOP: ct_stop_req = 1; break;
+  case C_CT_STOP: ct_stop(); break;
   case C_CT_CANCEL: ct_cancel(); break;
   case C_TAKE_MAKE: {
     /* a new layer for a take: its part is filled by C_TAKE_NOTE */
@@ -1014,10 +1018,31 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break; }
+  case C_TAKE_INTO: {                                    /* REC on a lane: its part becomes the take (a = bars, b = 1: the first time,
+                                                            kept for UNDO; f = SNAP's grid); C_TAKE_NOTE fills it */
+    if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
+    if (m->b || tk_layer != li) { memcpy(tk_undo, ly->part, sizeof tk_undo); tk_bars = ly->bars; tk_rate = ly->rate; tk_comp = ly->comp; tk_layer = (int8_t)li; }
+    int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS, g = (int)m->f;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+    memset(ly->part, 0, sizeof ly->part);
+    ly->bars = (uint8_t)bars;
+    ly->rate = (uint8_t)(g >= 0 && g < RT_COUNT && rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX ? g : RT_16);
+    if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (your notes: EVOLVE leaves them) */
+    tk_into = (int8_t)li;
+    publish_session();
+    break; }
+  case C_TAKE_UNDO:                                      /* the lane's part as it was before REC */
+    if (tk_layer == li) {
+      for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+      memcpy(ly->part, tk_undo, sizeof tk_undo); ly->bars = tk_bars; ly->rate = tk_rate; ly->comp = tk_comp;
+      tk_layer = -1; tk_into = -1;
+      publish_session();
+    }
+    break;
   case C_TAKE_NOTE: {
     uint32_t v = (uint32_t)m->f;
     int step = (int)(v >> 8), vel = (int)(v & 0xFF);
-    if (ly->role == R_TAKE && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
+    if ((ly->role == R_TAKE || tk_into == li) && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
       of_step *st = &ly->part[step];
       int have = 0; for (int k = 0; k < st->n; k++) if (st->note[k] == m->a) have = 1;
       if (!st->n) { st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; }
@@ -1035,6 +1060,7 @@ static void apply_cmd(const of_cmdmsg *m)
       if (ly->role == R_INPUT && LV.on && LV.slot == li) { LV.on = 0; LV.follow = 0; }   /* (FOLLOW goes with its lane) */
       if (ly->role == R_INPUT && LV2.on && LV2.slot == li) { LV2.on = 0; LV2.follow = 0; }
       if (RS.layer == li && (RS.state == RS_WAIT || RS.state == RS_REC)) RS.state = RS_IDLE;
+      if (tk_layer == li) tk_layer = -1; if (tk_into == li) tk_into = -1;
       memset(ly, 0, sizeof *ly);
       a_hand_end[li] = 0; a_mute_g[li] = 0.0f;
       au_gc();
