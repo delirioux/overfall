@@ -56,20 +56,26 @@ static const char *const ST_SHORT[ST_COUNT] = { "House", "TechHouse", "DeepHouse
   "Oldskool", "80sPop", "Synthwave", "LoFi", "Latin", "Jazz", "Chamber", "DnB", "", "BigBand", "Fanfare", "Lounge", "Ambient",
   "Cosmic", "BossaNova", "Downtempo", "NuMetal", "NuBallad" };
 static int gn_kind(int style) { return style >= 0 && style < ST_COUNT && ST_SHORT[style][0] ? style : GN_GROOVE; }
+/* the next number (24 Nov): one past the highest among your saved grooves of that name (and the one playing) – a
+   groove you never kept takes no number. (take: kept for the callers; nothing is counted any more) */
+static int gname_num(const char *nm, const char *pre)
+{
+  int n = 0; while (pre[n]) { if (nm[n] != pre[n]) return 0; n++; }
+  int v = 0, d = 0; while (nm[n] >= '0' && nm[n] <= '9' && d < 4) { v = v * 10 + nm[n] - '0'; n++; d++; }
+  return d && !nm[n] ? v : 0;
+}
 static void gname_next(char *o, int take, int kind)
 {
-  uint16_t c = 0, cs[ST_COUNT + 1];                    /* Groove: "gnum" as before; Song and the styles: "gnums" */
-  memset(cs, 0, sizeof cs);
-  if (kind == GN_GROOVE) vibe_store_read("gnum", &c, sizeof c);
-  else { vibe_store_read("gnums", cs, sizeof cs); c = cs[kind == GN_SONG ? ST_COUNT : kind]; }
-  int k = c % 999 + 1, n = 0;
-  for (const char *q = kind == GN_GROOVE || kind == GN_SONG ? "Groove" : ST_SHORT[kind]; *q; q++) o[n++] = *q;
+  (void)take;
+  const char *pre = kind == GN_GROOVE || kind == GN_SONG ? "Groove" : ST_SHORT[kind];
+  int hi = 0;
+  if (!ss_info_ok) ss_info_load();
+  for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && ss_info[s].ok == 1) { int v = gname_num(ss_info[s].name, pre); if (v > hi) hi = v; }
+  { char cur[16]; int k = 0; for (; k < 14 && PUB.gname[k]; k++) cur[k] = PUB.gname[k]; cur[k] = 0;
+    int v = gname_num(cur, pre); if (v > hi) hi = v; }
+  int k = hi % 999 + 1, n = 0;
+  for (const char *q = pre; *q; q++) o[n++] = *q;
   o[n++] = (char)('0' + k / 100); o[n++] = (char)('0' + k / 10 % 10); o[n++] = (char)('0' + k % 10); o[n] = 0;
-  if (take) {
-    c++;
-    if (kind == GN_GROOVE) vibe_store_write("gnum", &c, sizeof c);
-    else { cs[kind == GN_SONG ? ST_COUNT : kind] = c; vibe_store_write("gnums", cs, sizeof cs); }
-  }
 }
 /* a groove saved without a name gets one (of_session.h): its style's, else Groove */
 static void gname_default(void) { char b[NM_LEN + 1]; int s1 = PUB.style1; gname_next(b, 1, gn_kind(s1 >= 1 && s1 <= ST_COUNT ? s1 - 1 : -1)); gname_send(b); }
