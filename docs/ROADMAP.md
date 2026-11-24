@@ -265,6 +265,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] B on the GROOVE (24 Nov): with the GROOVE lane picked, B skips through the song a section (a slot of the
+  sequence) at a time, from the next bar ("SKIP: 3/8 BUILD"); a loop says so; elsewhere B stays SWING. Two toasts built
+  on the stack (garbled text) made static: the skip's, and "50 GROOVES: … MADE ROOM"
 - [x] TAP (24 Nov): the GROOVE lane's second tab – F1 or a DATA push on the beat, the average of the last eight taps
   (two seconds still: anew), F5 /2, F6 x2, knob 1 TEMPO by hand. Measured: six taps at 0.5 s give 120 BPM
 - [x] NU-METAL and NU-METAL BALLAD (24 Nov, asked): two styles (GENERATE A GROOVE STEP BY STEP, the SOUNDS filter,

@@ -122,6 +122,7 @@ static void gname_flush(void);             /* (of_nameui.h) */
 static void nm_open_after(int style);     /* (of_nameui.h) */
 static void lane_rec(int l);              /* (of_layerui.h) */
 static int u_on_layer_page(void);
+static void b_skip(int v);               /* (below) */
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
@@ -656,6 +657,7 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_song) { b_skip(e->value); return; }   /* the GROOVE picked: B skips through the song */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_PERF && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
@@ -1005,6 +1007,31 @@ static void lane_db(int li, char *a)
 {
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
   vg_ftoa(of_db(u_level[li] * u_level[li] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
+}
+/* B on the GROOVE (24 Nov): through the song a section at a time – the sequence's slot before or after, from the next
+ * bar; turned fast, on from the one just picked. A loop has no song; a composed form without a sequence: onward only */
+static int u_bsk = -1;
+static uint64_t u_bsk_t;
+static void b_skip(int v)
+{
+  int d = v > 0 ? 1 : v < 0 ? -1 : 0;
+  if (!d) return;
+  VIBE_ACQUIRE();
+  int n = SG.n;
+  if (PUB.pt_mode != PT_SONG || n < 2) {
+    if (PUB.form != FORM_LOOP && d > 0) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION"); }
+    else toast(PUB.form != FORM_LOOP ? "THIS SONG SKIPS ONWARD ONLY" : "A LOOP: NO SONG TO SKIP THROUGH");
+    return;
+  }
+  int cur = u_bsk >= 0 && vibe_frames() - u_bsk_t < (uint64_t)(SR * 2.0f) ? u_bsk : PUB.sg_slot;
+  int s = cur + d; if (s < 0) s = 0; if (s >= n) s = n - 1;
+  u_bsk = s; u_bsk_t = vibe_frames();
+  cmd_send(C_PAT, 0, PO_LOCATE, (uint8_t)s, 0.0f);
+  static char t[40]; int k = 0; const char *q;          /* (the toast keeps the text: not on the stack) */
+  for (q = "SKIP: "; *q; q++) t[k++] = *q;
+  vg_itoa(s + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(n, t + k); k = (int)strlen(t); t[k++] = ' ';
+  for (q = SECT_NAME[PT[SG.s[s].pat % PT_N].sect % SC_COUNT]; *q; q++) t[k++] = *q; t[k] = 0;
+  toast(t);
 }
 static void master_db(char *a)                           /* the master volume as the GROOVE lane shows it */
 {

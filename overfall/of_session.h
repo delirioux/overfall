@@ -456,7 +456,7 @@ static int gs_alloc(void)
   for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && !ss_info[s].ok) return s;
   gs_ord(); int old = -1;
   for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && (old < 0 || gs_order[s] < gs_order[old])) old = s;
-  { char t[48]; int n = 0; const char *q; for (q = "50 GROOVES: "; *q; q++) t[n++] = *q;
+  { static char t[48]; int n = 0; const char *q; for (q = "50 GROOVES: "; *q; q++) t[n++] = *q;
     for (q = ss_info[old].name[0] ? ss_info[old].name : "THE OLDEST"; *q && n < 30; q++) t[n++] = *q;
     for (q = " MADE ROOM"; *q; q++) t[n++] = *q; t[n] = 0; toast(t); }
   gs_delete(old);
