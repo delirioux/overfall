@@ -850,16 +850,24 @@ static void bar_name(int bar, char *out)
   int n = 0; while (*nm) out[n++] = *nm++; while (*sf) out[n++] = *sf++; out[n] = 0;
 }
 /* its roman numeral: IV, bVII, iv, II7 (lower case: minor) */
-static void bar_roman(int bar, char *out)
+/* a chord's numeral as a degree of the key (24 Nov): the key's own I-VII whatever the mode (PHRYGIAN's second is II, not
+   bII); one from outside the key: a degree sharpened or flattened (#II, bV). Lower case: minor, o: diminished */
+static void roman_in_key(int semi, int kind, char *out)
 {
-  static const char *const RN[12] = { "I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII" };
-  static const char *const RL[12] = { "i", "bii", "ii", "biii", "iii", "iv", "#iv", "v", "bvi", "vi", "bvii", "vii" };
-  int k = bar_kind(bar), s = bar_semi(bar) % 12;
-  const char *q = (k == CQ_MIN || k == CQ_DIM) ? RL[s] : RN[s];
-  int n = 0; while (*q) out[n++] = *q++;
-  if (k == CQ_DIM) out[n++] = 'o';
+  static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" };
+  static const char *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT];
+  int s = (semi % 12 + 12) % 12, d = -1, acc = 0, n = 0;
+  for (int k = 0; k < 7; k++) if (sc[k] % 12 == s) d = k;
+  if (d < 0) for (int k = 0; k < 7; k++) if ((sc[k] + 1) % 12 == s) { d = k; acc = 1; }   /* #: a degree raised … */
+  if (d < 0) for (int k = 0; k < 7; k++) if ((sc[k] + 11) % 12 == s) { d = k; acc = -1; } /* … else b: one lowered */
+  if (d < 0) { d = 0; }
+  if (acc) out[n++] = acc > 0 ? '#' : 'b';
+  for (const char *q = (kind == CQ_MIN || kind == CQ_DIM) ? RL[d] : RN[d]; *q; q++) out[n++] = *q;
+  if (kind == CQ_DIM) out[n++] = 'o';
   out[n] = 0;
 }
+static void bar_roman(int bar, char *out) { roman_in_key(bar_semi(bar), bar_kind(bar), out); }
 
 /* The step line, on every screen just under the top: the bar's 16 steps across the full width (the step now lit, the
  * steps played this bar dim teal, the beats marked), and under it a hairline with how far we are in the pattern – the
