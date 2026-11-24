@@ -59,6 +59,7 @@ The ears' turn: everything that makes a sound, played through.
 
 **Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
 - [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
+- [ ] The emulator's box view (no pads, ENTER, MENU): reach every page and function – MENU, MIDI LEARN, MUTE / SOLO, LIVE rows and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, the SONG
 - [ ] LIVE page: each pad of both banks while the band plays; a build-up into a chorus; HATS out and back on the beat; FADE THE LANE at every FADE length
 - [ ] The F keys' captions on the device follow every page
 - [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle

@@ -21,6 +21,7 @@
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
 static int pg_row;                      /* SOUND / ARP: the row DATA picks */
 static int arp_row;
+static int gt_cur;                                       /* GATE: the step F4 moves to, F5 sets (a device without pads) */
 static int u_cue_en = 1;                /* (kept in "cue") */                /* MENU > CUE: SHIFT + DATA push cues a layer (with PRIVATE CUE) */
 
 /* ---- shared -------------------------------------------------------------------------------------------------- */
@@ -1034,10 +1035,13 @@ static int arp_event(const vibe_event *e)
   if (!PUB.role[l]) return 0;
   int noarp = arp_drum_ui(l);
   arp_ui_defaults(l);
-  if (e->type == VIBE_EV_PAD) {                          /* the gate's steps */
-    if (!e->down || e->id >= 16) return 1;
+  if (e->type == VIBE_EV_BUTTON && e->down && arp_row == 1 && e->id == VB_F4) { gt_cur = (gt_cur + (u_shift ? 15 : 1)) % 16; return 1; }   /* STEP >: the cursor (SHIFT: back) – without pads, 24 Nov */
+  if (e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && arp_row == 1 && e->id == VB_F5)) {   /* the gate's steps: a pad, or F5 SET the cursor's */
+    int k = e->type == VIBE_EV_PAD ? e->id : gt_cur;
+    if (!e->down || k >= 16) return 1;
+    if (e->type == VIBE_EV_PAD) gt_cur = k;
     uint16_t pat = (uint16_t)par_get(&(of_par){ "", LO(gt_pat), PT_U16, UN_NUM, 0, 65535, 0 }, l);
-    pat ^= (uint16_t)(1u << e->id);
+    pat ^= (uint16_t)(1u << k);
     of_par pp = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
     par_set(&pp, l, (float)pat);
     if (ul_for == l && !UL.gt_on) { of_par on = { "ON", LO(gt_on), PT_U8, UN_NUM, 0, 1, 0 }; par_set(&on, l, 1.0f); }
@@ -1110,12 +1114,13 @@ static void draw_arp(void)
       int open = (UL.gt_pat >> k) & 1, in = k < len;
       vg_round(x, y, 25, 54, 4, !in ? WELL : open ? (UL.gt_on ? TEAL : TEAL_D) : LINE);
       if (k == now && UL.gt_on) vg_rect(x, y + 58, 25, 4, FOAM);
+      if (k == gt_cur) vg_frame(x - 2, y - 2, 29, 58, 2, WARN);   /* (F4 / F5's step) */
       if (k % 4 == 0) { char t[4]; vg_itoa(k + 1, t); vg_text(t, x + 2, y - 15, VG_SMALL, FAINT, VG_LEFT); }
     }
   }
   if (!gate && noarp) vg_text("DRUMS, KITS, AUDIO: NO ARP - THE GATE WORKS ON EVERY LAYER", 240, 256, VG_SMALL, WARN, VG_CENTER);
-  static const char *const F[6] = { "ARP", "GATE", "PATTERN", 0, 0, "LAYER" };   /* (lit: on) */
-  fkeys(F, ok ? (UL.arp_on ? 1 : 0) | (UL.gt_on ? 2 : 0) : 0);
+  static const char *const F[6] = { "ARP", "GATE", "PATTERN", 0, 0, "LAYER" }, *const FG[6] = { "ARP", "GATE", "PATTERN", "STEP >", "SET", "LAYER" };   /* (lit: on) */
+  fkeys(gate ? FG : F, ok ? (UL.arp_on ? 1 : 0) | (UL.gt_on ? 2 : 0) : 0);
 }
 
 /* ---- FX: the layer's own pedalboard (LIVE's board page) ----------------------------------------------------------- */

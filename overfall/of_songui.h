@@ -171,7 +171,7 @@ static int song_event(const vibe_event *e)
   if (u_sg_view == 0) switch (e->id) {
   case VB_F1:                                            /* SAVE: then the pad (F1 again: no) */
     if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); }
-    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP THE PAD FOR IT"); }
+    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP A PAD - OR PUSH: ON KNOB 1'S"); }
     return 1;
   case VB_F2: {                                          /* CLEAR the pattern knob 1 points at: twice */
     int p = u_psel; if (!pt_used(p)) return 1;
@@ -179,14 +179,20 @@ static int song_event(const vibe_event *e)
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
   case VB_ENTER: case VB_DATA_PUSH:
-    if (!pt_used(u_psel)) return 1;
+    if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; pt_save(u_psel); return 1; }   /* after SAVE: on knob 1's (a device without pads, 24 Nov) */
+    if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: F1 SAVE, THEN PUSH"); return 1; }
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)u_psel, 0.0f); pt_say("PATTERN ", u_psel, u_playing ? " FROM THE NEXT BAR" : ""); return 1;
   default: return 0;
   }
   switch (e->id) {                                       /* SONG */
+  case VB_ENTER: case VB_DATA_PUSH:                      /* PUSH: the pattern picked on PATTERNS at the end (as its pad tapped) – without pads */
+    if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: SAVE IT ON PATTERNS"); return 1; }
+    if (n >= SG_N) { toast("THE SONG IS FULL (64)"); return 1; }
+    cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)n, (float)u_psel); u_slot = n;
+    pt_say("PATTERN ", u_psel, " ADDED TO THE SONG"); return 1;
   case VB_F1:
     if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("THE SONG STOPPED: THIS PATTERN LOOPS"); return 1; }
-    if (!n) { toast("TAP PADS IN ORDER: THAT IS THE SONG"); return 1; }
+    if (!n) { toast("TAP PADS IN ORDER (OR PUSH: PATTERNS' PICK): THAT IS THE SONG"); return 1; }
     cmd_send(C_PAT, 0, PO_SONG, (uint8_t)(u_slot < n ? u_slot : 0), 0.0f);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
     toast("THE SONG PLAYS"); return 1;
@@ -249,7 +255,7 @@ static void draw_song(void)
     a = SG.loop ? "  LOOP" : "  ONCE"; while (*a) b[k++] = *a++; b[k] = 0;
     vg_text(b, 472, 52, VG_SMALL, DIM, VG_RIGHT); }
   if (!n) {
-    vg_text("TAP PADS IN ORDER", 240, 120, VG_BIG, DIM, VG_CENTER);
+    vg_text("TAP PADS IN ORDER - OR PUSH", 240, 120, VG_BIG, DIM, VG_CENTER);   /* (PUSH: PATTERNS' pick, a device without pads) */
     vg_text("THAT IS THE SONG", 240, 152, VG_BOLD, FAINT, VG_CENTER);
   } else {
     const int rows = 7;

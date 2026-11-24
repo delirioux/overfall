@@ -317,8 +317,9 @@ static const of_lvpad LV_PAD[2][16] = {
     { "RISER", "4 BARS", LK_DF, DF_RISER }, { "SWEEP", "1 BAR DOWN", LK_DF, DF_SWEEP }, { "TAPE", "HOLD", LK_DF, DF_TAPE }, { "FADE", "EVERYTHING", LK_FADE, 4 },
     { "1/4", "HOLD", LK_DF, DF_REP4 }, { "1/8", "HOLD", LK_DF, DF_REP8 }, { "1/16", "HOLD", LK_DF, DF_REP16 }, { "1/32", "HOLD", LK_DF, DF_REP32 },
     { "FADE", "THE LANE", LK_FADE, 0 }, { "FADE", "BASS", LK_FADE, 1 }, { "FADE", "HARMONY", LK_FADE, 2 }, { "FADE", "MELODY", LK_FADE, 3 } } };
-static const uint32_t LV_COL[2][4] = { { 0xC9822E, 0xD9A441, 0xC0444A, 0xB59A3A }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 } };
-static int lv_bank, lv_fade = 3, lv_build = 70;          /* FADE: CUT, 1 BEAT, 2 BEATS, 1 BAR, 2 BARS; BUILD: how hard, % */
+static const uint32_t LV_COL[3][4] = { { 0xC9822E, 0xD9A441, 0xC0444A, 0xB59A3A }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 }, { 0x5B8CFF, 0x5B8CFF, 0x5B8CFF, 0x5B8CFF } };
+static int lv_bank, lv_fade = 3, lv_build = 70, lv_row;  /* the bank: DRUMS, BAND, SCENES; FADE: CUT, 1 BEAT, 2 BEATS, 1 BAR, 2 BARS; BUILD: how hard, %;
+                                                            the row K1-K4 play (DATA picks it – a device without pads, 24 Nov) */
 static uint8_t df_held[16];
 static uint64_t df_stab_off;                             /* the stab's notes end then */
 static uint8_t df_stab_note[OF_LAYERS];
@@ -344,6 +345,7 @@ static float lv_fade_secs(void)
 /* a pad that is on (or waiting for the line) shows it */
 static int df_lit(int p)
 {
+  if (lv_bank == 2) return (PUB.pt_cur == (p & 15) && PUB.pt_mode != PT_FREE) || (PUB.pt_cue == (p & 15) && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1));   /* SCENES: playing, or blinking for the next bar */
   const of_lvpad *d = &LV_PAD[lv_bank & 1][p & 15];
   int o = PUB.df_on;
   switch (d->kind) {
@@ -360,6 +362,7 @@ static void df_pad(int pad, int down, float vel)
 {
   pad &= 15;
   df_held[pad] = (uint8_t)down;
+  if (lv_bank == 2) { scene_pad(pad, down); return; }   /* SCENES (the pads' SCENE mode): a saved one plays from the next bar, an empty one saves; held: saves over */
   const of_lvpad *d = &LV_PAD[lv_bank & 1][pad];
   switch (d->kind) {
   case LK_DF: {
@@ -427,7 +430,7 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
-  if (u_page == PG_PERF) { lv_bank = d > 0; return; }   /* LIVE: DRUMS < > BAND */
+  if (u_page == PG_PERF) { lv_bank += d; if (lv_bank < 0) lv_bank = 0; if (lv_bank > 2) lv_bank = 2; return; }   /* LIVE: DRUMS < BAND < SCENES */
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
@@ -650,7 +653,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_PERF && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
       && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && u_page != PG_EXPORT && lpage_key(e->id)) return;
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
   if (lt_event(e)) return;                               /* a layer's (or the SONG lane's) tabs: DATA turns them */
@@ -1205,7 +1208,7 @@ static void update_leds(void)
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
-    else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank & 1][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
+    else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
     vibe_led_pad(p, c, lv);
   }

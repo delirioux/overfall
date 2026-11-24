@@ -254,6 +254,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] Without pads, ENTER and MENU (the VIBE Box – HARDWARE.md, 23 Nov; the SDK reports 16 pads everywhere, so for every
+  device, the pads stay): SHIFT + F5 on HOME the MENU, MENU › MIDI LEARN, the mixer's K1 MUTE / K2 SOLO; LIVE: DATA picks a
+  row, K1-K4 play it (held as pads), F3 SCENES (the patterns); SEQ: knob 1 the step (bar.step), DATA pushed sets it (SHIFT +
+  knob 1: a bar); GATE: F4 STEP >, F5 SET; PATTERNS: SAVE then PUSH saves on knob 1's, SONG: PUSH adds PATTERNS' pick.
+  Not: the PLAY KEYS' octave (SHIFT + - / + is UNDO / REDO)
 - [x] SDK 28 (24 Nov): vg_text no longer hangs on a missing glyph; PLAY KEYS – Overfall's own (vibe_play_keys(0)): SHIFT +
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
