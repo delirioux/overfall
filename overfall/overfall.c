@@ -1651,6 +1651,7 @@ void vibe_on_init(float sample_rate)
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
   theme_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  vibe_play_keys(0);                                     /* PLAY KEYS: Overfall's own – the groove's key and scale, all thirteen (of_ui.h) */
   vf_shift_walk(1);                                      /* SHIFT + DATA walks it too (an MPK mini's knob) */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */
   st_init();                                             /* the stage (SDK 23): a bigger picture in the plugin and the browser */

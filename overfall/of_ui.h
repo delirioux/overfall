@@ -539,6 +539,20 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_STAGE) { if (e->id <= VIBE_STAGE_WHEEL) stage_event(e); return; }   /* the stage (of_stage.h) */
   if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
+  /* PLAY KEYS (SDK 28): SHIFT + K1-K6 play the first six steps of the groove's KEY and SCALE (all thirteen – the VIBE's
+     own list has ten, so Overfall plays them itself: vibe_play_keys(0)), as notes from the keys – on the lane picked,
+     recorded, followed, answered as any; SHIFT + RETURN locks them (K1-K6 play without SHIFT), again: back */
+  { static int lock; static uint8_t held[6];
+    if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && u_shift) {
+      if (e->down) { lock = !lock; toast(lock ? "PLAY KEYS: K1-K6 PLAY THE KEY (SHIFT + RETURN: BACK)" : "PLAY KEYS OFF: K1-K6 ARE THE PAGES AGAIN"); }
+      return; }
+    if (e->type == VIBE_EV_BUTTON && e->id >= VB_K1 && e->id <= VB_K6 && (u_shift || lock || held[e->id - VB_K1])) {
+      int k = e->id - VB_K1;
+      if (e->down) held[k] = (uint8_t)scale_note_ctl(k, 4); else if (!held[k]) return;
+      vibe_event n = { VIBE_EV_NOTE, held[k], (uint8_t)e->down, { 0, VIBE_NOTE_KEYS, 0 }, 0.8f };
+      if (!e->down) held[k] = 0;
+      vibe_on_event(&n);
+      return; } }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
     if (u_page != PG_MAIN) { go_home(); return; }
     u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0;
