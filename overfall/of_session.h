@@ -416,6 +416,7 @@ static void ss_load(int slot)
 static int ss_cur = -1;                 /* the groove's place now (-1: none yet) */
 static uint8_t gs_from0;                /* loaded from place 0 (the old LAST SESSION): saved as a groove, 0 goes */
 static uint8_t gs_from_x, gs_user;      /* the demo or a song file: kept as a groove only once you touched it (playing it changes it too) */
+static uint8_t gs_demo;                 /* THE DEMO is loaded (24 Nov): change it all you like – it is never saved, nor written as a song file */
 static uint16_t gs_order[SS_SLOTS], gs_seq;
 static uint8_t gs_ord_in;
 static void (*gs_then)(int); static int gs_arg;
@@ -469,6 +470,7 @@ static void gs_save_now(void)
 {
   if (!gs_worth()) return;
   if (gs_from_x && !gs_user) return;                    /* (only listened to: not yours yet) */
+  if (gs_demo) return;                                   /* (THE DEMO: never) */
   if (!gs_ok(ss_cur)) ss_cur = gs_alloc();
   if (!PUB.gname[0]) gname_default();                    /* (every groove a name: Groove001 …) */
   ss_quiet = 1; ss_save(ss_cur);
@@ -478,7 +480,7 @@ static uint32_t ss_state_hash(void);
 static uint32_t ss_auto_h;
 static int gs_hold(void (*f)(int), int a)
 {
-  if (gs_then || ss_state != SS_IDLE || ss_mark || !gs_worth()) return 0;
+  if (gs_then || ss_state != SS_IDLE || ss_mark || !gs_worth() || gs_demo) return 0;
   uint32_t h = ss_state_hash();
   if (h == ss_auto_h) return 0;
   ss_auto_h = h; gs_then = f; gs_arg = a;
@@ -523,6 +525,7 @@ static void ss_work(void)
     cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);                  /* a song of patterns in it: ready to play from slot 1 (none: nothing) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
     if (u_page == PG_START) u_page = PG_MAIN;
+    gs_demo = ss_slot == SS_XSLOT && ss_play_after;     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
       if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }

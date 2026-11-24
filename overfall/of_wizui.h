@@ -128,8 +128,12 @@ static int wz_snd_step(int role, uint16_t cur, int d)
   return L[at];
 }
 
+static void wz_build(void);
+static void wz_build_go(int a) { (void)a; wz_build(); }
 static void wz_build(void)
 {
+  if (gs_hold(wz_build_go, 0)) return;                   /* (the groove you had: saved first – 24 Nov: it was written over) */
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0;               /* a new song: its own place at its first save (and THE DEMO's lock off) */
   of_tmpl t = WZ;
   /* a pack sound without the pack: its stand-in, else the composer's pick */
   for (int i = 0; i < t.nl; i++) if (t.snd[i] != TP_NONE && (t.snd[i] & TP_PACK) && pk_state != 1) t.snd[i] = wz_alt[i];

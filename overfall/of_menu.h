@@ -160,7 +160,7 @@ static void gig_open(void)
 
 static void empty_groove(void)
 {
-  ss_cur = -1; gs_from_x = 0;                                           /* (a new groove: its own place at its first save) */
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0;                                           /* (a new groove: its own place at its first save) */
   of_tmpl t; memset(&t, 0, sizeof t);
   t.style = ST_SURPRISE; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   t.plen = 4; for (int i = 0; i < 4; i++) t.prog[i] = PUB.prog[i] % 7;
@@ -179,7 +179,7 @@ static void empty_go(int a) { empty_groove(); if (a) { cmd_send(C_COMPOSER, 0, C
 static void new_groove(void)
 {
   if (gs_hold(new_go, 0)) return;                        /* (the groove now saved first) */
-  ss_cur = -1; gs_from_x = 0;
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0;
   uint64_t f = vibe_frames();
   cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
   toast("A NEW GROOVE");
@@ -220,6 +220,7 @@ static int menu_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
     if (!ss_info_ok) ss_info_load();
     if (m_sel == M_SAVE) {
+      if (gs_demo) { toast("THE DEMO IS NOT SAVED: CHANGE IT ALL YOU LIKE"); return 1; }
       if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("ENTER AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
       m_confirm = -1; ss_save(m_save_slot); return 1;
     }

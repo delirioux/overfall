@@ -349,6 +349,7 @@ static void xu_start(void)
     XU.base[k] = 0;
     name_tail(XU.base, PUB.root, PUB.scale == S_AEOLIAN || PUB.scale == S_DORIAN || PUB.scale == S_PHRYGIAN || PUB.scale == S_HARMMINOR, PUB.bpm); }
   int song = xu_what == XW_SONG || xu_what == XW_ALL;
+  if (song && gs_demo) { toast("THE DEMO: NO SONG FILE - THE MIX AND STEMS ARE FINE"); return; }   /* (THE DEMO is never saved) */
   int mix = xu_what == XW_MIX || xu_what == XW_MIXSTEMS || xu_what == XW_ALL;
   int stems = xu_what == XW_STEMS || xu_what == XW_MIXSTEMS || xu_what == XW_ALL;
   if (mix) XU.srcs[XU.nsrc++] = XP_MIX;
