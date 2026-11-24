@@ -6,7 +6,8 @@
  *   DATA, ◀ ▶, knob 1   along the keys          knob 2   up and down a row
  *   ENTER, DATA pushed  types the key (DONE, picked first: the name as it is)            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
  *   F5 CLEAR            F6 DONE                  RETURN   back (nothing changed)
- * A new groove starts as Groove001, Groove002 …; no name at all: the groove shows its style.
+ * A new groove starts as Groove001, Groove002 … (COMPOSE A SONG: Song001; STEP BY STEP left as proposed: the style's,
+ * Downtempo001); no name at all: the groove shows its style.
  */
 #ifndef OF_NAMEUI_H
 #define OF_NAMEUI_H
@@ -47,23 +48,47 @@ static const char *gname_or_style(char *o)
   return s1 == 255 ? "A GENERATED GROOVE" : s1 == 254 ? "AN EMPTY GROOVE" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "GROOVE";
 }
 
-/* the next Groove001, Groove002 … (taken: the number counts on) */
-static void gname_next(char *o, int take)
+/* the next Groove001, Groove002 … (taken: the number counts on). 24 Nov: named after the style where there is one
+ * (Downtempo001, TechHouse001 …: each style counts on its own), Song001 for COMPOSE A SONG, else Groove001 */
+#define GN_GROOVE -1
+#define GN_SONG -2
+static const char *const ST_SHORT[ST_COUNT] = { "House", "TechHouse", "DeepHouse", "Disco", "Eurodance", "Trance", "AmbTechno",
+  "Oldskool", "80sPop", "Synthwave", "LoFi", "Latin", "Jazz", "Chamber", "DnB", "", "BigBand", "Fanfare", "Lounge", "Ambient",
+  "Cosmic", "BossaNova", "Downtempo" };
+static int gn_kind(int style) { return style >= 0 && style < ST_COUNT && ST_SHORT[style][0] ? style : GN_GROOVE; }
+static void gname_next(char *o, int take, int kind)
 {
-  uint16_t c = 0; vibe_store_read("gnum", &c, sizeof c);
+  uint16_t c = 0, cs[ST_COUNT + 1];                    /* Groove: "gnum" as before; Song and the styles: "gnums" */
+  memset(cs, 0, sizeof cs);
+  if (kind == GN_GROOVE) vibe_store_read("gnum", &c, sizeof c);
+  else { vibe_store_read("gnums", cs, sizeof cs); c = cs[kind == GN_SONG ? ST_COUNT : kind]; }
   int k = c % 999 + 1, n = 0;
-  for (const char *q = "Groove"; *q; q++) o[n++] = *q;
+  for (const char *q = kind == GN_GROOVE ? "Groove" : kind == GN_SONG ? "Song" : ST_SHORT[kind]; *q; q++) o[n++] = *q;
   o[n++] = (char)('0' + k / 100); o[n++] = (char)('0' + k / 10 % 10); o[n++] = (char)('0' + k % 10); o[n] = 0;
-  if (take) { c++; vibe_store_write("gnum", &c, sizeof c); }
+  if (take) {
+    c++;
+    if (kind == GN_GROOVE) vibe_store_write("gnum", &c, sizeof c);
+    else { cs[kind == GN_SONG ? ST_COUNT : kind] = c; vibe_store_write("gnums", cs, sizeof cs); }
+  }
 }
-/* a groove saved without a name gets one (of_session.h) */
-static void gname_default(void) { char b[NM_LEN + 1]; gname_next(b, 1); gname_send(b); }
+/* a groove saved without a name gets one (of_session.h): its style's, else Groove */
+static void gname_default(void) { char b[NM_LEN + 1]; int s1 = PUB.style1; gname_next(b, 1, gn_kind(s1 >= 1 && s1 <= ST_COUNT ? s1 - 1 : -1)); gname_send(b); }
+/* STEP BY STEP: the name proposed was left as it was – once built, it is named after the style picked (of_wizui.h) */
+static uint8_t u_gname_auto;
+static void gname_style(int style)
+{
+  if (!u_gname_auto) return;
+  u_gname_auto = 0;
+  int kind = gn_kind(style);
+  if (kind == GN_GROOVE) { char t[NM_LEN + 1]; gname_next(t, 1, GN_GROOVE); return; }   /* (no style: Groove, as proposed) */
+  gname_next(u_gname_next, 1, kind);
+}
 
 static void nm_open(int then)
 {
   memset(nm_buf, 0, sizeof nm_buf);
-  if (then >= 0) {                                       /* a new groove: Groove001, Groove002 … (the next number) */
-    gname_next(nm_buf, 0);
+  if (then >= 0) {                                       /* a new groove: Groove001, Song001 … (the next number) */
+    gname_next(nm_buf, 0, then == SP_SONG ? GN_SONG : GN_GROOVE);
     nm_lower = 0;
   } else {                                               /* a rename: as it is */
     for (int i = 0; i < NM_LEN && PUB.gname[i]; i++) nm_buf[i] = PUB.gname[i];
@@ -77,7 +102,10 @@ static void nm_done(void)
 {
   while (nm_len > 0 && nm_buf[nm_len - 1] == ' ') nm_buf[--nm_len] = 0;   /* (no spaces at the end) */
   if (nm_then >= 0) {
-    { char t[NM_LEN + 1]; gname_next(t, 1); }
+    int kind = nm_then == SP_SONG ? GN_SONG : GN_GROOVE;
+    char t[NM_LEN + 1]; gname_next(t, 0, kind);
+    u_gname_auto = nm_then == SP_SETUP && !strcmp(t, nm_buf);   /* (STEP BY STEP, left as proposed: the style's name once built) */
+    if (!u_gname_auto) gname_next(t, 1, kind);
     memcpy(u_gname_next, nm_buf, sizeof u_gname_next); u_gname_pend = 1;
     int then = nm_then; nm_then = -1;
     u_page = PG_START;

@@ -42,6 +42,7 @@ static void board_send(void)
       const of_pedal *p = &UB[i];
       cmd_send(C_TB_PUT, (uint8_t)u_bt, (uint8_t)i, (uint8_t)(p->type | (p->on ? 0x80 : 0)), 0.0f);
       for (int k = 0; k < 4; k++) ub_param(i, k, p->p[k]);
+      ub_param(i, 11, (float)p->mode);
     }
     return;
   }
@@ -50,6 +51,7 @@ static void board_send(void)
     const of_pedal *p = &UB[i];
     cmd_send(C_PEDAL_PUT, (uint8_t)u_lc, (uint8_t)i, (uint8_t)(p->type | (p->on ? 0x80 : 0)), 0.0f);
     for (int k = 0; k < 4; k++) cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, (uint8_t)k, p->p[k]);
+    cmd_send(C_PEDAL_PARAM, (uint8_t)u_lc, (uint8_t)i, 11, (float)p->mode);
   }
 }
 
@@ -139,7 +141,7 @@ static void pd_add(int t)
   int at = UBN ? u_pedal_sel + 1 : 0;                   /* after the selected one */
   for (int i = UBN; i > at; i--) UB[i] = UB[i - 1];
   of_pedal *p = &UB[at];
-  p->type = (uint8_t)t; p->on = 1;
+  p->type = (uint8_t)t; p->on = 1; p->mode = 0; p->spare = 0;
   for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[t][k];
   p->p[3] = 0.0f;                                        /* MIX at 0: it comes in as you turn knob 1 */
   UBN++; u_pedal_sel = at; u_pick = -1;
@@ -193,6 +195,13 @@ static int live_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   if (e->id == VB_F3) goto remove;                      /* F3 REMOVE (an input lane's board too, 23 Nov: INPUT, FOLLOW, DRY are on its LAYER page) */
+  if (e->id == VB_F1 && UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) {   /* AUTOTUNE: F1 SCALE / CHROMATIC (24 Nov) */
+    of_pedal *p = &UB[u_pedal_sel];
+    p->mode = !p->mode;
+    ub_param(u_pedal_sel, 11, (float)p->mode);
+    toast(p->mode ? "AUTOTUNE: CHROMATIC, ALL 12 NOTES" : "AUTOTUNE: THE BAND'S SCALE");
+    return 1;
+  }
   if (e->id == VB_F1 || e->id == VB_F2) return 1;
   switch (e->id) {
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
@@ -331,7 +340,8 @@ static void draw_live(void)
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(Vv[i], x + 10, FOAM);
   }
-  static const char *const FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };   /* (every board the same: a lane's, an input lane's) */
+  const char *FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };   /* (every board the same: a lane's, an input lane's) */
+  if (UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) FL[0] = UB[u_pedal_sel].mode ? "CHROMA" : "SCALE";   /* (what it snaps to) */
   for (int i = 0; i < 6; i++) { int x = i * 80; vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); }
 }
 

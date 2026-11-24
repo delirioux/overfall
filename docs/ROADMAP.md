@@ -263,6 +263,12 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] AUTOTUNE SCALE / CHROMATIC (24 Nov, F1 on the pedal): CHROMATIC snaps to the nearest of all twelve notes, so you may
+  sing outside the band's scale (kept in the pedal's spare byte: files keep their size). Measured in F# MAJOR: C4 sung,
+  SCALE B3, CHROMATIC C4
+- [x] Groove names after the style (24 Nov): STEP BY STEP left as proposed is named after its style (Downtempo001,
+  TechHouse001 …, each style counting on its own), COMPOSE A SONG Song001, the rest Groove001; a groove saved without a
+  name its style's
 - [x] Pedal knobs that choose (FILTER MODE, AUTOTUNE and VOCODER OCTAVE, HARMONY LOWER): one stop a detent (they moved 1 %: 33 detents to the next), named on screen
 - [x] Percussion (24 Nov): CONGAS (muted, open high, low), COWBELL, TAMBOURINE, CLAVES, MID TOM – new sounds a PERC lane
   plays only (62-64, 56, 54, 75, 47); the kits and their fills as before (measured: unchanged). ADD › PERCUSSION: CONGAS (a

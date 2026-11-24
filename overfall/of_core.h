@@ -145,7 +145,7 @@ typedef struct {
 } gr_patch;
 
 /* a pedal on a board: its type, on, four values (of_live.h names them) */
-typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
+typedef struct { uint8_t type, on, mode, spare; float p[4]; } of_pedal_cfg;   /* mode (24 Nov, from the padding: same size): AUTOTUNE 1 = CHROMATIC */
 /* LFO (K3, of_lfo.h): a wave that moves one thing – the level, the place, the pitch or a SOUND setting */
 enum { LFD_NONE, LFD_LEVEL, LFD_PAN, LFD_PITCH, LFD_SOUND, LFD_COUNT };
 enum { LFS_SINE, LFS_TRI, LFS_UP, LFS_DOWN, LFS_SQUARE, LFS_SH, LFS_DRIFT, LFS_COUNT };

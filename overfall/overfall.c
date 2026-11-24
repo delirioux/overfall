@@ -579,6 +579,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_TB_PARAM:
     if (m->a < OF_PEDALS && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < OF_PEDALS && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
+    else if (m->a < OF_PEDALS && m->b == 11) ly->board[m->a].mode = m->f > 0.5f;
     break;
   case C_TRACKER:
     if (ly->engine != E_SAMPLE) break;
@@ -974,6 +975,7 @@ static void apply_cmd(const of_cmdmsg *m)
     of_pedal *bd = m->layer == 1 ? board2 : board;
     if (m->a < BOARD_N && m->b < 4) bd[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
+    else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
   case C_TEMPO: S.h.bpm = (float)(int)(vd_clamp(m->f, 40.0f, 240.0f) + 0.5f); break;
   case C_SWING:

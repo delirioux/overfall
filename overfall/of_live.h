@@ -402,10 +402,10 @@ static inline float pedal_tick(const of_pedal *pd, int i, float x, int s)
 
 /* fills lbuf[slot] (left or mono) and lv_r for one sub-block */
 /* what a board needs this block: the voice tools, autotune's settings, the time pedals' rates */
-typedef struct { int voice; float at_c, at_amt, at_oct, rate_ch, rate_fl; } of_pbscan;
+typedef struct { int voice, at_chrom; float at_c, at_amt, at_oct, rate_ch, rate_fl; } of_pbscan;
 static void pb_scan(const of_pedal *bd, int bn, of_pbscan *c)
 {
-  c->voice = 0; c->at_c = 0.0f; c->at_amt = 1.0f; c->at_oct = 0.0f; c->rate_ch = 0.1f; c->rate_fl = 0.05f;
+  c->voice = 0; c->at_chrom = 0; c->at_c = 0.0f; c->at_amt = 1.0f; c->at_oct = 0.0f; c->rate_ch = 0.1f; c->rate_fl = 0.05f;
   for (int i = 0; i < bn; i++) {
     const float *p = bd[i].p;
     switch (bd[i].type) {                                  /* the numbers that only the knobs change: here, once a block */
@@ -429,6 +429,7 @@ static void pb_scan(const of_pedal *bd, int bn, of_pbscan *c)
       c->at_c = vd_coef(0.002f + (1.0f - bd[i].p[0]) * 0.25f, SR);
       c->at_amt = bd[i].p[1];
       c->at_oct = bd[i].p[2] < 0.33f ? -12.0f : bd[i].p[2] > 0.66f ? 12.0f : 0.0f;
+      c->at_chrom = bd[i].mode == 1;                      /* CHROMATIC: the nearest of all twelve, not the scale's */
     }
   }
 }
@@ -437,7 +438,7 @@ static inline void pb_voice(const of_pbscan *c, float a)
 {
   vy_feed(a);
   if (vy_midi > 0.0f) {
-    float t = scale_snap(vy_midi) + c->at_oct;
+    float t = (c->at_chrom ? (float)(int)(vy_midi + 0.5f) : scale_snap(vy_midi)) + c->at_oct;
     vy_target = vy_target < 0.0f ? t : vy_target + (t - vy_target) * c->at_c;
     vy_ratio = vd_exp2((vy_midi + (vy_target - vy_midi) * c->at_amt - vy_midi) / 12.0f);
   } else { vy_ratio = 1.0f; vy_target = -1.0f; }
