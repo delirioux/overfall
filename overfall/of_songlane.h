@@ -11,7 +11,24 @@
 
 #define SONG_COL 0xFF8F1F                 /* the groove's own colour: orange */
 #define SONG_DK  0x4A2A0E                 /* (its dark shade: what is not playing now) */
-enum { SS_TEMPO, SS_FORM, SS_NEW, SS_SEGUE, SS_ARC, SS_N };   /* (ARC: a song COMPOSE A SONG made) */
+enum { SS_TEMPO, SS_FORM, SS_NEW, SS_SEGUE, SS_ARC, SS_TAP, SS_N };   /* (ARC: a song COMPOSE A SONG made; TAP: 24 Nov) */
+/* TAP: the tempo tapped – F1 or a DATA push; from the second tap the average of the last eight; two seconds still: anew */
+static uint64_t tp_t[8];
+static int tp_n;
+static void tap_now(void)
+{
+  uint64_t now = vibe_frames();
+  if (tp_n && now - tp_t[(tp_n - 1) % 8] > (uint64_t)(SR * 2.0f)) tp_n = 0;
+  tp_t[tp_n % 8] = now; tp_n++;
+  if (tp_n < 2) return;
+  int k = tp_n < 8 ? tp_n : 8;
+  double span = (double)(tp_t[(tp_n - 1) % 8] - tp_t[(tp_n - k) % 8]) / (k - 1);
+  if (span <= 0.0) return;
+  float bpm = (float)(60.0 * SR / span);
+  while (bpm > 240.0f) bpm *= 0.5f; while (bpm < 40.0f) bpm *= 2.0f;
+  bpm = (float)(int)(bpm + 0.5f);
+  cmd_send(C_TEMPO, 0, 0, 0, bpm); PUB.bpm = bpm;
+}
 static int sg_from = -1, sg_bars_each = 4;   /* SEGUE: the slot it goes from (to the next), bars each */
 static int ss_tab;
 
@@ -113,6 +130,7 @@ static int songset_event(const vibe_event *e)
     } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* KEY: the band a semitone up / down, every note with it */
       cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12);
     } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
+    if (ss_tab == SS_TAP && e->id == VE_1) { menu_change(M_TEMPO, (float)d); tp_n = 0; return 1; }   /* (TEMPO: by hand after the taps) */
     if (ss_tab == SS_FORM && e->id == VE_1) {             /* KEY: the band a semitone up / down, every note with it (as TEMPO's) */
       cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12); return 1; }
     if (ss_tab == SS_FORM && e->id == VE_2) {             /* SCALE: every note to the new scale's same step */
@@ -147,6 +165,14 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
+  if (ss_tab == SS_TAP) {
+    if (e->id == VB_F1 || e->id == VB_DATA_PUSH || e->id == VB_ENTER) { tap_now(); return 1; }
+    if (e->id == VB_F5 || e->id == VB_F6) {             /* /2, x2: tapped the half or the double */
+      float b = e->id == VB_F5 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
+      if (b < 40.0f || b > 240.0f) { toast("OUT OF RANGE: 40 - 240 BPM"); return 1; }
+      b = (float)(int)(b + 0.5f); cmd_send(C_TEMPO, 0, 0, 0, b); PUB.bpm = b; tp_n = 0; return 1;
+    }
+  }
   if (ss_tab == SS_NEW) {
     switch (e->id) {
     case VB_F1: wz_open(); return 1;
@@ -236,6 +262,19 @@ static void draw_songset(void)
     wz_knob(3, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);   /* the band a semitone up / down */
     wz_kw = 120;
     static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
+    fkeys(F, 0);
+  } else if (ss_tab == SS_TAP) {                        /* TAP: the tempo big, the taps as dots, what to press */
+    char b[8]; vg_itoa((int)(PUB.bpm + 0.5f), b);
+    vg_text(b, 240, 70, VG_BIG | VG_X2, FOAM, VG_CENTER);
+    vg_text("BPM", 240, 128, VG_BOLD, DIM, VG_CENTER);
+    int fresh = tp_n && vibe_frames() - tp_t[(tp_n - 1) % 8] < (uint64_t)(SR * 2.0f), shown = fresh ? (tp_n < 8 ? tp_n : 8) : 0;
+    int flash = fresh && vibe_frames() - tp_t[(tp_n - 1) % 8] < (uint64_t)(SR * 0.12f);
+    for (int i = 0; i < 8; i++) vg_round(240 - 4 * 22 + i * 22 + 4, 160, 14, 14, 7, i < shown ? (flash && i == shown - 1 ? FOAM : SONG_COL) : LINE);
+    vg_text(fresh ? (tp_n < 4 ? "KEEP TAPPING" : "TAPPED") : "TAP F1 OR PUSH DATA, ON THE BEAT", 240, 190, VG_SMALL, fresh ? TEXT2 : DIM, VG_CENTER);
+    menu_value(M_TEMPO, v[0]);
+    const char *K[4] = { "TEMPO", 0, 0, 0 }, *Vv[4] = { v[0], 0, 0, 0 };
+    knobs4(K, Vv, 0);
+    static const char *const F[6] = { "TAP", 0, 0, 0, "/2", "x2" };
     fkeys(F, 0);
   } else if (ss_tab == SS_ARC) {                        /* ARC: the song drawn – its sections as blocks, as high as they go, the curve over them */
     static const float EN[SC_COUNT] = { 0.25f, 0.50f, 0.65f, 0.90f, 0.30f, 0.60f, 1.00f, 0.55f, 0.25f };
