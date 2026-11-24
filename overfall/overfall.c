@@ -439,6 +439,22 @@ static void mt_apply(int meter)
 }
 
 static void ud_init(void);                               /* (of_undo.h) */
+/* a new groove (NEW, a NEW SONG, an empty one – 24 Nov): nothing of the one before goes on – the live input, the
+   notes REC, the arpeggios, the LIVE effects, a take, the patterns and the song, UNDO's steps. (A load does this too, below.) */
+static void groove_clean(void)
+{
+  all_off(); pend_n = 0; midi_all_off();
+  LV.on = 0; LV2.on = 0; PV.on = 0;
+  if (RS.state == RS_WAIT || RS.state == RS_REC) RS.state = RS_IDLE;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
+    a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
+  }
+  pt_reset(1); rc_stop(); rc_undo_ok = 0; df_live_reset();
+  memset(ARP, 0, sizeof ARP);
+  ct_cancel(); tk_layer = tk_into = -1;
+  board_n = 0; board2_n = 0;                             /* (the INPUT lanes' pedals: they go with the lanes) */
+}
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
 static void ss_audio_op(int op)
 {
@@ -850,9 +866,7 @@ static void apply_cmd(const of_cmdmsg *m)
     VIBE_RELEASE(); PUB.paused = a_paused;
     break;
   case C_NEW: {
-    pt_reset(1);                                         /* a new groove: the old one's patterns go (they hold its band) */
-    rc_stop(); rc_undo_ok = 0; df_live_reset();
-    all_off(); pend_n = 0; midi_all_off();
+    groove_clean();                                      /* a new groove: nothing of the old one goes on (its patterns hold its band) */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
     band_fit_all();                                      /* (the band listens: of_band.h) */
@@ -860,9 +874,8 @@ static void apply_cmd(const of_cmdmsg *m)
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
-    if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
-    if (LV2.on) { int sl = input_layer(LV2.slot); if (sl >= 0) LV2.slot = (uint8_t)sl; else LV2.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
+    ud_init();                                           /* (UNDO: the steps before were another groove's) */
     publish_session(); publish_bar(0);
     break; }
   case C_KEY: {                                         /* KEY (the TEMPO page): the band a semitone up / down – every note, yours too */
@@ -894,18 +907,16 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    pt_reset(1);                                         /* the patterns and the sequence go: they were the old groove's (saved first) – 24 Nov: a
-                                                            NEW SONG kept them, and TIMELINE played the old groove's song */
-    rc_stop(); rc_undo_ok = 0; df_live_reset();
-    all_off(); pend_n = 0; midi_all_off();
+    groove_clean();                                      /* nothing of the old groove (saved first) – 24 Nov: a NEW SONG kept its patterns, and
+                                                            TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);
     band_fit_all();                                      /* (the band listens: of_band.h) */
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
-    LV.on = 0; LV2.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
+    ud_init();                                           /* (UNDO: the steps before were another groove's) */
     publish_session(); publish_bar(0);
     break; }
   case C_REC:                                            /* REC on the SEQ page: a = RO_*, the layer */

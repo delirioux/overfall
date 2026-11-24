@@ -35,10 +35,13 @@ static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
 static uint32_t df_bld_from = DF_OPEN, df_bld_len; static float df_bld_amt = 0.7f;
 static uint8_t df_cutmask, df_cutwant;                   /* (the parts out now; asked for, from the next beat) */
 static float df_lf[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, df_lt[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, df_lr[OF_LAYERS];
-static void df_live_reset(void)                          /* (a new groove, a load: everything in) */
+static void df_live_reset(void)                          /* (a new groove, a load: everything in – 24 Nov: and every LIVE effect off) */
 {
   df_bld_from = DF_OPEN; df_cutmask = df_cutwant = 0;
-  for (int i = 0; i < OF_LAYERS; i++) { df_lf[i] = df_lt[i] = 1.0f; df_lr[i] = 0.0f; }
+  for (int i = 0; i < OF_LAYERS; i++) { df_lf[i] = df_lt[i] = 1.0f; df_lr[i] = 0.0f; df_gain[i] = 1.0f; }
+  for (int g = 0; g < DG_N; g++) { df_g[g].from = df_g[g].to = 0; df_g[g].held = df_g[g].latch = df_g[g].skip_up = 0; }
+  df_fill = 0; df_auto = 0; df_auto_bar = DF_OPEN;
+  df_ris_len = 0; df_swp = 0; df_cut = 1.0f; df_rep = 0; df_tape = 0; df_tp_speed = 1.0f;
 }
 static int df_part(int note)                             /* a drum note's part: KICK 1, SNARE / CLAP 2, HATS 4, the rest PERC 8 */
 {

@@ -160,7 +160,7 @@ static void gig_open(void)
 
 static void empty_groove(void)
 {
-  ss_cur = -1; gs_from_x = 0; gs_demo = 0;                                           /* (a new groove: its own place at its first save) */
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0; ui_groove_clean();                       /* (a new groove: its own place at its first save) */
   of_tmpl t; memset(&t, 0, sizeof t);
   t.style = ST_SURPRISE; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   t.plen = 4; for (int i = 0; i < 4; i++) t.prog[i] = PUB.prog[i] % 7;
@@ -179,7 +179,7 @@ static void empty_go(int a) { empty_groove(); if (a) { cmd_send(C_COMPOSER, 0, C
 static void new_groove(void)
 {
   if (gs_hold(new_go, 0)) return;                        /* (the groove now saved first) */
-  ss_cur = -1; gs_from_x = 0; gs_demo = 0;
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0; ui_groove_clean();
   uint64_t f = vibe_frames();
   cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
   toast("A NEW GROOVE");

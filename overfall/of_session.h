@@ -380,6 +380,7 @@ static int ss_heavy_bypass(of_session *s)               /* the session, and ever
 
 static void ss_ui_from(const of_session *s)
 {
+  ui_groove_clean();                                     /* (a load: nothing of the groove before on the pages either) */
   ss_ui_layers(s->L);
   u_playing = 0;
   if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;

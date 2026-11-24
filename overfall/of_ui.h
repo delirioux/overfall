@@ -123,6 +123,7 @@ static void nm_open_after(int style);     /* (of_nameui.h) */
 static void lane_rec(int l);              /* (of_layerui.h) */
 static int u_on_layer_page(void);
 static void b_skip(int v);               /* (below) */
+static void ui_groove_clean(void);       /* (below) */
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
@@ -1008,10 +1009,22 @@ static void lane_db(int li, char *a)
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
   vg_ftoa(of_db(u_level[li] * u_level[li] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
 }
+/* a new groove (24 Nov): the control flow's side of nothing going on from the one before – what the lanes' pages kept
+ * (tape, pedals), the INPUT lanes' boards, the lane picked, a take, the pages' own cursors */
+static int u_bsk = -1;                    /* (b_skip, below: the slot just picked) */
+static uint64_t u_bsk_t;
+static void ui_groove_clean(void)
+{
+  for (int l = 0; l < OF_LAYERS; l++) { tape_ui_new(l); u_lboard_n[l] = 0; memset(u_lboard[l], 0, sizeof u_lboard[l]); }
+  u_board_n = u_board2_n = 0; u_pedal_sel = 0; u_live_mode = u_live_mode2 = -1; u_bt = -1; u_pick = -1;
+  u_sel = 0; u_song = 0; u_top = 0; u_peek = -1;
+  if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;
+  c_lane_mode = 0; A.stage = 0; c_kill_preview();
+  u_bsk = -1; u_ipop_l = -1; tp_n = 0; sg_from = -1;
+}
+
 /* B on the GROOVE (24 Nov): through the song a section at a time – the sequence's slot before or after, from the next
  * bar; turned fast, on from the one just picked. A loop has no song; a composed form without a sequence: onward only */
-static int u_bsk = -1;
-static uint64_t u_bsk_t;
 static void b_skip(int v)
 {
   int d = v > 0 ? 1 : v < 0 ? -1 : 0;
