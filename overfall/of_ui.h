@@ -1211,6 +1211,12 @@ void vibe_on_draw(uint16_t *fb)
   mk_tick();
 #endif
   of_fb = fb; of_w = 480; of_h = 320;
+  { int list = u_pick >= 0 || ps_on || sv_open || u_page == PG_ADD || u_page == PG_BROWSE || u_page == PG_SAMPLES || u_page == PG_START
+             || u_page == PG_MENU || u_page == PG_NAME || u_page == PG_WIZ || u_page == PG_EXPORT;
+    vf_enable(!list);                                    /* FOCUS (a long DATA / ENTER press): not over a list – DATA is the list's (24 Nov: it walked the knobs, the list stuck) */
+    static int was = -1; int now = vf_active();
+    if (was >= 0 && now != was && !list && vibe_frames() > (uint64_t)(SR * 2.0f)) toast(now ? "FOCUS: DATA WALKS THE SCREEN - HOLD DATA OR RETURN: OFF" : "FOCUS OFF");   /* (a long press turned it, or 6 s untouched: say so – not over a list, it waits there) */
+    was = now; }
   vf_begin(); of_vf_on = 1;
   memset(of_fklab, 0, sizeof of_fklab);
   draw_frame();

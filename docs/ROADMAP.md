@@ -254,6 +254,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
 - [x] Pedal knobs that choose (FILTER MODE, AUTOTUNE and VOCODER OCTAVE, HARMONY LOWER): one stop a detent (they moved 1 %: 33 detents to the next), named on screen
 - [x] Percussion (24 Nov): CONGAS (muted, open high, low), COWBELL, TAMBOURINE, CLAVES, MID TOM – new sounds a PERC lane
   plays only (62-64, 56, 54, 75, 47); the kits and their fills as before (measured: unchanged). ADD › PERCUSSION: CONGAS (a
