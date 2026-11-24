@@ -145,7 +145,7 @@ static void wz_build(void)
   /* the pack's sounds onto their layers, one after the other, once the layers are there */
   for (int i = 0; i < t.nl && i < OF_LAYERS; i++) if (t.snd[i] != TP_NONE && (t.snd[i] & TP_PACK)) pk_queue((t.snd[i] & 0xFF) % PK_N, i);
   u_sel = 0;
-  toast("A NEW SONG");
+  toast("A NEW GROOVE");
   cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS;   /* (EVOLVE off: it stays as you hear it, F5 lets it vary) */
   u_gname_pend = 0;
   go_home();
@@ -271,7 +271,7 @@ static int wiz_event(const vibe_event *e)
     build:
       if (wz_armed && vibe_frames() < wz_armed) { wz_armed = 0; wz_build(); return 1; }
       wz_armed = vibe_frames() + (uint64_t)(SR * 4.0f);
-      toast("PUSH AGAIN: THIS REPLACES THE SONG");
+      toast("PUSH AGAIN: THIS REPLACES THE GROOVE");
       return 1;
     }
     return 0;
@@ -303,7 +303,7 @@ static int wz_total_bars(void) { int b = 0; for (int i = 0; i < WZ.nsec; i++) b 
 static void draw_wiz(void)
 {
   ut_load();
-  vg_text("NEW SONG", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("NEW GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT  F3: KEEP AS A TEMPLATE" : "PUSH / F6: NEXT  F1: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
   int tw = 472 / (WZ_N - 1);
   for (int i = 0, j = 0; i < WZ_N; i++) {
@@ -450,7 +450,7 @@ static void draw_wiz(void)
     t[n] = 0; of_text_fit(t, 16, y, VG_MED, FOAM, VG_LEFT, 450); y += 26;
     n = 0; for (int i = 0; i < WZ.nl && n < 56; i++) { const char *q = ROLE_NAME[WZ.role[i] % R_COUNT]; while (*q && n < 60) t[n++] = *q++; if (i < WZ.nl - 1) { t[n++] = ','; t[n++] = ' '; } }
     t[n] = 0; of_text_fit(t, 16, y, VG_MED, FOAM, VG_LEFT, 450); y += 30;
-    vg_text(wz_armed && vibe_frames() < wz_armed ? "PUSH AGAIN: THE SONG THAT PLAYS IS REPLACED" : "PUSH: BUILD IT", 240, 250, VG_BOLD, wz_armed && vibe_frames() < wz_armed ? WARN : TEAL, VG_CENTER);
+    vg_text(wz_armed && vibe_frames() < wz_armed ? "PUSH AGAIN: THE GROOVE THAT PLAYS IS REPLACED" : "PUSH: BUILD IT", 240, 250, VG_BOLD, wz_armed && vibe_frames() < wz_armed ? WARN : TEAL, VG_CENTER);
     static const char *const F[6] = { "BACK", 0, "TEMPLATE", 0, 0, "BUILD" };
     fkeys(F, wz_armed && vibe_frames() < wz_armed ? 32 : 0);
     break; }

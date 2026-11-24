@@ -80,7 +80,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   st_n = n;
   if (!n) {
     vg_text("NO LAYERS YET", STW / 2, 260, VG_BIG | VG_X2, FOAM, VG_CENTER);
-    vg_text("ADD ONE ON THE DEVICE (F1), OR MENU > NEW SONG", STW / 2, 330, VG_MED | VG_X2, DIM, VG_CENTER);
+    vg_text("ADD ONE ON THE DEVICE (F1), OR MENU > NEW GROOVES", STW / 2, 330, VG_MED | VG_X2, DIM, VG_CENTER);
   }
   st_lw = n ? (STW - 48) / n : 0; if (st_lw > 160) st_lw = 160;
   st_x0 = (STW - st_lw * n) / 2;

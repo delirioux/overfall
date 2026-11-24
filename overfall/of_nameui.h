@@ -51,7 +51,7 @@ static const char *gname_or_style(char *o)
 /* the next Groove001, Groove002 … (taken: the number counts on). 24 Nov: named after the style where there is one
  * (Downtempo001, TechHouse001 …: each style counts on its own), Song001 for COMPOSE A SONG, else Groove001 */
 #define GN_GROOVE -1
-#define GN_SONG -2
+#define GN_SONG GN_GROOVE                 /* (COMPOSE A GROOVE: Groove001 too – 24 Nov: everything is a groove) */
 static const char *const ST_SHORT[ST_COUNT] = { "House", "TechHouse", "DeepHouse", "Disco", "Eurodance", "Trance", "AmbTechno",
   "Oldskool", "80sPop", "Synthwave", "LoFi", "Latin", "Jazz", "Chamber", "DnB", "", "BigBand", "Fanfare", "Lounge", "Ambient",
   "Cosmic", "BossaNova", "Downtempo", "NuMetal", "NuBallad" };
@@ -63,7 +63,7 @@ static void gname_next(char *o, int take, int kind)
   if (kind == GN_GROOVE) vibe_store_read("gnum", &c, sizeof c);
   else { vibe_store_read("gnums", cs, sizeof cs); c = cs[kind == GN_SONG ? ST_COUNT : kind]; }
   int k = c % 999 + 1, n = 0;
-  for (const char *q = kind == GN_GROOVE ? "Groove" : kind == GN_SONG ? "Song" : ST_SHORT[kind]; *q; q++) o[n++] = *q;
+  for (const char *q = kind == GN_GROOVE || kind == GN_SONG ? "Groove" : ST_SHORT[kind]; *q; q++) o[n++] = *q;
   o[n++] = (char)('0' + k / 100); o[n++] = (char)('0' + k / 10 % 10); o[n++] = (char)('0' + k % 10); o[n] = 0;
   if (take) {
     c++;

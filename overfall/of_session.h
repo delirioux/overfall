@@ -530,7 +530,7 @@ static void ss_work(void)
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
       if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }
-      else toast("THE SONG IS IN: PRESS PLAY");
+      else toast("THE GROOVE IS IN: PRESS PLAY");
     }
     else toast("LOADED");
     ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);
@@ -606,7 +606,7 @@ static const char *ud_word(int c)
 {
   switch (c) {
   case C_LEVEL: return "LEVEL"; case C_MASTER: return "MASTER VOLUME"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
-  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_SCALE: return "SCALE"; case C_PAT: return "PATTERNS";
+  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW GROOVE"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_SCALE: return "SCALE"; case C_PAT: return "PATTERNS";
   case C_SEED_KEY: return "KEY"; case C_SEED_PROG: case C_PROG: return "CHORDS"; case C_RESEED: return "NEW PARTS";
   case C_TEMPO: return "TEMPO"; case C_SWING: return "SWING";
   case C_BOARD_CLEAR: case C_PEDAL_PUT: case C_PEDAL_PARAM: case C_TB_CLEAR: case C_TB_PUT: case C_TB_PARAM: return "PEDALS";

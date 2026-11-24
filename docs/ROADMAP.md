@@ -265,6 +265,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] Everything is a groove (24 Nov, asked): no "song" on any screen or in the cheatsheet – COMPOSE A GROOVE (named
+  Groove001 too), the GROOVE FILE, NEW GROOVE (STEP BY STEP); the order of patterns is the CHAIN (HOME F6, the tab, PLAY /
+  STOP). Only texts changed
 - [x] A new groove starts clean, always (24 Nov, asked): NEW, a NEW SONG (STEP BY STEP), an empty groove and a load –
   nothing of the one before: the patterns and the song, UNDO's steps, the live inputs and their pedals, notes REC, the
   arpeggios, every LIVE effect (fills, drops, riser, sweep, repeat, tape stop, faders), a take and its UNDO; on the pages:

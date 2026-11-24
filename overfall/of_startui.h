@@ -15,7 +15,7 @@
 
 enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_SONG, SP_N, SP_DEMO };   /* (THE DEMO: in LOAD A GROOVE, first) */
 static const char *const SP_NAME[SP_N] = { "NEW EMPTY GROOVE", "LOAD A GROOVE", "", "GENERATE A GROOVE",
-                                           "GENERATE A GROOVE STEP BY STEP", "COMPOSE A SONG" };
+                                           "GENERATE A GROOVE STEP BY STEP", "COMPOSE A GROOVE" };
 static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 0, 1, 0 };   /* '>': a page of its own comes next */
 /* (START CLEAN: the empty groove now; COMPOSE A SONG – intro to outro on an ARC, 23 Nov – after GENERATE) */
 static int sp_items(int *it) { static const uint8_t O[] = { SP_FREE, SP_GIG, SP_RANDOM, SP_SONG, SP_SETUP }; for (int i = 0; i < (int)sizeof O; i++) it[i] = O[i]; return (int)sizeof O; }
@@ -29,7 +29,7 @@ static void sp_do(int what)
   case SP_CLEAN: empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; break;   /* (the composer ON, even after PLAY FREELY) */
   case SP_RANDOM: new_groove(); cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; go_home(); break;   /* rolled now; EVOLVE off: it stays as you hear it */
   case SP_SETUP: wz_open(); u_from_start = 1; break;
-  case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A SONG: INTRO TO OUTRO - ITS ARC ON THE GROOVE LANE"); break;
+  case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A GROOVE FROM INTRO TO OUTRO: ITS ARC ON THE GROOVE LANE"); break;
   case SP_DEMO: go_home(); demo_start(); break;
   case SP_FREE: by_hand(); break;
   }

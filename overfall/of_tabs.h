@@ -119,7 +119,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;
   case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "KEY" : t.sub == SS_SEGUE ? "XFADE" : t.sub == SS_ARC ? "ARC" : t.sub == SS_TAP ? "TAP" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
-  case PG_SONG: s = t.sub ? "SONG" : "PATTERNS"; break;
+  case PG_SONG: s = t.sub ? "CHAIN" : "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;

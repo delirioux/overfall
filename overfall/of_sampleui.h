@@ -849,7 +849,7 @@ static void draw_songfiles(void)
     if (i >= 0 && sb_e[i].kind != 0) vg_text(">", 462, y + 4, VG_MED, sel ? TEAL : DIM, VG_RIGHT);   /* a source or a folder */
     if (i < -1) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
-  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO SONG FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
+  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO GROOVE FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
   static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "" }, *const G[6] = { "LOAD", "", "", "", "", "" };
   fkeys(n && r[sf_sel % n] < -1 ? F : G, 0);
 }
@@ -899,9 +899,9 @@ static void draw_samples(void)
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
     nm[n] = 0;
     of_text_fit(nm, 250, 52, VG_BOLD, FOAM, VG_LEFT, 224);
-    vg_text("AN OVERFALL SONG FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
+    vg_text("AN OVERFALL GROOVE FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
     vg_text("ENTER: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
-    vg_text("THE SONG THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
+    vg_text("THE GROOVE THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
   } else if (file) {
     char nm[40]; int n = 0;
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);

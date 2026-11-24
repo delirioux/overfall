@@ -209,7 +209,7 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
@@ -1033,7 +1033,7 @@ static void b_skip(int v)
   int n = SG.n;
   if (PUB.pt_mode != PT_SONG || n < 2) {
     if (PUB.form != FORM_LOOP && d > 0) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION"); }
-    else toast(PUB.form != FORM_LOOP ? "THIS SONG SKIPS ONWARD ONLY" : "A LOOP: NO SONG TO SKIP THROUGH");
+    else toast(PUB.form != FORM_LOOP ? "THIS GROOVE SKIPS ONWARD ONLY" : "A LOOP: NO SECTIONS TO SKIP THROUGH");
     return;
   }
   int cur = u_bsk >= 0 && vibe_frames() - u_bsk_t < (uint64_t)(SR * 2.0f) ? u_bsk : PUB.sg_slot;
@@ -1220,7 +1220,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };
   static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {

@@ -223,7 +223,7 @@ static void sq_draw(void)
     PUB.segue_ok = 0;
   }
   if (n < 2) { vg_text("A SEQUENCE OF TWO COMPOSITIONS FIRST:", 240, 100, VG_BOLD, TEXT2, VG_CENTER);
-               vg_text("PATTERNS: KEEP ONE, NEW SONG, KEEP THE NEXT", 240, 128, VG_SMALL, DIM, VG_CENTER); }
+               vg_text("PATTERNS: KEEP ONE, NEW GROOVE, KEEP THE NEXT", 240, 128, VG_SMALL, DIM, VG_CENTER); }
   else {
     if (sg_from < 0 || sg_from > n - 2) {                /* the first place two compositions meet */
       VIBE_ACQUIRE(); sg_from = 0;
@@ -292,7 +292,7 @@ static void draw_songset(void)
     const int X0 = 16, W = 448, YB = 206, H = 108;
     { int secs = (int)(tot * (60.0f / (PUB.bpm > 1.0f ? PUB.bpm : 120.0f)) * (MT_BL[PUB.mt % MT_COUNT] / 4.0f));
       char t[48]; int k = 0; const char *q;
-      for (q = "THE SONG: "; *q; q++) t[k++] = *q; for (q = FORM_NAME[PUB.form % FORM_COUNT]; *q; q++) t[k++] = *q;
+      for (q = "THE GROOVE: "; *q; q++) t[k++] = *q; for (q = FORM_NAME[PUB.form % FORM_COUNT]; *q; q++) t[k++] = *q;
       for (q = "  "; *q; q++) t[k++] = *q; vg_itoa(secs / 60, t + k); k = (int)strlen(t); t[k++] = ':'; t[k++] = (char)('0' + secs % 60 / 10); t[k++] = (char)('0' + secs % 10);
       for (q = "  "; *q; q++) t[k++] = *q; vg_itoa(tot, t + k); k = (int)strlen(t); for (q = " BARS"; *q; q++) t[k++] = *q; t[k] = 0;
       vg_text(t, 14, 56, VG_SMALL, DIM, VG_LEFT); }
@@ -343,7 +343,7 @@ static void draw_songset(void)
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();
   } else {
-    static const char *const NM[4] = { "NEW SONG", "A NEW GROOVE", "START CLEAN", "THE DEMO" };
+    static const char *const NM[4] = { "STEP BY STEP", "A NEW GROOVE", "START CLEAN", "THE DEMO" };
     static const char *const WH[4] = { "STYLE, TEMPO, FORM, PARTS", "OVERFALL ROLLS A BAND", "AN EMPTY BAND (F3 TWICE)", "FIFTEEN STYLES, A PATTERN EACH" };
     for (int i = 0; i < 4; i++) {
       int y = 58 + i * 44;
@@ -354,7 +354,7 @@ static void draw_songset(void)
       vg_text(NM[i], 66, y + 4, VG_BIG, FOAM, VG_LEFT);
       of_text_fit(WH[i], 460, y + 13, VG_SMALL, DIM, VG_RIGHT, 200);
     }
-    static const char *const F[6] = { "NEW SONG", "GROOVE", "CLEAN", "DEMO", 0, 0 };
+    static const char *const F[6] = { "STEPS", "GROOVE", "CLEAN", "DEMO", 0, 0 };
     fkeys(F, 0);
   }
 }
