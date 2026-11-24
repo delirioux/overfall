@@ -69,15 +69,44 @@ static int instr_ok(int l) { int role = PUB.role[l]; return role && role < R_TAK
 static void instr_set(int l, int c) { cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine); toast(snd_name(c)); }
 /* the sounds that suit a role: the built-in ones, the INIT starts, then your own */
 static int instr_fits(int c, int role) { return snd_ok(c) && (snd_roles(c) & RB(role)); }
+/* turning INSTRUMENT on the lane page: the list of what suits the lane shows while you turn (24 Nov) */
+static int u_ipop_l = -1, u_ipop_c;
+static uint64_t u_ipop_until;
+static int ipop_on(int l) { return u_ipop_l == l && vibe_frames() < u_ipop_until; }
 static void instr_step(int l, int d)
 {
   if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
-  int role = PUB.role[l], cur = PUB.preset[l];
+  int role = PUB.role[l], cur = ipop_on(l) ? u_ipop_c : PUB.preset[l];   /* (turning fast: on from the one picked, not the one heard) */
   VIBE_ACQUIRE();
   for (int k = 1; k <= N_SOUND; k++) {
     int c = ((cur + d * k) % N_SOUND + N_SOUND) % N_SOUND;
-    if (instr_fits(c, role)) { instr_set(l, c); return; }
+    if (instr_fits(c, role)) {
+      if (u_page == PG_LAYER) {                        /* the list says it: no toast over it */
+        u_ipop_l = l; u_ipop_c = c; u_ipop_until = vibe_frames() + (uint64_t)(SR * 1.5f);
+        cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine);
+      } else instr_set(l, c);
+      return;
+    }
   }
+}
+static void draw_ipop(int l)
+{
+  int role = PUB.role[l], cnt = 0, at = 0;
+  for (int c = 0; c < N_SOUND; c++) if (instr_fits(c, role)) { if (c == u_ipop_c) at = cnt; cnt++; }
+  if (!cnt) return;
+  enum { ROWS = 6, RH = 25, Y0 = 77 };
+  vg_rect(8, 50, 464, 184, PANEL);
+  vg_text("INSTRUMENT", 16, 55, VG_SMALL, TEAL, VG_LEFT);
+  { char b[16]; vg_itoa(at + 1, b); int n = (int)strlen(b); b[n++] = ' '; b[n++] = '/'; b[n++] = ' '; vg_itoa(cnt, b + n); vg_text(b, 464, 55, VG_SMALL, DIM, VG_RIGHT); }
+  int top = at - ROWS / 2; if (top > cnt - ROWS) top = cnt - ROWS; if (top < 0) top = 0;
+  for (int c = 0, i = 0; c < N_SOUND; c++) {
+    if (!instr_fits(c, role)) continue;
+    int r = i++ - top; if (r < 0) continue; if (r >= ROWS) break;
+    int y = Y0 + r * RH, sel = c == u_ipop_c;
+    if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
+    of_text_fit(snd_name(c), 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
+  }
+  if (cnt > ROWS) { int h = ROWS * RH * ROWS / cnt, y = Y0 + ROWS * RH * top / cnt; vg_rect(467, Y0, 2, ROWS * RH, LINE); vg_rect(467, y, 2, h < 6 ? 6 : h, DIM); }
 }
 /* MIDI learn: a CC's 0..127 over the sounds that suit the role */
 static void instr_abs(int l, float n)
@@ -268,11 +297,12 @@ static void draw_layer(void)
   if (!PUB.role[l]) { vg_text("AN EMPTY SLOT", 240, 130, VG_BOLD, FAINT, VG_CENTER); return; }
   draw_scope_box(8, 50, 228, 182, col);
   draw_spec_box(244, 50, 228, 182, col);
+  if (ipop_on(l)) draw_ipop(l);
   char a[16], b[24], c[16], d[16];
   float g = u_level[l] * u_level[l] * 1.4f;
   if (u_level[l] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; }
   else { vg_ftoa(of_db(g), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0; }
-  { const char *s = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 23) b[n++] = *s++; b[n] = 0; }
+  { const char *s = PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : ipop_on(l) ? snd_name(u_ipop_c) : instr_ok(l) && snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : "-"; int n = 0; while (*s && n < 23) b[n++] = *s++; b[n] = 0; }
   if (arp_drum_ui(l)) { c[0] = '-'; c[1] = 0; } else par_text(&P_OCT, par_get(&P_OCT, l), c);
   { int v = ul_for == l ? UL.var : 0; if (PUB.role[l] >= R_TAKE) { d[0] = '-'; d[1] = 0; } else if (!v) { const char *s = "ORIGINAL"; int n = 0; while (*s) d[n++] = *s++; d[n] = 0; } else { d[0] = 'V'; d[1] = 'A'; d[2] = 'R'; d[3] = ' '; vg_itoa(v, d + 4); } }
   static const char *const K[4] = { "INSTRUMENT", "VOLUME", "TRANSPOSE", "VARIATION" }, *const KI[4] = { "INPUT", "VOLUME", "TYPE", "HEARS" };

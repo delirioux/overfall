@@ -263,6 +263,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] Turning INSTRUMENT on a lane page shows the list of what suits the lane (24 Nov), the one picked lit, 1.5 s
 - [x] AUTOTUNE SCALE / CHROMATIC (24 Nov, F1 on the pedal): CHROMATIC snaps to the nearest of all twelve notes, so you may
   sing outside the band's scale (kept in the pedal's spare byte: files keep their size). Measured in F# MAJOR: C4 sung,
   SCALE B3, CHROMATIC C4
