@@ -301,6 +301,10 @@ static int u_note_midi;                  /* the note being sent came from MIDI o
 static void layer_note(int note, int down, float vel)
 {
   if (!PUB.role[u_sel]) return;
+  if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
+    static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A LANE TO PLAY IT"); }
+    return;
+  }
   if (down) sq_heard(u_sel, note);
   if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
   else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
@@ -473,7 +477,7 @@ static void pad_event(int pad, int down, float vel)
     return;
   }
   if (u_padmode == PM_DROP || u_page == PG_PERF) { df_pad(pad, down, vel); return; }   /* LIVE (its page: always) */
-  if (u_padmode == PM_MUTE) {
+  if (u_padmode == PM_MUTE || (u_padmode == PM_PLAY && u_song)) {   /* (the GROOVE picked: the pads mute and solo – 24 Nov) */
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
     uint64_t held = vibe_frames() - u_pad_down[pad];
