@@ -910,7 +910,10 @@ static void apply_cmd(const of_cmdmsg *m)
     if (m->f < 0.5f) groove_clean();                     /* nothing of the old groove (saved first; f 1: the demo's maker) – 24 Nov: a NEW SONG kept its patterns, and
                                                             TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
+    static uint8_t kc[16][8]; memcpy(kc, S.ptc, sizeof kc);   /* (the patterns kept – the demo's maker – keep their chords' colour too:
+                                                            it lives in S, and a new song cleared it; 25 Nov, THE DEMO's jazz) */
     comp_tmpl(seed);
+    if (m->f >= 0.5f) memcpy(S.ptc, kc, sizeof kc);
     band_fit_all();                                      /* (the band listens: of_band.h) */
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */

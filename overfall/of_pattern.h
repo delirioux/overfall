@@ -212,6 +212,11 @@ static void pt_apply(int k)
   float bpm = S.h.bpm;
   if (p->h.comp && S.h.comp && p->h.comp != S.h.comp && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* another composition's: its own tempo */
   S.h = p->h; S.h.bpm = bpm;
+  if (p->h.style1 && p->h.style1 - 1 < ST_COUNT && p->h.style1 - 1 != S.style) {   /* a part of another style (THE DEMO): its style's
+                                                            ways for what is written in it now – GENERATE, NEW CHORDS (25 Nov: the jazz part's bass got NU-METAL's riff) */
+    int st = p->h.style1 - 1;
+    S.style = (uint8_t)st; S.dstyle = STY[st].dstyle; S.bstyle = STY[st].bstyle; S.htags = ST_HTAGS[st];
+  }
   if (p->h.meter1 && (p->h.meter1 - 1) % MT_COUNT != g_meter) {   /* its METER: its parts are laid out on it */
     int m = (p->h.meter1 - 1) % MT_COUNT; S.meter = (uint8_t)m; g_meter = m; g_bl = MT_BL[m]; pt_mt_new = 1;
   }                                 /* the tempo is the session's (a composition of another tempo brings it) */
