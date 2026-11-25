@@ -501,9 +501,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] Odd groupings (25 Nov): 5/8 2+3 and 3+2, 8/8 3+3+2 and 3+2+3, 7/8 3+2+2 and 2+3+2 – the composer writes on their groups (beats, kick and backbeat, fills on the last group)
 - [x] EDIT (25 Nov, F2 with a lane picked): the pads are the bar's 16 steps – tap on/off, hold + keys = its notes (a chord), hold + knobs = NOTE, OCTAVE, LENGTH, VELOCITY; drums: a key picks the instrument, a TR grid; < > the bar, F1 COPY onto the next bar, F3 CLEAR, F4 UNDO
 - [x] LIVE (25 Nov): one map, no banks – FILLS (roll, toms, kicks, crash), DROPS (drums, bass, both, the band), MOVES (riser, build, sweep, tape stop), STUTTER (1/4-1/32); knob 1 FADE; SCENES are the pads' SCENE mode; the one-shots and the lane fades gone
-- [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; about 6 minutes. The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
+- [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; 6 min 43 s (measured 25 Nov). The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
+- [ ] Once it is on the hub: a "Try it in your browser" link in the README to the Playground (play.thefirmwarehub.com,
+  Overfall picked in its top bar – one click); the emulator itself may not be put online (SDK rule 8)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
 - [x] README names the VIBE features it uses, in the rules' words (audio inputs, screen, pads, four knobs, CV, DAW song
   position, extra memory)

@@ -29,7 +29,7 @@ There are no modes to switch between: these mix freely, even within one groove.
 - **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro). A new groove is named last, on a keyboard on the screen.
-- **THE DEMO:** a five-minute tour through the styles, in a different key and time signature for each part. It plays
+- **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
   at power-on; MENU › SYSTEM › AT POWER-ON switches that to the start page or the last groove.
 - **Grooves keep themselves:** every groove is saved by its name and comes back as you left it. AUTOSAVE keeps the
   latest state every 45 seconds.
