@@ -498,6 +498,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] MENU (25 Nov): NEW GROOVES and NOW PLAYING gone, THE START PAGE on top; no TEMPO / SWING in its knob row. GENERATE (start page) shows its settings first (TEMPO FROM / UP TO, KEY, MOOD, SCALES, AT START; F1 GENERATE); HAND PLAY on the GROOVE lane (TEMPO page, F2)
 - [x] House rules (SDK AGENTS.md): a fresh device plays THE DEMO at once (AT POWER-ON: THE DEMO, the default; loaded in vibe_on_init, plays without drawing); firmware.json "play_keys": false. HOME on the lanes = the controls (vg_controls, 25 Nov: the main ones), then the scopes, the mixer
 - [x] HARMONY's VOX is VOICES: 1, 2 or 3 (a third, a fifth, the octave; a choice, not a knob); a lane from a sample or an imported WAV is called SAMPLE (a take stays AUDIO); STEP BY STEP always makes a whole song – the style's form on an ARC, intro to outro (25 Nov)
+- [x] Odd groupings (25 Nov): 5/8 2+3 and 3+2, 8/8 3+3+2 and 3+2+3, 7/8 3+2+2 and 2+3+2 – the composer writes on their groups (beats, kick and backbeat, fills on the last group)
 - [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; about 6 minutes. The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)

@@ -59,7 +59,7 @@ enum { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT, FT_GAP, FT_ROLL32, FT_TOMROLL, FT_N 
 static const uint8_t FT_FROM[FT_N] = { 12, 8, 12, 12, 8, 12, 8 };
 /* where a fill starts in the bar's last steps (counted so that the last is 15): a short one takes the last beat –
  * three eighths in 6/8, 12/8 and 7/8 */
-static int ft_from(int t) { int f = FT_FROM[t % FT_N]; return f == 12 && (g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78) ? 10 : f; }
+static int ft_from(int t) { int f = FT_FROM[t % FT_N]; return f == 12 && mt_eighths(g_meter) ? 10 : f; }
 static int df_pick(void)
 {
   static int last = -1;
@@ -247,7 +247,7 @@ static void tx_bar_line(int sec_new, float sps)
   if (nx != SC_DROP && nx != SC_CHORUS) return;
   if (nx == cur) return;
   if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
-  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; { static const uint8_t GF[MT_COUNT] = { 8, 8, 6, 12, 12, 8 }; tx_gap_from = GF[g_meter % MT_COUNT]; } }   /* (the bar's last group: 3/4 its last beat, 5/4 the two, 7/8 the three) */
+  if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; { static const uint8_t GF[MT_COUNT] = { 8, 8, 6, 12, 12, 8, 4, 6, 12, 10, 10, 10 }; tx_gap_from = GF[g_meter % MT_COUNT]; } }   /* (the bar's last group: 3/4 its last beat, 5/4 the two, 7/8 the three) */
 }
 
 /* once a sub-block: where each layer's gain is going (the drop, the break) */

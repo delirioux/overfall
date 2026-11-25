@@ -22,7 +22,7 @@ static int bd_mine(const of_layer *ly) { return ly->role && ly->role < R_TAKE &&
  * onto them, one on triplets keeps out (its steps fall between) */
 static int bd_P(void) { return g_bl; }
 static int bd_q(const of_layer *ly) { int spb = ly_spb(ly); return spb % bd_P() ? 0 : spb / bd_P(); }
-static int bd_beat(int p) { return g_meter == MT_68 || g_meter == MT_128 ? p % 6 == 0 : p % 4 == 0; }   /* (dotted beats in 6/8, 12/8) */
+static int bd_beat(int p) { return g_meter >= MT_58A ? mt_beat(p % MT_BL[g_meter % MT_COUNT]) : g_meter == MT_68 || g_meter == MT_128 ? p % 6 == 0 : p % 4 == 0; }   /* (dotted beats in 6/8, 12/8; the odd groupings: their own beats) */   /* (dotted beats in 6/8, 12/8) */
 
 /* the drums' kicks in bar b: a bit per place */
 static uint32_t bd_kicks(int b)

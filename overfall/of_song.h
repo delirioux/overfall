@@ -213,7 +213,7 @@ static int song_drums(int bar_step, uint8_t *notes, uint8_t *vel)
     notes[0] = 38; vel[0] = (uint8_t)(60 + 60 * prog);
     return 1;
   }
-  int lb = g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78 ? 6 : 4;   /* the bar's last beat: three eighths in 6/8, 12/8, 7/8 */
+  int lb = mt_lastbeat();                                 /* the bar's last beat (4/4: four sixteenths; three eighths in 6/8, 12/8, 7/8 …) */
   int e = bar_step - (g_bl - lb);
   if (last && e >= 0 && e < lb) {
     static const uint8_t FILL[4] = { 45, 45, 48, 38 }, FILL6[6] = { 45, 45, 47, 47, 48, 38 };

@@ -1056,6 +1056,12 @@ static int fr_make(int rate, of_frame *f)
     { 4, { 3, 3, 3, 3 }, { 2, 0, 1, 0 }, 0x05, 0x0A },          /* 12/8 */
     { 5, { 2, 2, 2, 2, 2 }, { 2, 0, 0, 1, 0 }, 0x09, 0x14 },    /* 5/4: three and two */
     { 3, { 2, 2, 3 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: two, two and three */
+    { 2, { 2, 3 }, { 2, 1 }, 0x01, 0x02 },                      /* 5/8: two and three */
+    { 2, { 3, 2 }, { 2, 1 }, 0x01, 0x02 },                      /* 5/8: three and two */
+    { 3, { 3, 3, 2 }, { 2, 1, 1 }, 0x03, 0x04 },                /* 8/8: three, three and two – the kick on the first two, the snare on the two */
+    { 3, { 3, 2, 3 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 8/8: three, two and three */
+    { 3, { 3, 2, 2 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: three, two and two */
+    { 3, { 2, 3, 2 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: two, three and two */
   };
   int m = g_meter % MT_COUNT, trip = rate == RT_8T || rate == RT_16T;
   memset(f, 0, sizeof *f);

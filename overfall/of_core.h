@@ -29,16 +29,23 @@ int strcmp(const char *a, const char *b);
 /* METER (per groove): a bar is g_bl sixteenths – 16 in 4/4, 12 in 3/4 and 6/8, 20 in 5/4, 14 in 7/8, 24 in 12/8.
  * OF_STEPS stays the 4/4 bar (arrays are sized by it; the composer writes another METER on its own frame, of_comp.h);
  * the sequencer runs on g_bl */
-enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_COUNT };
-static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14 };
-static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8" };
+enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_58A, MT_58B, MT_88A, MT_88B, MT_78B, MT_78C, MT_COUNT };   /* (25 Nov: the odd groupings – new ones at the end, a stored METER stays) */
+static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14, 10, 10, 16, 16, 14, 14 };
+static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8", "5/8 2+3", "5/8 3+2", "8/8 3+3+2", "8/8 3+2+3", "7/8 3+2+2", "7/8 2+3+2" };
 static const char *const MT_WHAT[MT_COUNT] = { "FOUR BEATS: EVERYTHING FROM DISCO TO TECHNO", "THREE BEATS: THE WALTZ",
                                                "TWO BEATS OF THREE EIGHTHS: A ROLLING SIX", "FOUR BEATS OF THREE EIGHTHS: SLOW BLUES, A SHUFFLE",
-                                               "FIVE BEATS: THREE AND TWO", "SEVEN EIGHTHS: TWO, TWO AND THREE" };
+                                               "FIVE BEATS: THREE AND TWO", "SEVEN EIGHTHS: TWO, TWO AND THREE",
+                                               "FIVE EIGHTHS: TWO AND THREE", "FIVE EIGHTHS: THREE AND TWO",
+                                               "EIGHT EIGHTHS: THREE, THREE AND TWO", "EIGHT EIGHTHS: THREE, TWO AND THREE",
+                                               "SEVEN EIGHTHS: THREE, TWO AND TWO", "SEVEN EIGHTHS: TWO, THREE AND TWO" };
 /* the beats in a bar (sixteenths from the bar line): where the count-in clicks, where a note is "on the beat" */
-static const uint32_t MT_BEATS[MT_COUNT] = { 0x1111u, 0x111u, 0x41u, 0x41041u, 0x11111u, 0x111u };
+static const uint32_t MT_BEATS[MT_COUNT] = { 0x1111u, 0x111u, 0x41u, 0x41041u, 0x11111u, 0x111u, 0x11u, 0x41u, 0x1041u, 0x441u, 0x441u, 0x411u };
 static int g_bl = 16, g_meter;           /* the bar now, in sixteenths; its METER (the audio flow sets them) */
 static int mt_beat(int s) { return (MT_BEATS[g_meter % MT_COUNT] >> (s % 32)) & 1; }
+/* a METER counted in eighths (beats of two and three: 6/8, 12/8, 7/8, 5/8, 8/8) */
+static int mt_eighths(int m) { return m == MT_68 || m == MT_128 || m == MT_78 || m >= MT_58A; }
+/* the bar's last beat, in sixteenths (4/4: 4; 6/8, 12/8, 7/8 2+2+3: 6; 5/8 3+2: 4 …) */
+static int mt_lastbeat(void) { int bl = MT_BL[g_meter % MT_COUNT], at = 0; for (int s = 1; s < bl && s < 32; s++) if (mt_beat(s)) at = s; return bl - at; }
 #define OF_CYCLE       (g_bl * OF_MAXBARS)   /* the sequencer's loop, in steps (sixteen bars) */
 #define OF_POLY        4       /* notes per step per layer */
 #define OF_VARS        64      /* VARIATION: the part as made (0) and 64 others from the same sound */

@@ -331,7 +331,7 @@ static void draw_wiz(void)
     wz_knob(1, "KEY", k, (WZ.key + 1) / 12.0f, 0);
     wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], scale_pos(WZ.scale) / (float)(S_COUNT - 1), 0);
     wz_knob(3, "SWING", sw, WZ.swing / 0.8f, 0);
-    static char mt[16]; { const char *q = "METER "; int n = 0; while (*q) mt[n++] = *q++; for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
+    static char mt[20]; { const char *q = strlen(MT_NAME[WZ.meter % MT_COUNT]) > 4 ? "" : "METER "; int n = 0; while (*q) mt[n++] = *q++;   /* (8/8 3+3+2: the name alone fits the key) */ for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
     const char *F[6] = { mt, 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, WZ.meter ? 2 : 0);
     break; }
