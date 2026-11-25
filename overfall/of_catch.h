@@ -39,7 +39,7 @@ static volatile uint16_t ctm_n;
 static int8_t ct_lane = -1;             /* the lane played into during the take: it sounds even with the band off */
 
 /* the audio flow's own */
-static uint8_t ct_stop_req;
+static uint8_t ct_stop_req; static uint32_t ct_stop_at;   /* REC pressed again: when (the take's length then) */
 static uint8_t ct_click;                /* click during the take even with the band playing */
 static uint8_t ct_div = 1, ct_phase;
 static float ct_gain = 1.0f;
@@ -64,8 +64,10 @@ static void ct_stop(void)
     CT.len = ct_bar_at; CT.state = CT_DONE; CT.take_no = CT.take_no + 1; return;
   }
   if (CT.state == CT_WAIT || CT.state == CT_COUNT) { CT.state = CT_IDLE; CT.len = 0; return; }   /* (nothing yet: off) */
-  ct_stop_req = 1;
+  ct_stop_req = 1; ct_stop_at = CT.len;
 }
+/* REC pressed again with nothing playing (the band stopped, a DAW that doesn't play): no bar line will come – it ends now */
+static void ct_stop_now(void) { if (CT.state == CT_REC) { CT.state = CT_DONE; CT.take_no = CT.take_no + 1; } }
 static void ct_cancel(void) { CT.state = CT_IDLE; CT.len = 0; }
 
 /* a bar line in the sequencer */
@@ -137,6 +139,10 @@ static inline float ct_tick(const float *in1, const float *in2, int k)
         VIBE_RELEASE();
         CT.len = n + 1;
       } else { CT.state = CT_DONE; CT.take_no = CT.take_no + 1; }
+      if (ct_stop_req && CT.state == CT_REC) {          /* (26 Nov) asked to stop, and a bar's time went by without a bar line: it ends */
+        uint32_t bar = CT.bars_done >= 1 && ct_bar_at > ct_bar_prev ? ct_bar_at - ct_bar_prev : (uint32_t)(CT.rate * 240.0f / (CT.bpm > 20.0f ? CT.bpm : 120.0f));
+        if (CT.len - ct_stop_at > bar + (uint32_t)(CT.rate * 0.1f)) { CT.state = CT_DONE; CT.take_no = CT.take_no + 1; }
+      }
     }
   }
   return click;

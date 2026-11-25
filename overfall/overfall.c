@@ -1032,7 +1032,7 @@ static void apply_cmd(const of_cmdmsg *m)
     ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing); ct_click = (m->b >> 2) & 1;
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
     break;
-  case C_CT_STOP: ct_stop(); break;
+  case C_CT_STOP: ct_stop(); if (!a_playing) ct_stop_now(); break;   /* (nothing playing: no bar line to wait for) */
   case C_CT_CANCEL: ct_cancel(); break;
   case C_TAKE_MAKE: {
     /* a new layer for a take: its part is filled by C_TAKE_NOTE */
