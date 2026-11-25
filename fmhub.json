@@ -1,0 +1,10 @@
+{
+  "what": "A live mixing groovebox: a band of up to 16 lanes writes itself, and you mix, play and sing along. TAKE turns a phrase you sing or play into notes or an audio lane. Analog, FM, drums, modelled instruments, wavetables, grains and samples. Starts with a six-minute demo.",
+  "author": "delirioux",
+  "kinds": [
+    "groove"
+  ],
+  "image": "docs/logo/github-logo.png",
+  "color": "#1FB8CC",
+  "sounds": "licensed: the Overfall Pack (pack/) – VCSL and VSCO 2 CE samples, a Steinway, CC0 1.0 and CC BY 4.0, see pack/Overfall Pack/CREDITS.txt"
+}
