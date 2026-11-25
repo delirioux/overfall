@@ -115,6 +115,7 @@ static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: R
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
+static void xu_wav(void);                  /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */
 static void new_groove(void);              /* (of_menu.h) */

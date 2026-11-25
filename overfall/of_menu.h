@@ -10,12 +10,12 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_LEARN, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_CREDITS, M_COUNT };
+enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_LEARN, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_XWAV, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD,
+  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "ABOUT",
+  "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "EXPORT WAV", "ABOUT",
 };
 /* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
 enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
@@ -68,7 +68,7 @@ static void settings_save(void)
 }
 
 /* gone since 22 Nov (GENERATE and EVOLVE on HOME; a groove is a loop, a song your patterns): never shown, never picked */
-static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
+static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD || i == M_H_SES || i == M_EXPORT || i == M_IMPORT; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
 static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD && !m_gone(i); }
 
 /* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
@@ -82,6 +82,7 @@ static const char *sec_what(int h)
   case M_H_SES: return "SAVE, LOAD, EXPORT, GROOVE FILES";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
+  case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
@@ -89,6 +90,7 @@ static const char *sec_what(int h)
 static void sec_open(int h)
 {
   if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
+  if (h == M_XWAV) { u_page = PG_EXPORT; xu_wav(); return; }   /* EXPORT WAV: one push, no choices (of_exportui.h) */
   m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
   while (m_sel < M_COUNT - 1 && MENU_KIND[m_sel] != MI_HEAD && m_gone(m_sel)) m_sel++;   /* (a gone row first: the next one) */
 }
@@ -190,7 +192,7 @@ static int menu_event(const vibe_event *e)
   if (m_sec < 0) {                                       /* the list of sections */
     if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) {
       int d = wl(e->value > 0 ? 1 : -1), i = m_hsel;
-      do { i += d; } while (i >= 0 && i < M_COUNT && MENU_KIND[i] != MI_HEAD);
+      do { i += d; } while (i >= 0 && i < M_COUNT && (MENU_KIND[i] != MI_HEAD || m_gone(i)));   /* (a gone group: skipped) */
       if (i >= 0 && i < M_COUNT) m_hsel = i;
       return 1;
     }
@@ -375,7 +377,7 @@ static void draw_menu_sections(void)
   vg_rect(4, 46, 472, 234, PANEL);
   int y = 50;
   for (int h = 0; h < M_COUNT; h++) {
-    if (MENU_KIND[h] != MI_HEAD) continue;
+    if (MENU_KIND[h] != MI_HEAD || m_gone(h)) continue;
     int sel = h == m_hsel, rh = sel ? 48 : 36;            /* the one picked opens to say what is in it */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     vg_text(MENU_LABEL[h], 20, y + 3, OF_SEL(VG_BIG, sel), sel ? FOAM : TEXT2, VG_LEFT);

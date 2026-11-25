@@ -39,10 +39,10 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE lane shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
-  name; EXPORT SONG FILE: the file carries the name; load it back: the name is there
+  name; load it back: the name is there
 - [ ] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
-- [ ] EXPORT MIX of THE DEMO: the whole song, nothing cut at the end
+- [ ] MENU > EXPORT WAV of THE DEMO: the whole groove, nothing cut at the end
 - [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
@@ -90,10 +90,10 @@ What the test player cannot do: files, audio takes, long sessions.
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
 **Session 2: files in and out**
-- [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up
+- [ ] MENU > EXPORT WAV: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO LAYERS); in a DAW, a saved project comes back as it was
-- [ ] LOAD A GROOVE (start page and MENU > SESSIONS): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
+- [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
 

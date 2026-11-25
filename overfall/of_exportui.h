@@ -369,6 +369,9 @@ static void xu_start(void)
   toast(XU.npass > 1 ? "EXPORT: THE GROOVE PLAYS ONCE FOR EVERY 7 FILES" : "EXPORT: THE GROOVE PLAYS FROM THE TOP");
 }
 
+/* EXPORT WAV (MENU): the only export – the whole groove, the mix, as Overfall runs it (32-bit float, its rate) */
+static void xu_wav(void) { xu_what = XW_MIX; xu_len = 0; xu_fmt = XF_STUDIO; xu_rate = 0; xu_start(); }
+
 static void xu_stop(void) { if (xu_busy()) xu_fail("EXPORT STOPPED"); }
 
 /* ---- IMPORT: a .overfall into slot 9, then loaded ------------------------------------------------------------- */
@@ -478,18 +481,10 @@ static void xi_work(void)
 /* ---- the page --------------------------------------------------------------------------------------------------- */
 static int export_event(const vibe_event *e)
 {
-  if (e->type == VIBE_EV_ENCODER) {
-    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
-    if (xu_busy() || !d) return 1;
-    if (e->id == VE_1 || e->id == VE_DATA) { xu_what = (xu_what + d + XW_N) % XW_N; return 1; }
-    if (e->id == VE_2) { xu_len += d; if (xu_len < 0) xu_len = 0; if (xu_len >= XL_N) xu_len = XL_N - 1; return 1; }
-    if (e->id == VE_3) { xu_fmt += d; if (xu_fmt < 0) xu_fmt = 0; if (xu_fmt >= XF_N) xu_fmt = XF_N - 1; return 1; }
-    if (e->id == VE_4) { xu_rate += d; if (xu_rate < 0) xu_rate = 0; if (xu_rate >= XR_N) xu_rate = XR_N - 1; return 1; }
-    return 1;
-  }
+  if (e->type == VIBE_EV_ENCODER) return 1;              /* (no choices: the whole groove, one studio WAV) */
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_ENTER: case VB_DATA_PUSH: case VB_F6: if (xu_busy()) xu_stop(); else xu_start(); return 1;
+  case VB_ENTER: case VB_DATA_PUSH: case VB_F6: if (xu_busy()) xu_stop(); else xu_wav(); return 1;
   case VB_STOP: if (xu_busy()) { xu_stop(); return 1; } return 0;
   default: return 0;
   }
@@ -497,66 +492,26 @@ static int export_event(const vibe_event *e)
 
 static void draw_export(void)
 {
-  int tx = 12 + vg_text("EXPORT", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
+  int tx = 12 + vg_text("EXPORT WAV", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
   of_text_fit("INTO VIBE FM / OVERFALL ON THE MEDIA", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - tx);
   vg_round(4, 48, 472, 232, 6, PANEL);
-  int song = xu_what == XW_SONG || xu_what == XW_ALL;
-  int mix = xu_what == XW_MIX || xu_what == XW_MIXSTEMS || xu_what == XW_ALL;
-  int stems = xu_what == XW_STEMS || xu_what == XW_MIXSTEMS || xu_what == XW_ALL;
-  int nl = 0; for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i]) nl++;
-  int bars = xu_bars();
-  float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
-  int secs = (int)(bars * 4 * 60.0f / bpm + 3.0f);
-  char b[64]; int n;
-  int y = 56;
+  char b[64]; int n, y = 64;
   if (!xu_busy()) {
-    vg_text(XW_NAME[xu_what], 16, y, VG_BIG, TEAL, VG_LEFT); y += 36;
-    if (song) { vg_text("THE GROOVE FILE (.OVERFALL): ALL OF IT, TO LOAD AGAIN", 16, y, VG_SMALL, TEXT2, VG_LEFT); y += 22; }
-    if (mix) { vg_text("THE MIX: A STEREO WAV, AFTER THE MASTER", 16, y, VG_SMALL, TEXT2, VG_LEFT); y += 22; }
-    if (stems) {
-      n = 0; vg_itoa(nl, b); n = (int)strlen(b);
-      for (const char *q = " STEMS (A WAV PER LAYER) + FX (THE ROOM AND THE DELAY)"; *q; q++) b[n++] = *q; b[n] = 0;
-      of_text_fit(b, 16, y, VG_SMALL, TEXT2, VG_LEFT, 450); y += 22;
-    }
-    if (mix || stems) {
-      int files = (mix ? 1 : 0) + (stems ? nl + 1 : 0), passes = (files + XP_SLOTS - 1) / XP_SLOTS;
-      n = 0; vg_itoa(bars, b); n = (int)strlen(b);
-      for (const char *q = " BARS + 3 S TAIL = "; *q; q++) b[n++] = *q;
-      vg_itoa(secs / 60, b + n); n = (int)strlen(b); b[n++] = ':'; b[n++] = (char)('0' + secs % 60 / 10); b[n++] = (char)('0' + secs % 10);
-      if (passes > 1) { for (const char *q = ", PLAYED "; *q; q++) b[n++] = *q; vg_itoa(passes, b + n); n = (int)strlen(b); for (const char *q = " TIMES"; *q; q++) b[n++] = *q; }
-      b[n] = 0;
-      vg_text(b, 16, y + 6, VG_MED, FOAM, VG_LEFT); y += 32;
-      vg_text(XF_WHAT[xu_fmt], 16, y, VG_SMALL, TEXT2, VG_LEFT); y += 20;
-      vg_text("IT PLAYS IN REAL TIME, FROM THE TOP: LET IT RUN", 16, y, VG_SMALL, DIM, VG_LEFT);
-    }
+    vg_text("THE WHOLE GROOVE", 16, y, VG_BIG, TEAL, VG_LEFT); y += 40;
+    vg_text("ONE STEREO WAV, STUDIO QUALITY (32-BIT FLOAT)", 16, y, VG_SMALL, TEXT2, VG_LEFT); y += 22;
+    vg_text("IT PLAYS IN REAL TIME, FROM THE TOP: LET IT RUN", 16, y, VG_SMALL, DIM, VG_LEFT);
     vg_text("ENTER: EXPORT", 240, 250, VG_BOLD, TEAL, VG_CENTER);
   } else {
-    const char *what = XU.state == XS_SAVE || XU.state == XS_BUNDLE ? "WRITING THE GROOVE FILE" : XU.state == XS_OPEN ? "OPENING THE FILES" : "RECORDING";
-    vg_text(what, 16, y, VG_BIG, WARN, VG_LEFT); y += 40;
-    if (XU.state == XS_RUN || XU.state == XS_OPEN) {
-      uint32_t w = XP.w; float f = XU.total ? (float)w / (float)XU.total : 0.0f; if (f > 1.0f) f = 1.0f;
-      vg_round(16, y, 448, 18, 4, PANEL2); vg_round(16, y, (int)(448 * f), 18, 4, TEAL); y += 28;
-      n = 0; for (const char *q = "PASS "; *q; q++) b[n++] = *q; vg_itoa(XU.pass + 1, b + n); n = (int)strlen(b); b[n++] = '/'; vg_itoa(XU.npass, b + n); n = (int)strlen(b);
-      for (const char *q = "   "; *q; q++) b[n++] = *q;
-      int left = (int)((XU.total > w ? XU.total - w : 0) / SR); vg_itoa(left / 60, b + n); n = (int)strlen(b); b[n++] = ':'; b[n++] = (char)('0' + left % 60 / 10); b[n++] = (char)('0' + left % 10);
-      for (const char *q = " LEFT"; *q; q++) b[n++] = *q; b[n] = 0;
-      vg_text(b, 16, y, VG_MED, FOAM, VG_LEFT); y += 30;
-    } else if (XU.state == XS_BUNDLE && XU.bn) {
-      float f = (float)XU.bi / (float)XU.bn; if (f < 0.0f) f = 0.0f;
-      vg_round(16, y, 448, 18, 4, PANEL2); vg_round(16, y, (int)(448 * f), 18, 4, TEAL); y += 28;
-    }
-    vg_text("ENTER OR STOP: STOP (THE FILES ARE THROWN AWAY)", 240, 250, VG_SMALL, DIM, VG_CENTER);
+    vg_text(XU.state == XS_OPEN ? "OPENING THE FILE" : "RECORDING", 16, y, VG_BIG, WARN, VG_LEFT); y += 40;
+    uint32_t w = XP.w; float f = XU.total ? (float)w / (float)XU.total : 0.0f; if (f > 1.0f) f = 1.0f;
+    vg_round(16, y, 448, 18, 4, PANEL2); vg_round(16, y, (int)(448 * f), 18, 4, TEAL); y += 28;
+    int left = (int)((XU.total > w ? XU.total - w : 0) / SR);
+    vg_itoa(left / 60, b); n = (int)strlen(b); b[n++] = ':'; b[n++] = (char)('0' + left % 60 / 10); b[n++] = (char)('0' + left % 10);
+    for (const char *q = " LEFT"; *q; q++) b[n++] = *q; b[n] = 0;
+    vg_text(b, 16, y, VG_MED, FOAM, VG_LEFT);
+    vg_text("ENTER OR STOP: STOP (THE FILE IS THROWN AWAY)", 240, 250, VG_SMALL, DIM, VG_CENTER);
   }
-  const char *len = xu_len == 0 ? (xu_song_bars() ? "THE GROOVE" : "16 BARS") : 0;
-  char lb[16]; if (!len) { vg_itoa(XL_BARS[xu_len], lb); int k = (int)strlen(lb); const char *q = " BARS"; while (*q) lb[k++] = *q++; lb[k] = 0; len = lb; }
-  char rate[24];
-  { uint32_t hz = xu_out_rate(); int k = 0; vg_itoa((int)(hz / 1000), rate); k = (int)strlen(rate);
-    if (hz % 1000) { rate[k++] = '.'; rate[k++] = (char)('0' + (hz % 1000) / 100); }
-    const char *q = xu_rate ? " kHz" : " kHz AS IS"; while (*q) rate[k++] = *q++; rate[k] = 0; }
-  const char *K[4] = { "WHAT", "LENGTH", "FORMAT", "RATE" };
-  const char *V[4] = { XW_NAME[xu_what], len, XF_NAME[xu_fmt], rate };
-  knobs4(K, V, 0);
-  static const char *const F[6] = { 0, 0, 0, 0, 0, "EXPORT" };
+  const char *F[6] = { 0, 0, 0, 0, 0, xu_busy() ? "STOP" : "EXPORT" };
   fkeys(F, xu_busy() ? 32 : 0);
 }
 
