@@ -169,7 +169,7 @@ The wordmark: "over" in foam, "fall" in teal, with VIBE FM in an orange block an
 background #080D13, foam #EAF2F2, teal #1FB8CC, orange #FF5A1F. In `docs/logo/`:
 
 - `logo.svg` – the emblem and the wordmark (the README, the hub page, the web face)
-- `header.png` – the same for the GitHub Pages header (2400 × 920)
+- `header.png` – the same for the GitHub Pages header (1512 × 498, cropped close)
 - `github-logo.png` – the emblem alone, square (512 × 512): GitHub's avatar
 - `bootscreen.svg` – black and white, 256 × 64: the boot screen
 
