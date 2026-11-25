@@ -3,7 +3,7 @@
  *
  * Overfall – NEW SONG's styles and templates. A template is a whole song set up: tempo, key, scale and swing, the song
  * form, the layers and their sounds, the chords, how the drums and the bass play. The built-in ones are the styles
- * (from house to chamber music, a nod to the FM-1 firmwares before Overfall); your own are saved as TEMPLATE01 ...
+ * (from house to chamber music, a nod to the FM-1 firmwares before Overfall) (25 Nov: no templates of your own any more) ...
  * The control flow fills TPL and sends C_TMPL; the audio flow builds the session from it (comp_tmpl).
  */
 #ifndef OF_STYLE_H

@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – NEW SONG (MENU > STARTING GROOVE): a song set up step by step. STYLE (a built-in style or one of your
- * templates) -> TEMPO & KEY -> FORM -> LAYERS (parts and sounds) -> CHORDS -> DONE (build it, or save it as a
- * template). Every step starts filled in from the style: DATA push or F6 goes on, F1 goes back, RETURN leaves.
- * Building replaces the song that plays (push twice). Your templates are kept on the device ("tmpl").
+ * Overfall – STEP BY STEP: a groove set up step by step. STYLE -> TEMPO & KEY -> LAYERS (parts and sounds) -> CHORDS
+ * -> DONE (build it). Every step starts filled in from the style: DATA push or F6 goes on, F5 goes back, RETURN leaves.
+ * (25 Nov: templates of your own are gone – a "tmpl" file left on the device is not read.)
  */
 #ifndef OF_WIZUI_H
 #define OF_WIZUI_H
@@ -12,16 +11,11 @@ static void ch_name_in(int deg, int seventh, int root, int scale, char *out);   
 
 enum { WZ_STYLE, WZ_TEMPO, WZ_FORM, WZ_LAYERS, WZ_CHORDS, WZ_DONE, WZ_N };
 static const char *const WZ_TAB[WZ_N] = { "STYLE", "TEMPO", "FORM", "LAYERS", "CHORDS", "DONE" };
-#define UT_N 16
-static of_tmpl WZ, UT[UT_N];
+static of_tmpl WZ;
 static uint16_t wz_alt[TP_LAYERS];       /* a pack sound's stand-in when the pack is not there */
 static int wz_step, wz_sel, wz_top, wz_row, wz_sec, wz_bar, wz_style_sel;
 static uint64_t wz_armed;
 
-static void ut_save(void) { vibe_store_write("tmpl", UT, sizeof UT); }
-static void ut_load(void) { static int done; if (done) return; done = 1; if (vibe_store_read("tmpl", UT, sizeof UT) != (int)sizeof UT) memset(UT, 0, sizeof UT); }
-static int ut_count(void) { int n = 0; for (int i = 0; i < UT_N; i++) if (UT[i].used) n++; return n; }
-static int ut_nth(int k) { for (int i = 0; i < UT_N; i++) if (UT[i].used && k-- == 0) return i; return -1; }
 
 /* a sound by its name: built-in, the library's, or "@NAME" the pack's */
 static uint16_t wz_find(const char *nm)
@@ -93,19 +87,17 @@ static void wz_from_style(int st)
 
 static void wz_open(void)
 {
-  ut_load();
   wz_step = WZ_STYLE; wz_armed = 0; wz_row = 0; wz_sec = 0; wz_bar = 0;
   if (!WZ.nl) wz_from_style(wz_style_sel < ST_COUNT ? wz_disp(wz_style_sel) : 0);
   u_page = PG_WIZ;
 }
 
-/* the entries on STYLE: the styles, SURPRISE, then your templates */
-static int wz_style_n(void) { return ST_COUNT + ut_count(); }
+/* the entries on STYLE: the styles, then SURPRISE */
+static int wz_style_n(void) { return ST_COUNT; }
 static void wz_pick_style(int i)
 {
   wz_style_sel = i;
-  if (i < ST_COUNT) wz_from_style(wz_disp(i));
-  else { int k = ut_nth(i - ST_COUNT); if (k >= 0) { WZ = UT[k]; for (int j = 0; j < TP_LAYERS; j++) wz_alt[j] = TP_NONE; } }
+  wz_from_style(wz_disp(i));
 }
 
 /* the sounds a part can have, in the order the SOUNDS page has them: pack, then the style's, then the rest */
@@ -152,23 +144,6 @@ static void wz_build(void)
   nm_open_after(t.style);                                /* its name now, the style's proposed (24 Nov: it was asked before the style) */
 }
 
-static void wz_save_template(void)
-{
-  int slot = -1;
-  for (int i = 0; i < UT_N; i++) if (!UT[i].used) { slot = i; break; }
-  if (slot < 0) { toast("16 TEMPLATES: DELETE ONE FIRST (SHIFT + F4 ON STYLE)"); return; }
-  /* TEMPLATE01, 02 ... the first number not taken */
-  for (int k = 1; k < 100; k++) {
-    char nm[14] = "TEMPLATE00"; nm[8] = (char)('0' + k / 10); nm[9] = (char)('0' + k % 10);
-    int taken = 0; for (int i = 0; i < UT_N; i++) if (UT[i].used) { const char *a = UT[i].name, *c = nm; while (*a && *a == *c) { a++; c++; } if (!*a && !*c) taken = 1; }
-    if (!taken) { memcpy(WZ.name, nm, sizeof nm); break; }
-  }
-  WZ.used = 1;
-  UT[slot] = WZ;
-  ut_save();
-  toast("SAVED AS A TEMPLATE");
-}
-
 static int wiz_event(const vibe_event *e)
 {
   int d = 0;
@@ -177,7 +152,7 @@ static int wiz_event(const vibe_event *e)
   vibe_event ev;
   if (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F5) {
     int to = e->id == VB_F5 ? VB_F1 : e->id == VB_F1 ? (wz_step == WZ_TEMPO ? VB_F2 : VB_F3) : e->id == VB_F2 && wz_step != WZ_TEMPO ? VB_F4
-           : e->id == VB_F4 && wz_step == WZ_STYLE ? VB_F4 : -1;   /* (SHIFT + F4 on STYLE: delete a template, as it was) */
+           : -1;
     if (to < 0) return 1;
     ev = *e; ev.id = to; e = &ev;
   }
@@ -194,11 +169,6 @@ static int wiz_event(const vibe_event *e)
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1) && d) {
       int n = wz_style_n(), i = wz_style_sel + (e->id == VE_DATA ? wl(d) : d); if (i < 0) i = 0; if (i >= n) i = n - 1;
       wz_pick_style(i); return 1;
-    }
-    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F4 && u_shift && wz_style_sel >= ST_COUNT) {   /* SHIFT + F4: delete a template */
-      int k = ut_nth(wz_style_sel - ST_COUNT);
-      if (k >= 0) { UT[k].used = 0; ut_save(); wz_style_sel = ST_COUNT - 1; toast("TEMPLATE DELETED"); }
-      return 1;
     }
     return 0;
   case WZ_TEMPO:
@@ -274,7 +244,6 @@ static int wiz_event(const vibe_event *e)
     if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F3) { wz_roll(); return 1; }
     return 0; }
   case WZ_DONE:
-    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F3) { wz_save_template(); return 1; }
     if (push) {
     build:
       if (wz_armed && vibe_frames() < wz_armed) { wz_armed = 0; wz_build(); return 1; }
@@ -302,17 +271,15 @@ static void wz_knob(int k, const char *name, const char *val, float v, int hl)
 
 static const char *wz_style_label(int i)
 {
-  if (i < ST_COUNT) return STYLE_NAME[wz_disp(i)];
-  int k = ut_nth(i - ST_COUNT); return k >= 0 ? UT[k].name : "-";
+  return STYLE_NAME[wz_disp(i)];
 }
 
 static int wz_total_bars(void) { int b = 0; for (int i = 0; i < WZ.nsec; i++) b += WZ.sec_len[i]; return b; }
 
 static void draw_wiz(void)
 {
-  ut_load();
   vg_text("NEW GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT  F1: KEEP AS A TEMPLATE" : "PUSH / F6: NEXT  F5: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
+  of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT" : "PUSH / F6: NEXT  F5: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
   int tw = 472 / (WZ_N - 1);
   for (int i = 0, j = 0; i < WZ_N; i++) {
     if (i == WZ_FORM) continue;                          /* (no FORM step: every groove is a loop) */
@@ -341,8 +308,7 @@ static void draw_wiz(void)
         const char *q = " BPM"; while (*q) w[k++] = *q++;   /* (no FORM: every groove is a loop now) */
         w[k] = 0; what = w;
       } else if (i == ST_COUNT - 1) what = "EVERYTHING ROLLED";
-      else what = "YOUR TEMPLATE";
-      vg_text(what, 464, y + 5, VG_SMALL, i >= ST_COUNT ? TEAL : DIM, VG_RIGHT);
+      vg_text(what, 464, y + 5, VG_SMALL, DIM, VG_RIGHT);
     }
     if (n > ROWS) { int H = ROWS * rh; vg_rect(476, y0, 2, H, LINE); vg_rect(476, y0 + H * wz_top / n, 2, H * ROWS / n, TEAL); }
     static const char *const F[6] = { 0, 0, 0, 0, "BACK", "NEXT" };
@@ -459,7 +425,7 @@ static void draw_wiz(void)
     n = 0; for (int i = 0; i < WZ.nl && n < 56; i++) { const char *q = ROLE_NAME[WZ.role[i] % R_COUNT]; while (*q && n < 60) t[n++] = *q++; if (i < WZ.nl - 1) { t[n++] = ','; t[n++] = ' '; } }
     t[n] = 0; of_text_fit(t, 16, y, VG_MED, FOAM, VG_LEFT, 450); y += 30;
     vg_text(wz_armed && vibe_frames() < wz_armed ? "PUSH AGAIN: THE GROOVE THAT PLAYS IS REPLACED" : "PUSH: BUILD IT", 240, 250, VG_BOLD, wz_armed && vibe_frames() < wz_armed ? WARN : TEAL, VG_CENTER);
-    static const char *const F[6] = { "TEMPLATE", 0, 0, 0, "BACK", "BUILD" };
+    static const char *const F[6] = { 0, 0, 0, 0, "BACK", "BUILD" };
     fkeys(F, wz_armed && vibe_frames() < wz_armed ? 32 : 0);
     break; }
   }

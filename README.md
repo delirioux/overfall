@@ -32,8 +32,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **NEW SONG, step by step:** pick a style (house, tech house, deep house, French disco, eurodance, trance, ambient
   techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass, big band, fanfare, lounge, ambient,
   cosmic synth, bossa nova), then tempo
-  and key, the song form, the parts and their sounds, the beat and the bass line, the chords – built in one go, or kept
-  as a template of your own.
+  and key, the song form, the parts and their sounds, the beat and the bass line, the chords – built in one go.
 - **Drums, all synthesised:** fourteen kits, from 909 and 808 to SESSION DRUMS, RHYTHM BOX, JAZZ BRUSHES, BIG BAND and MARCHING; a
   TYPE per kick, snare and hats; a ride and a crash; beats from four-on-the-floor to SWING, MARCH and BOSSA.
 - **Easy to drive:** the GROOVE lane on top for the song (tempo, chords, form, patterns), one row of tabs per layer
