@@ -1,22 +1,23 @@
 # Songs
 
-`OVERFALL_DEMO_TOUR.overfall` – the demo (25 Nov): a tour that shows what Overfall does, as a song of patterns, about 6
+`OVERFALL_DEMO_TOUR.overfall` – the demo (25 Nov): a tour that shows what Overfall does, as a song of patterns, about 7
 minutes, then round again. It plays at once on a fresh device (AT POWER-ON: THE DEMO).
 
 | # | Part | Key | Tempo | Meter | Dressed with |
 |---|------|-----|-------|-------|--------------|
-| 1 | THE OPENING, Jarre's way (COSMIC SYNTH) | A minor | 116 | 4/4 | the sequencer running (SEQ SQUARE, ARP up 1/16, 2 octaves, flying by), the STRING MACHINE slowly phasing (FLANGER), the bass sequence's filter sweeping, a SYNC LEAD swaying, the RHYTHM BOX |
-| 2 | DOWNTEMPO | D dorian | 88 | 4/4 | its own smooth band: FEATHER KIT, SUEDE BASS, WARM BLANKET, TINE PIANO, NYLON PLUCK, MORNING MIST; the pad slowly ORBITs, an LFO gently opens it |
-| 3 | HOUSE | A dorian | 124 | 4/4 | PUMP (sidechain) on chords, pad and bass, the filter breathing, a FILTER pedal |
-| 4 | TRANCE | E minor | 138 | 4/4 | ARP (up, 1/16, 2 octaves), CHORUS on the pad, PUMP |
-| 5 | TECH HOUSE | F phrygian | 126 | 7/8 | a little DRIVE on the bass, a little CRUSH on the percussion |
+| 1 | THE OPENING: COSMIC SYNTH | C# lydian | 100 | 5/4 | CHORDS at 9THS, a light FLANGER on the lead, the pad FLIES BY, an LFO pans the chords |
+| – | XFADE | | 100 → 116 | 5/4 → 4/4 | |
+| 2 | Jarre's way (COSMIC SYNTH) | A minor | 116 | 4/4 | the sequencer running (SEQ SQUARE, ARP up 1/16, 2 octaves, flying by), the STRING MACHINE slowly phasing, the bass sequence's filter sweeping, a SYNC LEAD, the RHYTHM BOX |
+| 3 | DOWNTEMPO | D dorian | 88 | 4/4 | its own smooth band; the pad slowly ORBITs, an LFO gently opens it |
+| 4 | HOUSE | A dorian | 124 | 4/4 | PUMP on chords, pad and bass, the filter breathing, a FILTER pedal, a SOFT LEAD melody on top |
+| 5 | TRANCE | E minor | 138 | 4/4 | ARP (up, 1/16, 2 octaves), CHORUS on the pad, PUMP |
+| 6 | TECH HOUSE | F phrygian | 126 | 7/8 | a little DRIVE on the bass, a little CRUSH on the percussion |
 | – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
-| 6 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS on the GOSPEL ORGAN (its Leslie turning), the lead SWAYs |
-| 7 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
-| 8 | COSMIC SYNTH | C# lydian | 100 | 5/4 | CHORDS at 9THS, a light FLANGER on the lead, the pad FLIES BY, an LFO pans the chords |
-| – | XFADE | | 100 → 72 | 5/4 → 4/4 | |
-| 9 | Vangelis' way (AMBIENT) | Eb major | 72 | 4/4 | CS BRASS chords that swell (an LFO on the filter), CHORUS, orbiting far and wide; a choir, a drone, a harp |
-| 10 | 80S POP | C major → D major | 118 | 4/4 | the finale: once in C, then a KEY CHANGE a tone up |
+| 7 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS on the GOSPEL ORGAN, the lead SWAYs |
+| 8 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
+| 9 | Vangelis' way (NU-METAL BALLAD's band) | Eb major | 72 | 4/4 | a grand, SESSION DRUMS half time in a big room, SUB BASS, CS BRASS swelling, a REEL CHOIR orbiting, a BRIGHT LEAD singing |
+| 10 | 80S POP | C major → D major | 118 | 4/4 | once in C, then a KEY CHANGE a tone up |
+| 11 | The way out: NU-METAL | D minor | 100 | 4/4 | its own band |
 
 No pack needed. It is built into the firmware as well (packed: 716 KB in about 34 KB): PLAY THE DEMO, first in LOAD A
 GROOVE. After changing the song here, run `python3 tools/mkdemo.py` (it writes `overfall/of_demo.h`) and build.

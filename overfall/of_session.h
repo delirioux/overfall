@@ -518,7 +518,7 @@ static void ss_work(void)
     if (ss_slot == SS_XSLOT && ss_play_after)              /* THE DEMO: each style's own drum kit (it was made with CLUB KIT throughout) */
       for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {
         const of_slay *y = &STY[st].lay[j];
-        if (y->role != R_DRUMS || !y->snd) continue;
+        if (y->role != R_DRUMS || !y->snd || st == ST_NUBALLAD) continue;   /* (the ballad: Vangelis' SESSION DRUMS, as saved – 25 Nov) */
         const char *nm = y->snd[0] == '@' ? y->alt : y->snd;
         for (int i = 0; nm && i < N_PRESET; i++) if (!strcmp(PRESET[i].name, nm)) { cmd_send(C_DEMO_KIT, 0, (uint8_t)(st + 1), (uint8_t)i, 0.0f); break; }
         break;
@@ -561,7 +561,7 @@ static void ss_demo_boot(void)
   ss_ui_from(&SSF.s);
   for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {   /* each style's own drum kit (as PLAY THE DEMO) */
     const of_slay *y = &STY[st].lay[j];
-    if (y->role != R_DRUMS || !y->snd) continue;
+    if (y->role != R_DRUMS || !y->snd || st == ST_NUBALLAD) continue;   /* (the ballad: Vangelis' SESSION DRUMS, as saved – 25 Nov) */
     const char *nm = y->snd[0] == '@' ? y->alt : y->snd;
     for (int i = 0; nm && i < N_PRESET; i++) if (!strcmp(PRESET[i].name, nm)) { cmd_send(C_DEMO_KIT, 0, (uint8_t)(st + 1), (uint8_t)i, 0.0f); break; }
     break;
