@@ -442,6 +442,7 @@ static void df_pad(int pad, int down, float vel)
       if (down && *u && vibe_frames() - *u < (uint64_t)(SR * 0.3f)) b = 2;
       if (!down) *u = vibe_frames();
       if (b == 2) { *u = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
+      else if (down && df_lit(pad)) toast("DROP OFF");      /* (pressed again: gone at once, waiting or not – of_dropfill.h) */
     } else if (!down && d->arg != DF_TAPE && (d->arg < DF_REP4 || d->arg > DF_REP32)) return;   /* (only TAPE and the repeats are held) */
     cmd_send(C_DF, 0, d->arg, (uint8_t)b, d->arg == DF_BUILD2 || d->arg == DF_BUILD4 ? lv_build / 100.0f : 0.0f);
     return; }

@@ -23,7 +23,7 @@ static struct { uint32_t from, to; uint8_t held, latch, skip_up; } df_g[DG_N];  
 #define DF_OPEN 0xFFFFFFFFu                              /* (to: as long as held, or until tapped again) */
 static uint32_t df_auto_bar = DF_OPEN; static int df_auto;   /* the fill the drums come back with */
 static float df_gain[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
-static uint32_t df_ris_t, df_ris_len; static float df_bp1, df_bp2; static uint32_t df_nz = 22222u;
+static uint32_t df_ris_t, df_ris_len; static float df_bp1, df_bp2, df_ris_g; static int df_ris_out; static uint32_t df_nz = 22222u;
 static int df_swp; static uint32_t df_swp_t, df_swp_len, df_swp_bar; static float df_lp[4], df_cut = 1.0f;
 #define DF_RING 131072                           /* frames: about 2.7 s at 48 kHz (the beat repeat, the tape stop) */
 static float df_ring[DF_RING * 2]; static uint32_t df_w;
@@ -41,7 +41,7 @@ static void df_live_reset(void)                          /* (a new groove, a loa
   for (int i = 0; i < OF_LAYERS; i++) { df_lf[i] = df_lt[i] = 1.0f; df_lr[i] = 0.0f; df_gain[i] = 1.0f; }
   for (int g = 0; g < DG_N; g++) { df_g[g].from = df_g[g].to = 0; df_g[g].held = df_g[g].latch = df_g[g].skip_up = 0; }
   df_fill = 0; df_auto = 0; df_auto_bar = DF_OPEN;
-  df_ris_len = 0; df_swp = 0; df_cut = 1.0f; df_rep = 0; df_tape = 0; df_tp_speed = 1.0f;
+  df_ris_len = 0; df_ris_out = 0; df_swp = 0; df_cut = 1.0f; df_rep = 0; df_tape = 0; df_tp_speed = 1.0f;
 }
 static int df_part(int note)                             /* a drum note's part: KICK 1, SNARE / CLAP 2, HATS 4, the rest PERC 8 */
 {
@@ -77,8 +77,10 @@ static void df_drop(int g, int down)
 {
   if (down == 2) { df_g[g].latch = 1; df_g[g].to = DF_OPEN; df_g[g].held = 0; df_g[g].skip_up = 1; return; }   /* a double tap */
   if (down) {
-    if (df_g[g].latch || (df_g[g].to == DF_OPEN && a_barno >= df_g[g].from)) {   /* tapped again: back on the next bar */
-      df_g[g].latch = 0; df_g[g].to = a_barno + 1; df_g[g].skip_up = 1; return; }
+    if (df_g[g].latch || (df_g[g].to && a_barno < df_g[g].to)) {   /* pressed again – waiting, dropped or held by a double tap:
+                                                                      gone at once, not on the next bar (25 Nov) */
+      if (df_crash_bar == df_g[g].to) df_crash_bar = 0;
+      df_g[g].from = df_g[g].to = 0; df_g[g].latch = 0; df_g[g].held = 0; df_g[g].skip_up = 1; return; }
     df_g[g].from = a_barno + 1; df_g[g].to = DF_OPEN; df_g[g].held = 1; df_g[g].skip_up = 0;
     return;
   }
@@ -104,15 +106,16 @@ static void df_cmd(int act, int down, float sps, int lane, float f)
     static const uint8_t T[4] = { FT_ROLL, FT_TOMS, FT_KICKS, FT_OHAT };
     if (down != 1) break;
     int t = T[act - DF_FROLL];
+    if (df_fill == 1 + t && a_barno <= df_fill_bar) { df_fill = 0; if (df_crash_bar == df_fill_bar + 1) df_crash_bar = 0; break; }   /* the same again: off (25 Nov) */
     df_fill = 1 + t; df_fill_from = ft_from(t);
     df_fill_bar = a_barno + (step >= df_fill_from - 1 ? 1 : 0);
     if (!df_soft() && t != FT_OHAT) df_crash_bar = df_fill_bar + 1;
     break; }
   case DF_BUILD2: case DF_BUILD4:                        /* from the next bar; pressed while one runs: it stops */
     if (down != 1) break;
-    if (df_bld_from != DF_OPEN && a_barno < df_bld_from + df_bld_len) { df_bld_from = DF_OPEN; break; }
+    if (df_bld_from != DF_OPEN && a_barno < df_bld_from + df_bld_len) { df_bld_from = DF_OPEN; if (df_ris_t < df_ris_len) { df_ris_out = 1; df_ris_g = 1.0f; } break; }   /* (its riser out too) */
     df_bld_from = a_playing ? a_barno + 1 : 0; df_bld_len = act == DF_BUILD2 ? 2 : 4; df_bld_amt = vd_clamp(f, 0.0f, 1.0f);
-    if (df_bld_amt > 0.5f && a_playing) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * (g_bl - step % g_bl + g_bl * (int)df_bld_len)); }   /* (strong: the riser with it, to the line after) */
+    if (df_bld_amt > 0.5f && a_playing) { df_ris_t = 0; df_ris_out = 0; df_ris_len = (uint32_t)(sps * (g_bl - step % g_bl + g_bl * (int)df_bld_len)); }   /* (strong: the riser with it, to the line after) */
     break;
   case DF_CUT: df_cutwant = (uint8_t)(down & 15); if (!a_playing) df_cutmask = df_cutwant; break;
   case DF_FADE:
@@ -124,8 +127,14 @@ static void df_cmd(int act, int down, float sps, int lane, float f)
   case DF_DBASS: df_drop(DG_BASS, down); break;
   case DF_DBOTH: df_drop(DG_DRUMS, down); df_drop(DG_BASS, down); break;
   case DF_DALL: df_drop(DG_ALL, down); break;
-  case DF_RISER: if (down == 1) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 4); } break;
-  case DF_SWEEP: if (down == 1) { df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * g_bl); df_swp_bar = a_barno + 1; } break;
+  case DF_RISER:                                         /* pressed while it rises: it fades out at once (25 Nov) */
+    if (down != 1) break;
+    if (df_ris_t < df_ris_len && !df_ris_out) { df_ris_out = 1; df_ris_g = 1.0f; break; }
+    df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 4); df_ris_out = 0; break;
+  case DF_SWEEP:                                         /* pressed while it closes (or waits): open again at once */
+    if (down != 1) break;
+    if (df_swp) { df_swp = 0; break; }
+    df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * g_bl); df_swp_bar = a_barno + 1; break;
   case DF_REP4: case DF_REP8: case DF_REP16: case DF_REP32:
     if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
     else df_rep = 0;
@@ -246,7 +255,7 @@ static void tx_bar_line(int sec_new, float sps)
   int left = 0, nx = tx_next(&left);
   if (nx != SC_DROP && nx != SC_CHORUS) return;
   if (nx == cur) return;
-  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
+  if (left == 2 && cur != SC_BUILD) { df_ris_t = 0; df_ris_out = 0; df_ris_len = (uint32_t)(sps * g_bl * 2); }   /* (a build has its own roll) */
   if (left == 1 && nx == SC_DROP) { tx_gap_bar = a_barno; { static const uint8_t GF[MT_COUNT] = { 8, 8, 6, 12, 12, 8, 4, 6, 12, 10, 10, 10 }; tx_gap_from = GF[g_meter % MT_COUNT]; } }   /* (the bar's last group: 3/4 its last beat, 5/4 the two, 7/8 the three) */
 }
 
@@ -288,6 +297,7 @@ static inline void df_frame(float *L, float *R)
     float fc = 400.0f * vd_exp2(t * 4.5f); float g = 2.0f * 3.14159f * fc / SR; if (g > 0.9f) g = 0.9f;
     df_bp1 += g * (n - df_bp1 - 0.5f * df_bp2); df_bp2 += g * df_bp1;   /* (a state-variable band) */
     float a = t * t * 0.35f;
+    if (df_ris_out) { a *= df_ris_g; df_ris_g -= 1.0f / (0.04f * SR); if (df_ris_g <= 0.0f) { df_ris_len = 0; df_ris_out = 0; } }   /* (cancelled: 40 ms out) */
     l += df_bp1 * a; r += df_bp1 * a * 0.9f;
   }
   if (df_imp_t < (uint32_t)(SR * 1.2f)) {              /* the impact: a sub that drops in pitch and dies away */
