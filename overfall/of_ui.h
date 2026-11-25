@@ -691,6 +691,12 @@ static int draw_wordmark(int x0, int y0)
 
 /* THE BOOT SCREEN: docs/logo/bootscreen.svg at start-up, 2 s – any press skips it */
 static uint8_t u_boot = 1;
+/* the boot screen gone: with THE DEMO playing at start, 5 s to say where it is turned off (25 Nov) */
+static void boot_done(void)
+{
+  u_boot = 0;
+  if (pw_mode == PW_DEMO && gs_demo) { u_toast = "THE DEMO: TURN IT OFF IN MENU > SYSTEM > AT POWER-ON"; u_toast_until = vibe_frames() + (uint64_t)(SR * 5.0f); }
+}
 static void draw_boot(uint16_t *fb)
 {
   for (int i = 0; i < 480 * 320; i++) fb[i] = 0;
@@ -707,7 +713,7 @@ void vibe_on_event(const vibe_event *e)
   daw_sync();                                            /* (what the last event changed: to the DAW) */
   if (u_boot) {                                          /* the boot screen: a press only ends it */
     int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
-    if (press || e->type == VIBE_EV_ENCODER) { u_boot = 0; return; }
+    if (press || e->type == VIBE_EV_ENCODER) { boot_done(); return; }
   }
   u_sync();
   /* a touch of yours (not PLAY, STOP, the way round – HOME, MENU, RETURN, < >, DATA): a loaded demo or song file is yours now */
@@ -1460,7 +1466,7 @@ static void draw_frame(void);
 void vibe_on_draw(uint16_t *fb)
 {
   daw_sync();                                            /* SDK 11: the lanes' mix to the DAW */
-  if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } u_boot = 0; }
+  if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } boot_done(); }
 #ifdef OF_MKDEMO
   mk_tick();
 #endif
