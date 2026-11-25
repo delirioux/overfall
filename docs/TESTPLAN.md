@@ -90,6 +90,7 @@ What the test player cannot do: files, audio takes, long sessions.
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
 **Session 2: files in and out**
+- [ ] MENU > IMPORT: a WAV becomes a new audio lane, TRIM opens on it; a .overfall is refused
 - [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO LAYERS); in a DAW, a saved project comes back as it was

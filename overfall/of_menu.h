@@ -83,7 +83,7 @@ static const char *sec_what(int h)
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
-  case M_XIMP: return "A GROOVE FILE (.OVERFALL) FROM THE MEDIA";
+  case M_XIMP: return "A WAV FROM THE MEDIA AS AN AUDIO LANE";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
@@ -91,7 +91,7 @@ static const char *sec_what(int h)
 static void sec_open(int h)
 {
   if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
-  if (h == M_XIMP) { sb_open_songs(); u_page = PG_SAMPLES; return; }   /* IMPORT: the .overfall files on the media */
+  if (h == M_XIMP) { sb_open_import(); u_page = PG_SAMPLES; return; }   /* IMPORT: a WAV from the media as an audio lane */
   if (h == M_XWAV) { u_page = PG_EXPORT; xu_wav(); return; }   /* EXPORT: one push, no choices (of_exportui.h) */
   m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
   while (m_sel < M_COUNT - 1 && MENU_KIND[m_sel] != MI_HEAD && m_gone(m_sel)) m_sel++;   /* (a gone row first: the next one) */

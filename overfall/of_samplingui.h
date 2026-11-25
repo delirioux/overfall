@@ -212,6 +212,24 @@ static void lane_sample_done(void)
   toast("RECORDED: CUT IT HERE (A, B)");
 }
 
+/* IMPORT (MENU, 25 Nov): a WAV from the media as a new audio lane – as a REC take: a loop of 1, 2, 4 or 8 bars, then TRIM */
+static void import_lane(int idx)
+{
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return; }
+  float secs = SMP[idx].rate > 0.0f ? (float)SMP[idx].len / SMP[idx].rate : 0.0f;
+  float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f, bar = (MT_BL[PUB.mt % MT_COUNT] / 4.0f) * 60.0f / bpm;
+  float nb = bar > 0.0f ? secs / bar : 1.0f;
+  int bc = nb < 1.5f ? 0 : nb < 3.0f ? 1 : nb < 6.0f ? 2 : 3;   /* (the nearest of 1, 2, 4, 8 bars) */
+  float f = secs > 0.0f ? (float)(1 << bc) * (MT_BL[PUB.mt % MT_COUNT] / 4.0f) * 60.0f / secs : bpm;   /* its own tempo: it fits the bars */
+  sample_into(slot, idx, AS_LOOP, bc, f);
+  PUB.smp[slot] = (uint8_t)idx;                          /* (ahead of the audio flow: TRIM reads it now) */
+  u_page = PG_LAYER;
+  trim_open(slot);
+  toast("IMPORTED: CUT IT HERE (A, B)");
+}
+
 static void sampling_work(void) { resample_work(); wr_work(); }
 
 #endif
