@@ -172,7 +172,7 @@ static int live_event(const vibe_event *e)
       u_pick += d; if (u_pick < 0) u_pick = 0; if (u_pick >= PD_COUNT) u_pick = PD_COUNT - 1;
       return 1;
     }
-    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F4)) { pd_add(u_pick); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) { pd_add(u_pick); return 1; }
     if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_F1 && e->id <= VB_F6) { u_pick = -1; return 1; }
     if (e->type == VIBE_EV_ENCODER) return 1;
   }
@@ -194,16 +194,18 @@ static int live_event(const vibe_event *e)
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (e->id == VB_F3) goto remove;                      /* F3 REMOVE (an input lane's board too, 23 Nov: INPUT, FOLLOW, DRY are on its LAYER page) */
-  if (e->id == VB_F1 && UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) {   /* AUTOTUNE: F1 SCALE / CHROMATIC (24 Nov) */
+  /* the keys from the left, no gaps (25 Nov): F1 ADD · F2 REMOVE · F3 MOVE · F4 BYPASS · F5 the pedal's own (AUTOTUNE: SCALE / CHROMA) */
+  int id = e->id == VB_F1 ? VB_F4 : e->id == VB_F2 ? VB_F3 : e->id == VB_F3 ? VB_F5 : e->id == VB_F4 ? VB_F6 : e->id == VB_F5 ? VB_F1 : e->id == VB_F6 ? VB_F2 : e->id;
+  if (id == VB_F3) goto remove;                      /* F3 REMOVE (an input lane's board too, 23 Nov: INPUT, FOLLOW, DRY are on its LAYER page) */
+  if (id == VB_F1 && UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) {   /* AUTOTUNE: SCALE / CHROMATIC (24 Nov; F5) */
     of_pedal *p = &UB[u_pedal_sel];
     p->mode = !p->mode;
     ub_param(u_pedal_sel, 11, (float)p->mode);
     toast(p->mode ? "AUTOTUNE: CHROMATIC, ALL 12 NOTES" : "AUTOTUNE: THE BAND'S SCALE");
     return 1;
   }
-  if (e->id == VB_F1 || e->id == VB_F2) return 1;
-  switch (e->id) {
+  if (id == VB_F1 || id == VB_F2) return 1;
+  switch (id) {
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
     remove:                                              /* the selected pedal off the board */
@@ -301,7 +303,7 @@ static void draw_live(void)
   int first = u_pedal_sel > 4 ? u_pedal_sel - 4 : 0;
   for (int i = 0; i < 5 && first + i < UBN; i++)
     draw_pedal(8 + i * 94, 64, &UB[first + i], first + i == u_pedal_sel, !lb && (LM < 0 || LVC->dry));
-  if (lb && !UBN) vg_text("ADD (F4) puts a pedal on", 240, 132, VG_BOLD, DIM, VG_CENTER);
+  if (lb && !UBN) vg_text("ADD (F1) puts a pedal on", 240, 132, VG_BOLD, DIM, VG_CENTER);
   if (!lb && LM < 0) {
     vg_round(100, 120, 280, 40, 6, TEAL_D);
     vg_text("THE INPUT IS OFF", 240, 132, VG_BOLD, FOAM, VG_CENTER);
@@ -340,8 +342,8 @@ static void draw_live(void)
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(Vv[i], x + 10, FOAM);
   }
-  const char *FL[6] = { "", "", "REMOVE", "ADD", "MOVE", "BYPASS" };   /* (every board the same: a lane's, an input lane's) */
-  if (UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) FL[0] = UB[u_pedal_sel].mode ? "CHROMA" : "SCALE";   /* (what it snaps to) */
+  const char *FL[6] = { "ADD", "REMOVE", "MOVE", "BYPASS", "", "" };   /* (every board the same: a lane's, an input lane's; from the left) */
+  if (UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) FL[4] = UB[u_pedal_sel].mode ? "CHROMA" : "SCALE";   /* (what it snaps to) */
   for (int i = 0; i < 6; i++) { int x = i * 80; vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); }
 }
 
