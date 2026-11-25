@@ -907,7 +907,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    groove_clean();                                      /* nothing of the old groove (saved first) – 24 Nov: a NEW SONG kept its patterns, and
+    if (m->f < 0.5f) groove_clean();                     /* nothing of the old groove (saved first; f 1: the demo's maker) – 24 Nov: a NEW SONG kept its patterns, and
                                                             TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_tmpl(seed);

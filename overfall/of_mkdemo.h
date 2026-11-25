@@ -10,22 +10,24 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
-  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 0 D,  the way in: DOWNTEMPO's own smooth band (23 Nov) */
+  { ST_COSMIC,    9, S_AEOLIAN,    MT_44, 116, -1, -1.0f,  8, 2, MX_JARRE },     /* 0 A,  the opening (25 Nov): Jarre's – the sequencer running, a phased string machine, a rhythm box */
+  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 1 D,  DOWNTEMPO's own smooth band (23 Nov) */
   { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 1 A,  PUMP, the filter breathing */
   { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 2 E,  ARP, CHORUS */
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 3 F,  7/8, DRIVE, CRUSH */
   { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 4 Bb, a waltz in 13THS */
   { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 5 G,  6/8, TAPE */
   { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 1, MX_COSMIC },    /* 6 C#, 5/4, FLANGER */
-  { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 7 C,  the finale */
+  { ST_CALM,      3, S_IONIAN,     MT_44,  72, -1, -1.0f,  8, 1, MX_VANGELIS },  /* 8 Eb, Vangelis' (25 Nov): brass chords that swell, a choir, far and wide */
+  { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  the finale */
 };
 #define MK_N ((int)(sizeof MK / sizeof MK[0]))
-/* the song: the parts' pads in order (8: the finale a tone up), then SEGUEs out of these parts */
-static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
-static const uint8_t MK_SEGUE_FROM[] = { 3, 1, 0 };          /* (the slots, the last first: a SEGUE moves the ones after it) */
+/* the song: the parts' pads in order (MK_N: the finale a tone up), then SEGUEs out of these parts */
+static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+static const uint8_t MK_SEGUE_FROM[] = { 7, 4 };             /* (the slots, the last first: a SEGUE moves the ones after it; two pads each – 11 parts + 2 XFADEs = PT_N) */
 
 static int mk_step = -1, mk_part_i;
 static uint64_t mk_at;
@@ -69,6 +71,12 @@ static void mk_space(int l, int move, int bars, float depth, float dist)
   sp_set(l, 3, (float)move); sp_set(l, 4, (float)bars); sp_set(l, 5, depth); sp_set(l, 1, dist);
 }
 
+static void mk_snd(int l, const char *nm)
+{
+  if (l < 0) return;
+  uint16_t k = wz_find(nm);
+  if (k != TP_NONE) cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)k); else mk_log("MKDEMO NO SOUND ON LANE", l);
+}
 static void mk_dress(int d)
 {
   int dr = mk_lane(R_DRUMS), bs = mk_lane(R_BASS), ch = mk_lane(R_CHORDS), pd = mk_lane(R_PAD), ld = mk_lane2(R_LEAD, R_PLUCK), pc = mk_lane(R_PERC);
@@ -110,6 +118,20 @@ static void mk_dress(int d)
     mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.10f, 0.5f, 0.4f, 0.35f);   /* (lighter, 23 Nov) */
     mk_space(pd >= 0 ? pd : ch, MV_FLYBY, 4, 0.9f, 0.5f);
     mk_lfo_plain(ch, 0, LFD_PAN, LFS_SINE, 4, 0.6f);
+    break;
+  case MX_JARRE: {                                         /* the opening: the sequencer, the phased strings, the rhythm box */
+    int pl = mk_lane(R_PLUCK);
+    mk_snd(pl, "SEQ SQUARE"); mk_arp(pl, 0, 3, 2);         /* UP, 1/16, 2 octaves: the sequence running */
+    mk_space(pl, MV_FLYBY, 4, 0.7f, 0.4f);
+    mk_pedal(pd, 0, PD_FLANGER, 0.06f, 0.8f, 0.35f, 0.55f);  /* the string machine slowly phasing */
+    mk_lfo_sound(bs, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);   /* the bass sequence's filter sweeping */
+    mk_snd(ld, "SYNC LEAD"); mk_space(ld, MV_SWAY, 2, 0.4f, 0.3f);
+    break; }
+  case MX_VANGELIS:                                        /* brass chords that swell, a choir, far and wide */
+    mk_snd(pd, "CS BRASS");
+    mk_lfo_sound(pd, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.45f);   /* the brass opening and closing over the bars */
+    mk_space(pd, MV_ORBIT, 8, 0.6f, 0.7f);
+    mk_pedal(pd, 0, PD_CHORUS, 0.15f, 0.6f, 0.7f, 0.45f);
     break;
   case MX_POP:
     if (pd >= 0) set_pump(pd, 0.4f);
@@ -211,7 +233,7 @@ static void mk_tick(void)
     if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
     if (m->swing >= 0.0f) WZ.swing = m->swing;
     wz_form(FORM_LOOP); wz_roll();
-    wz_build();
+    wz_keep_pats = 1; wz_build(); wz_keep_pats = 0;      /* (the patterns caught so far stay: 25 Nov, wz_build cleans up since 24 Nov) */
     mk_log("MKDEMO PART", mk_part_i);
     mk_step = 1; wait = 1.0f;
   } else if (mk_step == 1) {                              /* dressed */
