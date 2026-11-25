@@ -929,7 +929,29 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_STEP: {                                         /* SEQ: a step set or cleared by hand; a = the step, f = note | vel << 8 | len << 16 */
     if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
     if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (edited by hand: yours – EVOLVE leaves it, GENERATE gives it back) */
+    if (m->b == SO_COPY || m->b == SO_CLRBAR) {          /* a whole bar: a = the bar, f = where it goes (COPY) */
+      int spb = ly_spb(ly), from = m->a * spb, to = (int)m->f * spb;
+      for (int k = 0; k < spb; k++) {
+        if (from + k >= RT_STEPS_MAX || (m->b == SO_COPY && to + k >= RT_STEPS_MAX)) break;
+        if (m->b == SO_COPY) ly->part[to + k] = ly->part[from + k]; else ly->part[from + k].n = 0;
+        ly->part[(m->b == SO_COPY ? to : from) + k].hand = 1;
+      }
+      break;
+    }
     of_step *st = &ly->part[m->a % (OF_STEPS * OF_MAXBARS)];
+    if (m->b == SO_ADD) {                                 /* a note into the step (drums: one more instrument) */
+      int v = (int)m->f, nt = v & 127, has = 0;
+      for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] == nt) has = 1;
+      if (!has && st->n < OF_POLY) { if (!st->n) { st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; } st->note[st->n++] = (uint8_t)nt; }
+      st->hand = 1; break;
+    }
+    if (m->b == SO_DEL) {                                 /* a note out of the step */
+      int nt = (int)m->f & 127, j = 0;
+      for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] != nt) st->note[j++] = st->note[k];
+      st->n = (uint8_t)j; st->hand = 1; break;
+    }
+    if (m->b == SO_VEL) { st->vel = (uint8_t)vd_clamp(m->f, 1.0f, 127.0f); st->hand = 1; break; }
+    if (m->b == SO_LEN) { st->len = (uint8_t)vd_clamp(m->f, 1.0f, 255.0f); st->hand = 1; break; }
     if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; }
     else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }
     break; }

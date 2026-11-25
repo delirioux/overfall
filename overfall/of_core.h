@@ -614,7 +614,7 @@ typedef struct {
 } of_recset;
 static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
 enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
-enum { SO_SET, SO_CLEAR };                        /* C_STEP */
+enum { SO_SET, SO_CLEAR, SO_ADD, SO_DEL, SO_VEL, SO_LEN, SO_COPY, SO_CLRBAR };   /* C_STEP (25 Nov, EDIT: a note in or out of a step, its velocity / length; a bar copied / cleared: a = the bar) */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 0, 0, 0 };   /* (KEY CHANGE off until asked for) */
 
