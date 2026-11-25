@@ -56,7 +56,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
   brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
 - **UNDO / REDO** (SHIFT + ◀ / ▶) for everything you change, 24 steps, while the band plays on.
 - **Sessions:** every groove kept on the device by name with its samples and takes (up to 50; AUTOSAVE every 45 s when something changed), back at power-on, kept with your DAW project;
-  **EXPORT WAV** (MENU): the whole groove as one studio-quality WAV (32-bit float), one push.
+  **EXPORT** and **IMPORT** (MENU): EXPORT writes the whole groove as one studio-quality WAV (32-bit float), one push; IMPORT loads a `.overfall` groove file.
 - **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
 
 ## What of the VIBE it uses

@@ -42,7 +42,7 @@ The ears' turn: everything that makes a sound, played through.
   name; load it back: the name is there
 - [ ] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
-- [ ] MENU > EXPORT WAV of THE DEMO: the whole groove, nothing cut at the end
+- [ ] MENU > EXPORT of THE DEMO: the whole groove, nothing cut at the end
 - [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
@@ -90,7 +90,7 @@ What the test player cannot do: files, audio takes, long sessions.
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
 **Session 2: files in and out**
-- [ ] MENU > EXPORT WAV: one 32-bit float WAV that opens in your DAW; STOP throws it away
+- [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO LAYERS); in a DAW, a saved project comes back as it was
 - [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song

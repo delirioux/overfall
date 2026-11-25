@@ -369,7 +369,7 @@ static void xu_start(void)
   toast(XU.npass > 1 ? "EXPORT: THE GROOVE PLAYS ONCE FOR EVERY 7 FILES" : "EXPORT: THE GROOVE PLAYS FROM THE TOP");
 }
 
-/* EXPORT WAV (MENU): the only export – the whole groove, the mix, as Overfall runs it (32-bit float, its rate) */
+/* EXPORT (MENU): the only export – the whole groove, the mix, as Overfall runs it (32-bit float, its rate) */
 static void xu_wav(void) { xu_what = XW_MIX; xu_len = 0; xu_fmt = XF_STUDIO; xu_rate = 0; xu_start(); }
 
 static void xu_stop(void) { if (xu_busy()) xu_fail("EXPORT STOPPED"); }
@@ -492,7 +492,7 @@ static int export_event(const vibe_event *e)
 
 static void draw_export(void)
 {
-  int tx = 12 + vg_text("EXPORT WAV", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
+  int tx = 12 + vg_text("EXPORT", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
   of_text_fit("INTO VIBE FM / OVERFALL ON THE MEDIA", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - tx);
   vg_round(4, 48, 472, 232, 6, PANEL);
   char b[64]; int n, y = 64;
