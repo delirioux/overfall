@@ -286,7 +286,7 @@ static void menu_value(int i, char *out)
   case M_SECTION: {
     if (!PUB.form) { const char *s = "-"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
     int n = 0; for (const char *s = SECT_NAME[PUB.sec_type % SC_COUNT]; *s; s++) out[n++] = *s;
-    out[n++] = ' '; vg_itoa(PUB.sec_bar + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(PUB.sec_len, out + n); n = (int)strlen(out);
+    { int sg = PUB.pt_mode == PT_SONG; out[n++] = ' '; vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, out + n); } n = (int)strlen(out);
     for (const char *s = "  ENTER: "; *s; s++) out[n++] = *s;
     for (const char *s = SECT_NAME[PUB.sec_next % SC_COUNT]; *s; s++) out[n++] = *s;
     out[n] = 0; break; }

@@ -86,7 +86,8 @@ static void draw_song_lane(int y, int sel, int step)
       int h = big ? 10 : 6, yy = sy + 10 - h;            /* the big sections stand taller */
       vg_rect(x, yy, sw - 1, h, on ? SONG_COL : big ? 0x7A4512 : SONG_DK);
       if (on) {                                          /* how far into it */
-        int done = PUB.sec_len ? (sw - 1) * ((pass * (lens[i] / reps)) + PUB.sec_bar + 1) / lens[i] : 0;
+        int sb = PUB.pt_mode == PT_SONG ? PUB.pt_bar : PUB.sec_bar;   /* (a chain: the pattern's bar) */
+        int done = lens[i] ? (sw - 1) * ((pass * (lens[i] / reps)) + sb + 1) / lens[i] : 0;
         vg_rect(x, sy + 12, done, 2, FOAM);
       }
       x += sw;
@@ -104,8 +105,9 @@ static void draw_song_lane(int y, int sel, int step)
       of_text_fit(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT, 400 - chw - x0);
     } else if (what) {
       for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
-      vg_itoa(PUB.sec_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.sec_len, t + k); k = (int)strlen(t);
-      if (PUB.sec_loop) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
+      { int sg = PUB.pt_mode == PT_SONG;                  /* (a chain: the pattern's bar – the form's section is not playing; 25 Nov: LOOP 1/0) */
+        vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, t + k); k = (int)strlen(t); }
+      if (PUB.sec_loop && PUB.pt_mode != PT_SONG) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
       if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
       t[k] = 0;
       of_text_fit(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT, 400 - chw - (x0 + w + 8));
@@ -286,7 +288,7 @@ static void draw_songset(void)
       n = SG.n > 16 ? 16 : SG.n; cur = PUB.sg_slot;
       for (int i = 0; i < n; i++) { const of_pat *p = &PT[SG.s[i].pat % PT_N]; int rp = SG.s[i].reps ? SG.s[i].reps : 1;
         len[i] = (p->bars ? p->bars : OF_BARS) * rp; typ[i] = p->sect % SC_COUNT; tot += len[i];
-        if (i == cur) cbar = PUB.sg_rep * (p->bars ? p->bars : OF_BARS) + PUB.sec_bar; }
+        if (i == cur) cbar = PUB.sg_rep * (p->bars ? p->bars : OF_BARS) + PUB.pt_bar; }
     } else { n = S.nsec > 16 ? 16 : S.nsec; cur = n ? S.sec % n : 0;
       for (int i = 0; i < n; i++) { len[i] = S.sec_len[i] ? S.sec_len[i] : 4; typ[i] = S.sec_type[i] % SC_COUNT; tot += len[i]; } }
     const int X0 = 16, W = 448, YB = 206, H = 108;

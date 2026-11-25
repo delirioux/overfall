@@ -21,3 +21,29 @@ with open("overfall/of_boot.h", "w") as f:
         f.write("  " + ",".join(f"0x{b:02X}" for b in data[i:i + 24]) + ",\n")
     f.write("};\n")
 print(w, h, len(data))
+
+# the wordmark ("over" foam, "fall" teal) from docs/logo/logo.svg for the top bar: 4-bit alpha, coloured on the screen
+WM_H = 16
+subprocess.run(["rsvg-convert", "-w", "2400", "docs/logo/logo.svg", "-o", tmp], check=True)
+im = Image.open(tmp).convert("RGB")
+X0, X1, Y0, Y1, SPLIT = 982, 1893, 327, 482, 1530      # the wordmark's box and where "fall" starts (in the 2400-wide render)
+g = im.crop((X0, Y0, X1, Y1)).split()[1]                # green: bg 13, teal 184, foam 242
+gx = g.load(); w, h = g.size
+for y in range(h):
+    for x in range(w):
+        top = 242 if x + X0 < SPLIT else 184
+        gx[x, y] = max(0, min(255, (gx[x, y] - 13) * 255 // (top - 13)))
+ww = round(w * WM_H / h)
+g = g.resize((ww, WM_H), Image.LANCZOS)
+split = round((SPLIT - X0) * WM_H / h)
+px = [v >> 4 for v in g.tobytes()]
+if len(px) % 2: px.append(0)
+data = bytes((px[i] << 4) | px[i + 1] for i in range(0, len(px), 2))
+with open("overfall/of_boot.h", "a") as f:
+    f.write("/* the wordmark for the top bar: 4-bit alpha; columns before WM_SPLIT are \"over\" (foam), the rest \"fall\" (teal) */\n")
+    f.write(f"#define WM_W {ww}\n#define WM_H {WM_H}\n#define WM_SPLIT {split}\n")
+    f.write("static const uint8_t WM_IMG[] = {\n")
+    for i in range(0, len(data), 24):
+        f.write("  " + ",".join(f"0x{b:02X}" for b in data[i:i + 24]) + ",\n")
+    f.write("};\n")
+print(ww, WM_H, split, len(data))

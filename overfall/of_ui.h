@@ -540,6 +540,22 @@ static void generate(void)
   toast("GENERATED: A NEW PART");
 }
 
+/* THE WORDMARK (docs/logo/logo.svg's "overfall": foam and teal) where the name goes – blended over what is there */
+static int draw_wordmark(int x0, int y0)
+{
+  for (int y = 0; y < WM_H; y++) for (int x = 0; x < WM_W; x++) {
+    int k = y * WM_W + x, a = (WM_IMG[k >> 1] >> ((k & 1) ? 0 : 4)) & 15;
+    int X = x0 + x, Y = y0 + y;
+    if (!a || X < 0 || Y < 0 || X >= of_w || Y >= of_h) continue;
+    uint32_t c = x < WM_SPLIT ? FOAM : TEAL;
+    uint16_t *d = of_fb + Y * of_w + X;
+    int dr = (*d >> 11) << 3, dg = ((*d >> 5) & 63) << 2, db = (*d & 31) << 3;
+    int r = dr + (((int)(c >> 16 & 255) - dr) * a) / 15, g = dg + (((int)(c >> 8 & 255) - dg) * a) / 15, b = db + (((int)(c & 255) - db) * a) / 15;
+    *d = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+  }
+  return WM_W;
+}
+
 /* THE BOOT SCREEN: docs/logo/bootscreen.svg at start-up, 2 s – any press skips it */
 static uint8_t u_boot = 1;
 static void draw_boot(uint16_t *fb)
@@ -921,7 +937,7 @@ static void draw_topbar(void)
   char buf[24];
   vg_rect(0, 0, 480, 26, PANEL);
   const int Y = 3;
-  if (u_page == PG_START || (u_page == PG_NAME && nm_then >= 0)) { vg_text("OVERFALL", 8, Y, VG_BOLD, TEAL, VG_LEFT); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
+  if (u_page == PG_START || (u_page == PG_NAME && nm_then >= 0)) { draw_wordmark(8, 5); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
   /* from the right: the samples' memory, the load, the beat, the tempo */
   int xr = 476;
   float ld = PUB.load;                                     /* two small bars, one over the other: the load (amber when */
@@ -939,7 +955,7 @@ static void draw_topbar(void)
   vg_rect(xr, 6, 1, 14, LINE);
   /* from the left: the name, the key, the chord, where the song is */
   int x = 8;
-  x += vg_text("OVERFALL", x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
+  x += draw_wordmark(x, 5) + 6;
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   x += vg_text(NOTE_NAME[PUB.root % 12], x, Y, VG_BOLD, FOAM, VG_LEFT) + 4;
   x += vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, Y, VG_BOLD, FOAM, VG_LEFT) + 8;

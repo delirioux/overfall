@@ -68,7 +68,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   x += vg_text(b, x, 10, VG_BIG | VG_X2, TEAL, VG_LEFT) + 36;
   if (PUB.form) {
     int n = 0; for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) b[n++] = *q;
-    b[n++] = ' '; vg_itoa(PUB.sec_bar + 1, b + n); n = (int)strlen(b); b[n++] = '/'; vg_itoa(PUB.sec_len, b + n);
+    { int sg = PUB.pt_mode == PT_SONG; b[n++] = ' '; vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, b + n); n = (int)strlen(b); b[n++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, b + n); }
     vg_text(b, x, 18, VG_MED | VG_X2, WARN, VG_LEFT);
   }
   vg_round(STW - 190, 12, 166, 48, 8, PUB.playing ? TEAL : PANEL2);
