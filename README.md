@@ -34,6 +34,8 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the lanes' mix automatable in your DAW and on a mixer controller
 - **Looks:** ten themes, and a Christmas mode with Jingle Bells at power-on
 
+Every feature, a few lines each: [docs/MANUAL.md](docs/MANUAL.md). The quick how-to: the cheat sheet.
+
 ## What of the VIBE it uses
 
 All seven things the FM-1 can't do:

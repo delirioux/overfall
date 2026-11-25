@@ -1,0 +1,155 @@
+# Overfall – the manual
+
+Everything Overfall does, a few lines each: what it is and where to find it. The quick how-to is the cheat sheet
+(`overfall/cheatsheet.html`); why things are built the way they are is in `DESIGN.md`.
+
+**How to move around.** HOME brings you back to the lanes from anywhere. DATA picks a lane; a DATA push opens its
+pages, and ◀ ▶ go page by page. On every page the four knobs under the screen turn the four values above them, and
+F1 to F6 do what is written above them. RETURN goes back.
+
+---
+
+## Starting
+
+- **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
+  groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
+  a time signature, then a whole song from intro to outro). A new groove is named last, on a keyboard on the screen.
+- **THE DEMO:** a five-minute tour through the styles, in a different key and time signature for each part. It plays
+  at power-on; MENU › SYSTEM › AT POWER-ON switches that to the start page or the last groove.
+- **Grooves keep themselves:** every groove is saved by its name and comes back as you left it. AUTOSAVE keeps the
+  latest state every 45 seconds.
+- **Undo / redo:** SHIFT + ◀ ▶, 24 steps back, while the band plays on.
+
+## The band
+
+- **Lanes:** up to 16, each one instrument: drums, percussion, bass, chords, pad, lead, pluck, SFX, a sample, an audio
+  take or an input. F1 ADD a lane picks a kind (BASS, STRING BED, ARPEGGIO, RAIN …) and it starts playing along.
+- **GENERATE (F4):** the picked lane's part written new, on the chords there are. On the GROOVE lane: new chords and
+  every part new.
+- **EVOLVE (F5):** the lane keeps varying as it plays, a little every few bars.
+- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band and nu-metal. A style
+  decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
+- **The band listens:** each lane is fitted to the others – the bass to the kick, the chords out of the melody's way.
+- **ANSWER:** a lane that listens to another lane, or to what you play, and plays back: an echo, a reply, a canon.
+- **Sound engines:** analog, FM, drums, PHYS (strings, bars, bells, flutes, nature: rain, a waterfall, droplets,
+  thunder), WAVE (wavetables), GRAIN (clouds of a sample), REELTAPE (the 1960s tape keyboard) and samples.
+- **Sounds:** the built-in ones, 222 made ones, a hundred PRESETS to start your own from, your own saved sounds, and
+  the Overfall Pack (pianos, brass, strings, winds, a harp, drum kits) when it is on your media.
+
+## The GROOVE lane
+
+The top lane is the groove itself. Its pages:
+
+- **TEMPO:** tempo, swing, time signature; F1 NAME, F2 HAND PLAY (what the band does while you play a lane yourself).
+- **TAP:** tap the tempo.
+- **KEY:** the key and the scale.
+- **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
+  with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
+- **NEW:** new chords or a new groove from here.
+- **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
+- **PATTERNS and CHAIN:** a pattern is a snapshot of the whole band; 16 of them, one per pad. CHAIN plays them in
+  order, each as often as you set – that is the song.
+- **NEXT (F2 with GROOVE picked):** keep the part you are in and go on to the next one (COPY, VARY, BUILD, BREAK or
+  NEW CHORDS), stored in the next free pad – a long groove part by part.
+- **TIMELINE:** the whole groove in one line, a row per lane.
+- **XFADE:** from one groove into the next, the tempo gliding along.
+- **Time signatures:** 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 and odd groupings (5/8 as 2+3 or 3+2, 8/8 as 3+3+2 or 3+2+3,
+  7/8 three ways); triplet and quintuplet grids per lane.
+- **Key change:** the last chorus a step up.
+
+## A lane's pages
+
+- **LAYER:** the lane alone as a scope and a spectrum; INSTRUMENT, VOLUME, TRANSPOSE, VARIATION.
+- **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
+  own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio lane SOUND is TAPE,
+  on a sample lane TRACKER.
+- **ENV (K2):** the envelopes.
+- **LFO (K3):** two LFOs per lane, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
+- **ARP and GATE (K4):** the arpeggiator on the chords and held keys; the trance gate.
+- **FX (K5):** the lane's own pedalboard (see Pedals).
+- **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace).
+- **EDIT (F2 with a lane picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
+  and length; copy, shift and clear bars.
+- **SPACE:** where the lane is in Siren Space (see The mix).
+- **FEEL:** eight sliders per lane – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, MOOD, COMPLEX, HUMANIZE.
+- **SOUNDS (F6 on LAYER):** every sound in one list, found by mood, kind, style and part; each plays as you pass it.
+- **Delete a lane:** SHIFT + F6, twice.
+
+## Playing
+
+- **Keys:** play the picked lane, in its scale.
+- **Pads** (SHIFT + pads 1-5 pick the mode): PLAY, MUTE (tap mutes, hold solos), DROP / FILL, SCENE (an empty pad
+  saves the band now, a saved one plays it from the next bar), SELECT.
+- **HAND PLAY:** playing a lane yourself takes its part over for a while; the band goes on around you.
+- **LIVE (F3):** one map of pads – FILLS (roll, toms, kicks, a crash), DROPS (drums, bass, both, the band: a tap is a
+  bar, a double tap holds it, a tap again ends it at once), MOVES (riser, build-up, filter sweep, tape stop) and
+  STUTTER (1/4 to 1/32 repeats while held). Knob 1 sets how long a fade takes.
+- **Transport:** PLAY starts, STOP pauses, STOP again goes back to the top; SHIFT + PLAY loops the section.
+- **MIDI learn:** SHIFT + ENTER, then a knob or pad, then your controller.
+
+## Inputs: you in the band
+
+- **INPUT lanes:** ADD › INPUT puts IN 1 or IN 2 in the mixer as a lane (two at most, or IN 1 + 2 in stereo), with
+  TYPE for LINE, MIC or HI-Z (a guitar).
+- **Pedals:** sixteen, up to ten on a board, each kind once, in the order you set – FILTER, DRIVE, FUZZ, CHORUS,
+  FLANGER, TAPE, CRUSH; for a voice AUTOTUNE (to the key or chromatic), HARMONY (one to three voices on the chords) and
+  VOCODER (your voice shaping the band's chords); for a guitar AMP (CLEAN, CRUNCH, LEAD: a valve amp and its speaker),
+  SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
+  MIX is always knob 1. Every lane has its own board too (FX).
+- **TUNER:** F6 on an input's board. The input is silent while it is open.
+- **CATCH / REC:** REC on HOME records a phrase from the input into a new lane, REC on a lane into that lane; REC
+  again stops on the bar. What you sang or played becomes notes, chords or audio – then fix the key, the octave and
+  the grid, and keep it (DONE), RETRY or UNDO.
+- **FOLLOW:** the band listens to an input and follows it: what you play over four bars becomes the key and the
+  chords of the next four.
+- **The pedal input:** a footswitch and an expression pedal, set per lane in MENU › CONNECTIONS › PEDAL (the
+  expression pedal can be the wah, the energy, the filter …).
+
+## Samples and audio
+
+- **IMPORT** (MENU): a WAV from your media as a new lane, then TRIM.
+- **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it. A loop follows the tempo; a hit plays as
+  it is; one sample across the keys plays as a bass, chords, a pad, a lead.
+- **TRIM:** cut a sample or a take to where it should start and end; RESET brings it all back.
+- **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
+- **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.
+- **TRACKER (sample lanes):** fewer bits, a lower rate, the arpeggio, the slide, ping-pong, retrigger.
+- **RESAMPLE and GRAB:** the mix or one lane recorded as a new sample from the next bar; GRAB the input's last
+  seconds. Each is named by what Overfall hears (VOX_Am_122) and written to your media.
+
+## The mix
+
+- **Siren Space:** every lane has a place and a movement around you – on speakers and on headphones alike. The SPACE
+  page shows it from above; the pads are a floor plan. ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
+- **The reverb:** a stereo hall – each lane goes in where Siren Space puts it, with a short pre-delay in a big room.
+- **The delay:** in time with the tempo, a send per lane.
+- **PUMP:** a real sidechain – the kick makes the lane breathe.
+- **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
+  GROOVE lane is the master volume.
+- **Meters:** HOME again shows the controls, then every lane's scope, then the mixer; the TEMPO page has a vinyl-style
+  stereo meter (phase scope, correlation, VU).
+- **Headphones:** MENU › CONNECTIONS › HEADPHONES set to PRIVATE CUE: previews, the click and cued lanes (SHIFT +
+  DATA push) in your ears only.
+
+## Keeping and sharing
+
+- **EXPORT** (MENU): the whole groove as one studio WAV, in one push.
+- **Song files:** a groove as a `.overfall` file on your media – to keep, to send, to load on another VIBE FM.
+
+## Connections (MENU › CONNECTIONS)
+
+- **MIDI, CLOCK & CV:** clock in and out, notes and CC out per lane, thru, notes in (by channel, all lanes, or a few
+  sounds on one keyboard), CV and gate.
+- **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.
+- **In a DAW (VIBE FM VST):** the DAW leads the tempo and the song position; every lane's level, pan, mute and solo is
+  a parameter it can automate, and the main controls too.
+- **The stage:** in the plugin and the browser, a second big picture (1280 × 720) for playing live from a computer –
+  a mixing desk, the song's form, the chords, the tempo. Click any key or knob.
+
+## System (MENU › SYSTEM)
+
+- **THEME:** ten looks. **CHRISTMAS:** the holiday look, Jingle Bells at power-on and bells in the top bar (on by
+  default).
+- **AT POWER-ON:** THE DEMO, the start page or the last groove.
+- **DATA IN LISTS** (which way turns down), **MESSAGES** (how long they stay).
+- **ABOUT:** the version, the device, the load, the memory, and the credits.
