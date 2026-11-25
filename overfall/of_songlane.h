@@ -169,8 +169,8 @@ static int songset_event(const vibe_event *e)
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
   if (ss_tab == SS_TAP) {
     if (e->id == VB_F1 || e->id == VB_DATA_PUSH || e->id == VB_ENTER) { tap_now(); return 1; }
-    if (e->id == VB_F5 || e->id == VB_F6) {             /* /2, x2: tapped the half or the double */
-      float b = e->id == VB_F5 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
+    if (e->id == VB_F2 || e->id == VB_F3) {             /* /2, x2: tapped the half or the double (F2, F3 – 25 Nov) */
+      float b = e->id == VB_F2 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
       if (b < 40.0f || b > 240.0f) { toast("OUT OF RANGE: 40 - 240 BPM"); return 1; }
       b = (float)(int)(b + 0.5f); cmd_send(C_TEMPO, 0, 0, 0, b); PUB.bpm = b; tp_n = 0; return 1;
     }
@@ -276,7 +276,7 @@ static void draw_songset(void)
     menu_value(M_TEMPO, v[0]);
     const char *K[4] = { "TEMPO", 0, 0, 0 }, *Vv[4] = { v[0], 0, 0, 0 };
     knobs4(K, Vv, 0);
-    static const char *const F[6] = { "TAP", 0, 0, 0, "/2", "x2" };
+    static const char *const F[6] = { "TAP", "/2", "x2", 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_ARC) {                        /* ARC: the song drawn – its sections as blocks, as high as they go, the curve over them */
     static const float EN[SC_COUNT] = { 0.25f, 0.50f, 0.65f, 0.90f, 0.30f, 0.60f, 1.00f, 0.55f, 0.25f };

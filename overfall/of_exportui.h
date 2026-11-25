@@ -484,7 +484,7 @@ static int export_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) return 1;              /* (no choices: the whole groove, one studio WAV) */
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_ENTER: case VB_DATA_PUSH: case VB_F6: if (xu_busy()) xu_stop(); else xu_wav(); return 1;
+  case VB_ENTER: case VB_DATA_PUSH: case VB_F1: if (xu_busy()) xu_stop(); else xu_wav(); return 1;
   case VB_STOP: if (xu_busy()) { xu_stop(); return 1; } return 0;
   default: return 0;
   }
@@ -511,8 +511,8 @@ static void draw_export(void)
     vg_text(b, 16, y, VG_MED, FOAM, VG_LEFT);
     vg_text("ENTER OR STOP: STOP (THE FILE IS THROWN AWAY)", 240, 250, VG_SMALL, DIM, VG_CENTER);
   }
-  const char *F[6] = { 0, 0, 0, 0, 0, xu_busy() ? "STOP" : "EXPORT" };
-  fkeys(F, xu_busy() ? 32 : 0);
+  const char *F[6] = { xu_busy() ? "STOP" : "EXPORT", 0, 0, 0, 0, 0 };
+  fkeys(F, xu_busy() ? 1 : 0);
 }
 
 #endif

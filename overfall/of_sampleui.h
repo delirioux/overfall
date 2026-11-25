@@ -792,7 +792,7 @@ static int sample_event(const vibe_event *e)
   if (sb_imp) {                                          /* IMPORT: DATA walks, ENTER opens a folder or takes the WAV */
     if (e->type == VIBE_EV_ENCODER) { if (e->id == VE_DATA) sb_select(wl(u_accel(e->value))); return 1; }
     if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-    if (e->id == VB_F4) { sb_go(""); return 1; }
+    if (e->id == VB_F2) { sb_go(""); return 1; }
     if (e->id != VB_ENTER && e->id != VB_DATA_PUSH && e->id != VB_F1) return e->id >= VB_F1 && e->id <= VB_F6;
     if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { sb_enter(); return 1; }
     if (xi_is_song(sb_e[sb_sel].name)) { toast("IMPORT TAKES A WAV"); return 1; }
@@ -971,7 +971,7 @@ static void draw_samples(void)
   }
 
 keys:
-  if (sb_imp) { static const char *const FI[6] = { "IMPORT", "", "", "SOURCE", "", "" }; c_softkeys(FI, 0); return; }
+  if (sb_imp) { static const char *const FI[6] = { "IMPORT", "SOURCE", "", "", "", "" }; c_softkeys(FI, 0); return; }
   /* encoders, soft keys */
   char k2[16]; { char b[12]; sb_fmt1(b, sb_pv_db < 0 ? -sb_pv_db : sb_pv_db); k2[0] = 0; if (sb_pv_db < 0) sb_cat(k2, "-"); sb_cat(k2, b); sb_cat(k2, " dB"); }
   const char *K[4] = { "PREVIEW", "LEVEL", "SORT", "LOAD AS" };

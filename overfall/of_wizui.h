@@ -173,6 +173,14 @@ static int wiz_event(const vibe_event *e)
 {
   int d = 0;
   if (e->type == VIBE_EV_ENCODER) d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+  /* the keys (25 Nov): the page's own from F1 on, BACK on F5, NEXT / BUILD on F6 – read here as the old places they were written for */
+  vibe_event ev;
+  if (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F5) {
+    int to = e->id == VB_F5 ? VB_F1 : e->id == VB_F1 ? (wz_step == WZ_TEMPO ? VB_F2 : VB_F3) : e->id == VB_F2 && wz_step != WZ_TEMPO ? VB_F4
+           : e->id == VB_F4 && wz_step == WZ_STYLE ? VB_F4 : -1;   /* (SHIFT + F4 on STYLE: delete a template, as it was) */
+    if (to < 0) return 1;
+    ev = *e; ev.id = to; e = &ev;
+  }
   int push = e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER);
   if (e->type == VIBE_EV_BUTTON && e->down) {
     if (e->id == VB_F1) { if (wz_step > 0) wz_step--; if (wz_step == WZ_FORM) wz_step--; wz_armed = 0; return 1; }   /* (FORM: gone – a groove is a loop) */
@@ -304,7 +312,7 @@ static void draw_wiz(void)
 {
   ut_load();
   vg_text("NEW GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT  F3: KEEP AS A TEMPLATE" : "PUSH / F6: NEXT  F1: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
+  of_text_fit(wz_step == WZ_DONE ? "PUSH TWICE: BUILD IT  F1: KEEP AS A TEMPLATE" : "PUSH / F6: NEXT  F5: BACK  RETURN: LEAVE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 340);
   int tw = 472 / (WZ_N - 1);
   for (int i = 0, j = 0; i < WZ_N; i++) {
     if (i == WZ_FORM) continue;                          /* (no FORM step: every groove is a loop) */
@@ -337,7 +345,7 @@ static void draw_wiz(void)
       vg_text(what, 464, y + 5, VG_SMALL, i >= ST_COUNT ? TEAL : DIM, VG_RIGHT);
     }
     if (n > ROWS) { int H = ROWS * rh; vg_rect(476, y0, 2, H, LINE); vg_rect(476, y0 + H * wz_top / n, 2, H * ROWS / n, TEAL); }
-    static const char *const F[6] = { "BACK", 0, 0, 0, 0, "NEXT" };
+    static const char *const F[6] = { 0, 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, 0);
     break; }
   case WZ_TEMPO: {
@@ -349,8 +357,8 @@ static void draw_wiz(void)
     wz_knob(1, "KEY", k, (WZ.key + 1) / 12.0f, 0);
     wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], scale_pos(WZ.scale) / (float)(S_COUNT - 1), 0);
     wz_knob(3, "SWING", sw, WZ.swing / 0.8f, 0);
-    static char mt[16]; { const char *q = "TIME SIG "; int n = 0; while (*q) mt[n++] = *q++; for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
-    const char *F[6] = { "BACK", mt, 0, 0, 0, "NEXT" };
+    static char mt[16]; { const char *q = "METER "; int n = 0; while (*q) mt[n++] = *q++; for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
+    const char *F[6] = { mt, 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, WZ.meter ? 2 : 0);
     break; }
   case WZ_FORM: {
@@ -359,7 +367,7 @@ static void draw_wiz(void)
     { int n = 0; const char *q = "FORM "; while (*q) b[n++] = *q++; for (q = FORM_NAME[WZ.form % FORM_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;
       vg_text(b, 16, 80, VG_MED, FOAM, VG_LEFT); }
     if (!WZ.nsec) { vg_text("A LOOP: THE BAND EVOLVES ON ITS BARS, NO SECTIONS", 240, 150, VG_MED, DIM, VG_CENTER);
-                    vg_text("KNOB 1: A READY FORM  F3: ADD A SECTION", 240, 176, VG_SMALL, FAINT, VG_CENTER); }
+                    vg_text("KNOB 1: A READY FORM  F1: ADD A SECTION", 240, 176, VG_SMALL, FAINT, VG_CENTER); }
     else {
       int bpm = (int)WZ.bpm; int secs = bpm > 0 ? tot * 4 * 60 / bpm : 0;
       { char t[32]; vg_itoa(tot, t); int n = (int)strlen(t); const char *q = " BARS  "; while (*q) t[n++] = *q++;
@@ -385,14 +393,14 @@ static void draw_wiz(void)
     if (WZ.nsec) { const char *q = SECT_NAME[WZ.sec_type[wz_sec] % SC_COUNT]; int n = 0; while (*q) v2[n++] = *q++; v2[n] = 0; vg_itoa(WZ.sec_len[wz_sec], v3); }
     const char *V[4] = { FORM_NAME[WZ.form % FORM_COUNT], v2, v3, WZ.keychg ? "ON" : "OFF" };
     knobs4(K, V, 0);
-    static const char *const F[6] = { "BACK", 0, "INSERT", "DELETE", 0, "NEXT" };
+    static const char *const F[6] = { "INSERT", "DELETE", 0, 0, "BACK", "NEXT" };
     fkeys(F, 0);
     break; }
   case WZ_LAYERS: {
     const int ROWS = 6, rh = 26, y0 = 80;
     if (wz_row < wz_top) wz_top = wz_row;
     if (wz_row >= wz_top + ROWS) wz_top = wz_row - ROWS + 1;
-    if (!WZ.nl) vg_text("NO PARTS: F3 ADDS ONE", 240, 150, VG_MED, DIM, VG_CENTER);
+    if (!WZ.nl) vg_text("NO PARTS: F1 ADDS ONE", 240, 150, VG_MED, DIM, VG_CENTER);
     for (int r = 0; r < ROWS && wz_top + r < WZ.nl; r++) {
       int i = wz_top + r, y = y0 + r * rh, sel = i == wz_row;
       if (sel) { vg_rect(6, y, 466, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, ROLE_COLOUR[WZ.role[i] % R_COUNT]); }
@@ -408,7 +416,7 @@ static void draw_wiz(void)
     const char *V[4] = { WZ.nl ? ROLE_NAME[WZ.role[wz_row] % R_COUNT] : "-", WZ.nl ? wz_snd_name(WZ.snd[wz_row]) : "-",
                          DS_NAME[WZ.dstyle % DS_COUNT], BS_NAME[WZ.bstyle % BS_COUNT] };
     knobs4(K, V, 0);
-    static const char *const F[6] = { "BACK", 0, "ADD", "REMOVE", 0, "NEXT" };
+    static const char *const F[6] = { "ADD", "REMOVE", 0, 0, "BACK", "NEXT" };
     fkeys(F, 0);
     break; }
   case WZ_CHORDS: {
@@ -428,7 +436,7 @@ static void draw_wiz(void)
     const char *K[4] = { "LENGTH", "CHORD", "SEVENTHS", "SECTIONS" };
     const char *V[4] = { lv, ROMAN[WZ.prog[wz_bar] % 7], WZ.sevenths ? "ON" : "OFF", WZ.pmode ? "ONE FOR ALL" : "EACH ITS OWN" };
     knobs4(K, V, 0);
-    static const char *const F[6] = { "BACK", 0, "ROLL", 0, 0, "NEXT" };
+    static const char *const F[6] = { "ROLL", 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, 0);
     break; }
   case WZ_DONE: {
@@ -451,7 +459,7 @@ static void draw_wiz(void)
     n = 0; for (int i = 0; i < WZ.nl && n < 56; i++) { const char *q = ROLE_NAME[WZ.role[i] % R_COUNT]; while (*q && n < 60) t[n++] = *q++; if (i < WZ.nl - 1) { t[n++] = ','; t[n++] = ' '; } }
     t[n] = 0; of_text_fit(t, 16, y, VG_MED, FOAM, VG_LEFT, 450); y += 30;
     vg_text(wz_armed && vibe_frames() < wz_armed ? "PUSH AGAIN: THE GROOVE THAT PLAYS IS REPLACED" : "PUSH: BUILD IT", 240, 250, VG_BOLD, wz_armed && vibe_frames() < wz_armed ? WARN : TEAL, VG_CENTER);
-    static const char *const F[6] = { "BACK", 0, "TEMPLATE", 0, 0, "BUILD" };
+    static const char *const F[6] = { "TEMPLATE", 0, 0, 0, "BACK", "BUILD" };
     fkeys(F, wz_armed && vibe_frames() < wz_armed ? 32 : 0);
     break; }
   }

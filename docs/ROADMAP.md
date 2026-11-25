@@ -492,7 +492,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] A chain showed "LOOP 1/0": the bar counter read the form's section; now the pattern's bar in a chain (groove lane, its progress line, the form strip, the stage, MENU > SECTION)
 - [x] MENU: SESSIONS gone (EXPORT too complex); **EXPORT** (then **IMPORT**: a WAV from the media as a new audio lane, a loop of 1/2/4/8 bars, then TRIM) above ABOUT
 - [x] HATS TYPE ACOUSTIC was barely there: its filter sat at 9-12 kHz (−34 dB). Now 5-9 kHz and as loud as NOISE (−29.9 dB, measured)
-- [x] The cheat sheet: a short overview (start, the lanes, the keys, pads, MENU, handy) in the new logo's colours – the details stay in the README – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
+- [x] The cheat sheet: a short overview (start, the lanes, the keys, pads, MENU, handy) in the new logo's colours – the details stay in the README
+- [x] The soft keys one pattern (25 Nov): the page's own from F1 on, the way out / onward on the right. FX board (ADD REMOVE MOVE BYPASS), STEP BY STEP (actions F1, BACK F5, NEXT/BUILD F6; METER 4/4), PRESETS list (BACK F5, KEEP F6), SAVE A SOUND (BACK F6), EXPORT (F1), TAP (/2 F2, x2 F3), IMPORT (SOURCE F2) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)

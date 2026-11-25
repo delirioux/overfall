@@ -478,7 +478,7 @@ static int sv_event(const vibe_event *e)
       return 1;
     }
     sv_commit(l); return 1;
-  case VB_F5: case VB_RETURN: sv_open = 0; return 1;
+  case VB_F6: case VB_RETURN: sv_open = 0; return 1;   /* (BACK: F6, the way out on the right – 25 Nov) */
   default: return 1;
   }
 }
@@ -507,7 +507,7 @@ static void draw_save(void)
   vg_itoa(sv_cur + 1, v1); v2[0] = sv_name[sv_cur] == ' ' ? '_' : sv_name[sv_cur]; v2[1] = 0; vg_itoa(sv_slot + 1, v3);
   const char *Vv[4] = { v1, v2, v3, 0 };
   knobs4(K, Vv, 0x7);
-  static const char *const F[6] = { 0, 0, 0, 0, "BACK", 0 };
+  static const char *const F[6] = { 0, 0, 0, 0, 0, "BACK" };
   fkeys(F, 0);
 }
 
@@ -563,7 +563,7 @@ static int ps_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) return 1;
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   if (e->id == VB_DATA_PUSH || e->id == VB_ENTER || e->id == VB_F6 || e->id == VB_F3) { if (PUB.preset[l] >= SND_DSN) ps_close(l, 1); else ps_on = 0; return 1; }
-  if (e->id == VB_RETURN || e->id == VB_F1) { ps_close(l, 0); return 1; }
+  if (e->id == VB_RETURN || e->id == VB_F5) { ps_close(l, 0); return 1; }   /* BACK: F5, KEEP: F6 (25 Nov) */
   return 1;
 }
 static void draw_presets(void)
@@ -585,7 +585,7 @@ static void draw_presets(void)
     if (on) vg_circle(20.0f, y + rh / 2.0f, 4.0f, col);
   }
   { int h = rows * rh * rows / PS_ROWS, y = y0 + rows * rh * top / PS_ROWS; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
-  static const char *const F[6] = { "BACK", 0, 0, 0, 0, "KEEP" };   /* (F3, PUSH, ENTER keep it too) */
+  static const char *const F[6] = { 0, 0, 0, 0, "BACK", "KEEP" };   /* (F3, PUSH, ENTER keep it too) */
   fkeys(F, 0);
 }
 
