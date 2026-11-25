@@ -583,8 +583,8 @@ static void generate(void)
   int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) any = 1;
   if (!any) { toast("ADD A LANE FIRST (F1), THEN GENERATE"); return; }
   if (PUB.composer == CM_OFF) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }
-  if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f);   /* (on a saved pattern: the band leaves it – SAVE keeps it) */
   if (u_song) {
+    if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f);   /* (a new groove from this part: the band leaves the chain) */
     cmd_send(C_PROG, 0, PO2_NEW, 0, 0.0f);                /* new chords, then every lane written new on them (a new take each) */
     for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE && PUB.comp[l] != LC_ANSWER) {
       cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
@@ -598,7 +598,9 @@ static void generate(void)
   if (PUB.comp[l] == LC_ANSWER) { toast("IT ANSWERS WHAT YOU PLAY"); return; }
   cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
   cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));   /* (all bars, its own notes replaced) */
-  toast("GENERATED: A NEW PART");
+  /* 26 Nov: in a chain the band stays in it – the new part is this part's (it sticks when the chain moves on); it left
+     the chain before, and the part it was in looped for ever */
+  toast(PUB.pt_mode == PT_SONG ? "GENERATED: A NEW PART, IN THIS PART OF THE CHAIN" : "GENERATED: A NEW PART");
 }
 
 /* NEXT (25 Nov, F2 with the GROOVE lane picked): the groove grows part by part. The part you're in is kept (a pad of its
@@ -931,7 +933,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
-      else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast("EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
+      else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast(PUB.pt_mode != PT_FREE ? "EVOLVE: THIS PART VARIES, THE CHAIN STOPS (F6, F1: THE CHAIN AGAIN)" : "EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
       break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
