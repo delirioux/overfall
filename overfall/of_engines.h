@@ -229,6 +229,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
 {
   if (v->pm_type != p->type) { v->active = 0; return; }   /* the sound became another model (INSTR, a pattern): this voice ends */
   if (pm_nature(p->type)) { nt_render(v, vi, p, feel, out, n); return; }
+  v_glide(v, n);
   float *buf = pm_buf[vi];
   float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
   float pf = v->freq * lay_pmul[v->layer];
@@ -425,6 +426,7 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
   float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.5f);
   for (int s0 = 0; s0 < n; s0 += OF_SUB) {
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    v_glide(v, m);
     float pf = v->freq * lay_pmul[v->layer];
     int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
     v->pm_t += m / SR;

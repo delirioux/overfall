@@ -263,8 +263,11 @@ typedef struct {
   uint8_t voices;                /* VOICES (22 Nov): 0 as the part has it (bass, lead, take: one note), 1 CHORDS, 2 ONE NOTE */
   uint8_t pkind;                 /* PK_* (24 Nov): what a PERCUSSION lane plays – 0 as the style has it (shakers, rims, toms; congas,
                                     claves, a tambourine where the style wants them), else CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS */
-  uint8_t spare[39];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t lglide_b[4];           /* GLIDE (25 Nov) for FM, WAVE and PHYS (analog has its own): s, a float kept as bytes (0 = off; the spare's
+                                    place, so no padding moves) – read with memcpy (ly_glide) */
+  uint8_t spare[35];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
+static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return g == g && g > 0.0f && g < 4.0f ? g : 0.0f; }
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
 static int rt_fits(int rate) { return (RT_SPB[rate % RT_COUNT] * g_bl) % OF_STEPS == 0; }

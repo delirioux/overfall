@@ -295,6 +295,13 @@ static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
 static float sec_bright, sec_bright_t;  /* the song form's colour (a build's sweep, a darker intro…), added to every layer's brightness;
                                            gliding to its target over a few seconds (23 Nov: subtle) */
 static double me_clock;                 /* REELTAPE: samples played (one motor drives every tape: its wow is shared) */
+/* GLIDE (25 Nov) for FM, WAVE, PHYS: the voice's pitch on its way to the note, over m samples (analog: its own) */
+static inline void v_glide(of_voice *v, int m)
+{
+  float g = ly_glide(&S.L[v->layer % OF_LAYERS]);
+  if (g > 0.0f) v->freq = v->target + (v->freq - v->target) * vd_coef(g, SR / (float)(m > 0 ? m : 1));
+  else v->freq = v->target;
+}
 #include "of_engines.h"
 static uint32_t voice_clock;
 /* per layer, set every sub-block: pitch bend and vibrato (MIDI), aftertouch as brightness */
@@ -376,8 +383,9 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   float f = vd_mtof((float)note);
   v->layer = (uint8_t)layer; v->note = (uint8_t)note; v->vel = vel; v->held = (uint8_t)held; v->sus = 0;
   v->gate = gate_samples; v->age = ++voice_clock; v->target = f;
-  if (ly->patch.engine == E_PHYS) { v->freq = f; pm_on(v, best, &ly->patch.p.pm); }
-  else if (ly->patch.engine == E_WAVE) { v->freq = f; wt_on(v, &ly->patch.p.wt); }
+  int slide = legato && ly_glide(ly) > 0.0f;             /* GLIDE (25 Nov) on FM, WAVE, PHYS: legato, it slides from the note that sounds */
+  if (ly->patch.engine == E_PHYS) { if (!slide) { v->freq = f; pm_on(v, best, &ly->patch.p.pm); } }
+  else if (ly->patch.engine == E_WAVE) { if (!slide) { v->freq = f; wt_on(v, &ly->patch.p.wt); } }
   else if (ly->patch.engine == E_GRAIN) { v->freq = f; gr_on(v, &ly->patch.p.gr); }
   else if (ly->patch.engine == E_REEL) { v->freq = f; me_on(v, &ly->patch.p.me); }
   else if (ly->patch.engine == E_SAMPLE) {
@@ -401,6 +409,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     }
   } else {
     const fm_patch *p = &ly->patch.p.fm;
+    if (slide) { v->active = 1; return; }                 /* (GLIDE: the note slides on, nothing struck again) */
     v->freq = f;
     for (int k = 0; k < 4; k++) { if (!sounding) v->oph[k] = 0.0f; v->oenv[k] = 1.0f; }
     if (!sounding) v->fb_prev = 0.0f;
@@ -727,6 +736,7 @@ static void an_render(of_voice *v, const an_patch *p, const float *feel, float *
 /* ---- FM ------------------------------------------------------------------------------------------------------- */
 static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *out, int n)
 {
+  v_glide(v, n);
   float bright = 0.4f + 1.2f * vd_clamp(feel[F_BRIGHT] + sec_bright, 0.0f, 1.2f);
   float depth = bright * (1.0f - p->vel_bright + p->vel_bright * v->vel) * (1.0f + 0.8f * lay_at[v->layer]);
   float dts[4], dc[4];

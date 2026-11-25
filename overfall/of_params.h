@@ -48,7 +48,7 @@ static const of_prow PR_FM[] = {
   { "LEVELS",     { FV("OP 1", patch.p.fm.level[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.level[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.level[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.level[3], UN_PCT, 0.0f, 1.0f) } },
   { "DECAYS",     { FV("OP 1", patch.p.fm.decay[0], UN_S, 0.01f, 8.0f), FV("OP 2", patch.p.fm.decay[1], UN_S, 0.01f, 8.0f), FV("OP 3", patch.p.fm.decay[2], UN_S, 0.01f, 8.0f), FV("OP 4", patch.p.fm.decay[3], UN_S, 0.01f, 8.0f) } },
   { "SUSTAINS",   { FV("OP 1", patch.p.fm.sustain[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.sustain[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.sustain[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.sustain[3], UN_PCT, 0.0f, 1.0f) } },
-  { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), NOPAR, NOPAR } },
+  { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f), NOPAR } },   /* (GLIDE: the lane's, 25 Nov) */
 };
 static const of_prow PR_DR[] = {
   { "KIT",        { TONE, FV("TUNE", patch.p.dr.tune, UN_ST, -12.0f, 12.0f), FV("DRIVE", patch.p.dr.drive, UN_PCT, 0.0f, 1.0f), NOPAR } },
@@ -58,13 +58,13 @@ static const of_prow PR_DR[] = {
 };
 static const of_prow PR_PM[] = {
   { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, PM_COUNT - 1, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },
-  { "TOUCH",      { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_P, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), NOPAR } },
+  { "TOUCH",      { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_P, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f) } },
   { "ENVELOPE",   { FV("RING", patch.p.pm.decay, UN_S, 0.05f, 12.0f), FV("RELEASE", patch.p.pm.release, UN_S, 0.01f, 6.0f), NOPAR, NOPAR } },
 };
 static const of_prow PR_WT[] = {
   { "TONE",       { TONE, EN("TABLE", patch.p.wt.table, PT_U8, 0, 7, WT_NAME), FV("POSITION", patch.p.wt.pos, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.wt.detune, UN_CT, 0.0f, 50.0f) } },
   { "MOTION",     { FV("ENV > POS", patch.p.wt.pos_env, UN_BI, -1.0f, 1.0f), FV("ITS TIME", patch.p.wt.pos_decay, UN_S, 0.01f, 8.0f), FV("LFO RATE", patch.p.wt.lfo_rate, UN_HZ, 0.05f, 12.0f), FV("LFO > POS", patch.p.wt.lfo_pos, UN_PCT, 0.0f, 1.0f) } },
-  { "FILTER",     { FV("CUTOFF", patch.p.wt.cutoff, UN_HZ, 40.0f, 18000.0f), FV("RES", patch.p.wt.res, UN_PCT, 0.0f, 1.0f), FV("ENV > CUT", patch.p.wt.env_amt, UN_OCT, 0.0f, 6.0f), NOPAR } },
+  { "FILTER",     { FV("CUTOFF", patch.p.wt.cutoff, UN_HZ, 40.0f, 18000.0f), FV("RES", patch.p.wt.res, UN_PCT, 0.0f, 1.0f), FV("ENV > CUT", patch.p.wt.env_amt, UN_OCT, 0.0f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f) } },
   { "AMP ENV",    { FV("ATTACK", patch.p.wt.aa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.wt.ad, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.wt.as, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.wt.ar, UN_S, 0.01f, 6.0f) } },
 };
 static const of_prow PR_GR[] = {
