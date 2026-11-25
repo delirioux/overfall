@@ -16,47 +16,22 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET). Version 0.5 has:
+In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET).
 
-- **The band suggests, you keep:** up to 16 lanes; GENERATE writes a lane (or the whole band, new chords too), EVOLVE
-  lets it keep varying; you SAVE what you like on a pad and play your pads in order as the song. 13 scales, eight feel controls per layer (HUMANIZE the eighth); engines analog, FM, drum, PHYS (modelled strings,
-  bars, bells, flutes, and nature for the SFX lane: rain, a waterfall, droplets, rolling thunder), WAVE (wavetables), GRAIN, REELTAPE (tape keys) and samples.
-- **Your input:** CATCH turns a sung or played phrase – your voice, an instrument, chords on a keyboard, the keys or a MIDI
-  keyboard – into notes, key and chords the band follows, an audio layer or a sample; an INPUT lane (two at most) puts
-  the input in the mix through ten pedals (autotune, harmoniser, vocoder among them) and FOLLOW lets the band take its
-  key and chords from you.
-- **Samples** from your media: loops, slices, hits, kits, multisamples, grain clouds; GRAB, RESAMPLE, tracker tricks.
-- **Siren Space:** every layer a place around you, still or moving – safe on speakers as on headphones.
-- **Patterns and the song:** the whole band – sounds, mix, effects, feel, space – caught on a pad, then chained into a
-  song (pattern 1 twice, then pattern 3 ...) that plays as saved.
-- **NEW SONG, step by step:** pick a style (house, tech house, deep house, French disco, eurodance, trance, ambient
-  techno, oldskool, 80s pop, synthwave, lo-fi, Latin, jazz, chamber, drum & bass, big band, fanfare, lounge, ambient,
-  cosmic synth, bossa nova), then tempo
-  and key, the song form, the parts and their sounds, the beat and the bass line, the chords – built in one go.
-- **Drums, all synthesised:** fourteen kits, from 909 and 808 to SESSION DRUMS, RHYTHM BOX, JAZZ BRUSHES, BIG BAND and MARCHING; a
-  TYPE per kick, snare and hats; a ride and a crash; beats from four-on-the-floor to SWING, MARCH and BOSSA.
-- **Easy to drive:** the GROOVE lane on top for the song (tempo, chords, form, patterns), one row of tabs per layer
-  (DATA turns them, RETURN goes home), the picked layer's lane showing what it plays; the TIMELINE shows the whole
-  groove slot after slot, a row per layer.
-- **Beyond 4/4:** a TIME SIGNATURE per groove (4/4, 3/4, 6/8, 12/8, 5/4, 7/8) and a GRID per layer (1/8, 1/8 triplets, 1/16,
-  quintuplets, 1/16 triplets, 1/32), every step its own note.
-- **Christmas** (on by default, MENU > SYSTEM > CHRISTMAS turns it off): the first phrase of Jingle Bells at
-  power-on, alone and slow – a celesta and its echo over chords that don't resolve, a bell and a sleigh far off –
-  the CHRISTMAS look, and holly with two golden bells in the top bar that swing to the beat. Four new modelled
-  instruments to play: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA.
-- **Looks:** ten themes (OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE); the
-  picked layer's lane shows what it is and what it plays; a 1280 x 720 mixer on the big screen (the stage) in the plugin
-  and the browser.
-- **A start page** at power-on: a new empty groove, load a groove (the demo, your grooves, song files), or compose a whole song (intro to outro, on an ARC you can shape afterwards), or generate
-  one (at once or step by step); **the demo** is a five-minute tour – eight styles, eight keys, 4/4, 7/8, 3/4, 6/8 and 5/4, tempo glides,
-  a key change – built in ([songs/](songs/)).
-- **Sounds:** the built-in ones plus 222 made ones ("DARK MELODY SAW", "DREAMY PAD GLASS"), found by mood, kind, style
-  and part on the SOUNDS page; two LFOs per layer; and the **Overfall Pack** ([pack/](pack/)): Steinway, upright piano,
-  brass, strings, winds, sax, harp, upright bass and four drum kits, CC0 / CC BY, put on the card or a stick.
-- **UNDO / REDO** (SHIFT + ◀ / ▶) for everything you change, 24 steps, while the band plays on.
-- **Sessions:** every groove kept on the device by name with its samples and takes (up to 50; AUTOSAVE every 45 s when something changed), back at power-on, kept with your DAW project;
-  **EXPORT** and **IMPORT** (MENU): EXPORT writes the whole groove as one studio-quality WAV (32-bit float), one push; IMPORT takes a WAV from the media as a new audio lane (a loop of 1, 2, 4 or 8 bars, then TRIM).
-- **Connections:** MIDI in and out per layer ([docs/MIDI.md](docs/MIDI.md): a controller works as on the FM-1 firmwares, MIDI learn included), clock in and out, CV and gate, a pedal set per layer, private headphones.
+- **A band that writes itself:** up to 16 lanes, GENERATE and EVOLVE, patterns chained into a groove
+- **You in it:** TAKE turns a phrase you sing or play into notes, chords or an audio lane; LIVE with ten pedals (autotune, harmoniser, vocoder)
+- **Sound engines:** analog, FM, drums, PHYS, WAVE, GRAIN, REELTAPE and samples
+- **Sounds:** the built-in ones plus 222 made ones, two LFOs per lane, and the Overfall Pack (piano, brass, strings, winds, drum kits)
+- **Drums:** synthesised kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES and METAL KIT
+- **Styles:** over twenty, from house and trance to jazz, bossa nova and nu-metal
+- **Beyond 4/4:** 3/4, 6/8, 12/8, 5/4, 7/8, and triplet and quintuplet grids
+- **Siren Space:** every lane a place around you, on speakers and headphones
+- **Samples:** loops, slices, hits, kits and grain clouds from your media
+- **A start page:** a new groove, generated, step by step, or the five-minute demo
+- **Undo / redo:** 24 steps, while the band plays on
+- **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a lane
+- **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones
+- **Looks:** ten themes, and a Christmas mode with Jingle Bells at power-on
 
 ## What of the VIBE it uses
 
