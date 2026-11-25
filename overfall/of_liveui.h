@@ -26,6 +26,9 @@ static const uint8_t PK_OF[4] = { 3, 0, 1, 2 };
 static int pk_stops(int type, int k)
 {
   if (type == PD_HARMONY && k == 0) return 3;            /* HARMONY's VOICES: 1, 2 or 3 (25 Nov) */
+  if (type == PD_AMP && k == 0) return 3;                /* AMP's MODEL: CLEAN, CRUNCH, LEAD */
+  if (type == PD_TREMOLO && k == 0) return 5;            /* TREMOLO's RATE, in time */
+  if (type == PD_DELAY && k == 0) return 6;              /* DELAY's TIME, in time */
   if (k != 2) return 0;
   return type == PD_FILTER || type == PD_AUTOTUNE || type == PD_VOCODER ? 3 : type == PD_HARMONY ? 2 : 0;
 }
@@ -124,14 +127,37 @@ static void in_dry(int l)
 }
 
 /* ADD: every pedal there is, to choose from (those on the board already are marked) */
-static const char *const PEDAL_WHAT[PD_COUNT] = { "LOW, BAND OR HIGH-PASS", "WARM OVERDRIVE", "HARD, SQUARED DIRT", "WIDE AND MOVING",
-                                                  "THE JET SWEEP", "WOW, FLUTTER, WARMTH", "PULLED TO THE KEY", "VOICES ON THE CHORD",
-                                                  "THE BAND THROUGH YOU", "FEWER BITS, LOWER RATE" };
+static const char *const PEDAL_WHAT[PD_COUNT] = { "LOW, BAND, HIGH", "WARM OVERDRIVE", "HARD, SQUARED DIRT", "WIDE, MOVING",
+                                                  "THE JET SWEEP", "WOW AND WARMTH", "PULLED TO THE KEY", "VOICES ON CHORDS",
+                                                  "BAND THROUGH YOU", "FEWER BITS",
+                                                  "VALVES + SPEAKER", "THE SPRING TANK", "PULSING IN TIME",
+                                                  "ECHOES IN TIME", "EVEN AND LONGER", "THE VOWEL SWEEP" };   /* (short: a third of the screen) */
+/* a choosing knob's stop, by name */
+static const char *pk_name(const of_pedal *p, int q)
+{
+  static const char *const TR[5] = { "1/4", "1/8", "1/8T", "1/16", "1/16T" };
+  static const char *const DL[6] = { "1/16", "1/8", "1/8 DOT", "1/4", "1/4 DOT", "1/2" };
+  static const char *const AM[3] = { "CLEAN", "CRUNCH", "LEAD" };
+  if (p->type == PD_AMP) return AM[pk_stop(p->p[0], 3)];
+  if (p->type == PD_TREMOLO) return TR[pk_stop(p->p[0], 5)];
+  if (p->type == PD_DELAY) return DL[pk_stop(p->p[0], 6)];
+  if (p->type == PD_HARMONY && q == 0) return p->p[0] < 0.33f ? "1 VOICE" : p->p[0] < 0.66f ? "2 VOICES" : "3 VOICES";
+  if (p->type == PD_FILTER) return p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS";
+  if (p->type == PD_HARMONY) return p->p[2] > 0.5f ? "BELOW" : "ABOVE";
+  return p->p[2] < 0.33f ? "-1 OCT" : p->p[2] > 0.66f ? "+1 OCT" : "0";
+}
 static int pd_on_board(int t) { for (int i = 0; i < UBN; i++) if (UB[i].type == t) return 1; return 0; }
 static void pd_add(int t)
 {
   if (pd_on_board(t)) { toast("ALREADY ON THE BOARD"); return; }
-  if (UBN >= BOARD_N) { toast("THE BOARD IS FULL"); return; }
+  if (UBN >= BOARD_N) { toast("THE BOARD IS FULL: TEN PEDALS"); return; }
+  if (t == PD_DELAY) {                                   /* three DELAYs in the session: their memory */
+    int n = 0;
+    for (int i = 0; i < u_board_n; i++) n += u_board[i].type == t;
+    for (int i = 0; i < u_board2_n; i++) n += u_board2[i].type == t;
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l]) for (int i = 0; i < u_lboard_n[l] && i < OF_PEDALS; i++) n += u_lboard[l][i].type == t;
+    if (n >= PDL_MAX) { toast("THREE DELAYS AT MOST"); return; }
+  }
   if (t == PD_VOCODER || t == PD_HARMONY) {              /* the heavy ones: two of each in the session, so nothing crackles */
     int n = 0;
     for (int i = 0; i < u_board_n; i++) n += u_board[i].type == t;
@@ -152,20 +178,58 @@ static void draw_pick(void)
 {
   vg_rect(0, 50, 480, 184, WELL);
   int on = 0; for (int t = 0; t < PD_COUNT; t++) on += pd_on_board(t);
-  for (int t = 0; t < PD_COUNT; t++) {
-    int x = 6 + (t / 5) * 236, y = 52 + (t % 5) * 33, sel = t == u_pick, used = pd_on_board(t);
-    vg_round(x, y, 232, 31, 4, sel ? PANEL2 : PANEL);
-    if (sel) vg_rect(x, y, 3, 31, TEAL);
-    vg_round(x + 8, y + 6, 19, 19, 3, PEDAL_COLOUR[t]);
-    vg_text(PEDAL_NAME[t], x + 36, y + 1, OF_SEL(VG_BOLD, sel), used ? FAINT : sel ? FOAM : TEXT2, VG_LEFT);
-    of_text_fit(used ? "ON THE BOARD" : PEDAL_WHAT[t], x + 36, y + 16, VG_SMALL, used ? FAINT : DIM, VG_LEFT, 190);
+  for (int t = 0; t < PD_COUNT; t++) {                  /* (sixteen: three columns, top to bottom) */
+    int x = 4 + (t / 6) * 158, y = 52 + (t % 6) * 28, sel = t == u_pick, used = pd_on_board(t);
+    vg_round(x, y, 154, 27, 4, sel ? PANEL2 : PANEL);
+    if (sel) vg_rect(x, y, 3, 27, TEAL);
+    vg_round(x + 7, y + 6, 14, 14, 3, PEDAL_COLOUR[t]);
+    vg_text(PEDAL_NAME[t], x + 27, y - 1, OF_SEL(VG_BOLD, sel), used ? FAINT : sel ? FOAM : TEXT2, VG_LEFT);
+    of_text_fit(used ? "ON THE BOARD" : PEDAL_WHAT[t], x + 27, y + 12, VG_SMALL, used ? FAINT : DIM, VG_LEFT, 124);
   }
-  char b[40]; vg_itoa(on, b); { int n = (int)strlen(b); const char *q = " OF 10 ON THE BOARD   ENTER: ADD   RETURN: BACK"; while (*q) b[n++] = *q++; b[n] = 0; }
-  vg_text(b, 240, 218, VG_SMALL, FAINT, VG_CENTER);
+  char b[48]; vg_itoa(on, b); { int n = (int)strlen(b); const char *q = " OF 10 ON THE BOARD   ENTER: ADD   RETURN: BACK"; while (*q) b[n++] = *q++; b[n] = 0; }
+  vg_text(b, 240, 220, VG_SMALL, FAINT, VG_CENTER);
+}
+
+/* ---- the TUNER (25 Nov): F6 on an input's board. The channel goes silent while it is open, as a tuner pedal ---- */
+static int u_tun = -1;                                 /* the channel being tuned (0 LIVE 1, 1 LIVE 2), -1 = closed */
+static void tuner_set(int ch)
+{
+  if (u_tun >= 0) cmd_send(C_MONITOR, (uint8_t)u_tun, 0, 1, 0.0f);
+  u_tun = ch;
+  if (ch >= 0) { cmd_send(C_MONITOR, (uint8_t)ch, 1, 1, 0.0f); toast("TUNER: SILENT WHILE YOU TUNE, ANY KEY CLOSES IT"); }
+}
+/* closes it when you leave its board (every frame, of_ui.h draw_frame) – it must never stay silent behind your back */
+static void tuner_guard(void) { if (u_tun >= 0 && (u_page != PG_LIVE || u_bt >= 0 || u_lc != u_tun || u_help || u_pick >= 0)) tuner_set(-1); }
+static void draw_tuner(void)
+{
+  vg_rect(0, 50, 480, 184, WELL);
+  float t = (u_tun ? &LV2 : &LV)->tune;
+  if (t < 12.0f) { vg_text("PLAY ONE STRING", 240, 120, VG_BIG, DIM, VG_CENTER); return; }
+  int n = (int)(t + 0.5f); float c = (t - n) * 100.0f;
+  int ok = c > -3.0f && c < 3.0f;
+  char nb[8]; int k = 0;
+  for (const char *q = NOTE_NAME[n % 12]; *q; q++) nb[k++] = *q;
+  nb[k++] = (char)('0' + (n / 12 - 1) % 10); nb[k] = 0;
+  vg_text(nb, 240, 62, VG_HUGE, ok ? TEAL : FOAM, VG_CENTER);
+  /* the cents: -50 .. +50, the middle mark is in tune */
+  vg_rect(40, 168, 400, 4, LINE);
+  for (int m = -50; m <= 50; m += 10) vg_rect(240 + m * 4 - 1, m ? 162 : 156, 2, m ? 16 : 28, m ? LINE : TEAL);
+  int x = 240 + (int)(vd_clamp(c, -50.0f, 50.0f) * 4.0f);
+  vg_round(x - 5, 152, 10, 36, 3, ok ? TEAL : HOT);
+  char cb[32]; int cn = 0;
+  if (ok) { for (const char *q = "IN TUNE"; *q; q++) cb[cn++] = *q; }
+  else { cb[cn++] = c > 0 ? '+' : '-'; char d[8]; vg_itoa((int)(vd_absf(c) + 0.5f), d); for (char *q = d; *q; q++) cb[cn++] = *q;
+         for (const char *q = c > 0 ? " CENTS: LOWER IT" : " CENTS: RAISE IT"; *q; q++) cb[cn++] = *q; }
+  cb[cn] = 0;
+  vg_text(cb, 240, 198, VG_BOLD, ok ? TEAL : TEXT2, VG_CENTER);
 }
 
 static int live_event(const vibe_event *e)
 {
+  if (u_tun >= 0) {                                     /* the TUNER open: the knobs rest, any key closes it */
+    if (e->type == VIBE_EV_ENCODER) return 1;
+    if (e->type == VIBE_EV_BUTTON && e->down && ((e->id >= VB_F1 && e->id <= VB_F6) || e->id == VB_DATA_PUSH || e->id == VB_ENTER)) { tuner_set(-1); return 1; }
+  }
   if (u_pick >= 0) {                                    /* ADD's chooser */
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
       int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
@@ -205,7 +269,20 @@ static int live_event(const vibe_event *e)
     toast(p->mode ? "AUTOTUNE: CHROMATIC, ALL 12 NOTES" : "AUTOTUNE: THE BAND'S SCALE");
     return 1;
   }
-  if (id == VB_F1 || id == VB_F2) return 1;
+  if (id == VB_F1 && UBN && UB[u_pedal_sel].type == PD_WAH) {   /* WAH: AUTO (how hard you play) / PEDAL (the expression pedal; F5) */
+    of_pedal *p = &UB[u_pedal_sel];
+    p->mode = !p->mode;
+    ub_param(u_pedal_sel, 11, (float)p->mode);
+    toast(p->mode ? "WAH: THE EXPRESSION PEDAL (OR KNOB 2) MOVES IT" : "WAH: HOW HARD YOU PLAY OPENS IT");
+    return 1;
+  }
+  if (id == VB_F2) {                                    /* F6 TUNER (an input's board) */
+    if (u_bt >= 0) return 1;
+    if (LM < 0) { toast("TURN THE INPUT ON FIRST"); return 1; }
+    tuner_set(u_lc);
+    return 1;
+  }
+  if (id == VB_F1) return 1;
   switch (id) {
   case VB_F4:                                           /* ADD the next pedal type not on the board; SHIFT: remove */
     if (u_shift) {
@@ -218,7 +295,7 @@ static int live_event(const vibe_event *e)
       board_send();
       return 1;
     }
-    if (UBN >= BOARD_N) { toast("EVERY PEDAL IS ON THE BOARD"); return 1; }
+    if (UBN >= BOARD_N) { toast("THE BOARD IS FULL: TEN PEDALS"); return 1; }
     u_pick = 0; while (u_pick < PD_COUNT - 1 && pd_on_board(u_pick)) u_pick++;   /* ADD: choose which */
     return 1;
   case VB_F5: {                                         /* MOVE right; SHIFT: left */
@@ -298,7 +375,7 @@ static void draw_live(void)
   hbar(440, 39, 32, 4, orr, lc->out_r > 0.9f ? HOT : TEAL, LINE);
   }
 
-  if (u_pick >= 0) draw_pick(); else {
+  if (u_pick >= 0) draw_pick(); else if (u_tun >= 0 && !lb) draw_tuner(); else {
   vg_rect(0, 50, 480, 184, WELL);
   vg_line(4, 140, 476, 140, 2, LINE);
   int first = u_pedal_sel > 4 ? u_pedal_sel - 4 : 0;
@@ -328,12 +405,10 @@ static void draw_live(void)
     for (int k = 0; k < 4; k++) {
       int q = PK_OF[k];
       K[k] = PEDAL_KNOB[p->type][q];
+      if (p->type == PD_WAH && q == 0 && p->mode) K[k] = "POS";   /* (WAH on the expression pedal: where it stands) */
       if (pk_stops(p->type, q)) {                         /* (a choice: its name) */
-        const char *s = p->type == PD_HARMONY && q == 0 ? (p->p[0] < 0.33f ? "1 VOICE" : p->p[0] < 0.66f ? "2 VOICES" : "3 VOICES")
-                      : p->type == PD_FILTER ? (p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS")
-                      : p->type == PD_HARMONY ? (p->p[2] > 0.5f ? "BELOW" : "ABOVE")
-                      : (p->p[2] < 0.33f ? "-1 OCT" : p->p[2] > 0.66f ? "+1 OCT" : "0");
-        int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }
+        const char *s = pk_name(p, q);
+        int n = 0; while (*s && n < 11) v[k][n++] = *s++; v[k][n] = 0; }
       else { vg_itoa((int)(p->p[q] * 100.0f + 0.5f), v[k]); int n = (int)strlen(v[k]); v[k][n] = ' '; v[k][n + 1] = '%'; v[k][n + 2] = 0; }
     }
   }
@@ -346,6 +421,8 @@ static void draw_live(void)
   }
   const char *FL[6] = { "ADD", "REMOVE", "MOVE", "BYPASS", "", "" };   /* (every board the same: a lane's, an input lane's; from the left) */
   if (UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) FL[4] = UB[u_pedal_sel].mode ? "CHROMA" : "SCALE";   /* (what it snaps to) */
+  if (UBN && UB[u_pedal_sel].type == PD_WAH) FL[4] = UB[u_pedal_sel].mode ? "PEDAL" : "AUTO";   /* (what moves it) */
+  if (!lb && LM >= 0) FL[5] = "TUNER";
   for (int i = 0; i < 6; i++) { int x = i * 80; vg_round(x + 3, 287, 74, 28, 4, PANEL2); vg_text(FL[i], x + 40, 293, VG_BOLD, DIM, VG_CENTER); }
 }
 

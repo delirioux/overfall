@@ -359,14 +359,14 @@ static void ss_ui_layers(const of_layer *L)
    on their boards, so the device does not crackle; 1: some did */
 static int ss_heavy_bypass_l(of_layer *L)
 {
-  int nv = 0, nh = 0, by = 0;
+  int nv = 0, nh = 0, nd = 0, by = 0;
   for (int l = 0; l < OF_LAYERS; l++) {
     of_layer *ly = &L[l];
     if (!ly->role || ly->role == R_INPUT) continue;
     for (int i = 0; i < ly->board_n && i < OF_PEDALS; i++) {
       of_pedal_cfg *p = &ly->board[i];
       if (!p->on) continue;
-      if ((p->type == PD_VOCODER && ++nv > PD_HEAVY_MAX) || (p->type == PD_HARMONY && ++nh > PD_HEAVY_MAX)) { p->on = 0; by = 1; }
+      if ((p->type == PD_VOCODER && ++nv > PD_HEAVY_MAX) || (p->type == PD_HARMONY && ++nh > PD_HEAVY_MAX) || (p->type == PD_DELAY && ++nd > PDL_MAX)) { p->on = 0; by = 1; }
     }
   }
   return by;

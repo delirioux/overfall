@@ -1000,7 +1000,7 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break;
-  case C_MONITOR: if (m->layer == 1) LV2.dry = m->a; else LV.dry = m->a; break;
+  case C_MONITOR: { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
   case C_FOLLOW: if (m->layer == 1) { LV2.follow = m->a; if (m->a) LV.follow = 0; } else { LV.follow = m->a; if (m->a) LV2.follow = 0; } fw_reset(); break;   /* (layer: the channel; one follows at most) */
   case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:

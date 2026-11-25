@@ -166,7 +166,7 @@ typedef struct {
   uint8_t log, _r[3];                    /* LFD_SOUND: 1 = it moves in octaves (a frequency) */
   float lo, hi;                          /* LFD_SOUND: its range */
 } of_lfo;
-#define OF_PEDALS 10                    /* kinds of pedal (of_live.h PD_COUNT) */
+#define OF_PEDALS 10                    /* the pedals one board holds (the kinds: of_live.h PD_COUNT) – saved, keep it */
 
 /* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
 enum { SM_HIT, SM_PLAY, SM_KIT, SM_MULTI, SM_SLICE };   /* KIT, MULTI, SLICE: smp is a kit (of_samples.h) */

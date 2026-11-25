@@ -128,8 +128,13 @@ static void pedal_expr(float v)
   case PX_BRIGHT: cmd_send(C_FEEL, (uint8_t)l, F_BRIGHT, 0, v); break;
   case PX_MOOD: cmd_send(C_FEEL, (uint8_t)l, F_MOOD, 0, v); break;
   case PX_PUMP: set_pump(l, v); break;
-  case PX_WAH: {                                          /* the FILTER on the channel's own board */
+  case PX_WAH: {                                          /* the WAH on the channel's own board (it goes to PEDAL), else its FILTER */
     int ch = pd_ch(l); of_pedal *bd = ch ? u_board2 : u_board; int bn = ch ? u_board2_n : u_board_n;
+    for (int i = 0; i < bn; i++) if (bd[i].type == PD_WAH) {
+      if (!bd[i].mode) { bd[i].mode = 1; cmd_send(C_PEDAL_PARAM, (uint8_t)ch, (uint8_t)i, 11, 1.0f); }
+      bd[i].p[0] = v; cmd_send(C_PEDAL_PARAM, (uint8_t)ch, (uint8_t)i, 0, v);
+      return;
+    }
     for (int i = 0; i < bn; i++) if (bd[i].type == PD_FILTER) {
       bd[i].p[0] = v; cmd_send(C_PEDAL_PARAM, (uint8_t)ch, (uint8_t)i, 0, v);
       return;

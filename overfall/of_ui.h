@@ -1495,6 +1495,7 @@ void vibe_on_draw(uint16_t *fb)
 
 static void draw_frame(void)
 {
+  tuner_guard();                                         /* (the TUNER closes when you leave its board) */
   u_sync();
   { static int last_sec = -1, last_form = -1;            /* a section starts: say what it is (on HOME, while playing) */
     int now = PUB.form ? PUB.sec_type : -1;

@@ -19,7 +19,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET).
 
 - **A band that writes itself:** up to 16 lanes, GENERATE and EVOLVE, patterns chained into a groove
-- **You in it:** TAKE turns a phrase you sing or play into notes, chords or an audio lane; LIVE with ten pedals (autotune, harmoniser, vocoder)
+- **You in it:** CATCH turns a phrase you sing or play into notes, chords or an audio lane; LIVE with sixteen pedals (vocoder, harmoniser, a guitar amp and more) and a tuner
 - **Sound engines:** analog, FM, drums, PHYS, WAVE, GRAIN, REELTAPE and samples
 - **Sounds:** the built-in ones plus 222 made ones, two LFOs per lane, and the Overfall Pack (piano, brass, strings, winds, drum kits)
 - **Drums:** synthesised kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES and METAL KIT
@@ -37,7 +37,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 
 All seven things the FM-1 can't do:
 
-- **Audio inputs:** INPUT lanes (an input as a lane through ten pedals, two at most), CATCH (a phrase sung or played becomes notes, chords
+- **Audio inputs:** INPUT lanes (an input as a lane through up to ten pedals, two at most), CATCH (a phrase sung or played becomes notes, chords
   or an audio layer), FOLLOW, GRAB and RESAMPLE.
 - **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, TAPE and STRETCH, Siren Space; and a 1280 x 720 stage in the
   plugin and the browser.

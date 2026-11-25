@@ -50,7 +50,9 @@ it.
   phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
   Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
   flanger, tape, and for voices autotune (subtle to hard snap), harmoniser (harmonies that follow the chords) and vocoder
-  (your voice shapes a synth layer). Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
+  (your voice shapes a synth layer); for a guitar (25 Nov) AMP (a valve amp and its speaker: CLEAN, CRUNCH, LEAD),
+  SPRING (the amp's tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on the expression pedal). Ten pedals
+  on a board, each kind once. F6 TUNER: the input goes silent while you tune. Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
   off, on one input lane at most): the band listens to that input and plays along. The lane's LAYER page: INPUT
   (the jack), VOLUME, TYPE (LINE, MIC, HI-Z), HEARS; FOLLOW, GATE, FX, SPACE, DRY. **MONITOR**: processed, or DRY (the effects skipped).
 - An input lane and CATCH are separate functions on the same input: the lane shapes and mixes the sound continuously, CATCH records
