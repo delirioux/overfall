@@ -213,7 +213,7 @@ static void ui_init(void)
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
   else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_padmode = PM_MUTE; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
-  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };
+  static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: NEXT on GROOVE, else none – 25 Nov) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
@@ -911,7 +911,7 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: if (u_song) { nx_open = 1; nx_sel = NX_COPY; break; } lane_rec(-1); break;   /* (TAKE: as REC on HOME, a new lane; GROOVE picked: NEXT) */
+    case VB_F2: if (u_song) { nx_open = 1; nx_sel = NX_COPY; } break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
@@ -1408,7 +1408,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  const char *F[6] = { "ADD", u_song ? "NEXT" : "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT) */
+  const char *F[6] = { "ADD", u_song ? "NEXT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
   static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
