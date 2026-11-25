@@ -73,7 +73,7 @@ static void mi_set_active(int ch, int l, int say)
     vg_itoa((ch & 15) + 1, b + n); n = (int)strlen(b);
     for (const char *q = " PLAYS "; *q; q++) b[n++] = *q;
     b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
-    for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && n < 38; q++) b[n++] = *q;
+    for (const char *q = lane_rname(l); *q && n < 38; q++) b[n++] = *q;
     b[n] = 0; toast(b);
   }
 }
@@ -282,7 +282,7 @@ static const char *md_label(int i, char *b)
   }
   int l = i - MD_L0, n = 0;
   b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
-  n += md_cpy(b + n, PUB.role[l] ? ROLE_NAME[PUB.role[l] % R_COUNT] : "-");
+  n += md_cpy(b + n, PUB.role[l] ? lane_rname(l) : "-");
   return b;
 }
 

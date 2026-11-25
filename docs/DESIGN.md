@@ -46,13 +46,16 @@ it.
 - **Audio layer:** a take kept as audio and played as a layer, following the tempo. Change its sound: pitch and speed,
   chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE. STRETCH
   (K2) makes it longer or shorter with its pitch kept, the way the 90s samplers did it: in slices.
-- **Input channel (LIVE):** the audio input as a channel in the mixer, like any layer – a synth, guitar, drum machine,
+- **Input lanes (INPUT 1, INPUT 2 – ADD › INPUT; once LIVE):** the audio input as a lane in the mixer, like any layer – a synth, guitar, drum machine,
   phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
   Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
   flanger, tape, and for voices autotune (subtle to hard snap), harmoniser (harmonies that follow the chords) and vocoder
-  (your voice shapes a synth layer). Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
-  off): the band listens to the input and plays along. **MONITOR**: processed, or DRY (the effects skipped).
-- LIVE and CATCH are separate functions on the same input: LIVE shapes and mixes the sound continuously, CATCH records
+  (your voice shapes a synth layer); for a guitar (25 Nov) AMP (a valve amp and its speaker: CLEAN, CRUNCH, LEAD),
+  SPRING (the amp's tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on the expression pedal). Ten pedals
+  on a board, each kind once. F6 TUNER: the input goes silent while you tune. Level, pump, delay and reverb sends, and a place in Siren Space. **FOLLOW** (on or
+  off, on one input lane at most): the band listens to that input and plays along. The lane's LAYER page: INPUT
+  (the jack), VOLUME, TYPE (LINE, MIC, HI-Z), HEARS; FOLLOW, GATE, FX, SPACE, DRY. **MONITOR**: processed, or DRY (the effects skipped).
+- An input lane and CATCH are separate functions on the same input: the lane shapes and mixes the sound continuously, CATCH records
   one take. CATCH records the input dry, before the pedals, for the cleanest notes.
 - One pitch detector serves both: careful for CATCH, quick for the input channel.
 - CATCH also writes down the keys played during the take (the VIBE's keys, a MIDI keyboard, the DAW): with three or more,
@@ -86,13 +89,20 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
   head shadow, distance (level, dulled highs, reverb) and movement, with the bass kept centred. The composer moves layers
   with the music; the player can take over any layer by hand.
 - Per layer: level, mute, solo, pump, reverb and delay sends. A master section.
+- **The reverb** (26 Nov: a hall): stereo send (each lane as Siren Space places it), a pre-delay with ROOM SIZE (0-40 ms),
+  four diffusers a side, eight delay lines of 30-90 ms mixed by a Hadamard matrix, each losing just enough for one decay
+  time (RT60 0.35-5.6 s, ROOM SIZE), the highs dying sooner (ROOM TONE), four lines moving slowly; the lows out of the
+  send. Against the four-line room it replaced: 4.5x the density, a smoother tail, wider, as loud, +0.6 points CPU.
+- **The master bus:** a stereo-linked glue compressor (3:1 above -16 dBFS, 8 ms attack, 180 ms release, +6.4 dB make-up),
+  then the look-ahead limiter at -1 dBFS and a soft ceiling (below: No clipping). COMP is also a pedal, per lane or
+  input (4:1, SUSTAIN, ATTACK, LEVEL, MIX for parallel compression).
 - **Meters:** a vinyl-style stereo meter (phase scope, correlation from −1 to +1, VU for L and R) on the GROOVE's TEMPO
   tab (since 19 Nov; it was on the main screen), and a **LOAD** meter in the top bar.
 
 ## 5. Perform and keep
 
 - **Pad modes:** hold SHIFT and the top row of pads picks the mode: PLAY (the selected layer in its scale, or a drum
-  kit), MUTE (pad = layer; tap mutes, hold solos), DROP / FILL (fills and risers, drops of 1, 2 or 4 bars and a break,
+  kit), MUTE (pad = layer; tap mutes, hold solos), LIVE (23 Nov, was DROP / FILL; its own page on HOME F3: DRUMS – the fills picked, BUILD 2 / 4 bars, KICK / SNARE / HATS / PERC out, one-shots; BAND – drops, riser, sweep, tape, repeats, fades of the lane, BASS, HARMONY, MELODY, everything over FADE: cut to 2 bars; and fills and risers, drops of 1, 2 or 4 bars and a break,
   beat repeats and tape stop, one-shots) and SCENE (the song sections). The pads light in role colours; the screen stays
   teal. SEQ (steps) and SPACE (floor plan) take the pads over while they are open.
 - **Scenes are song sections** (intro, verse, build, chorus, break, drop, bridge, end), stored from the current state,
@@ -139,7 +149,9 @@ sections on the pads.
 
 ![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
 
-The pad modes, SHIFT held, with the DROP / FILL map:
+PLAY KEYS (SDK 28, Overfall's own): SHIFT + K1-K6 play the first six steps of the groove's key and scale on the lane picked; SHIFT + RETURN locks them.
+
+The pad modes, SHIFT held, with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
 
 ![Pads](mockups/pads.png)
 
@@ -170,13 +182,13 @@ background #080D13, foam #EAF2F2, teal #1FB8CC, orange #FF5A1F. In `docs/logo/`:
 - `github-logo.png` – the emblem alone, square (512 × 512): GitHub's avatar
 - `bootscreen.svg` – black and white, 256 × 64: the boot screen
 
-`overfall/icon.png` (960 × 540, made from `logo.svg`) is the tile in the VIBE's menu and the card on the hub. `overfall/overfall.ico` is made from `github-logo.png`, the cheat sheet carries the emblem.
+`overfall/icon.png` (960 × 540, made from `logo.svg`) is the tile in the VIBE's menu and the card on the hub. `overfall/overfall.ico` is made from `github-logo.png`, the cheat sheet carries the emblem, and the boot screen shows for 2 s at start-up (`tools/mkboot.py` turns `bootscreen.svg` into `overfall/of_boot.h`; any press skips it).
 
 ![Overfall](logo/header.png)
 
 ## The session format (frozen for 1.0)
 
-From 0.5 on, what Overfall keeps – a session slot, a `.overfall` song file, patterns, your sounds, your templates – has
+From 0.5 on, what Overfall keeps – a session slot, a `.overfall` song file, patterns, your sounds – has
 a fixed layout (format 100). The sizes are checked at build time (`_Static_assert` at the end of `overfall.c`) and
 must not change: a new setting takes its bytes from a `spare[]` (in a layer, in the session, in a template, in a
 kit) or from a patch's `room`, and a zero there means "as before", so an older file loads as it was. If the layout
@@ -382,6 +394,15 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (20 Nov: the band starts empty – the last session is
   LOAD A GROOVE › THE LAST SESSION; a DAW's project still comes back as it kept it); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
+- **COMPOSE A SONG** (23 Nov): the one place the composer makes a whole song – intro, verse, chorus, build, drop, break,
+  bridge, outro – from a fresh band; GENERATE A GROOVE and STEP BY STEP stay loops. The song plays as the composer's
+  sequence of patterns, a section each; a section that comes back is a step further (the band evolved once before it
+  is caught), the last chorus a tone up (KEY CHANGE). The GROOVE lane gets an ARC tab (only for such a song): SHAPE
+  (POP, CLUB, HIP HOP, AMBIENT, JAM), LENGTH (SHORT, MEDIUM, LONG: sections on 4, 8, 16 or 16s of bars), PEAK (how much
+  harder and fuller the chorus and drop are than the quiet parts), KEY CHANGE; the song drawn above them – the
+  sections as blocks as high as they go, the curve over them, where it is now. The filters move with the sections,
+  subtly: a touch darker in the intro, a break and the outro, a touch brighter in a chorus and a drop, the build rising
+  – gliding there over seconds, scaled by PEAK. A song keeps itself as one (arc_on); older grooves still load as loops.
 - **Grooves, not slots** (22 Nov): one way to keep a groove. Every groove gets its own place on the device (50; 0 stays
   a DAW's, 9 EXPORT's) the first time AUTOSAVE keeps it; unnamed it gets the next GrooveNNN. Starting another groove or
   loading one saves this one first ("SAVING THIS GROOVE FIRST"). LOAD A GROOVE lists PLAY THE DEMO, the grooves by name,
@@ -418,7 +439,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   new; on the GROOVE lane new chords and every lane new) and **F5 EVOLVE** (on: the band keeps varying as it plays; off:
   it stays). A lane you edit by hand is yours (EVOLVE leaves it; GENERATE gives it back). Gone: COMPOSER EVOLVES / SONG
   ONLY / HOLDS / OFF, a lane's AUTO / ON REQUEST, FREE / KEEP / NEXT, FORM, sections, KEY CHANGE (a groove is a loop;
-  nothing of the composer's on the pads). The lane's WRITE page is its GENERATE page; the GROOVE's FORM page is HARMONY
+  nothing of the composer's on the pads). The lane's WRITE page is its GENERATE page; the GROOVE's FORM page is KEY (KEY, SCALE, CHORD COLOUR, CHORDS – before CHORDS, 23 Nov)
   (CHORD COLOUR, CHORDS). ANSWERS is a lane you ADD. The start page: NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
   GENERATE A GROOVE STEP BY STEP (no FORM step); a generated groove starts with EVOLVE off. Old files load: a free-running
   song form becomes a loop, SONG ONLY becomes EVOLVE; a song of patterns plays as it was (the demo).

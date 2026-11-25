@@ -43,7 +43,7 @@ static void br_tag_patch(const of_patch *p, int *mood, int *fam)
   case E_ANALOG: *fam = p->p.an.wave1 == 1 ? FA_SQUARE : p->p.an.wave1 >= 2 ? FA_SOFT : FA_SAW; cut = p->p.an.cutoff; break;
   case E_FM: *fam = FA_FM; break;
   case E_DRUM: *fam = FA_DRUMS; break;
-  case E_PHYS: *fam = pm_nature(p->p.pm.type) ? FA_NATURE : p->p.pm.type == PM_STRING ? FA_PLUCKED : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
+  case E_PHYS: *fam = pm_nature(p->p.pm.type) ? FA_NATURE : pm_str(p->p.pm.type) ? FA_PLUCKED : p->p.pm.type == PM_SCRATCH ? FA_TAPE : p->p.pm.type == PM_BLOWN ? FA_WIND : FA_MALLET; break;
   case E_WAVE: { static const uint8_t T[8] = { FA_SAW, FA_SQUARE, FA_VOWEL, FA_DIGI, FA_ORGAN, FA_GLASS, FA_SYNC, FA_GROWL }; *fam = T[p->p.wt.table & 7]; cut = p->p.wt.cutoff; break; }
   case E_GRAIN: *fam = FA_CLOUD; break;
   case E_REEL: *fam = FA_TAPE; break;
@@ -166,7 +166,7 @@ static void draw_browse(void)
     case 0: on = br_mood >= 0; v = on ? MOOD_NAME[br_mood] : "ANY"; break;
     case 1: on = br_fam >= 0; v = on ? FAM_NAME[br_fam] : "ANY"; break;
     case 2: on = br_style >= 0; v = on ? STYLE_NAME[br_style] : "ANY"; break;
-    default: on = !br_any_part; v = on ? ROLE_NAME[PUB.role[l] % R_COUNT] : "ANY PART"; break;
+    default: on = !br_any_part; v = on ? lane_rname(l) : "ANY PART"; break;
     }
     vg_round(x, 48, 114, 38, 4, on ? TEAL_D : PANEL2);
     vg_text(FN[k], x + 6, 49, VG_SMALL, on ? TEAL : DIM, VG_LEFT);

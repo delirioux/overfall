@@ -88,7 +88,8 @@ static int wav_walk(of_wav *w)
 
 /* ---- the loader: one file at a time, a slice per frame -------------------------------------------------------- */
 enum { LD_IDLE, LD_HEAD, LD_DATA };
-enum { THEN_NONE, THEN_PREVIEW, THEN_LAYER, THEN_KIT, THEN_DROP };
+enum { THEN_NONE, THEN_PREVIEW, THEN_LAYER, THEN_KIT, THEN_DROP, THEN_IMPORT };
+static void import_lane(int idx);         /* (of_samplingui.h) */
 #define LD_BUF 65536
 static struct {
   int state, then, idx;
@@ -267,7 +268,7 @@ static void sb_go(const char *path);
 static void sb_seek_next(void)
 {
   while (sb_seek_i < sb_src_n && sb_key[sb_seek_i][0] == '*') sb_seek_i++;
-  if (sb_seek_i >= sb_src_n) { sb_seek = 0; sb_go(""); toast("NO SONG FILES IN VIBE FM/OVERFALL"); return; }
+  if (sb_seek_i >= sb_src_n) { sb_seek = 0; sb_go(""); return; }   /* (none: the list says NO SONG FILES HERE – once) */
   char p[VIBE_MEDIA_PATH]; int n = 0;
   for (const char *q = sb_key[sb_seek_i++]; *q && n < 15; q++) p[n++] = *q;
   for (const char *q = "/VIBE FM/overfall"; *q; q++) p[n++] = *q;
@@ -566,8 +567,8 @@ static void kit_build(void)
   } else {
     int type_of[KIT_E], taken[D_COUNT] = { 0 };
     for (int i = 0; i < kb_n; i++) { type_of[i] = kb_idx[i] >= 0 ? name_drum(kb_file[i]) : -2; if (type_of[i] >= 0) { if (taken[type_of[i]]) type_of[i] = -1; else taken[type_of[i]] = 1; } }
-    static const int FREE[D_COUNT] = { D_RIM, D_SHAKER, D_TOMHI, D_TOMLO, D_CLAP, D_OHH, D_CHH, D_SNARE, D_KICK };
-    for (int i = 0; i < kb_n; i++) if (type_of[i] == -1) for (int f = 0; f < D_COUNT; f++) if (!taken[FREE[f]]) { type_of[i] = FREE[f]; taken[FREE[f]] = 1; break; }
+    static const int FREE[9] = { D_RIM, D_SHAKER, D_TOMHI, D_TOMLO, D_CLAP, D_OHH, D_CHH, D_SNARE, D_KICK };
+    for (int i = 0; i < kb_n; i++) if (type_of[i] == -1) for (int f = 0; f < 9; f++) if (!taken[FREE[f]]) { type_of[i] = FREE[f]; taken[FREE[f]] = 1; break; }
     int ent_of_type[D_COUNT]; for (int t = 0; t < D_COUNT; t++) ent_of_type[t] = -1;
     for (int i = 0; i < kb_n && kt->n < KIT_E; i++) {
       if (type_of[i] < 0) continue;
@@ -645,6 +646,7 @@ static void drop_work(void)
 
 static void sb_after_load(int idx)
 {
+  if (LD.then == THEN_IMPORT) { LD.then = THEN_NONE; import_lane(idx); return; }
   if (LD.then == THEN_DROP) {
     LD.then = THEN_NONE;
     int slot = -1;
@@ -693,8 +695,10 @@ static void sb_after_load(int idx)
 }
 
 static int sb_songs, sf_sel;             /* LOAD A GROOVE: the browser as a loader (THE DEMO, the saved slots, the song files) */
-static void sb_open(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; }
-static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; }   /* the song files: straight to the first VIBE FM/overfall that has some */
+static int sb_imp;                      /* IMPORT (MENU): the browser as a WAV picker – ENTER makes it an audio lane, nothing else */
+static void sb_open(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 0; }
+static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; sb_imp = 0; }
+static void sb_open_import(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 1; }   /* the song files: straight to the first VIBE FM/overfall that has some */
 
 /* the work of a frame (and of READY) */
 static void sb_work(void)
@@ -785,6 +789,17 @@ static int songfile_event(const vibe_event *e)
 static int sample_event(const vibe_event *e)
 {
   if (sb_songs) return songfile_event(e);
+  if (sb_imp) {                                          /* IMPORT: DATA walks, ENTER opens a folder or takes the WAV */
+    if (e->type == VIBE_EV_ENCODER) { if (e->id == VE_DATA) sb_select(wl(u_accel(e->value))); return 1; }
+    if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+    if (e->id == VB_F2) { sb_go(""); return 1; }
+    if (e->id != VB_ENTER && e->id != VB_DATA_PUSH && e->id != VB_F1) return e->id >= VB_F1 && e->id <= VB_F6;
+    if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { sb_enter(); return 1; }
+    if (xi_is_song(sb_e[sb_sel].name)) { toast("IMPORT TAKES A WAV"); return 1; }
+    if (LD.state != LD_IDLE) return 1;
+    { char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel); ld_start(p, THEN_IMPORT); }
+    return 1;
+  }
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : -1;
     if (e->id == VE_DATA) sb_select(wl(u_accel(e->value)));
@@ -849,7 +864,7 @@ static void draw_songfiles(void)
     if (i >= 0 && sb_e[i].kind != 0) vg_text(">", 462, y + 4, VG_MED, sel ? TEAL : DIM, VG_RIGHT);   /* a source or a folder */
     if (i < -1) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
-  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO SONG FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
+  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO GROOVE FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
   static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "" }, *const G[6] = { "LOAD", "", "", "", "", "" };
   fkeys(n && r[sf_sel % n] < -1 ? F : G, 0);
 }
@@ -859,7 +874,7 @@ static void draw_samples(void)
   char buf[96];
   sb_work();
   if (sb_songs) { draw_songfiles(); return; }
-  vg_text("SAMPLES", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text(sb_imp ? "IMPORT" : "SAMPLES", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   /* the path: the source's label, then the folders */
   buf[0] = 0;
   if (sb_path[0]) {
@@ -899,9 +914,9 @@ static void draw_samples(void)
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
     nm[n] = 0;
     of_text_fit(nm, 250, 52, VG_BOLD, FOAM, VG_LEFT, 224);
-    vg_text("AN OVERFALL SONG FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
+    vg_text("AN OVERFALL GROOVE FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
     vg_text("ENTER: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
-    vg_text("THE SONG THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
+    vg_text("THE GROOVE THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
   } else if (file) {
     char nm[40]; int n = 0;
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
@@ -934,7 +949,8 @@ static void draw_samples(void)
     } else if (LD.state != LD_IDLE) {
       vg_text("LOADING", 360, 112, VG_SMALL, DIM, VG_CENTER);
       if (LD.cap) hbar(270, 132, 180, 4, (float)LD.out / LD.cap, TEAL, LINE);
-    } else vg_text("ENTER: HEAR IT", 360, 120, VG_SMALL, FAINT, VG_CENTER);
+    } else vg_text(sb_imp ? "ENTER: A SAMPLE LANE" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
+    if (sb_imp) goto keys;                               /* (IMPORT: no LOAD AS, no preview) */
     /* how it would load */
     buf[0] = 0;
     if (sb_as == AS_LOOP || sb_as == AS_SLICED) {
@@ -954,6 +970,8 @@ static void draw_samples(void)
     vg_text("WAV FILES ONLY; NONE ARE NEEDED", 360, 130, VG_SMALL, FAINT, VG_CENTER);
   }
 
+keys:
+  if (sb_imp) { static const char *const FI[6] = { "IMPORT", "SOURCE", "", "", "", "" }; c_softkeys(FI, 0); return; }
   /* encoders, soft keys */
   char k2[16]; { char b[12]; sb_fmt1(b, sb_pv_db < 0 ? -sb_pv_db : sb_pv_db); k2[0] = 0; if (sb_pv_db < 0) sb_cat(k2, "-"); sb_cat(k2, b); sb_cat(k2, " dB"); }
   const char *K[4] = { "PREVIEW", "LEVEL", "SORT", "LOAD AS" };

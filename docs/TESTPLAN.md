@@ -39,10 +39,10 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE lane shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
-  name; EXPORT SONG FILE: the file carries the name; load it back: the name is there
+  name; load it back: the name is there
 - [ ] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
-- [ ] EXPORT MIX of THE DEMO: the whole song, nothing cut at the end
+- [ ] MENU > EXPORT of THE DEMO: the whole groove, nothing cut at the end
 - [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
 - [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
@@ -58,8 +58,13 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
 
 **Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
-- [ ] LIVE 1 and LIVE 2 at the same time, each through three or four pedals: no crackle
-- [ ] Every pedal alone on LIVE 1, each knob end to end
+- [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
+- [ ] The emulator's box view (no pads, ENTER, MENU): reach every page and function – MENU, MIDI LEARN, MUTE / SOLO, LIVE rows and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, the SONG
+- [ ] LIVE page: each pad of both banks while the band plays; a build-up into a chorus; HATS out and back on the beat; FADE THE LANE at every FADE length
+- [ ] The F keys' captions on the device follow every page
+- [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle
+- [ ] FOLLOW on INPUT 2 (a guitar on IN 2): the band moves to its key and chords; FOLLOW on INPUT 1 switches it off on 2
+- [ ] Every pedal alone on INPUT 1, each knob end to end
 - [ ] Two VOCODERs and two HARMONYs in a session: the third is refused
 - [ ] CATCH a sung phrase and a played one: the notes, key and chords make sense
 - [ ] CATCH with a MIDI keyboard (and the VIBE's keys): play a chord progression for 4 bars on the click, then BOTH –
@@ -85,10 +90,11 @@ What the test player cannot do: files, audio takes, long sessions.
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
 **Session 2: files in and out**
-- [ ] EXPORT a song file (.OVERFALL), a mix and stems, in every RATE: the files open in your DAW, the stems line up
+- [ ] MENU > IMPORT: a WAV becomes a new audio lane, TRIM opens on it; a .overfall is refused
+- [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO LAYERS); in a DAW, a saved project comes back as it was
-- [ ] LOAD A GROOVE (start page and MENU > SESSIONS): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
+- [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
 
@@ -141,3 +147,23 @@ git fetch origin && git tag v0.6.0 origin/dev && git push origin v0.6.0
 
 Or on GitHub: Releases > Draft a new release > a new tag `v0.6.0` on `dev` > Publish. Either way the release workflow
 builds Overfall and adds overfall.wasm, overfall.zip, the icon and the screenshot to the release.
+
+## The control check (automatic, 23 Nov)
+
+`echo '#define OF_CTLCHK 1' > overfall/of_mkdemo_on.h`, build, run the wasm in wasmtest for about 3000 s with an empty
+`"steps"` and a fresh store, then delete of_mkdemo_on.h and build again. Every page (42) is opened from HOME the same
+way each time and every button, SHIFT + F key and knob is tried once; the log lists `CK <page> | <control> LABELLED BUT
+DEAD` – a labelled F key that changed nothing (screen, groove, page). The knob column is rough: lists and pictures there
+count as "labelled". 23 Nov: no broken control; the labelled F keys that did nothing only had nothing to do (CANCEL
+without a take, CLEAR on an empty pattern, BYPASS without pedals, BACK on the first step).
+
+## COMPOSE A SONG (23 Nov)
+
+- [ ] Start page › COMPOSE A SONG: the GROOVE lane shows INTRO 1/n, then VERSE …; the intro has no drums (the bass in
+  its second half); the second chorus / drop is not the first one again
+- [ ] GROOVE lane › ARC: the sections drawn, the line moving; SHAPE changes the song (the toast names it), LENGTH LONG
+  about twice as long (the bars at the top), PEAK 100 %: the quiet parts quieter, the loud ones fuller; KEY CHANGE OFF:
+  the last chorus stays in key
+- [ ] Listen for the filters: the intro a little darker, a chorus a little brighter, never a jump
+- [ ] Save (45 s), power off and on, LOAD A GROOVE: it comes back as a song (ARC there); GENERATE A GROOVE: a loop, no ARC
+

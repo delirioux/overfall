@@ -21,6 +21,7 @@
 static void chord_name(int deg, int seventh, char *out);
 static void bar_name(int bar, char *out);    /* (of_ui.h) */
 static void bar_roman(int bar, char *out);
+static void roman_in_key(int semi, int kind, char *out);   /* (of_ui.h) */
 typedef struct { uint8_t used, len, sev, _r; uint8_t prog[OF_MAXBARS]; char name[12]; } of_progbank1;   /* (before colour) */
 typedef struct { uint8_t used, len, sev, _r; uint8_t prog[OF_MAXBARS], hx[OF_MAXBARS], hq[OF_MAXBARS]; char name[12]; } of_progbank;
 static of_progbank PBK[PBK_N];
@@ -55,6 +56,43 @@ static int ch_list(int *out)
   return n;
 }
 static int ch_now(int bar) { return PUB.hx[bar] ? 100 + PUB.hx[bar] - 1 : PUB.prog[bar] % 7; }
+/* turning a chord (24 Nov): the list knob 1 walks shows while you turn – the key's I-VII, then the roots outside it */
+static int u_cpop_bar = -1;
+static uint64_t u_cpop_until;
+static void ch_item_name(int item, char *rn, char *nm)   /* "vi" "Am" / "bVI" "Ab" */
+{
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT];
+  if (item < 100) {
+    int d = item % 7, r = sc[d], t = (sc[(d + 2) % 7] - r + 12) % 12, f = (sc[(d + 4) % 7] - r + 12) % 12;
+    roman_in_key(r, f == 6 ? CQ_DIM : t == 3 ? CQ_MIN : CQ_MAJ, rn);
+    chord_name(d, 0, nm);
+  } else {
+    int s = (item - 100) % 12, n = 0;
+    roman_in_key(s, CQ_MAJ, rn);
+    for (const char *q = NOTE_NAME[(PUB.root + s) % 12]; *q; q++) nm[n++] = *q; nm[n] = 0;
+  }
+}
+static void draw_cpop(void)
+{
+  int lst[16], n = ch_list(lst), at = 0, now = ch_now(u_cpop_bar);
+  for (int i = 0; i < n; i++) if (lst[i] == now) at = i;
+  enum { ROWS = 6, RH = 25, Y0 = 77 };
+  vg_rect(6, 50, 468, 184, PANEL);
+  { char t[24]; const char *q = "CHORD "; int k = 0; while (*q) t[k++] = *q++; vg_itoa(u_cpop_bar + 1, t + k);
+    vg_text(t, 16, 55, VG_SMALL, TEAL, VG_LEFT); }
+  vg_text("THE KEY'S FIRST, THEN FROM OUTSIDE IT", 240, 55, VG_SMALL, DIM, VG_CENTER);
+  { char b[12]; vg_itoa(at + 1, b); int k = (int)strlen(b); b[k++] = ' '; b[k++] = '/'; b[k++] = ' '; vg_itoa(n, b + k); vg_text(b, 464, 55, VG_SMALL, DIM, VG_RIGHT); }
+  int top = at - ROWS / 2; if (top > n - ROWS) top = n - ROWS; if (top < 0) top = 0;
+  for (int r = 0; r < ROWS && top + r < n; r++) {
+    int i = top + r, y = Y0 + r * RH, sel = i == at, out = lst[i] >= 100;
+    char rn[8], nm[16]; ch_item_name(lst[i], rn, nm);
+    if (sel) { vg_rect(8, y, 462, RH - 1, PANEL2); vg_rect(8, y, 3, RH - 1, TEAL); }
+    vg_text(rn, 22, y + 3, OF_SEL(VG_MED, sel), out ? 0xB07CFF : sel ? FOAM : TEXT2, VG_LEFT);   /* (from outside the key: violet, as the bars) */
+    vg_text(nm, 120, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
+    if (i == 7) vg_rect(14, y - 1, 450, 1, LINE);       /* (where the key ends) */
+  }
+  if (n > ROWS) { int h = ROWS * RH * ROWS / n, y = Y0 + ROWS * RH * top / n; vg_rect(469, Y0, 2, ROWS * RH, LINE); vg_rect(469, y, 2, h < 6 ? 6 : h, DIM); }
+}
 static void ch_col(int bar, int x, int q)
 {
   ch_send(PO2_COL, bar, (float)(x | q << 8));
@@ -100,7 +138,9 @@ static int chords_event(const vibe_event *e)
       ch_bar = b;
       int lst[16], n = ch_list(lst), at = 0, now = ch_now(b);
       for (int i = 0; i < n; i++) if (lst[i] == now) at = i;
-      ch_pick(b, lst[(at + n + d) % n]); return 1; }
+      ch_pick(b, lst[(at + n + d) % n]);
+      u_cpop_bar = b; u_cpop_until = vibe_frames() + (uint64_t)(SR * 1.5f);   /* (the list shows) */
+      return 1; }
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
@@ -157,6 +197,7 @@ static void draw_chords(void)
       vg_text(rn, x + w - 6, y + 4, VG_SMALL, rc, VG_RIGHT);
     }
   }
+  if (u_cpop_bar >= 0 && u_cpop_bar < L && vibe_frames() < u_cpop_until && !u_shift) draw_cpop();
   /* the knobs, the keys */
   static char kv[4][20];
   static char kn[4][12]; const char *K[4];

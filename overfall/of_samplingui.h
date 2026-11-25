@@ -111,7 +111,7 @@ static void resample_work(void)
   VIBE_ACQUIRE();
   memcpy(&sm_pool[sm_top], rs_buf, len * sizeof(int16_t));
   char nm[24] = { 0 };
-  const char *k = RS.layer < OF_LAYERS ? ROLE_NAME[PUB.role[RS.layer] % R_COUNT] : "MIX";
+  const char *k = RS.layer < OF_LAYERS ? lane_rname(RS.layer) : "MIX";
   int n = 0; while (*k && n < 8) nm[n++] = *k++; nm[n] = 0;
   name_tail(nm, PUB.root, PUB.scale == S_AEOLIAN, RS.bpm);
   int idx = sm_publish_new(len, RS.rate, nm, fnv(nm) ^ RS.take);
@@ -163,6 +163,71 @@ static void catch_to_sample(void)
   int idx = sm_publish_new(len, CT.rate, A.name, fnv(A.name) ^ CT.take_no);
   wr_save(idx);
   toast("KEPT AS A SAMPLE, SAVED AS A WAV");
+}
+
+/* ---- a SAMPLE lane (25 Nov): ADD > A SAMPLE makes it empty; REC on it records the input, the take its loop -------- */
+static void sample_into(int l, int idx, int as, int bc, float bpm)   /* the lane's sample replaced: the lane made anew on it */
+{
+  if (PUB.role[l]) cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f);
+  cmd_send(C_SAMPLE_MAKE, (uint8_t)l, (uint8_t)idx, (uint8_t)(as_cmd(as) | (bc << 4)), bpm);
+  sm_pinned[idx] = 1; u_lboard_n[l] = 0; tape_ui_new(l); u_sel = l; u_song = 0;
+}
+static void sample_lane_add(void)
+{
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return; }
+  uint32_t len = 480;                                    /* (10 ms of silence: the lane is there before its sound) */
+  if (!sm_room(len)) return;
+  VIBE_ACQUIRE();
+  memset(&sm_pool[sm_top], 0, len * sizeof(int16_t));
+  char nm[24] = "EMPTY";
+  int idx = sm_publish_new(len, SR, nm, fnv(nm) ^ (uint32_t)vibe_frames());
+  sample_into(slot, idx, AS_HIT, 2, PUB.bpm);
+  u_page = PG_LAYER;
+  toast("A SAMPLE LANE: REC RECORDS INTO IT");
+}
+static void lane_sample_done(void)
+{
+  int l = c_target;
+  uint32_t lat = (uint32_t)(CT.lat > 0 ? CT.lat : 0), len = CT.len > lat ? CT.len - lat : 0;
+  int bars = CT.bars_done ? CT.bars_done : 1;
+  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
+  c_lane_mode = 0; c_smp = 0; A.stage = 0;
+  if (!len || l < 0) { go_home(); toast("NOTHING RECORDED"); return; }
+  int bc = bars <= 1 ? 0 : bars <= 2 ? 1 : bars <= 4 ? 2 : 3, p2 = 1 << bc;   /* (a loop: 1, 2, 4, 8 bars – the rest silent) */
+  uint32_t full = (uint32_t)((uint64_t)len * (uint32_t)p2 / (uint32_t)bars);
+  if (!sm_room(full)) { go_home(); return; }
+  VIBE_ACQUIRE();
+  memcpy(&sm_pool[sm_top], &rec_buf[lat], len * sizeof(int16_t));
+  if (full > len) memset(&sm_pool[sm_top + len], 0, (full - len) * sizeof(int16_t));
+  char nm[24] = "REC";
+  name_tail(nm, PUB.root, PUB.scale == S_AEOLIAN, PUB.bpm);
+  int idx = sm_publish_new(full, CT.rate, nm, fnv(nm) ^ CT.take_no);
+  sample_into(l, idx, AS_LOOP, bc, PUB.bpm);
+  wr_save(idx);
+  PUB.smp[l] = (uint8_t)idx;                             /* (ahead of the audio flow: TRIM reads it now) */
+  u_page = PG_LAYER;                                     /* (TRIM's BACK: the lane's page) */
+  trim_open(l);                                          /* the cut at once */
+  toast("RECORDED: CUT IT HERE (A, B)");
+}
+
+/* IMPORT (MENU, 25 Nov): a WAV from the media as a new audio lane – as a REC take: a loop of 1, 2, 4 or 8 bars, then TRIM */
+static void import_lane(int idx)
+{
+  int slot = -1;
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
+  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return; }
+  float secs = SMP[idx].rate > 0.0f ? (float)SMP[idx].len / SMP[idx].rate : 0.0f;
+  float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f, bar = (MT_BL[PUB.mt % MT_COUNT] / 4.0f) * 60.0f / bpm;
+  float nb = bar > 0.0f ? secs / bar : 1.0f;
+  int bc = nb < 1.5f ? 0 : nb < 3.0f ? 1 : nb < 6.0f ? 2 : 3;   /* (the nearest of 1, 2, 4, 8 bars) */
+  float f = secs > 0.0f ? (float)(1 << bc) * (MT_BL[PUB.mt % MT_COUNT] / 4.0f) * 60.0f / secs : bpm;   /* its own tempo: it fits the bars */
+  sample_into(slot, idx, AS_LOOP, bc, f);
+  PUB.smp[slot] = (uint8_t)idx;                          /* (ahead of the audio flow: TRIM reads it now) */
+  u_page = PG_LAYER;
+  trim_open(slot);
+  toast("IMPORTED: CUT IT HERE (A, B)");
 }
 
 static void sampling_work(void) { resample_work(); wr_work(); }

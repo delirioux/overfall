@@ -16,25 +16,40 @@ typedef struct { uint8_t page, sub; } lt_tab;
 #define LT_MAX 40
 
 /* every lane but the live input (its own page, LIVE) has its pages; a synth's are the most */
-static int lt_ok(int l) { int r = PUB.role[l]; return u_song || (r && r != R_INPUT); }
+static int lt_ok(int l) { return u_song || PUB.role[l]; }   /* (the input lane too, 23 Nov: LAYER, its pedals, GATE, LEVELS, SPACE) */
+static int lt_input(int l) { return !u_song && PUB.role[l] == R_INPUT; }
+/* a lane's board: the input lane's is LIVE's (1 or 2), every other lane's its own */
+static of_pedal *lt_board(int l, int *n)
+{
+  if (lt_input(l)) { int two = LV2.on && LV2.slot == l; *n = two ? u_board2_n : u_board_n; return two ? u_board2 : u_board; }
+  *n = u_lboard_n[l] > BOARD_N ? BOARD_N : u_lboard_n[l]; return u_lboard[l];
+}
 static int lt_synth(int l) { int r = PUB.role[l]; return r && r < R_TAKE && PUB.engine[l] != E_SAMPLE; }
 static int lt_page(int pg)
 {
   if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE || pg == PG_FEEL;   /* the GROOVE lane's pages */
   return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
-      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && u_bt >= 0); }
+      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
 
 static int lt_build(int l, lt_tab *t)
 {
   int n = 0, rows, env;
   if (u_song) {                                          /* the SONG lane: TEMPO, FEEL, CHORDS, HARMONY, PATTERNS, SONG, TIMELINE, SEGUE */
-    t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };   /* (FEEL: the whole band) */
-    t[n++] = (lt_tab){ PG_CHORDS, 0 }; t[n++] = (lt_tab){ PG_SONGSET, SS_FORM };
+    t[n++] = (lt_tab){ PG_SONGSET, SS_TEMPO }; t[n++] = (lt_tab){ PG_SONGSET, SS_TAP }; if (PUB.arc_on) t[n++] = (lt_tab){ PG_SONGSET, SS_ARC };   /* (ARC: a song COMPOSE A SONG made) */
+    t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };   /* (FEEL: the whole band) */
+    t[n++] = (lt_tab){ PG_SONGSET, SS_FORM }; t[n++] = (lt_tab){ PG_CHORDS, 0 };   /* KEY, then the progression */
     t[n++] = (lt_tab){ PG_SONG, 0 }; t[n++] = (lt_tab){ PG_SONG, 1 }; t[n++] = (lt_tab){ PG_TLINE, 0 };   /* PATTERNS, SONG */ t[n++] = (lt_tab){ PG_SONGSET, SS_SEGUE };   /* (NEW: the MENU's START PAGE has it all) */
     return n;
   }
   int audio = PUB.role[l] == R_AUDIO;
   t[n++] = (lt_tab){ PG_LAYER, 0 };
+  if (lt_input(l)) {                                     /* the input lane: its pedals (LIVE's board), GATE, LEVELS, SPACE */
+    int pn; lt_board(l, &pn);
+    if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };
+    for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
+    t[n++] = (lt_tab){ PG_ARP, 1 }; t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
+    return n;
+  }
   if (audio) { t[n++] = (lt_tab){ PG_TAPE, 0 }; t[n++] = (lt_tab){ PG_TAPE, 1 }; }   /* a take or a loop: TAPE, STRETCH */
   else if (!lt_synth(l)) t[n++] = (lt_tab){ PG_TRACKER, 0 };                       /* a sample layer: TRACKER */
   else {
@@ -79,7 +94,9 @@ static void lt_go(int l, lt_tab t)
   switch (t.page) {
   case PG_SOUND: pg_row = t.sub; break;
   case PG_ARP: arp_row = t.sub; break;
-  case PG_LIVE: u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
+  case PG_LIVE:
+    if (lt_input(l)) { u_bt = -1; live_open(); u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; break; }   /* (the input: LIVE's board) */
+    u_bt = l; u_pick = -1; u_pedal_sel = t.sub == 255 ? 0 : t.sub; u_fx_back = PG_LAYER; break;
   case PG_SONGSET: ss_tab = t.sub; break;
   case PG_SEQ: sq_tab = t.sub; break;
   case PG_CHORDS: ch_from_menu = 0; break;
@@ -98,11 +115,11 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }
   case PG_LFO: s = lf_tab ? "LFO 2" : "LFO 1"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
-  case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; s = PEDAL_NAME[u_lboard[l][t.sub].type % PD_COUNT]; } break;
+  case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; int pn; const of_pedal *b = lt_board(l, &pn); s = PEDAL_NAME[b[t.sub % BOARD_N].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;
-  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "HARMONY" : t.sub == SS_SEGUE ? "XFADE" : "NEW"; break;
+  case PG_SONGSET: s = t.sub == SS_TEMPO ? "TEMPO" : t.sub == SS_FORM ? "KEY" : t.sub == SS_SEGUE ? "XFADE" : t.sub == SS_ARC ? "ARC" : t.sub == SS_TAP ? "TAP" : "NEW"; break;
   case PG_CHORDS: s = "CHORDS"; break;
-  case PG_SONG: s = t.sub ? "SONG" : "PATTERNS"; break;
+  case PG_SONG: s = t.sub ? "CHAIN" : "PATTERNS"; break;
   case PG_TLINE: s = "TIMELINE"; break;
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;
@@ -121,7 +138,7 @@ static const vibe_event *lt_rewrite(const vibe_event *e) { return e; }
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0) return 0;
+  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0 || ps_on) return 0;   /* (a list open over the page – SAVE, a pedal to add, PRESETS – has DATA and < >) */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
     static uint64_t at; static int dir;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
@@ -141,6 +158,11 @@ static int lt_event(const vibe_event *e)
     lt_go(l, t[c]);
     return 1;
   }
+  if (u_song && e->type == VIBE_EV_BUTTON && e->down && e->id == VB_DATA_PUSH && !u_shift) {   /* the GROOVE: a DATA push the next page; after the last, home (as a lane's) */
+    lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + 1;
+    if (c >= n) go_home(); else lt_go(l, t[c]);
+    return 1;
+  }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { go_home(); u_bt = -1; return 1; }   /* RETURN: back to the layers */
   return 0;
 }
@@ -153,7 +175,7 @@ static uint32_t lt_col(int l, lt_tab t)
   case PG_LFO: return ok && (UL.lfo[0].on || UL.lfo[1].on) ? TEAL : DIM;
   case PG_ARP: return ok && (t.sub ? UL.gt_on : UL.arp_on) ? TEAL : DIM;
   case PG_SOUND: { int rows, env; ptab(PUB.engine[l], &rows, &env); return t.sub == env ? WARN : TEXT2; }
-  case PG_LIVE: return t.sub != 255 && !u_lboard[l][t.sub].on ? FAINT : TEXT2;
+  case PG_LIVE: { int pn; const of_pedal *b = lt_board(l, &pn); return t.sub != 255 && t.sub < pn && !b[t.sub].on ? FAINT : TEXT2; }
   default: return TEXT2;
   }
 }
@@ -202,10 +224,11 @@ static void draw_ltabs(void)
   vg_rect(0, 26, right, 22, BG);
   char b[24];
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
-  { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
+  { int k = 3; for (const char *q = lane_rname(l); *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
   if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
   int x = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 12;
   char s[24]; lt_name(l, t[c], s);
+  if (u_page == PG_SOUND && ps_on) { const char *q = "PRESETS"; int k = 0; while (*q) s[k++] = *q++; s[k] = 0; }
   vg_text(s, x, 28, VG_MED | OF_UP, lt_col(l, t[c]) == FAINT ? FAINT : FOAM, VG_LEFT);
   char pn[16]; int k = 0;
   if (c > 0) { pn[k++] = '<'; pn[k++] = ' '; }

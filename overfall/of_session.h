@@ -359,14 +359,14 @@ static void ss_ui_layers(const of_layer *L)
    on their boards, so the device does not crackle; 1: some did */
 static int ss_heavy_bypass_l(of_layer *L)
 {
-  int nv = 0, nh = 0, by = 0;
+  int nv = 0, nh = 0, nd = 0, by = 0;
   for (int l = 0; l < OF_LAYERS; l++) {
     of_layer *ly = &L[l];
     if (!ly->role || ly->role == R_INPUT) continue;
     for (int i = 0; i < ly->board_n && i < OF_PEDALS; i++) {
       of_pedal_cfg *p = &ly->board[i];
       if (!p->on) continue;
-      if ((p->type == PD_VOCODER && ++nv > PD_HEAVY_MAX) || (p->type == PD_HARMONY && ++nh > PD_HEAVY_MAX)) { p->on = 0; by = 1; }
+      if ((p->type == PD_VOCODER && ++nv > PD_HEAVY_MAX) || (p->type == PD_HARMONY && ++nh > PD_HEAVY_MAX) || (p->type == PD_DELAY && ++nd > PDL_MAX)) { p->on = 0; by = 1; }
     }
   }
   return by;
@@ -380,6 +380,7 @@ static int ss_heavy_bypass(of_session *s)               /* the session, and ever
 
 static void ss_ui_from(const of_session *s)
 {
+  ui_groove_clean();                                     /* (a load: nothing of the groove before on the pages either) */
   ss_ui_layers(s->L);
   u_playing = 0;
   if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;
@@ -415,6 +416,8 @@ static void ss_load(int slot)
 #define GS_MAX 50
 static int ss_cur = -1;                 /* the groove's place now (-1: none yet) */
 static uint8_t gs_from0;                /* loaded from place 0 (the old LAST SESSION): saved as a groove, 0 goes */
+static uint8_t gs_from_x, gs_user;      /* the demo or a song file: kept as a groove only once you touched it (playing it changes it too) */
+static uint8_t gs_demo;                 /* THE DEMO is loaded (24 Nov): change it all you like – it is never saved, nor written as a song file */
 static uint16_t gs_order[SS_SLOTS], gs_seq;
 static uint8_t gs_ord_in;
 static void (*gs_then)(int); static int gs_arg;
@@ -455,7 +458,7 @@ static int gs_alloc(void)
   for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && !ss_info[s].ok) return s;
   gs_ord(); int old = -1;
   for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && (old < 0 || gs_order[s] < gs_order[old])) old = s;
-  { char t[48]; int n = 0; const char *q; for (q = "50 GROOVES: "; *q; q++) t[n++] = *q;
+  { static char t[48]; int n = 0; const char *q; for (q = "50 GROOVES: "; *q; q++) t[n++] = *q;
     for (q = ss_info[old].name[0] ? ss_info[old].name : "THE OLDEST"; *q && n < 30; q++) t[n++] = *q;
     for (q = " MADE ROOM"; *q; q++) t[n++] = *q; t[n] = 0; toast(t); }
   gs_delete(old);
@@ -467,6 +470,8 @@ static int gs_worth(void) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role)
 static void gs_save_now(void)
 {
   if (!gs_worth()) return;
+  if (gs_from_x && !gs_user) return;                    /* (only listened to: not yours yet) */
+  if (gs_demo) return;                                   /* (THE DEMO: never) */
   if (!gs_ok(ss_cur)) ss_cur = gs_alloc();
   if (!PUB.gname[0]) gname_default();                    /* (every groove a name: Groove001 …) */
   ss_quiet = 1; ss_save(ss_cur);
@@ -476,7 +481,7 @@ static uint32_t ss_state_hash(void);
 static uint32_t ss_auto_h;
 static int gs_hold(void (*f)(int), int a)
 {
-  if (gs_then || ss_state != SS_IDLE || ss_mark || !gs_worth()) return 0;
+  if (gs_then || ss_state != SS_IDLE || ss_mark || !gs_worth() || gs_demo) return 0;
   uint32_t h = ss_state_hash();
   if (h == ss_auto_h) return 0;
   ss_auto_h = h; gs_then = f; gs_arg = a;
@@ -513,7 +518,7 @@ static void ss_work(void)
     if (ss_slot == SS_XSLOT && ss_play_after)              /* THE DEMO: each style's own drum kit (it was made with CLUB KIT throughout) */
       for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {
         const of_slay *y = &STY[st].lay[j];
-        if (y->role != R_DRUMS || !y->snd) continue;
+        if (y->role != R_DRUMS || !y->snd || st == ST_NUBALLAD) continue;   /* (the ballad: Vangelis' SESSION DRUMS, as saved – 25 Nov) */
         const char *nm = y->snd[0] == '@' ? y->alt : y->snd;
         for (int i = 0; nm && i < N_PRESET; i++) if (!strcmp(PRESET[i].name, nm)) { cmd_send(C_DEMO_KIT, 0, (uint8_t)(st + 1), (uint8_t)i, 0.0f); break; }
         break;
@@ -521,13 +526,15 @@ static void ss_work(void)
     cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);                  /* a song of patterns in it: ready to play from slot 1 (none: nothing) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
     if (u_page == PG_START) u_page = PG_MAIN;
+    gs_demo = ss_slot == SS_XSLOT && ss_play_after;     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
       if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }
-      else toast("THE SONG IS IN: PRESS PLAY");
+      else toast("THE GROOVE IS IN: PRESS PLAY");
     }
     else toast("LOADED");
-    ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);   /* (this groove's place: AUTOSAVE keeps it there) */
+    ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);
+    gs_from_x = ss_slot == SS_XSLOT; gs_user = 0;   /* (this groove's place: AUTOSAVE keeps it there) */
     if (by) toast("MORE THAN TWO VOCODERS OR HARMONYS: THE REST ON BYPASS");
     ss_mark = 1; ss_auto_at = vibe_frames();              /* AUTOSAVE: this is what is saved (looked at once the load is in) */
   }
@@ -542,17 +549,41 @@ static int gs_last(void)
   return b;
 }
 
+/* power-on with THE DEMO (25 Nov): unpacked, stored and loaded here, before the audio runs, as the last session is */
+static int demo_unpack_sync(void);   /* (of_exportui.h) */
+static void ss_demo_boot(void)
+{
+  if (!demo_unpack_sync() || !ss_read_head(SS_XSLOT)) return;
+  ss_audio_op(SS_OP_CLEAR);
+  ss_fill_pools(SS_XSLOT);
+  ss_heavy_bypass(&SSF.s);
+  ss_audio_op(SS_OP_APPLY);
+  ss_ui_from(&SSF.s);
+  for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {   /* each style's own drum kit (as PLAY THE DEMO) */
+    const of_slay *y = &STY[st].lay[j];
+    if (y->role != R_DRUMS || !y->snd || st == ST_NUBALLAD) continue;   /* (the ballad: Vangelis' SESSION DRUMS, as saved – 25 Nov) */
+    const char *nm = y->snd[0] == '@' ? y->alt : y->snd;
+    for (int i = 0; nm && i < N_PRESET; i++) if (!strcmp(PRESET[i].name, nm)) { cmd_send(C_DEMO_KIT, 0, (uint8_t)(st + 1), (uint8_t)i, 0.0f); break; }
+    break;
+  }
+  cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
+  a_playing = 1;                                           /* it plays at once */
+  gs_demo = 1; gs_from_x = 1; gs_user = 0; ss_cur = -1;
+  ss_resumed = 1; ss_mark = 1;
+}
+
 /* power-on (vibe_on_init, before the audio runs): the last session straight in */
 static void ss_resume(void)
 {
   int had = vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) == (int)sizeof ss_resume_set;
   if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
   if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
-  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
+  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_DEMO;   /* (a fresh device: THE DEMO – 25 Nov) */   /* (from before: a new groove stays one) */
   /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
   uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
   if (pw_mode == PW_LAST && !host) { int g = gs_last(); if (g > 0) ss_resume_set.slot = (uint8_t)g; }   /* (the groove used last; else the old place 0) */
-  if ((pw_mode != PW_LAST && !(pw_mode == PW_ASK && host)) || !ss_read_head(ss_resume_set.slot)) return;
+  if (pw_mode == PW_DEMO && !host) { ss_demo_boot(); return; }   /* THE DEMO, at once (house rule 1) */
+  if ((pw_mode != PW_LAST && !((pw_mode == PW_ASK || pw_mode == PW_DEMO) && host)) || !ss_read_head(ss_resume_set.slot)) return;
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);
@@ -599,7 +630,7 @@ static const char *ud_word(int c)
 {
   switch (c) {
   case C_LEVEL: return "LEVEL"; case C_MASTER: return "MASTER VOLUME"; case C_PAN: return "PAN"; case C_PUMP: return "PUMP"; case C_FEEL: return "FEEL";
-  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW SONG"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_PAT: return "PATTERNS";
+  case C_NEW: return "NEW GROOVE"; case C_TMPL: return "NEW GROOVE"; case C_METER: return "TIME SIGNATURE"; case C_KEY: return "KEY"; case C_SCALE: return "SCALE"; case C_PAT: return "PATTERNS";
   case C_SEED_KEY: return "KEY"; case C_SEED_PROG: case C_PROG: return "CHORDS"; case C_RESEED: return "NEW PARTS";
   case C_TEMPO: return "TEMPO"; case C_SWING: return "SWING";
   case C_BOARD_CLEAR: case C_PEDAL_PUT: case C_PEDAL_PARAM: case C_TB_CLEAR: case C_TB_PUT: case C_TB_PARAM: return "PEDALS";

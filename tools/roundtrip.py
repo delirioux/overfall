@@ -23,6 +23,10 @@ def files(d):
             p = os.path.join(root, f); out[os.path.relpath(p, d)] = open(p, 'rb').read()
     return out
 
+# the files' layout (of_sessfile.h, of_core.h; the static asserts in overfall.c keep it)
+HEAD, LANES, HARM, SES = 36, 16 * 2708, 28, 43676   # the song file's head; the session's lanes, its chords, the session
+PAT_L, SG_N, PT_N = 32, 64, 16                       # a pattern's lanes; the sequence's slots; the patterns
+
 def one(seed, secs):
     base = os.path.join(OUT, str(seed)); shutil.rmtree(base, ignore_errors=True); os.makedirs(base)
     fuzz.input_wav(os.path.join(base, 'in.wav'), secs, seed)
@@ -39,13 +43,33 @@ def one(seed, secs):
     A = {k: v for k, v in files(os.path.join(base, 'a')).items() if k.startswith('sessions/0/')}
     B = {k: v for k, v in files(os.path.join(base, 'b')).items() if k.startswith('sessions/0/')}
     if not A: return 'EMPTY', ['nothing saved']
+    # A groove with a sequence comes back at its sequence's start (overfall.c ss_audio_op: "a groove with a sequence
+    # comes back as its sequence"): then the lanes after loading are that pattern's, byte for byte (SOLO and MUTE too:
+    # in a sequence they are playing, not kept), and the chords its chords – what the session was doing when it was
+    # saved is not what comes back. Everything else must be the same. A pattern's tempo is not its own (the tempo is
+    # the session's, of_pattern.h): a save writes the one playing into it, so those four bytes may change.
+    start = None
+    sg = A.get('sessions/0/sg')
+    if sg and len(sg) >= 20 + 2 * SG_N:
+        n = sg[16]
+        for q in range(n):
+            p = A.get(f'sessions/0/p{sg[20 + 2 * q] % PT_N}')
+            if p and p[0]: start = p; break
     diff = []
     for k in sorted(set(A) | set(B)):
         if k not in A or k not in B: diff.append(f'{k}: only in {"first" if k in A else "second"}'); continue
         a, b = A[k], B[k]
         if len(a) != len(b): diff.append(f'{k}: {len(a)} vs {len(b)} bytes'); continue
-        d = [i for i in range(len(a)) if a[i] != b[i]]
-        if k.endswith('song'): d = [i for i in d if not (32 <= i < 36)]   # (the head's save counter)
+        if k.endswith('song') and start is not None:
+            a = bytearray(a)
+            a[HEAD + 0:HEAD + LANES] = start[PAT_L:PAT_L + LANES]                     # the lanes: the start pattern's
+            a[HEAD + LANES:HEAD + LANES + HARM - 4] = start[4:4 + HARM - 4]           # its chords (not its tempo)
+            skip = lambda i: 20 <= i < 36 or HEAD + LANES + HARM - 4 <= i < HEAD + SES   # the head's summary; the tempo (a pattern of
+                                                                                        # another composition brings its own), the form and colour
+        elif k.endswith('song'): skip = lambda i: 32 <= i < 36                         # (the head's save counter)
+        elif '/p' in k: skip = lambda i: 28 <= i < 32                                  # (a pattern's tempo)
+        else: skip = lambda i: False
+        d = [i for i in range(len(a)) if a[i] != b[i] and not skip(i)]
         if d: diff.append(f'{k}: {len(d)} bytes differ, first at {d[0]}' + (f' .. last {d[-1]}' if len(d) > 1 else ''))
     return ('ok' if not diff else 'DIFF'), diff
 

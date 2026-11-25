@@ -16,6 +16,11 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "DRUMS",           "A BEAT: KICK, SNARE, HATS",                          AK_ROLE, R_DRUMS, 0, 0 },
   { "PERCUSSION",      "SHAKERS, RIMS, CONGAS AROUND THE BEAT",               AK_ROLE, R_PERC, 0, 0 },
   { "SHAKERS & RIMS",  "LIGHT PERCUSSION AROUND THE BEAT",                    AK_READY, R_PERC, "TIGHT KIT", AS_BUSY },
+  { "CONGAS",          "A TUMBAO: MUTED, SLAPPED, THE LOW ONE OPEN",          AK_READY, R_PERC, "TIGHT KIT", AS_CONGAS },
+  { "CLAVES",          "THE CLAVE OVER TWO BARS",                             AK_READY, R_PERC, "TIGHT KIT", AS_CLAVES },
+  { "COWBELL",         "ON THE BEAT, THE ANDS AS IT GETS BUSY",               AK_READY, R_PERC, "TIGHT KIT", AS_COWBELL },
+  { "TAMBOURINE",      "SHAKEN SIXTEENTHS, HIT ON THE BACKBEAT",              AK_READY, R_PERC, "TIGHT KIT", AS_TAMB },
+  { "TOMS",            "LOW, MID AND HIGH: A TOM GROOVE",                     AK_READY, R_PERC, "TIGHT KIT", AS_TOMS },
   { "BASS", 0, AK_HEAD, 0, 0, 0 },
   { "BASS",            "THE LOW END, ON THE CHORDS",                          AK_ROLE, R_BASS, 0, 0 },
   { "SUB BASS",        "LOW AND FEW NOTES",                                   AK_READY, R_BASS, "SUB BASS", AS_SPARSE },
@@ -49,9 +54,9 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
   { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
-  { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },
+  { "A SAMPLE",        "AN EMPTY SAMPLE LANE: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
   { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
-  { "THE LIVE INPUT",  "WHAT COMES IN, AS A LAYER WITH ITS PEDALS",           AK_INPUT, 0, 0, 0 },
+  { "INPUT",           "WHAT COMES IN, AS A LANE WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
 static int ad_sel = 1;                    /* (0: the first group's name) */
@@ -64,9 +69,9 @@ static void ad_ok(void)
 {
   const of_addrow *a = &ADDROW[ad_sel];
   if (a->kind == AK_HEAD) return;
-  if (a->kind == AK_SAMPLE) { sb_open(); u_page = PG_SAMPLES; return; }
-  if (a->kind == AK_TAKE) { c_open(); u_page = PG_CATCH; return; }
-  if (a->kind == AK_INPUT) { live_open(); u_bt = -1; u_page = PG_LIVE; return; }
+  if (a->kind == AK_SAMPLE) { sample_lane_add(); return; }   /* (25 Nov: a lane to REC into; a card's samples: SAMPLES) */
+  if (a->kind == AK_TAKE) { lane_rec(-1); return; }   /* (records at once: REC again stops) */
+  if (a->kind == AK_INPUT) { int sl = in_add(); if (sl >= 0) { u_sel = sl; u_song = 0; u_page = PG_LAYER; toast(LV.on ? "INPUT 2 ON IN 2: KNOB 1 PICKS THE JACK" : "INPUT 1 ON IN 1: KNOB 1 PICKS THE JACK"); } return; }   /* (two at most) */
   int slot = ad_free_slot();
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
   int pr = -1, from = u_sel, src = 255;
@@ -78,16 +83,19 @@ static void ad_ok(void)
   }
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
-  u_sel = slot;
+  u_lboard_n[slot] = 0; memset(u_lboard[slot], 0, sizeof u_lboard[slot]); tape_ui_new(slot); u_mute[slot] = 0; u_solo[slot] = 0;   /* (this flow's copies: a new lane's, not the slot's last) */
+  u_sel = slot; u_song = 0;                              /* (the new lane picked â€“ not the GROOVE, if that was) */
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on â€“ and the keys stay there */
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);
+    cmd_send(C_ANSWER, (uint8_t)slot, 1, 0, (float)AM2_CONTINUE);   /* (the lane's own line: it goes on with it, every 2 bars â€“ WHAT YOU PLAY on knob 1: IN TURN) */
+    cmd_send(C_ANSWER, (uint8_t)slot, 2, 0, 1.0f);
     u_sel = src; u_peek = slot; u_peek_sel = src;       /* (the keys play what it answers; HOME shows the new lane too) */
     u_padmode = PM_PLAY;                                 /* (the pads play the call, band running or not) */
     char *t = ad_msg; int n = 0;
     for (const char *q = "LANE "; *q; q++) t[n++] = *q;
     t[n++] = (char)('0' + (slot + 1) / 10); t[n++] = (char)('0' + (slot + 1) % 10);
     for (const char *q = " ANSWERS "; *q; q++) t[n++] = *q;
-    for (const char *q = ROLE_NAME[PUB.role[src] % R_COUNT]; *q; q++) t[n++] = *q;
+    for (const char *q = lane_rname(src); *q; q++) t[n++] = *q;
     t[n] = 0;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }

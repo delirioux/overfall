@@ -2,8 +2,9 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – COMPOSER ANSWERS, the audio flow's part: a layer that listens and plays back, as a partner in call and
- * response (a jazz chorus, a folk song's echo, a canon). It listens to what you play by hand – on one layer, or on any
- * other (its source) – and answers with it:
+ * response (a jazz chorus, a folk song's echo, a canon). It listens to a lane – what it plays itself and what you play on
+ * it (23 Nov: made on a lane, it answers that lane; CONTINUE, BEHIND) – or to WHAT YOU PLAY (keys, pads, MIDI, any lane;
+ * then IN TURN) – and answers with it:
  *   ECHO      your phrase again, moved within the key if asked (a third, a fifth, an octave)
  *   REVERSE   your phrase backwards: the last note first, its rhythm turned round
  *   CONTINUE  it goes on with your idea: your rhythm, a walk on your own intervals (what follows what in your
@@ -17,7 +18,7 @@
 #define OF_ANSWER_H
 
 #define AN_N 256
-static struct { double at; float len; uint8_t note, vel, lane, open; } AN[AN_N];   /* what was played by hand, in steps */
+static struct { double at; float len; uint8_t note, vel, lane, open, hand; } AN[AN_N];   /* what was heard, in steps (hand: played by you; 0: the lane played it) */
 static int an_w;
 static int32_t an_from[OF_LAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };   /* IN TURN: the bar its answer began */
 static int32_t an_call0[OF_LAYERS] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; /* the bar the call began, -1 none */
@@ -30,6 +31,18 @@ static double an_now(void)                               /* the band's place, in
   return (double)a_barno * g_bl + in;
 }
 static int an_hears(const of_layer *ly, int me, int lane) { return ly->ans_src == 255 ? lane != me : lane == ly->ans_src; }
+/* a note heard, by what it listens to: WHAT YOU PLAY – your hands only; a lane – its hand notes and what it plays itself (23 Nov) */
+static int an_hears_k(const of_layer *ly, int me, int k) { return ly->ans_src == 255 ? AN[k].hand && AN[k].lane != me : AN[k].lane == ly->ans_src; }
+/* the notes a lane plays itself (step_fire): heard by the ANSWER lanes listening to that lane */
+static void an_hear_part(int lane, const uint8_t *notes, int n, double at, float len)
+{
+  if (!a_playing) return;
+  int any = 0;
+  for (int i = 0; i < OF_LAYERS; i++) if (i != lane && S.L[i].role && S.L[i].comp == LC_ANSWER && S.L[i].ans_src == lane) { any = 1; if (an_call0[i] < 0) an_call0[i] = (int32_t)a_barno; }
+  if (!any) return;
+  for (int j = 0; j < n; j++) { int k = an_w % AN_N; an_w++;
+    AN[k].at = at; AN[k].len = len < 0.5f ? 0.5f : len; AN[k].note = notes[j]; AN[k].vel = 90; AN[k].lane = (uint8_t)lane; AN[k].open = 0; AN[k].hand = 0; }
+}
 
 /* a hand note on layer `lane` (keys, pads, MIDI) */
 static void an_hear_on(int lane, int note, int vel)
@@ -43,7 +56,7 @@ static void an_hear_on(int lane, int note, int vel)
   if (any && !a_playing) PUB.an_idle++;                 /* (said on the screen: PRESS PLAY) */
   if (!any || !a_playing) return;
   int k = an_w % AN_N; an_w++;
-  AN[k].at = an_now(); AN[k].len = 1.0f; AN[k].note = (uint8_t)note; AN[k].vel = (uint8_t)(vel ? vel : 90); AN[k].lane = (uint8_t)lane; AN[k].open = 1;
+  AN[k].at = an_now(); AN[k].len = 1.0f; AN[k].note = (uint8_t)note; AN[k].vel = (uint8_t)(vel ? vel : 90); AN[k].lane = (uint8_t)lane; AN[k].open = 1; AN[k].hand = 1;
 }
 static void an_hear_off(int lane, int note)
 {
@@ -55,7 +68,7 @@ static void an_hear_off(int lane, int note)
 }
 static int an_held(const of_layer *ly, int me)
 {
-  for (int j = 1; j <= AN_N && j <= an_w; j++) { int k = (an_w - j) % AN_N; if (AN[k].open && an_hears(ly, me, AN[k].lane)) return 1; }
+  for (int j = 1; j <= AN_N && j <= an_w; j++) { int k = (an_w - j) % AN_N; if (AN[k].open && an_hears_k(ly, me, k)) return 1; }
   return 0;
 }
 
@@ -66,7 +79,7 @@ static int an_take(const of_layer *ly, int me, int32_t b0, int32_t b1, an_note *
   int n = 0; double lo = (double)b0 * g_bl, hi = (double)b1 * g_bl;
   for (int j = (an_w < AN_N ? an_w : AN_N); j >= 1 && n < max; j--) {
     int k = (an_w - j) % AN_N;
-    if (!an_hears(ly, me, AN[k].lane) || AN[k].at < lo - 0.25 || AN[k].at >= hi - 0.25) continue;
+    if (!an_hears_k(ly, me, k) || AN[k].at < lo - 0.25 || AN[k].at >= hi - 0.25) continue;
     float at = (float)(AN[k].at - lo); if (at < 0.0f) at = 0.0f;
     o[n].at = at; o[n].len = AN[k].open ? 2.0f : AN[k].len; o[n].note = AN[k].note; o[n].vel = AN[k].vel; n++;
   }

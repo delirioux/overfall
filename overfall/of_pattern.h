@@ -64,7 +64,7 @@ static void pt_form_back(void)
   memcpy(S.sec_type, pt_form.sec_type, sizeof S.sec_type); memcpy(S.sec_len, pt_form.sec_len, sizeof S.sec_len);
   memcpy(S.progs, pt_form.progs, sizeof S.progs);
   pt_form_kept = 0;
-  sec_bright = 0.0f;
+  sec_bright_t = 0.0f;
 }
 
 /* the section a pattern was caught in: a song of that one section, as long as the pattern (its fills, its push, the
@@ -73,7 +73,7 @@ static void pt_sect(int k)
 {
   pt_form_keep();
   S.keychg = 0; S.jump = 0;
-  if (PT[k].sect >= SC_COUNT) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; sec_bright = 0.0f; return; }
+  if (PT[k].sect >= SC_COUNT) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; sec_bright_t = 0.0f; return; }
   S.form = FORM_JAM; S.nsec = 1; S.sec = 0; S.sec_bar = 0;
   S.sec_type[0] = PT[k].sect; S.sec_len[0] = (uint8_t)pt_bars_of(k);
   song_bright(PT[k].sect, 0, pt_bars_of(k));
@@ -212,6 +212,11 @@ static void pt_apply(int k)
   float bpm = S.h.bpm;
   if (p->h.comp && S.h.comp && p->h.comp != S.h.comp && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* another composition's: its own tempo */
   S.h = p->h; S.h.bpm = bpm;
+  if (p->h.style1 && p->h.style1 - 1 < ST_COUNT && p->h.style1 - 1 != S.style) {   /* a part of another style (THE DEMO): its style's
+                                                            ways for what is written in it now – GENERATE, NEW CHORDS (25 Nov: the jazz part's bass got NU-METAL's riff) */
+    int st = p->h.style1 - 1;
+    S.style = (uint8_t)st; S.dstyle = STY[st].dstyle; S.bstyle = STY[st].bstyle; S.htags = ST_HTAGS[st];
+  }
   if (p->h.meter1 && (p->h.meter1 - 1) % MT_COUNT != g_meter) {   /* its METER: its parts are laid out on it */
     int m = (p->h.meter1 - 1) % MT_COUNT; S.meter = (uint8_t)m; g_meter = m; g_bl = MT_BL[m]; pt_mt_new = 1;
   }                                 /* the tempo is the session's (a composition of another tempo brings it) */
@@ -479,6 +484,11 @@ static void pt_from_form(int playing)
     if (i == last_ch && map[t] >= 0) {
       int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
       if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); pt_capture(k, pb); PT[k]._r |= 0x80;
+        int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
+    }
+    if (map[t] >= 0 && S.arc_on) {                       /* ARC: a section that comes back, a step further – the band evolved once */
+      int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
+      if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); comp_evolve(); pt_capture(k, pb); PT[k]._r |= 0x80; map[t] = k;
         int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
     }
     if (map[t] < 0) {

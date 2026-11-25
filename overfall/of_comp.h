@@ -32,7 +32,7 @@ static const uint8_t PROGS[][OF_BARS] = {
 static const int8_t CQ_MODE[CQ_COUNT][7] = {
   { 0, 2, 4, 5, 7, 9, 11 }, { 0, 2, 4, 6, 7, 9, 11 }, { 0, 2, 3, 5, 7, 9, 10 },
   { 0, 2, 4, 5, 7, 9, 10 }, { 0, 1, 3, 5, 6, 8, 10 }, { 0, 2, 5, 5, 7, 9, 10 } };
-static uint8_t cs_on, cs_ext, cs_kind;
+static uint8_t cs_on, cs_ext, cs_kind, cs_xok = 1;   /* (cs_xok: this bar may wear an extension, ext_bar_ok) */
 static uint8_t cs_maxlv = CH_LV_N;      /* a holding part (cs_plain): the CHORDS knob a seventh at most */
 static int8_t cs_sc[7];
 /* the scale's own kind of chord on a degree */
@@ -47,6 +47,7 @@ static void cs_begin(int bar)
   bar = ((bar % OF_MAXBARS) + OF_MAXBARS) % OF_MAXBARS;
   int x = S.hx[bar], q = S.hq[bar] & 15;
   cs_ext = (uint8_t)(S.hq[bar] >> 4); cs_on = 0; cs_kind = 0; cs_maxlv = CH_LV_N;
+  cs_xok = (uint8_t)ext_bar_ok(S.h.prog, bar);
   if (!x && !q) return;
   int deg = S.h.prog[bar] % 7;
   int root = x ? x - 1 : SCALE[S.h.scale % S_COUNT][deg];
@@ -60,7 +61,7 @@ static void cs_begin(int bar)
   for (int i = 0; i < 7; i++) { int j = deg + i; cs_sc[j % 7] = (int8_t)(root + CQ_MODE[q][i] - (j >= 7 ? 12 : 0)); }
   cs_on = 1;
 }
-static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; cs_maxlv = CH_LV_N; }
+static void cs_end(void) { cs_on = 0; cs_ext = 0; cs_kind = 0; cs_maxlv = CH_LV_N; cs_xok = 1; }
 /* a part that holds or repeats the chord (pads, plucks): a seventh at most, the ninths and up are the chords' alone */
 static void cs_plain(void) { if (cs_ext > CE_7) cs_ext = cs_ext == CE_ADD9 ? CE_TRIAD : CE_7; cs_maxlv = 1; }
 
@@ -278,11 +279,24 @@ static const of_sprog SPROGS[] = {
   { SB(ST_COSMIC), 1, 1, { CP(0, m_, 0), CP(8, M_, 0), CP(5, m_, 0), CP(7, M_, 0) } },
   { SB(ST_COSMIC), 0, 1, { CP(0, s_, 0), CP(0, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
   /* bossa nova */
+  /* DOWNTEMPO: slow, warm sevenths and ninths that drift (22 Nov) */
+  { SB(ST_DOWNTEMPO), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(3, M_, CE_7), CP(10, M_, CE_ADD9) } },
+  { SB(ST_DOWNTEMPO), 1, 3, { CP(0, m_, CE_7), CP(5, m_, CE_9), CP(0, m_, CE_7), CP(5, m_, CE_9) } },
+  { SB(ST_DOWNTEMPO), 0, 2, { CP(0, M_, CE_7), CP(5, M_, CE_7), CP(9, m_, CE_7), CP(5, M_, CE_9) } },
+  { SB(ST_DOWNTEMPO), 0, 2, { CP(2, m_, CE_9), CP(7, D_, CE_9), CP(0, M_, CE_7), CP(0, M_, CE_7) } },
   { SB(ST_BOSSA), 0, 3, { CP(5, M_, CE_7), CP(4, m_, CE_7), CP(2, m_, CE_7), CP(7, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 3, { CP(0, M_, CE_7), CP(2, D_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 2, { CP(0, M_, CE_7), CP(3, M_, CE_7), CP(2, m_, CE_7), CP(1, D_, CE_7) } },
   { SB(ST_BOSSA), 0, 2, { CP(2, m_, CE_9), CP(7, D_, CE_9), CP(0, M_, CE_9), CP(0, M_, CE_9) } },
   { SB(ST_BOSSA), 1, 2, { CP(0, m_, CE_7), CP(5, m_, CE_7), CP(2, o_, CE_7), CP(7, D_, CE_7) } },
+  /* NU-METAL: minor and heavy – i bVI bIII bVII, the half step down, the pedal and its fall (24 Nov) */
+  { SB(ST_NUMETAL) | SB(ST_NUBALLAD), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 3, { CP(0, m_, 0), CP(0, m_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 2, { CP(0, m_, 0), CP(1, M_, 0), CP(0, m_, 0), CP(8, M_, 0) } },
+  { SB(ST_NUMETAL), 1, 2, { CP(0, m_, 0), CP(5, m_, 0), CP(8, M_, 0), CP(7, m_, 0) } },
+  { SB(ST_NUMETAL) | SB(ST_NUBALLAD), 1, 2, { CP(8, M_, 0), CP(10, M_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
+  { SB(ST_NUBALLAD), 1, 3, { CP(0, m_, CE_ADD9), CP(8, M_, CE_ADD9), CP(5, m_, 0), CP(10, M_, 0) } },
+  { SB(ST_NUBALLAD), 1, 2, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, CE_ADD9), CP(10, M_, 0) } },
 };
 #define N_SPROGS (int)(sizeof SPROGS / sizeof SPROGS[0])
 #undef M_
@@ -291,9 +305,9 @@ static const of_sprog SPROGS[] = {
 #undef o_
 #undef s_
 /* per style: how many bars a chord lasts, the least extension a chord has (CE_7: never a plain triad), the most */
-static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1 };
-static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7 };
-static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13 };
+static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1 };
+static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7, 0, 0 };
+static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9, CE_TRIAD, CE_ADD9 };
 static int prog_hold(void) { return st_real(S.style) ? ST_HOLD[S.style] : 1; }
 
 /* is a chord the scale's own (root and kind)? */
@@ -386,6 +400,10 @@ static int chord_notes(int deg, int sevenths, int centre, uint8_t *out)
   static const uint8_t TONES[CE_COUNT][4] = { { 0, 2, 4, 6 }, { 0, 2, 4, 255 }, { 0, 2, 4, 6 }, { 0, 2, 6, 8 },
                                               { 0, 2, 6, 10 }, { 0, 2, 6, 12 }, { 0, 2, 4, 8 } };
   int e = cs_ext < CE_COUNT ? cs_ext : 0;
+  if (!cs_xok) {                                         /* a plain bar: a triad (a dominant keeps its seventh; your own chords as you set them) */
+    if (!S.h.user && e != CE_AUTO && cs_kind != CQ_DOM) e = CE_AUTO;
+    if (e == CE_AUTO) sevenths = 0;
+  }
   if (sevenths > cs_maxlv) sevenths = cs_maxlv;
   if (sevenths > 1 && cs_kind) sevenths = 1;            /* (a chord from outside the key: a seventh at most) */
   if (e == CE_AUTO && sevenths >= 2) e = ext_up(deg, sevenths, SCALE[S.h.scale % S_COUNT]);
@@ -409,7 +427,7 @@ static int chord_mood(const of_layer *ly, int deg, int n, int centre, uint8_t *c
 {
   float mo = ly->feel[F_MOOD];
   if (cs_ext > CE_TRIAD) return n;                       /* (a chord with its extension chosen: as it is) */
-  if (mo < 0.35f) {
+  if (mo < 0.35f && cs_xok) {                            /* (tense: on the bars that may wear it) */
     int extra[2] = { sc_note(deg + 8, 4), sc_note(deg + 6, 4) };
     int want = mo < 0.15f ? 2 : 1;
     for (int k = 0; k < want && n < OF_POLY; k++) {
@@ -466,11 +484,54 @@ static void clear_bar(of_layer *ly, int bar)
 }
 
 /* ---- the styles' beats and bass lines (NEW SONG, of_style.h); 0 = Overfall's own as before ---------------------- */
-enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_COUNT };
-static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA" };
-enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_COUNT };
-static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA" };
+enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_METAL, DS_COUNT };
+static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA", "METAL" };
+enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_RIFF, BS_COUNT };
+static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA", "RIFF" };
 
+/* VARIATION where a part was chosen by its seed alone (23 Nov: CHORDS, PAD, SFX and the plain DRUMS ignored it): 0 = the part as made; others another rhythm (its
+   seed), another inversion (var % 3: the lowest notes an octave up) and voicing (var / 3 % 3: open – the top up an
+   octave – or deeper – the bottom down one) */
+static uint32_t var_seed(const of_layer *ly) { return ly->seed + ly->var * 2654435761u; }
+static void var_voice(const of_layer *ly, uint8_t *c, int n)
+{
+  if (!ly->var || n < 2) return;
+  int inv = ly->var % 3, sp = ly->var / 3 % 3;
+  for (int k = 0; k < inv && k < n - 1; k++) c[k] += 12;
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && c[j - 1] > c[j]; j--) { uint8_t t = c[j]; c[j] = c[j - 1]; c[j - 1] = t; }
+  if (sp == 1 && c[n - 1] < 104) c[n - 1] += 12;
+  else if (sp == 2 && c[0] > 36) c[0] -= 12;
+}
+/* ---- NU-METAL's riff (24 Nov): one riff a groove, the guitar, the bass and the kick on it. X an open power chord (the
+ * bar's chord), x a palm-muted chug on the low tonic (drop-tuned: D2 .. C#3), . rest. The fourth bar of four: another. */
+static const char *const NM_RIFF[6] = { "X..x..x.X..x.x..", "X.xx.xx.X.xx.x.x", "X...x.x.X...x.xx",
+                                        "X..X..X.x.x.X...", "Xxx.Xxx.Xx.xX...", "X.x.x..xX.x.x..x" };
+static int nm_ballad(void) { return S.style == ST_NUBALLAD; }
+static const char *nm_riff(int bar) { int k = (int)((S.seed >> 5) % 6u); return NM_RIFF[(bar & 3) == 3 ? (k + 1) % 6 : k]; }
+static int nm_low(int n) { return 38 + ((n - 38) % 12 + 12) % 12; }            /* into drop D: 38 .. 49 */
+static int nm_heavy(const of_layer *ly) { return ly->feel[F_ENERGY] >= 0.5f && !nm_ballad(); }   /* chugs; else open chords held */
+static int nm_amp(const of_layer *ly) { return ly->engine == E_PHYS && ly->patch.p.pm.type == PM_DGTR; }
+/* the guitar: power chords on the riff (root, fifth, octave) – held open where it is calm */
+static void gen_nm_guitar(of_layer *ly, int bar)
+{
+  float e = ly->feel[F_ENERGY];
+  of_step *b = &ly->part[bar * OF_STEPS];
+  int ve = (int)(78 + 40 * e), tonic = nm_low(S.h.root), root = nm_low(sc_note(S.h.prog[bar % OF_MAXBARS], 2));
+  if (!nm_heavy(ly)) {                                   /* open: the chord on one (and three, a bit busier) */
+    int half = ly->feel[F_DENSITY] > 0.45f;
+    for (int h = 0; h < (half ? 2 : 1); h++) { int s = h * 8, n[3] = { root, root + 7, root + 12 };
+      for (int k = 0; k < 3; k++) step_add(&b[s], n[k], ve - 6, half ? 31 : 63); }
+    return;
+  }
+  const char *R = nm_riff(bar);
+  for (int s = 0; s < 16; s++) {
+    if (R[s] == '.') continue;
+    int nx = s + 1; while (nx < 16 && R[nx] == '.') nx++;
+    int open = R[s] == 'X', n = open ? root : tonic, len = open ? (nx - s) * 4 - 1 : 3;
+    step_add(&b[s], n, open ? ve : ve - 14, len); step_add(&b[s], n + 7, open ? ve : ve - 14, len);
+    if (open) step_add(&b[s], n + 12, ve - 6, len);
+  }
+}
 static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 {
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
@@ -486,6 +547,18 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     if (ds == DS_SPARSE && dn > 0.3f) for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2);
     if (last && cx > 0.5f && ds != DS_SPARSE) for (int s = 12; s < 16; s++) if (of_rf(r) < 0.35f + cx * 0.4f) step_add(&b[s], 38, ve - 20 + s * 2, 2);
     break;
+  case DS_METAL: {                                       /* NU-METAL: the kick on the riff, the snare on two and four (half time:
+                                                            three) – slow or calm: half time; loud: the ride and the crash */
+    int half = nm_ballad() || e < 0.4f;
+    const char *R = nm_riff(bar);
+    for (int s = 0; s < 16; s++) if (R[s] == 'X' || (R[s] == 'x' && e > 0.6f)) step_add(&b[s], 36, R[s] == 'X' ? ve + 8 : ve - 4, 3);
+    if (!half) { step_add(&b[4], 38, ve + 10, 5); step_add(&b[12], 38, ve + 10, 5); } else step_add(&b[8], 38, ve + 10, 6);
+    if (e > 0.7f && !half) for (int s = 0; s < 16; s += 2) step_add(&b[s], 51, s % 4 ? ve - 30 : ve - 18, 3);
+    else for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, s % 4 ? ve - 34 : ve - 20, 2);
+    if (bar % 2 == 0 && e > 0.55f) step_add(&b[0], 49, ve, 8);   /* a crash every other bar */
+    if (dn > 0.6f && !half) for (int s = 6; s < 16; s += 8) if (of_rf(r) < cx * 0.5f) step_add(&b[s], 38, 34 + of_ri(r, 12), 2);   /* ghosts */
+    if (last && cx > 0.35f) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) step_add(&b[s], T[s - 12], ve - 6, 3); }
+    break; }
   case DS_BREAK: case DS_DNB: {
     static const uint8_t K[3][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 3, 10, 255 } };
     const uint8_t *k = K[ds == DS_DNB ? 0 : (ly->seed >> 3) % 3];
@@ -590,19 +663,30 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     step_set(&b[0], root, vel, 6); step_set(&b[8], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, 6);
     if (of_rf(r) < cx * 0.6f) step_set(&b[12], root + 12 > 52 ? root : root + 12, vel - 18, 3);
     break;
+  case BS_RIFF: {                                          /* NU-METAL: under the guitar's riff, the octave below; calm: held */
+    int tonic = nm_low(S.h.root) - 12, rt = nm_low(sc_note(deg, 2)) - 12;
+    if (!nm_heavy(ly)) { step_set(&b[0], rt, vel - 5, nm_ballad() ? 63 : 31); if (!nm_ballad()) step_set(&b[8], rt, vel - 10, 31); break; }
+    const char *R = nm_riff(bar);
+    for (int s = 0; s < 16; s++) {
+      if (R[s] == '.') continue;
+      int nx = s + 1; while (nx < 16 && R[nx] == '.') nx++;
+      step_set(&b[s], R[s] == 'X' ? rt : tonic, R[s] == 'X' ? vel : vel - 12, R[s] == 'X' ? (nx - s) * 4 - 1 : 3);
+    }
+    break; }
   case BS_BOSSA:                                           /* root, the fifth on the and of two, root, the fifth again */
     step_set(&b[0], root, vel - 5, 10); step_set(&b[6], fifth, vel - 15, 2); step_set(&b[8], fifth, vel - 8, 10); step_set(&b[14], root, vel - 15, 2);
     break;
   case BS_WALK: {                                          /* quarter notes: the root, a step, the fifth, a step to the next chord */
     int nb = (bar + 1) % prog_len(&S.h), next = S.h.prog[nb];
-    int to;
+    int to, ap, up = of_ri(r, 2);
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);
-      cs_begin(nb); to = sc_note(next, 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }   /* (its own colour) */
+      cs_begin(nb); to = sc_note(next, 1); ap = sc_note(next + (up ? 1 : -1), 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }   /* (its own colour) */
     if (to < 33) to += 12;
+    while (ap < to - 6) ap += 12; while (ap > to + 6) ap -= 12;   /* the step to the next root: a note of the key, not a semitone off it (23 Nov) */
     step_set(&b[0], root, vel, 14);
     step_set(&b[4], sc_note(deg + 1 + of_ri(r, 2), 1) + (sc_note(deg + 1, 1) < root ? 12 : 0), vel - 10, 14);
     step_set(&b[8], fifth, vel - 6, 14);
-    step_set(&b[12], to + (of_ri(r, 2) ? 1 : -1), vel - 10, 14);
+    step_set(&b[12], ap, vel - 10, 14);
     break; }
   default: break;
   }
@@ -618,18 +702,18 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
   if (e > 0.55f) { for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ve + 8, 4); }
   else {
     static const uint8_t K[][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 8, 255, 255 }, { 0, 6, 8, 14 } };
-    const uint8_t *k = K[(ly->seed >> 3) % 4];
+    const uint8_t *k = K[(var_seed(ly) >> 3) % 4];
     for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 8, 4);
   }
   /* backbeat: snare or clap */
-  int bb = (ly->seed & 1) ? 39 : 38;
+  int bb = (var_seed(ly) & 1) ? 39 : 38;
   step_add(&b[4], bb, ve, 4); step_add(&b[12], bb, ve, 4);
   /* ghosts */
   for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn * cx * 0.35f) step_add(&b[s], 38, 34 + of_ri(r, 14), 2);
   /* hats */
   if (dn < 0.35f) { for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 10 : ve - 30, 2); }
   else for (int s = 0; s < 16; s++) step_add(&b[s], 42, (s % 2 == 0) ? ve - 18 : ve - 42 + of_ri(r, 10), 2);
-  if (e > 0.6f && (ly->seed & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
+  if (e > 0.6f && (var_seed(ly) & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
   /* a fill at the end of the last bar */
   if (bar == OF_BARS - 1 && cx > 0.4f) {
     static const uint8_t F[] = { 47, 47, 45, 41 };
@@ -637,8 +721,62 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
   }
 }
 
+/* ---- the percussion's own (24 Nov): CONGAS (a tumbao: the muted high one on the beats, the slap on the backbeat, the
+ * low one open on the last beat), CLAVES (the son clave over two bars – 3 then 2; BOSSA's), COWBELL (the beats, the
+ * ands as it gets busy), TAMBOURINE (sixteenths shaken, the backbeat hit), TOMS (low on the beats, the mid one between,
+ * a roll down into the next bar). On any bar: kind[s] 2 a beat, 1 a pulse, 0 between; AUTO: the style's own */
+static int pk_of(const of_layer *ly)
+{
+  if (ly->pkind == PK_SHAKER) return PK_AUTO;           /* (shakers and rims: gen_perc's own) */
+  if (ly->pkind && ly->pkind < PK_COUNT) return ly->pkind;
+  int t = S.style;
+  return t == ST_LATIN ? PK_CONGAS : t == ST_BOSSA ? PK_CLAVES : (t == ST_DISCO || t == ST_80S) ? PK_TAMB : PK_AUTO;
+}
+static void pk_write(of_layer *ly, of_step *b, int W, const uint8_t *kind, int bar, uint32_t *r, int pk)
+{
+  float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
+  int ve = (int)(60 + 45 * e), nb = 0, bi[32], last = 0;
+  for (int s = 0; s < W; s++) { if (kind[s] == 2) nb++; bi[s] = nb - 1; }   /* (each step's beat) */
+  last = nb - 1;
+  for (int s = 0; s < W; s++) {
+    int k = kind[s], i = bi[s] < 0 ? 0 : bi[s];
+    switch (pk) {
+    case PK_CONGAS:
+      if (k == 2) step_add(&b[s], i == last ? 64 : (i & 1) ? 63 : 62, i == last ? ve : (i & 1) ? ve + 5 : ve - 25, 3);
+      else if (k == 1) { if (i == last) step_add(&b[s], 64, ve - 5, 3); else if (of_rf(r) < 0.3f + dn * 0.5f) step_add(&b[s], of_rf(r) < cx * 0.4f ? 63 : 62, ve - 28, 2); }
+      else if (dn > 0.6f && of_rf(r) < (dn - 0.6f) * 1.5f) step_add(&b[s], 62, ve - 35, 2);
+      break;
+    case PK_CLAVES: {
+      int hit = 0;
+      if (W == 16) { static const uint8_t SON[2][3] = { { 0, 6, 12 }, { 4, 8, 255 } }, BOS[2][3] = { { 0, 6, 12 }, { 4, 10, 255 } };
+        const uint8_t *P = (S.style == ST_BOSSA ? BOS : SON)[bar & 1]; for (int j = 0; j < 3; j++) if (P[j] == s) hit = 1; }
+      else if (bar & 1) hit = k == 2 && (i == 1 || (i == nb - 2 && nb > 3));
+      else hit = (k == 2 && (i == 0 || i == last)) || (k == 1 && i == nb / 2 - 1);
+      if (hit) step_add(&b[s], 75, ve, 2);
+      break; }
+    case PK_COWBELL:
+      if (k == 2) step_add(&b[s], 56, i == 0 ? ve + 5 : ve - 5, 3);
+      else if (k == 1 && of_rf(r) < 0.15f + dn * 0.7f) step_add(&b[s], 56, cx > 0.5f ? ve : ve - 20, 2);
+      break;
+    case PK_TAMB:
+      if (k == 2) step_add(&b[s], 54, (i & 1) ? ve + 8 : ve - 12, 3);
+      else if (k == 1) step_add(&b[s], 54, ve - 18, 2);
+      else if (of_rf(r) < dn * 0.9f) step_add(&b[s], 54, ve - 32, 2);
+      break;
+    case PK_TOMS:
+      if (k == 2) step_add(&b[s], (i & 1) && cx > 0.3f ? 47 : 43, i == 0 ? ve + 5 : ve - 8, 4);
+      else if (k == 1 && of_rf(r) < 0.2f + dn * 0.5f) step_add(&b[s], 47, ve - 20, 3);
+      if ((bar & 3) == 3 && i == last && k != 2 && of_rf(r) < 0.3f + cx * 0.6f) step_add(&b[s], s == W - 1 ? 43 : 48, ve - 5, 3);   /* (into the next phrase) */
+      break;
+    default: break;
+    }
+  }
+}
+
 static void gen_perc(of_layer *ly, int bar, uint32_t *r)
 {
+  { int pk = pk_of(ly);
+    if (pk) { uint8_t K[16]; for (int s = 0; s < 16; s++) K[s] = (uint8_t)(s % 4 == 0 ? 2 : s % 2 == 0 ? 1 : 0); pk_write(ly, &ly->part[bar * OF_STEPS], 16, K, bar, r, pk); return; } }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   int ve = (int)(55 + 45 * e);
@@ -681,16 +819,19 @@ static void gen_bass(of_layer *ly, int bar, uint32_t *r)
 
 static void gen_chords(of_layer *ly, int bar, uint32_t *r)
 {
+  if (nm_amp(ly)) { gen_nm_guitar(ly, bar); (void)r; return; }   /* an amp guitar on CHORDS: power chords on the riff */
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
+  var_voice(ly, c, n);
   static const uint8_t T[][8] = {
     { 0, 255 }, { 0, 8, 255 }, { 2, 6, 10, 14, 255 }, { 0, 3, 6, 8, 11, 14, 255 }, { 0, 6, 8, 14, 255 },
   };
   static const uint8_t LEN[] = { 60, 24, 6, 8, 10 };
-  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
+  uint32_t sd = var_seed(ly);
+  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(sd % 2) : (int)(1 + (sd % 4));
   if (t > 4) t = 4;
   (void)r;
   for (int i = 0; T[t][i] != 255; i++) {
@@ -709,6 +850,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
     cs_plain();
     int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
     n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+    var_voice(ly, c, n);
     for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(50 + 25 * ly->feel[F_ENERGY]), amb_len(bar));
     if (!b[0].hand) b[0].len = (uint8_t)amb_len(bar);
     (void)r; return;
@@ -718,6 +860,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
   cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+  var_voice(ly, c, n);
   (void)r;
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)(55 + 30 * ly->feel[F_ENERGY]), 63);
   if (!b[0].hand) b[0].len = 63;
@@ -728,10 +871,17 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   (void)r;
   if (amb()) { if (chord_start(bar)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
+  if (ly->engine == E_PHYS && ly->patch.p.pm.type == PM_SCRATCH) {   /* SCRATCHES: the DJ answers the riff – the bar's end, more as it gets loud */
+    float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY];
+    int n = sc_note(S.h.prog[bar], 4), ve = (int)(70 + 40 * e);
+    if ((bar & 1) || e > 0.75f) { step_add(&b[12], n, ve, 7); step_add(&b[14], n + 5, ve - 6, 7); }
+    if ((bar & 3) == 3 && dn > 0.4f) { step_add(&b[8], n, ve - 4, 15); }
+    return;
+  }
   if (bar % 2) return;
-  int deg = S.h.prog[bar];
-  step_add(&b[0], sc_note(deg, 4), 60, 127);
-  step_add(&b[0], sc_note(deg + 4, 4), 60, 127);
+  int deg = S.h.prog[bar], iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
+  step_add(&b[0], sc_note(deg, 4 + oc), 60, 127);
+  step_add(&b[0], sc_note(deg + iv, 4 + oc), 60, 127);
 }
 
 static void gen_pluck(of_layer *ly, int bar, uint32_t *r)
@@ -906,6 +1056,12 @@ static int fr_make(int rate, of_frame *f)
     { 4, { 3, 3, 3, 3 }, { 2, 0, 1, 0 }, 0x05, 0x0A },          /* 12/8 */
     { 5, { 2, 2, 2, 2, 2 }, { 2, 0, 0, 1, 0 }, 0x09, 0x14 },    /* 5/4: three and two */
     { 3, { 2, 2, 3 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: two, two and three */
+    { 2, { 2, 3 }, { 2, 1 }, 0x01, 0x02 },                      /* 5/8: two and three */
+    { 2, { 3, 2 }, { 2, 1 }, 0x01, 0x02 },                      /* 5/8: three and two */
+    { 3, { 3, 3, 2 }, { 2, 1, 1 }, 0x03, 0x04 },                /* 8/8: three, three and two – the kick on the first two, the snare on the two */
+    { 3, { 3, 2, 3 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 8/8: three, two and three */
+    { 3, { 3, 2, 2 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: three, two and two */
+    { 3, { 2, 3, 2 }, { 2, 1, 1 }, 0x05, 0x02 },                /* 7/8: two, three and two */
   };
   int m = g_meter % MT_COUNT, trip = rate == RT_8T || rate == RT_16T;
   memset(f, 0, sizeof *f);
@@ -979,12 +1135,12 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     if (ds == DS_SPARSE) { if (i == 0) step_add(&b[0], 36, ve - 15, 4); continue; }
     if (four || ((f->kick >> i) & 1)) step_add(&b[f->at[i]], 36, ve + 8, 4);
   }
-  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && ((ly->seed >> 3) & 1))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
+  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && ((var_seed(ly) >> 3) & 1))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
     int kb = 0; for (int i = 1; i < nb && !kb; i++) if ((f->kick >> i) & 1) kb = i;
     step_add(&b[fr_lp(f, kb ? kb : nb > 2 ? nb - 2 : 0)], 36, ve, 4);
   }
   /* the backbeat */
-  int bb = ds == DS_DISCO ? 38 : (ly->seed & 1) ? 39 : 38;
+  int bb = ds == DS_DISCO ? 38 : (var_seed(ly) & 1) ? 39 : 38;
   for (int i = 0; i < nb; i++) {
     if (ds == DS_SPARSE) break;
     if (waltz && i > 0) { step_add(&b[f->at[i]], bb, ve - 18, 4); continue; }
@@ -1001,7 +1157,7 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     if (f->trip && !every && k == 1) { int i = 0; while (i + 1 < nb && f->at[i + 1] <= s) i++; if (s != fr_lp(f, i)) continue; }   /* (a shuffle) */
     step_add(&b[s], 42, k == 2 ? ve - 18 : k == 1 ? ve - 26 : ve - 42 + of_ri(r, 10), 2);
   }
-  if ((ds == DS_FOUR || ds == DS_DISCO || (e > 0.6f && (ly->seed & 4))) && ds != DS_SPARSE)
+  if ((ds == DS_FOUR || ds == DS_DISCO || (e > 0.6f && (var_seed(ly) & 4))) && ds != DS_SPARSE)
     for (int i = 0; i < nb; i++) { of_step *st = &b[fr_lp(f, i)]; if (st->hand) continue; if (st->n == 1 && st->note[0] == 42) st->n = 0; step_add(st, 46, ve - 20, 6); }
   /* a fill on the last beat of the last bar: a run down the toms (80S: always) */
   if (fill || (last && ds == DS_80S)) {
@@ -1013,6 +1169,7 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
 
 static void fg_perc(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
 {
+  { int pk = pk_of(ly); if (pk) { pk_write(ly, &ly->part[bar * f->W], f->W, f->kind, bar, r, pk); return; } }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * f->W];
   int ve = (int)(55 + 45 * e), rims = 0;
@@ -1065,12 +1222,13 @@ static void fg_bass(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     return;
   case BS_BOSSA: for (int i = 0; i < nb; i++) { step_set(&b[f->at[i]], i & 1 ? fifth : root, vel - (i ? 8 : 5), fr_len(P * 2)); if (i & 1 || i == nb - 1) step_set(&b[fr_lp(f, i)], i & 1 ? root : fifth, vel - 15, 2); } return;
   case BS_WALK: {                                         /* a note a beat: the root, steps up, the last one leading to the next chord */
-    int nbar = (bar + 1) % prog_len(&S.h), next = S.h.prog[nbar], to;
+    int nbar = (bar + 1) % prog_len(&S.h), next = S.h.prog[nbar], to, ap, up = of_ri(r, 2);
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);
-      cs_begin(nbar); to = sc_note(next, 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
+      cs_begin(nbar); to = sc_note(next, 1); ap = sc_note(next + (up ? 1 : -1), 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
     if (to < 33) to += 12;
+    while (ap < to - 6) ap += 12; while (ap > to + 6) ap -= 12;   /* (a note of the key, 23 Nov) */
     for (int i = 0; i < nb; i++) {
-      int nt = i == 0 ? root : i == nb - 1 ? to + (of_ri(r, 2) ? 1 : -1) : i == nb / 2 ? fifth : sc_note(deg + i + of_ri(r, 2), 1);
+      int nt = i == 0 ? root : i == nb - 1 ? ap : i == nb / 2 ? fifth : sc_note(deg + i + of_ri(r, 2), 1);
       while (nt < root - 5) nt += 12;
       step_set(&b[f->at[i]], nt, i ? vel - 8 : vel, fr_len(fr_end(f, i) - f->at[i]) - 2);
     }
@@ -1103,9 +1261,11 @@ static void fg_chords(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   uint8_t c[4];
   int n = chord_notes(S.h.prog[bar], (cx > 0.4f ? S.h.sevenths : 0), 64, c);
   n = chord_mood(ly, S.h.prog[bar], n, 64, c);
-  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(ly->seed % 2) : (int)(1 + (ly->seed % 4));
+  var_voice(ly, c, n);
+  uint32_t sd = var_seed(ly);
+  int t = dn < 0.3f ? 0 : e > 0.6f ? 2 + (int)(sd % 2) : (int)(1 + (sd % 4));
   if (t > 4) t = 4;
-  if (nb == 3 && !f->comp && t == 1 && (ly->seed & 8)) t = 4;   /* 3/4: pah-pah now and then */
+  if (nb == 3 && !f->comp && t == 1 && (sd & 8)) t = 4;   /* 3/4: pah-pah now and then */
   int vel = (int)(68 + 40 * e);
   for (int s = 0; s < W; s++) {
     int k = f->kind[s], i = 0; while (i + 1 < nb && f->at[i + 1] <= s) i++;
@@ -1133,6 +1293,7 @@ static void fg_pad(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
+  var_voice(ly, c, n);
   int len = fr_len((amb() ? chord_run(bar) : 1) * f->W);
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)((amb() ? 50 : 55) + (amb() ? 25 : 30) * ly->feel[F_ENERGY]), len);
   if (!b[0].hand) b[0].len = (uint8_t)len;
@@ -1145,8 +1306,9 @@ static void fg_texture(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   int deg = S.h.prog[bar];
   if (amb()) { if (chord_start(bar)) step_add(&b[0], sc_note(deg + 4, 4), 48, fr_len(chord_run(bar) * f->W)); return; }
   if (bar % 2) return;
-  step_add(&b[0], sc_note(deg, 4), 60, fr_len(2 * f->W));
-  step_add(&b[0], sc_note(deg + 4, 4), 60, fr_len(2 * f->W));
+  { int iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
+    step_add(&b[0], sc_note(deg, 4 + oc), 60, fr_len(2 * f->W));
+    step_add(&b[0], sc_note(deg + iv, 4 + oc), 60, fr_len(2 * f->W)); }
 }
 
 static void fg_pluck(of_layer *ly, int bar, uint32_t *r, const of_frame *f)

@@ -10,12 +10,12 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_CREDITS, M_COUNT };
+enum { M_XSTART, M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_LEARN, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_XWAV, M_XIMP, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD,
+  MI_HEAD, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_HEAD, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (SONG FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "ABOUT",
+  "THE START PAGE", "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "EXPORT", "IMPORT", "ABOUT",
 };
 /* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
 enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "0.6.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "0.7.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -49,13 +49,14 @@ static void about_value(int k, char *out)
 static const char *const CREDIT_LINE[][2] = {
   { "OVERFALL", "by delirioux" },
   { "BUILT WITH", "the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0" },
+  { "SPECIAL THANKS", "zvenson, for running thefirmwarehub.com and the challenge" },
   { "PITCH TRACKING", "YIN (de Cheveigne and Kawahara, 2002)" },
   { "KEY FINDING", "the Krumhansl-Kessler key profiles" },
   { "JINGLE BELLS", "James Lord Pierpont, 1857 (public domain)" },
   { "FREE SOFTWARE", "GPL-3.0-only: the source is yours to read" },
 };
 
-static int m_sel = M_TMIN, m_top;
+static int m_sel = M_MIDI, m_top;
 static int sp_sel, sp_from_menu;          /* (of_startui.h) the start page's choice; opened from the MENU */
 static int m_save_slot = 1, m_load_slot = 1, m_confirm = -1;   /* the slots in the frame; m_confirm: the row waiting for a second ENTER */
 
@@ -68,7 +69,7 @@ static void settings_save(void)
 }
 
 /* gone since 22 Nov (GENERATE and EVOLVE on HOME; a groove is a loop, a song your patterns): never shown, never picked */
-static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
+static int m_gone(int i) { return (i >= M_H_START && i <= M_REC) || i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD || i == M_H_SES || i == M_EXPORT || i == M_IMPORT; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
 static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD && !m_gone(i); }
 
 /* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
@@ -77,11 +78,14 @@ static int sec_end(int h) { int i = h + 1; while (i < M_COUNT && MENU_KIND[i] !=
 static const char *sec_what(int h)
 {
   switch (h) {
-  case M_H_START: return "NEW SONG, AN EMPTY ONE, ROLLED WITH THE NEW: SETTINGS, THE DEMO";
+  case M_XSTART: return "NEW, GENERATE, STEP BY STEP, COMPOSE, LOAD";
+  case M_H_START: return "STEP BY STEP, AN EMPTY ONE, ROLLED WITH THE NEW: SETTINGS, THE DEMO";
   case M_H_NOW: return "TEMPO, SWING, CHORDS, HAND PLAY, REC";
-  case M_H_SES: return "SAVE, LOAD, EXPORT, SONG FILES";
+  case M_H_SES: return "SAVE, LOAD, EXPORT, GROOVE FILES";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
+  case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
+  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE LANE";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
@@ -89,6 +93,9 @@ static const char *sec_what(int h)
 static void sec_open(int h)
 {
   if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
+  if (h == M_XSTART) { sp_from_menu = 1; sp_sel = 0; u_page = PG_START; return; }   /* THE START PAGE (25 Nov: NEW GROOVES, NOW PLAYING gone) */
+  if (h == M_XIMP) { sb_open_import(); u_page = PG_SAMPLES; return; }   /* IMPORT: a WAV from the media as an audio lane */
+  if (h == M_XWAV) { u_page = PG_EXPORT; xu_wav(); return; }   /* EXPORT: one push, no choices (of_exportui.h) */
   m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
   while (m_sel < M_COUNT - 1 && MENU_KIND[m_sel] != MI_HEAD && m_gone(m_sel)) m_sel++;   /* (a gone row first: the next one) */
 }
@@ -160,7 +167,7 @@ static void gig_open(void)
 
 static void empty_groove(void)
 {
-  ss_cur = -1;                                           /* (a new groove: its own place at its first save) */
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0; ui_groove_clean();                       /* (a new groove: its own place at its first save) */
   of_tmpl t; memset(&t, 0, sizeof t);
   t.style = ST_SURPRISE; t.key = (int8_t)(PUB.root % 12); t.scale = PUB.scale; t.bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f;
   t.plen = 4; for (int i = 0; i < 4; i++) t.prog[i] = PUB.prog[i] % 7;
@@ -179,7 +186,7 @@ static void empty_go(int a) { empty_groove(); if (a) { cmd_send(C_COMPOSER, 0, C
 static void new_groove(void)
 {
   if (gs_hold(new_go, 0)) return;                        /* (the groove now saved first) */
-  ss_cur = -1;
+  ss_cur = -1; gs_from_x = 0; gs_demo = 0; ui_groove_clean();
   uint64_t f = vibe_frames();
   cmd_send(C_NEW, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
   toast("A NEW GROOVE");
@@ -190,7 +197,7 @@ static int menu_event(const vibe_event *e)
   if (m_sec < 0) {                                       /* the list of sections */
     if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA) {
       int d = wl(e->value > 0 ? 1 : -1), i = m_hsel;
-      do { i += d; } while (i >= 0 && i < M_COUNT && MENU_KIND[i] != MI_HEAD);
+      do { i += d; } while (i >= 0 && i < M_COUNT && (MENU_KIND[i] != MI_HEAD || m_gone(i)));   /* (a gone group: skipped) */
       if (i >= 0 && i < M_COUNT) m_hsel = i;
       return 1;
     }
@@ -220,6 +227,7 @@ static int menu_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
     if (!ss_info_ok) ss_info_load();
     if (m_sel == M_SAVE) {
+      if (gs_demo) { toast("THE DEMO IS NOT SAVED: CHANGE IT ALL YOU LIKE"); return 1; }
       if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("ENTER AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
       m_confirm = -1; ss_save(m_save_slot); return 1;
     }
@@ -247,6 +255,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_EXPORT) u_page = PG_EXPORT;
     else if (m_sel == M_IMPORT) { sb_open_songs(); u_page = PG_SAMPLES; }
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
+    else if (m_sel == M_LEARN) { u_page = PG_MAIN; ml_arm(); }   /* (SHIFT + ENTER on HOME does it too – the Box has no ENTER) */
     else if (m_sel == M_HAND) u_page = PG_HAND;
     else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_song = 1; u_page = PG_CHORDS; }
     else if (m_sel == M_CREDITS) u_page = PG_CREDITS;
@@ -284,7 +293,7 @@ static void menu_value(int i, char *out)
   case M_SECTION: {
     if (!PUB.form) { const char *s = "-"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
     int n = 0; for (const char *s = SECT_NAME[PUB.sec_type % SC_COUNT]; *s; s++) out[n++] = *s;
-    out[n++] = ' '; vg_itoa(PUB.sec_bar + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(PUB.sec_len, out + n); n = (int)strlen(out);
+    { int sg = PUB.pt_mode == PT_SONG; out[n++] = ' '; vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, out + n); } n = (int)strlen(out);
     for (const char *s = "  ENTER: "; *s; s++) out[n++] = *s;
     for (const char *s = SECT_NAME[PUB.sec_next % SC_COUNT]; *s; s++) out[n++] = *s;
     out[n] = 0; break; }
@@ -317,6 +326,7 @@ static void menu_value(int i, char *out)
   case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (WITH PRIVATE CUE)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_LEARN: { const char *s = "ENTER: THEN A KNOB OR KEY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }
   case M_TEMPO: vg_itoa((int)(PUB.bpm + 0.5f), out); break;
@@ -372,7 +382,7 @@ static void draw_menu_sections(void)
   vg_rect(4, 46, 472, 234, PANEL);
   int y = 50;
   for (int h = 0; h < M_COUNT; h++) {
-    if (MENU_KIND[h] != MI_HEAD) continue;
+    if (MENU_KIND[h] != MI_HEAD || m_gone(h)) continue;
     int sel = h == m_hsel, rh = sel ? 48 : 36;            /* the one picked opens to say what is in it */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     vg_text(MENU_LABEL[h], 20, y + 3, OF_SEL(VG_BIG, sel), sel ? FOAM : TEXT2, VG_LEFT);
@@ -425,9 +435,9 @@ static void draw_menu(void)
   menu_value(m_sel, a);
   { int n = 0; while (a[n] && n < 18) n++; a[n] = 0; }       /* (what fits the frame below) */
   vg_itoa((int)(PUB.bpm + 0.5f), b);
-  const char *K[4] = { MENU_LABEL[m_sel], "TEMPO (A)", "SWING (B)", "" };
-  char sw[16]; menu_value(M_SWING, sw);
-  const char *Vv[4] = { a, b, sw, "" };
+  (void)b;
+  const char *K[4] = { MENU_LABEL[m_sel], "", "", "" };   /* (25 Nov: no TEMPO / SWING here – A and B are on HOME and the GROOVE lane) */
+  const char *Vv[4] = { a, "", "", "" };
   vg_rect(0, 254, 480, 26, BG);
   vg_rect(0, 238, 480, 42, PANEL);
   for (int i = 0; i < 3; i++) {

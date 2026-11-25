@@ -10,28 +10,35 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
-  { ST_CALM,      2, S_DORIAN,     MT_44,  90, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 0 D,  the way in */
-  { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 1 A,  PUMP, the filter breathing */
-  { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 2 E,  ARP, CHORUS */
-  { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 3 F,  7/8, DRIVE, CRUSH */
-  { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 4 Bb, a waltz in 13THS */
-  { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 5 G,  6/8, TAPE */
-  { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 1, MX_COSMIC },    /* 6 C#, 5/4, FLANGER */
-  { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 7 C,  the finale */
+  { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 2, MX_COSMIC },    /* 0 C#, the opening (25 Nov: the best part): 5/4, FLANGER */
+  { ST_COSMIC,    9, S_AEOLIAN,    MT_44, 116, -1, -1.0f,  8, 2, MX_JARRE },     /* 1 A,  Jarre's: the sequencer running, a phased string machine, a rhythm box */
+  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 2 D,  DOWNTEMPO's own smooth band (23 Nov) */
+  { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 3 A,  PUMP, the filter breathing, a melody on top */
+  { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 4 E,  ARP, CHORUS */
+  { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 5 F,  7/8, DRIVE, CRUSH */
+  { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 6 Bb, a waltz in 13THS */
+  { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 7 G,  6/8, TAPE */
+  { ST_DNB,       6, S_AEOLIAN,    MT_44, 172, -1, -1.0f,  8, 2, MX_DNB },       /* 8 F#, DRUM & BASS (25 Nov, for the ballad): high energy before the finale, a SYNC LEAD on top */
+  { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  80s pop, then a tone up (its own pad) */
+  { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_NONE },      /* 10 D, the way out: NU-METAL */
 };
 #define MK_N ((int)(sizeof MK / sizeof MK[0]))
-/* the song: the parts' pads in order (8: the finale a tone up), then SEGUEs out of these parts */
-static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
-static const uint8_t MK_SEGUE_FROM[] = { 3, 1, 0 };          /* (the slots, the last first: a SEGUE moves the ones after it) */
+/* the song: the parts' pads in order (MK_N: the finale a tone up), then SEGUEs out of these parts */
+static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };   /* (pads: a part's, MX_POP's key change the pad after it) */
+static const uint8_t MK_SEGUE_FROM[] = { 5, 0 };             /* (the slots, the last first: a SEGUE moves the ones after it; two pads each – 12 pads + 2 XFADEs = PT_N) */
+/* a part's pad: its index, one more after MX_POP (whose key change takes the pad after its own); a pad's part (-1: the key change) */
+static int mk_pad(int i) { int p = i; for (int k = 0; k < i; k++) if (MK[k].dress == MX_POP) p++; return p; }
+static int mk_part_of(int pad) { for (int i = 0; i < MK_N; i++) if (mk_pad(i) == pad) return i; return -1; }
 
 static int mk_step = -1, mk_part_i;
 static uint64_t mk_at;
 static void mk_log(const char *a, int n) { char t[64], b[12]; int k = 0; for (; *a && k < 40; a++) t[k++] = *a; if (n >= 0) { vg_itoa(n, b); t[k++] = ' '; for (const char *q = b; *q; q++) t[k++] = *q; } t[k] = 0; vibe_log(t); }
 static int mk_pre(const char *s, const char *w) { while (*w) if (*s++ != *w++) return 0; return 1; }
 static int mk_lane(int role) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == role) return l; return -1; }
+static int mk_lane_n(int role, int n) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == role && n-- == 0) return l; return -1; }
 static int mk_lane2(int r1, int r2) { int l = mk_lane(r1); return l >= 0 ? l : mk_lane(r2); }
 static void mk_pedal(int l, int i, int type, float a, float b, float c, float mix)
 {
@@ -69,6 +76,12 @@ static void mk_space(int l, int move, int bars, float depth, float dist)
   sp_set(l, 3, (float)move); sp_set(l, 4, (float)bars); sp_set(l, 5, depth); sp_set(l, 1, dist);
 }
 
+static void mk_snd(int l, const char *nm)
+{
+  if (l < 0) return;
+  uint16_t k = wz_find(nm);
+  if (k != TP_NONE) cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)k); else mk_log("MKDEMO NO SOUND ON LANE", l);
+}
 static void mk_dress(int d)
 {
   int dr = mk_lane(R_DRUMS), bs = mk_lane(R_BASS), ch = mk_lane(R_CHORDS), pd = mk_lane(R_PAD), ld = mk_lane2(R_LEAD, R_PLUCK), pc = mk_lane(R_PERC);
@@ -84,6 +97,7 @@ static void mk_dress(int d)
     if (bs >= 0) set_pump(bs, 0.35f);
     { int pids[64]; int l = lf_targets(pd, pids, 64) ? pd : ch; mk_lfo_sound(l, 0, "CUTOFF", "TONE", LFS_TRI, 6, 0.6f); }   /* the filter breathing */
     mk_pedal(pd, 0, PD_FILTER, 0.55f, 0.45f, 0.0f, 1.0f);
+    mk_space(ld, MV_SWAY, 2, 0.35f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);   /* the melody, a little wide */
     break;
   case MX_TRANCE:
     mk_arp(ch >= 0 ? ch : ld, 0, 3, 2);                                                /* UP, 1/16, 2 octaves */
@@ -92,12 +106,13 @@ static void mk_dress(int d)
     mk_lfo_sound(ld, 0, "CUTOFF", "TONE", LFS_SINE, 5, 0.4f);
     break;
   case MX_TECH:
-    mk_pedal(bs, 0, PD_DRIVE, 0.55f, 0.5f, 0.55f, 0.9f);
-    mk_pedal(pc, 0, PD_CRUSH, 0.35f, 0.45f, 0.3f, 0.7f);
+    mk_pedal(bs, 0, PD_DRIVE, 0.30f, 0.5f, 0.55f, 0.6f);   /* (softer, 23 Nov) */
+    mk_pedal(pc, 0, PD_CRUSH, 0.20f, 0.45f, 0.3f, 0.4f);
     if (ch >= 0) set_pump(ch, 0.6f);
     break;
   case MX_JAZZ:
     cmd_send(C_PROG, 0, PO2_SEV, 0, 4.0f);                    /* CHORDS: 13THS */
+    { uint16_t k = wz_find("GOSPEL ORGAN"); if (ch >= 0 && k != TP_NONE) cmd_send(C_PRESET, (uint8_t)ch, 0, 0, (float)k); else mk_log("MKDEMO NO ORGAN", ch); }   /* the chords on the GOSPEL ORGAN, its Leslie turning */
     mk_space(ld, MV_SWAY, 2, 0.4f, 0.3f);
     break;
   case MX_BOSSA:
@@ -106,9 +121,34 @@ static void mk_dress(int d)
     break;
   case MX_COSMIC:
     cmd_send(C_PROG, 0, PO2_SEV, 0, 2.0f);                    /* CHORDS: 9THS */
-    mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.15f, 0.7f, 0.6f, 0.6f);
+    mk_pedal(ld >= 0 ? ld : ch, 0, PD_FLANGER, 0.10f, 0.5f, 0.4f, 0.35f);   /* (lighter, 23 Nov) */
     mk_space(pd >= 0 ? pd : ch, MV_FLYBY, 4, 0.9f, 0.5f);
     mk_lfo_plain(ch, 0, LFD_PAN, LFS_SINE, 4, 0.6f);
+    break;
+  case MX_JARRE: {                                         /* the opening: the sequencer, the phased strings, the rhythm box */
+    int pl = mk_lane(R_PLUCK);
+    mk_snd(pl, "SEQ SQUARE"); mk_arp(pl, 0, 3, 2);         /* UP, 1/16, 2 octaves: the sequence running */
+    mk_space(pl, MV_FLYBY, 4, 0.7f, 0.4f);
+    mk_pedal(pd, 0, PD_FLANGER, 0.06f, 0.8f, 0.35f, 0.55f);  /* the string machine slowly phasing */
+    mk_lfo_sound(bs, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);   /* the bass sequence's filter sweeping */
+    mk_snd(ld, "SYNC LEAD"); mk_space(ld, MV_SWAY, 2, 0.4f, 0.3f);
+    break; }
+  case MX_VANGELIS: {                                      /* on NU-METAL BALLAD's band: a grand, big drums, swelling brass, a choir, a lead */
+    int pl = mk_lane(R_PLUCK), c2 = mk_lane_n(R_CHORDS, 1);
+    mk_snd(dr, "SESSION DRUMS"); mk_space(dr, MV_STILL, 1, 0.0f, 0.6f);   /* (far: a big room) */
+    mk_snd(bs, "SUB BASS");
+    mk_snd(pl, "BRIGHT LEAD"); mk_space(pl, MV_SWAY, 4, 0.3f, 0.35f);
+    mk_pedal(pl, 0, PD_CHORUS, 0.2f, 0.5f, 0.6f, 0.35f);
+    mk_snd(c2, "REEL CHOIR"); mk_space(c2, MV_ORBIT, 8, 0.5f, 0.6f);
+    mk_snd(pd, "CS BRASS");
+    mk_lfo_sound(pd, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.45f);   /* the brass opening and closing over the bars */
+    mk_space(pd, MV_ORBIT, 8, 0.6f, 0.7f);
+    mk_pedal(pd, 0, PD_CHORUS, 0.15f, 0.6f, 0.7f, 0.45f);
+    break; }
+  case MX_DNB:                                             /* the pad pumping, the lead wide and flying */
+    if (pd >= 0) set_pump(pd, 0.7f);
+    mk_space(ld, MV_FLYBY, 2, 0.5f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
+    mk_pedal(bs, 0, PD_DRIVE, 0.25f, 0.5f, 0.5f, 0.4f);
     break;
   case MX_POP:
     if (pd >= 0) set_pump(pd, 0.4f);
@@ -118,7 +158,10 @@ static void mk_dress(int d)
   }
 }
 
-#ifdef OF_BANDCHK
+#if defined(OF_CTLCHK)
+#include "of_ctlchk.h"
+#elif defined(OF_BANDCHK)
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* the band's check: ten random grooves; per groove the bass on the kick, the lanes' middle notes, the lead's clashes,
  * the busy lanes per bar – into the log. OF_BANDCHK 0: the band pass off (as before), 1: on */
 static void bc_line(void)
@@ -145,6 +188,12 @@ static void bc_line(void)
     BC_S(" SAMESOUND="); BC_N(dup); }
   { int dup = 0; for (int i = 0; i < OF_LAYERS; i++) for (int j = 0; j < i; j++) if (S.L[i].role && S.L[j].role && S.L[i].role < R_TAKE && S.L[j].role < R_TAKE && S.L[i].role != R_DRUMS && S.L[i].role != R_PERC && S.L[i].preset == S.L[j].preset) dup++;
     BC_S(" SAMESOUND="); BC_N(dup); }
+  { uint16_t sc = 0; for (int k = 0; k < 7; k++) sc |= (uint16_t)(1u << ((S.h.root + SCALE[S.h.scale % S_COUNT][k]) % 12));
+    BC_S(" OUTKEY");
+    for (int i = 0; i < OF_LAYERS; i++) { const of_layer *l = &S.L[i]; if (!l->role || l->role >= R_TAKE || l->role == R_DRUMS || l->role == R_PERC) continue;
+      int spb = ly_spb(l), nbb = l->bars ? l->bars : 4, out = 0, all = 0;
+      for (int s2 = 0; s2 < nbb * spb; s2++) for (int j = 0; j < l->part[s2].n && j < OF_POLY; j++) { all++; if (!(sc >> (l->part[s2].note[j] % 12) & 1)) out++; }
+      BC_S(" "); BC_S(ROLE_NAME[l->role]); BC_S("="); BC_N(out); BC_S("/"); BC_N(all); } }
   BC_S(" "); BC_S(MT_NAME[g_meter % MT_COUNT]); BC_S(" | kick "); BC_N(bon); BC_S("/"); BC_N(btot); BC_S(" | leadclash "); BC_N(lc); BC_S("/"); BC_N(ltot); BC_S(" | 2busy "); BC_N(busy2); BC_S("/"); BC_N(bars);
   t[k] = 0; vibe_log(t);
 }
@@ -153,6 +202,12 @@ static void mk_tick(void)
   static int n = -1; static uint64_t at;
   uint64_t now = vibe_frames();
   if (n < 0) { g_band_fit = OF_BANDCHK & 1; n = 0; at = now + (uint64_t)SR; return; }
+  if (OF_BANDCHK >= 4) {                                  /* (4, 5: every style's template, one after the other) */
+    if (n >= 2 * ST_COUNT || now < at) return;
+    if (n % 2 == 0) { if (n / 2 == ST_SURPRISE) { n += 2; return; } wz_from_style(n / 2); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
+    else { bc_line(); at = now + (uint64_t)(SR * 0.5f); }
+    n++; return;
+  }
   if (n >= 20 || now < at) return;
   if (n % 2 == 0) { cmd_send(C_NEW, 0, (uint8_t)(n * 37 + 11), (uint8_t)(n * 91 + 5), 0.0f);
     if (OF_BANDCHK >= 2) for (int l = 0; l < OF_LAYERS; l++) cmd_send(C_FEEL, (uint8_t)l, F_DENSITY, 0, 0.95f);   /* (2, 3: every lane busy) */
@@ -161,6 +216,7 @@ static void mk_tick(void)
   n++;
 }
 #elif defined(OF_MKMON)
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo's check: what plays when – METER, tempo, key, pattern – into the log (wasmtest prints it) */
 static void mk_tick(void)
 {
@@ -179,6 +235,7 @@ static void mk_tick(void)
   }
 }
 #else
+static void mk_after(uint16_t *fb) { (void)fb; }
 /* one step every so often, from vibe_on_draw (the control flow) */
 static void mk_tick(void)
 {
@@ -191,25 +248,19 @@ static void mk_tick(void)
     wz_from_style(m->st);
     WZ.key = m->key; WZ.scale = m->scale; WZ.bpm = m->bpm; WZ.meter = m->meter;
     if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
-    if (m->dress == MX_AMBIENT) {                        /* the way in: smooth – electric piano, a soft pad, tape strings, a soft bass */
-      static const struct { uint8_t role; const char *nm; } SM[] = { { R_CHORDS, "E PIANO" }, { R_PAD, "DREAMY PAD SOFT" }, { R_PAD, "REEL STRINGS" }, { R_BASS, "WARM BASS SOFT" } };
-      WZ.nl = 0;
-      for (int i = 0; i < 4; i++) {
-        uint16_t k = wz_find(SM[i].nm);
-        if (k == TP_NONE) { mk_log("MKDEMO NO SOUND", i); continue; }
-        WZ.role[WZ.nl] = SM[i].role; WZ.snd[WZ.nl] = k; wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
-      }
-    }
     if (m->swing >= 0.0f) WZ.swing = m->swing;
+    if ((m->dress == MX_HOUSE || m->dress == MX_DNB) && WZ.nl < TP_LAYERS) {   /* HOUSE, DRUM & BASS: a melody on top (25 Nov: the styles have none) */
+      WZ.role[WZ.nl] = R_LEAD; WZ.snd[WZ.nl] = wz_find(m->dress == MX_DNB ? "SYNC LEAD" : "SOFT LEAD"); wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
+    }
     wz_form(FORM_LOOP); wz_roll();
-    wz_build();
+    wz_keep_pats = 1; wz_build(); wz_keep_pats = 0;      /* (the patterns caught so far stay: 25 Nov, wz_build cleans up since 24 Nov) */
     mk_log("MKDEMO PART", mk_part_i);
     mk_step = 1; wait = 1.0f;
   } else if (mk_step == 1) {                              /* dressed */
     mk_dress(MK[mk_part_i].dress);
     mk_step = 2;
   } else if (mk_step == 2) {                              /* caught on its pad */
-    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)mk_part_i, (float)MK[mk_part_i].bars);
+    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)mk_pad(mk_part_i), (float)MK[mk_part_i].bars);
     if (MK[mk_part_i].dress == MX_POP) mk_step = 10;
     else { mk_part_i++; mk_step = mk_part_i < MK_N ? 0 : 20; }
   } else if (mk_step == 10) {                             /* the finale a tone up: the same band in D */
@@ -217,12 +268,12 @@ static void mk_tick(void)
     cmd_send(C_RESEED, 0, 0, 0, 0.0f);                    /* (the parts written again in it, as the composer's KEY CHANGE does) */
     mk_step = 11;
   } else if (mk_step == 11) {
-    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)(mk_part_i + 1), 8.0f);
+    cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)(mk_pad(mk_part_i) + 1), 8.0f);
     mk_part_i++; mk_step = mk_part_i < MK_N ? 0 : 20;
   } else if (mk_step == 20) {                             /* the song */
     for (int i = 0; i < (int)sizeof MK_SONG; i++) {
       cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)i, (float)MK_SONG[i]);
-      int reps = MK_SONG[i] < MK_N ? MK[MK_SONG[i]].reps : 2;
+      int pi = mk_part_of(MK_SONG[i]), reps = pi >= 0 ? MK[pi].reps : 2;
       cmd_send(C_PAT, 0, PO_SLOT_REPS, (uint8_t)i, (float)reps);
     }
     mk_step = 21;

@@ -29,16 +29,23 @@ int strcmp(const char *a, const char *b);
 /* METER (per groove): a bar is g_bl sixteenths – 16 in 4/4, 12 in 3/4 and 6/8, 20 in 5/4, 14 in 7/8, 24 in 12/8.
  * OF_STEPS stays the 4/4 bar (arrays are sized by it; the composer writes another METER on its own frame, of_comp.h);
  * the sequencer runs on g_bl */
-enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_COUNT };
-static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14 };
-static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8" };
+enum { MT_44, MT_34, MT_68, MT_128, MT_54, MT_78, MT_58A, MT_58B, MT_88A, MT_88B, MT_78B, MT_78C, MT_COUNT };   /* (25 Nov: the odd groupings – new ones at the end, a stored METER stays) */
+static const uint8_t MT_BL[MT_COUNT] = { 16, 12, 12, 24, 20, 14, 10, 10, 16, 16, 14, 14 };
+static const char *const MT_NAME[MT_COUNT] = { "4/4", "3/4", "6/8", "12/8", "5/4", "7/8", "5/8 2+3", "5/8 3+2", "8/8 3+3+2", "8/8 3+2+3", "7/8 3+2+2", "7/8 2+3+2" };
 static const char *const MT_WHAT[MT_COUNT] = { "FOUR BEATS: EVERYTHING FROM DISCO TO TECHNO", "THREE BEATS: THE WALTZ",
                                                "TWO BEATS OF THREE EIGHTHS: A ROLLING SIX", "FOUR BEATS OF THREE EIGHTHS: SLOW BLUES, A SHUFFLE",
-                                               "FIVE BEATS: THREE AND TWO", "SEVEN EIGHTHS: TWO, TWO AND THREE" };
+                                               "FIVE BEATS: THREE AND TWO", "SEVEN EIGHTHS: TWO, TWO AND THREE",
+                                               "FIVE EIGHTHS: TWO AND THREE", "FIVE EIGHTHS: THREE AND TWO",
+                                               "EIGHT EIGHTHS: THREE, THREE AND TWO", "EIGHT EIGHTHS: THREE, TWO AND THREE",
+                                               "SEVEN EIGHTHS: THREE, TWO AND TWO", "SEVEN EIGHTHS: TWO, THREE AND TWO" };
 /* the beats in a bar (sixteenths from the bar line): where the count-in clicks, where a note is "on the beat" */
-static const uint32_t MT_BEATS[MT_COUNT] = { 0x1111u, 0x111u, 0x41u, 0x41041u, 0x11111u, 0x111u };
+static const uint32_t MT_BEATS[MT_COUNT] = { 0x1111u, 0x111u, 0x41u, 0x41041u, 0x11111u, 0x111u, 0x11u, 0x41u, 0x1041u, 0x441u, 0x441u, 0x411u };
 static int g_bl = 16, g_meter;           /* the bar now, in sixteenths; its METER (the audio flow sets them) */
 static int mt_beat(int s) { return (MT_BEATS[g_meter % MT_COUNT] >> (s % 32)) & 1; }
+/* a METER counted in eighths (beats of two and three: 6/8, 12/8, 7/8, 5/8, 8/8) */
+static int mt_eighths(int m) { return m == MT_68 || m == MT_128 || m == MT_78 || m >= MT_58A; }
+/* the bar's last beat, in sixteenths (4/4: 4; 6/8, 12/8, 7/8 2+2+3: 6; 5/8 3+2: 4 …) */
+static int mt_lastbeat(void) { int bl = MT_BL[g_meter % MT_COUNT], at = 0; for (int s = 1; s < bl && s < 32; s++) if (mt_beat(s)) at = s; return bl - at; }
 #define OF_CYCLE       (g_bl * OF_MAXBARS)   /* the sequencer's loop, in steps (sixteen bars) */
 #define OF_POLY        4       /* notes per step per layer */
 #define OF_VARS        64      /* VARIATION: the part as made (0) and 64 others from the same sound */
@@ -94,7 +101,9 @@ enum { HK_NOISE, HK_METAL, HK_DARK, HK_ACOUSTIC, HK_N };
 /* PHYSICAL: a modelled instrument */
 enum { PM_STRING, PM_BLOWN, PM_MARIMBA, PM_VIBES, PM_BELL, PM_KALIMBA,
        PM_RAIN, PM_DROPS, PM_FALLS, PM_THUNDER,   /* nature (SFX): rain, droplets, a waterfall, rolling thunder */
-       PM_SLEIGH, PM_HANDBELL, PM_CHURCH, PM_CELESTA, PM_COUNT };   /* Christmas: struck metal, as the bars and bells */
+       PM_SLEIGH, PM_HANDBELL, PM_CHURCH, PM_CELESTA,   /* Christmas: struck metal, as the bars and bells */
+       PM_EGTR, PM_DGTR, PM_SCRATCH, PM_COUNT };   /* NU-METAL (24 Nov): an electric guitar clean and through an amp, a turntable scratch */
+static inline int pm_str(int t) { return t == PM_STRING || t == PM_EGTR || t == PM_DGTR; }   /* (the plucked strings) */
 #define PM_NATURE PM_RAIN                 /* nature's models: one voice a layer, it goes on while held */
 static inline int pm_nature(int t) { return t >= PM_RAIN && t <= PM_THUNDER; }
 typedef struct {
@@ -145,7 +154,7 @@ typedef struct {
 } gr_patch;
 
 /* a pedal on a board: its type, on, four values (of_live.h names them) */
-typedef struct { uint8_t type, on; float p[4]; } of_pedal_cfg;
+typedef struct { uint8_t type, on, mode, spare; float p[4]; } of_pedal_cfg;   /* mode (24 Nov, from the padding: same size): AUTOTUNE 1 = CHROMATIC */
 /* LFO (K3, of_lfo.h): a wave that moves one thing – the level, the place, the pitch or a SOUND setting */
 enum { LFD_NONE, LFD_LEVEL, LFD_PAN, LFD_PITCH, LFD_SOUND, LFD_COUNT };
 enum { LFS_SINE, LFS_TRI, LFS_UP, LFS_DOWN, LFS_SQUARE, LFS_SH, LFS_DRIFT, LFS_COUNT };
@@ -157,7 +166,7 @@ typedef struct {
   uint8_t log, _r[3];                    /* LFD_SOUND: 1 = it moves in octaves (a frequency) */
   float lo, hi;                          /* LFD_SOUND: its range */
 } of_lfo;
-#define OF_PEDALS 10                    /* kinds of pedal (of_live.h PD_COUNT) */
+#define OF_PEDALS 10                    /* the pedals one board holds (the kinds: of_live.h PD_COUNT) – saved, keep it */
 
 /* a sample as an instrument: one sample across the keys (PLAY) or a hit at its own pitch (HIT) */
 enum { SM_HIT, SM_PLAY, SM_KIT, SM_MULTI, SM_SLICE };   /* KIT, MULTI, SLICE: smp is a kit (of_samples.h) */
@@ -259,8 +268,13 @@ typedef struct {
   uint8_t st_smooth;             /* 0 a hard cut (the buzz) .. 100 slices crossfaded */
   uint8_t st_bits;               /* 0 full, 1 12-bit at half the rate, 2 8-bit at a quarter */
   uint8_t voices;                /* VOICES (22 Nov): 0 as the part has it (bass, lead, take: one note), 1 CHORDS, 2 ONE NOTE */
-  uint8_t spare[40];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t pkind;                 /* PK_* (24 Nov): what a PERCUSSION lane plays – 0 as the style has it (shakers, rims, toms; congas,
+                                    claves, a tambourine where the style wants them), else CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS */
+  uint8_t lglide_b[4];           /* GLIDE (25 Nov) for FM, WAVE and PHYS (analog has its own): s, a float kept as bytes (0 = off; the spare's
+                                    place, so no padding moves) – read with memcpy (ly_glide) */
+  uint8_t spare[35];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
+static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return g == g && g > 0.0f && g < 4.0f ? g : 0.0f; }
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
 static int rt_fits(int rate) { return (RT_SPB[rate % RT_COUNT] * g_bl) % OF_STEPS == 0; }
@@ -340,6 +354,16 @@ enum { CE_AUTO, CE_TRIAD, CE_7, CE_9, CE_11, CE_13, CE_ADD9, CE_COUNT };
 /* the GROOVE's CHORDS knob (S.h.sevenths): 0 TRIADS, 1 7THS, 2 9THS, 3 11THS, 4 13THS – each as far up as the chord
    takes it in its scale: no ninth over a flat ninth, an eleventh only where it is the minor's or the sharp eleventh,
    a thirteenth only where it is the major sixth; a diminished chord stays a seventh */
+/* which bars may wear a seventh, a ninth or more (24 Nov: not every chord – that is exotic): in every four, one (the
+ * second or the fourth, by the chords themselves), now and then both; the rest plain. The same answer on both sides. */
+static inline int ext_bar_ok(const volatile uint8_t *prog, int bar)
+{
+  int g = bar & ~3, p = bar & 3;
+  unsigned h = (unsigned)(prog[g % 16] % 7) * 31u + (unsigned)(prog[(g + 1) % 16] % 7) * 17u
+             + (unsigned)(prog[(g + 2) % 16] % 7) * 7u + (unsigned)(prog[(g + 3) % 16] % 7) * 3u + (unsigned)g;
+  int first = (h & 1) ? 3 : 1, both = h % 3 == 0;
+  return p == first || (both && p == 4 - first);
+}
 #define CH_LV_N 5
 static const char *const CH_LV_NAME[CH_LV_N] = { "TRIADS", "7THS", "9THS", "11THS", "13THS" };
 static int ext_up(int deg, int lv, const int8_t *sc)
@@ -405,7 +429,8 @@ typedef struct {
   uint8_t meter;                 /* MT_*: the groove's bar (0 = 4/4) */
   uint8_t mvol;                  /* the master volume, as far down as it is: 0.5 dB a step (0 = full, as before; 200 = off) */
   char name[14];                /* the groove's name (the NAME page; 0: none – it shows its style), out of the spare bytes */
-  uint8_t spare[20];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t arc_on, arc_len, arc_peak;   /* ARC (23 Nov): a song COMPOSE made – its sections kept; LENGTH 0 short 1 medium 2 long; PEAK 0..100 (0 as 50) */
+  uint8_t spare[17];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -434,16 +459,18 @@ enum { AM2_ECHO, AM2_REVERSE, AM2_CONTINUE, AM2_CANON, AM2_COUNT };   /* COMPOSE
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH, C_ARC, C_SCALE, C_TAKE_INTO, C_TAKE_UNDO, C_PKIND };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_OFF, CM_COUNT };   /* OFF (MANUAL's): nothing by itself – no sections, no variation,
                                                                no fills; only what you play, and a WRITE you ask for */
-static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "SONG ONLY", "HOLDS", "OFF" };
+static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "FORM ONLY", "HOLDS", "OFF" };
 /* a layer's own: AUTO – the composer writes along as COMPOSER says; ON REQUEST – its notes stay until WRITE (SEQ's tab) */
 enum { LC_AUTO, LC_REQUEST, LC_ANSWER, LC_COUNT };
 static const char *const LC_NAME[LC_COUNT] = { "AUTO", "ON REQUEST", "ANSWERS" };
 enum { LF_ON, LF_SHAPE, LF_SYNC, LF_RATE, LF_DEPTH, LF_DEST, LF_OFF, LF_LO, LF_HI, LF_PID };   /* C_LFO: a = which LFO, b = the field */
 enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY, PO2_COL, PO2_COLOUR };   /* C_PROG: a = which; b = the bar; f = the value */
-enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER };   /* C_LAYER_ADD: how the new layer plays */
+enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER, AS_CONGAS, AS_CLAVES, AS_COWBELL, AS_TAMB, AS_TOMS };   /* C_LAYER_ADD: how the new layer plays */
+enum { PK_AUTO, PK_CONGAS, PK_CLAVES, PK_COWBELL, PK_TAMB, PK_TOMS, PK_SHAKER, PK_COUNT };   /* (SHAKER, 24 Nov: shakers and rims, chosen) */
+static const char *const PK_UI[PK_COUNT] = { "AS THE STYLE", "CONGAS", "CLAVES", "COWBELL", "TAMBOURINE", "TOMS", "SHAKERS & RIMS" };
 typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
@@ -486,7 +513,8 @@ typedef struct {
   volatile uint8_t hum[OF_LAYERS];               /* HUMANIZE, per layer (FEEL's eighth) */  /* ... and where it goes (the same when it is there) */
   volatile uint8_t lead;
   volatile uint8_t form, sec_type, sec_next, sec_bar, sec_len;
-  volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */   /* the song form, for the top bar */
+  volatile uint8_t own_n;                 /* S.own_n: YOURS can be picked under FORM */
+  volatile uint8_t arc_on, arc_len, arc_peak, keychg;   /* ARC: S.arc_*, S.keychg */   /* the song form, for the top bar */
   volatile uint8_t composer;              /* S.composer, for the screen */
   volatile uint16_t arr;
   volatile float sp_az[OF_LAYERS], sp_dist[OF_LAYERS], sp_h[OF_LAYERS];   /* Siren Space: where each layer is now */
@@ -502,6 +530,7 @@ typedef struct {
   volatile uint8_t style1;                /* the groove's (or the pattern's) style + 1, as S.h.style1 */
   volatile char gname[14];                /* the groove's name, as S.name (empty: none) */
   volatile uint8_t comp[OF_LAYERS];       /* each lane: LC_AUTO (the composer's), LC_REQUEST (yours), LC_ANSWER */
+  volatile uint8_t pk[OF_LAYERS];         /* a PERC lane: the instrument in the kit it plays (PK_*, never AUTO: the style's own) */
   volatile uint8_t an_bars[OF_LAYERS];   /* COMPOSER ANSWERS: how long the answer playing now is */
   volatile uint8_t an_idle;              /* COMPOSER ANSWERS: counts notes played to it with the band stopped (they wait for PLAY) */
   volatile uint8_t segue_ok;              /* a SEGUE was made (1) or there was no room (2): the control flow says so */
@@ -513,6 +542,8 @@ typedef struct {
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */
   volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */
   volatile uint8_t df_on;                 /* DROP / FILL: drums 1, bass 2, band 4 out (or waiting); latched 8, 16, 32 */
+  volatile uint8_t df_cut, df_build;      /* LIVE (23 Nov): the drum parts out (KICK 1, SNARE 2, HATS 4, PERC 8; asked: << 4); a build-up on */
+  volatile uint16_t lv_out;               /* LIVE: the lanes faded out (or fading) */
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */
@@ -524,6 +555,13 @@ typedef struct {
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
+/* a lane's kind on screen (25 Nov): a loop from a sample or an imported WAV is a SAMPLE lane, a take stays AUDIO */
+static const char *lane_rname(int l)
+{
+  int r = PUB.role[l % OF_LAYERS] % R_COUNT;
+  if (r == R_AUDIO && PUB.smp[l % OF_LAYERS] != 255 && PUB.engine[l % OF_LAYERS] != E_GRAIN) return "SAMPLE";
+  return ROLE_NAME[r];
+}
 
 /* the layer page: the watched layer as the audio flow has it (seqlock: odd while it writes), its sound and spectrum */
 static of_layer WL;
@@ -576,7 +614,7 @@ typedef struct {
 } of_recset;
 static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
 enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
-enum { SO_SET, SO_CLEAR };                        /* C_STEP */
+enum { SO_SET, SO_CLEAR, SO_ADD, SO_DEL, SO_VEL, SO_LEN, SO_COPY, SO_CLRBAR };   /* C_STEP (25 Nov, EDIT: a note in or out of a step, its velocity / length; a bar copied / cleared: a = the bar) */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 0, 0, 0 };   /* (KEY CHANGE off until asked for) */
 

@@ -75,6 +75,7 @@ static void publish_session(void)
     PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp
                : (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ? ly->patch.p.gr.smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
+    { int k = ly->role == R_PERC ? pk_of(ly) : 0; PUB.pk[i] = (uint8_t)(ly->role == R_PERC ? (k ? k : PK_SHAKER) : 0); }
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
     PUB.spb_move[i] = ly->sp_move; PUB.spb_bars[i] = ly->sp_bars; PUB.width[i] = ly->width;
@@ -98,7 +99,8 @@ static int layer_bars(const of_layer *ly) { int b = ly->bars ? ly->bars : OF_BAR
 
 static void publish_song(void)
 {
-  PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);   /* (the sequence plays the form: the form it came from) */
+  PUB.form = pt_form_kept ? pt_form.form : S.form; PUB.own_n = (uint8_t)(S.own_n || PUB.form == FORM_CUSTOM);
+  PUB.arc_on = S.arc_on; PUB.arc_len = S.arc_len; PUB.arc_peak = S.arc_peak ? S.arc_peak : 50; PUB.keychg = pt_form_kept ? pt_form.keychg : S.keychg;   /* (playing as patterns: the song's own setting) */   /* (the sequence plays the form: the form it came from) */
   PUB.arr = (S.form != FORM_LOOP && S.nsec) ? sect_roles_now(S.sec_type[S.sec % S.nsec]) | (amb() ? RB2(R_PAD) | RB2(R_BASS) : 0) : 0xFFFF;
   if (S.form != FORM_LOOP && S.nsec) {
     PUB.sec_type = S.sec_type[S.sec % S.nsec]; PUB.sec_bar = S.sec_bar; PUB.sec_len = S.sec_len[S.sec % S.nsec];
@@ -108,6 +110,7 @@ static void publish_song(void)
 }
 
 static int an_lbar(const of_layer *ly, int i);   /* (of_answer.h) */
+static void an_hear_part(int lane, const uint8_t *notes, int n, double at, float len);
 /* gbar: the bar within the sequencer's cycle (0 .. OF_MAXBARS-1) */
 static void publish_bar(int gbar)
 {
@@ -162,6 +165,10 @@ static uint8_t rc_state, rc_count, rc_pass, rc_bars;
 static uint8_t rc_done;                         /* bar lines passed while recording */
 static of_step rc_undo[OF_STEPS * OF_MAXBARS];
 static uint8_t rc_undo_bars, rc_undo_ok;
+/* REC on a lane (CATCH into a lane): the part before, for UNDO; tk_into: the lane C_TAKE_NOTE may write */
+static of_step tk_undo[OF_STEPS * OF_MAXBARS];
+static uint8_t tk_bars, tk_rate, tk_comp;
+static int8_t tk_layer = -1, tk_into = -1;
 static uint32_t rc_repl[OF_STEPS * OF_MAXBARS / 32];   /* REPLACE: steps already cleared in this pass */
 static uint8_t rc_new[OF_STEPS * OF_MAXBARS];   /* a note written ahead of the playhead: the step's old notes + 1 (heard live already) */
 static int16_t rc_held_step[128];               /* a held key: the step its note went to (-1 none) */
@@ -388,8 +395,12 @@ static void step_fire(int gstep, float sps, int any_solo)
       if (vel < 1.0f) vel = 1.0f;
       float len16 = st->len * 0.25f * sx;                   /* its length, in sixteenths */
       int32_t gate = (int32_t)(len16 * sps * hg);
+      if (ly->comp != LC_ANSWER) an_hear_part(i, st->note, nplay < OF_POLY ? nplay : OF_POLY, (double)a_barno * g_bl + jb * sx, len16);   /* (heard by an ANSWER on this lane) */
       if (arp_active(ly)) { arp_part(i, st, (int)vel, len16 + d / sps); continue; }   /* ARP plays the chord */
-      for (int k = 0; k < nplay; k++) schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
+      for (int k = 0; k < nplay; k++) {
+        if (df_cutmask && (ly->role == R_DRUMS || ly->role == R_PERC) && (df_cutmask & df_part(st->note[k]))) continue;   /* LIVE: a drum part out */
+        schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
+      }
     }
   }
 }
@@ -428,6 +439,22 @@ static void mt_apply(int meter)
 }
 
 static void ud_init(void);                               /* (of_undo.h) */
+/* a new groove (NEW, a NEW SONG, an empty one – 24 Nov): nothing of the one before goes on – the live input, the
+   notes REC, the arpeggios, the LIVE effects, a take, the patterns and the song, UNDO's steps. (A load does this too, below.) */
+static void groove_clean(void)
+{
+  all_off(); pend_n = 0; midi_all_off();
+  LV.on = 0; LV2.on = 0; PV.on = 0;
+  if (RS.state == RS_WAIT || RS.state == RS_REC) RS.state = RS_IDLE;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
+    a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
+  }
+  pt_reset(1); rc_stop(); rc_undo_ok = 0; df_live_reset();
+  memset(ARP, 0, sizeof ARP);
+  ct_cancel(); tk_layer = tk_into = -1;
+  board_n = 0; board2_n = 0;                             /* (the INPUT lanes' pedals: they go with the lanes) */
+}
 /* a session saved or loaded (of_sessfile.h): the audio flow's part */
 static void ss_audio_op(int op)
 {
@@ -452,7 +479,7 @@ static void ss_audio_op(int op)
     a_hand_end[i] = 0; a_mute_g[i] = 0.0f; a_dirty[i] = 0;
     a_bend[i] = a_bend_now[i] = a_mod[i] = a_at[i] = 0.0f;
   }
-  pt_reset(op == SS_OP_CLEAR); rc_stop(); rc_undo_ok = 0;                           /* (a load fills the patterns between CLEAR and APPLY) */
+  pt_reset(op == SS_OP_CLEAR); rc_stop(); rc_undo_ok = 0; df_live_reset();                          /* (a load fills the patterns between CLEAR and APPLY) */
   if (op == SS_OP_CLEAR) {
     memset(S.L, 0, sizeof S.L);
     memset(AU, 0, sizeof AU);
@@ -470,7 +497,7 @@ static void ss_audio_op(int op)
     memset(ARP, 0, sizeof ARP);
     g_meter = S.meter % MT_COUNT; g_bl = MT_BL[g_meter];   /* (the session's METER: its parts are laid out on it) */
     if (S.form == FORM_JAM && S.nsec == 1) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; }   /* (saved from inside a pattern before 0.4.x: its stand-in form, an endless intro) */
-    if (pt_mode == PT_FREE && S.form != FORM_LOOP) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; }   /* (a groove from before 22 Nov: a loop now) */
+    if (pt_mode == PT_FREE && S.form != FORM_LOOP && !S.arc_on) { S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; }   /* (a groove from before 22 Nov: a loop now) */
     if (S.composer == CM_SONG) S.composer = CM_EVOLVES;   /* (SONG ONLY is gone: EVOLVE) */
     au_gc();
     if (SG.n && sg_next_used(0) >= 0) pt_cmd(PO_SONG, 0, 0.0f, 0);   /* a groove with a sequence comes back as its sequence */
@@ -483,6 +510,18 @@ static void ss_audio_op(int op)
 
 #include "of_export.h"
 #include "of_undo.h"
+
+/* the Leslie (GOSPEL ORGAN): LFO 1 the horn's turn on the pitch, LFO 2 the sound going round – marked, so another
+   sound takes them away again (and only them) */
+#define LESLIE_MARK 0x4C
+static void leslie_set(of_layer *ly, int on)
+{
+  for (int k = 0; k < 2; k++) {
+    of_lfo *o = &ly->lfo[k];
+    if (on) { memset(o, 0, sizeof *o); o->on = 1; o->shape = LFS_SINE; o->sync = 0; o->rate = k ? 6.2f : 6.6f; o->dest = k ? LFD_PAN : LFD_PITCH; o->depth = k ? 0.45f : 0.012f; o->_r[0] = LESLIE_MARK; }
+    else if (o->_r[0] == LESLIE_MARK) memset(o, 0, sizeof *o);
+  }
+}
 
 static void apply_cmd(const of_cmdmsg *m)
 {
@@ -561,6 +600,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_TB_PARAM:
     if (m->a < OF_PEDALS && m->b < 4) ly->board[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < OF_PEDALS && m->b == 10) ly->board[m->a].on = m->f > 0.5f;
+    else if (m->a < OF_PEDALS && m->b == 11) ly->board[m->a].mode = m->f > 0.5f;
     break;
   case C_TRACKER:
     if (ly->engine != E_SAMPLE) break;
@@ -586,20 +626,64 @@ static void apply_cmd(const of_cmdmsg *m)
     else { song_harmony(); pt_from_form(a_playing); }    /* the form as the composer's patterns in a sequence */
     publish_session(); publish_song();
     break; }
+  case C_ARC: {                                          /* ARC (23 Nov): a = 0 the song on with SHAPE f (COMPOSE A SONG), 1 SHAPE, 2 LENGTH, 3 PEAK, 4 KEY CHANGE */
+    uint32_t r = S.seed ^ (S.cycles * 2654435761u) ^ 0xA5C3u;
+    int v = (int)(m->f + 0.5f);
+    if (m->a == 0 || m->a == 1) {
+      int form = v % FORM_COUNT;
+      if (form == FORM_LOOP || form == FORM_CUSTOM) form = FORM_AUTO;
+      if (form == FORM_AUTO) {                           /* (AUTO: by the band's energy and mood, as the composer always picked) */
+        float e = 0.5f, mo = 0.5f;
+        for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { e = S.L[i].feel[F_ENERGY]; mo = S.L[i].feel[F_MOOD]; }
+        form = e > 0.62f ? FORM_CLUB : e < 0.38f ? FORM_AMBIENT : (mo > 0.5f ? FORM_POP : FORM_HIPHOP);
+      }
+      if (m->a == 0) { S.arc_on = 1; S.arc_len = 1; S.arc_peak = 50; S.keychg = 1; S.composer = CM_EVOLVES; }
+      if (!S.arc_on) break;
+      if (pt_mode != PT_FREE) pt_free();
+      if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }
+      song_plan(form, &r);
+      song_harmony(); pt_from_form(a_playing);
+    } else if (S.arc_on) {
+      if (m->a == 2) {                                   /* LENGTH: the same song, its sections longer or shorter – the chords and where it is kept */
+        S.arc_len = (uint8_t)(v < 0 ? 0 : v > 2 ? 2 : v);
+        uint8_t pg[2][OF_BARS], px[2][OF_BARS], pq[2][OF_BARS]; memcpy(pg, S.progs[1], sizeof pg); memcpy(px, S.pcx[1], sizeof px); memcpy(pq, S.pcq[1], sizeof pq);
+        int ks = pt_form_kept ? pt_form.sec : S.sec, f = pt_form_kept ? pt_form.form : S.form;
+        if (pt_mode != PT_FREE) pt_free();
+        song_plan(f, &r);
+        memcpy(S.progs[1], pg, sizeof pg); memcpy(S.pcx[1], px, sizeof px); memcpy(S.pcq[1], pq, sizeof pq);
+        S.sec = (uint8_t)(S.nsec ? ks % S.nsec : 0);
+        song_harmony(); pt_from_form(a_playing);
+      }
+      else if (m->a == 3) S.arc_peak = (uint8_t)(v < 1 ? 1 : v > 100 ? 100 : v);
+      else if (m->a == 4) {                              /* KEY CHANGE: the last chorus a tone up – the sequence written again with it */
+        int kc = v ? 1 : 0, ks = pt_form_kept ? pt_form.sec : S.sec, f = pt_form_kept ? pt_form.form : S.form;
+        uint8_t pg[2][OF_BARS], px[2][OF_BARS], pq[2][OF_BARS];
+        if (pt_mode != PT_FREE) pt_free();
+        memcpy(pg, S.progs[1], sizeof pg); memcpy(px, S.pcx[1], sizeof px); memcpy(pq, S.pcq[1], sizeof pq);
+        S.keychg = (uint8_t)kc; song_plan(f, &r); S.keychg = (uint8_t)kc;
+        memcpy(S.progs[1], pg, sizeof pg); memcpy(S.pcx[1], px, sizeof px); memcpy(S.pcq[1], pq, sizeof pq);
+        S.sec = (uint8_t)(S.nsec ? ks % S.nsec : 0);
+        song_harmony(); pt_from_form(a_playing);
+      }
+    }
+    publish_session(); publish_song();
+    break; }
   case C_PATCH: {                                        /* a sound put back as it was (SV_BACK), f = its number */
     if (!ly->role || ly->role >= R_TAKE) break;
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
     VIBE_ACQUIRE();
     ly->patch = SV_BACK; ly->engine = ly->patch.engine; ly->preset = (uint16_t)m->f;
+    leslie_set(ly, snd_ok((int)m->f) && (snd_roles((int)m->f) & RB_LESLIE) && ly->engine == snd_patch((int)m->f)->engine);
     publish_session();
     break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
     int c = (int)m->f;
-    if (!ly->role || ly->role >= R_TAKE || !snd_ok(c)) break;   /* (a sampled instrument may go back to a synth) */
+    if (!ly->role || ly->role > R_TAKE || !snd_ok(c)) break;   /* (a take too, 24 Nov; a sampled instrument may go back to a synth) */
     for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
     if ((snd_patch(c)->engine == E_DRUM) != (ly->role == R_DRUMS || ly->role == R_PERC)) break;
     VIBE_ACQUIRE();
     ly->preset = (uint16_t)c; ly->patch = *snd_patch(c); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
+    leslie_set(ly, (snd_roles(c) & RB_LESLIE) != 0);      /* GOSPEL ORGAN: its Leslie on the LFOs; another sound: gone again */
     for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;   /* its setting is gone */
     publish_session();
     break; }
@@ -782,9 +866,7 @@ static void apply_cmd(const of_cmdmsg *m)
     VIBE_RELEASE(); PUB.paused = a_paused;
     break;
   case C_NEW: {
-    pt_reset(1);                                         /* a new groove: the old one's patterns go (they hold its band) */
-    rc_stop(); rc_undo_ok = 0;
-    all_off(); pend_n = 0; midi_all_off();
+    groove_clean();                                      /* a new groove: nothing of the old one goes on (its patterns hold its band) */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
     band_fit_all();                                      /* (the band listens: of_band.h) */
@@ -792,9 +874,8 @@ static void apply_cmd(const of_cmdmsg *m)
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
-    if (LV.on) { int sl = input_layer(LV.slot); if (sl >= 0) LV.slot = (uint8_t)sl; else LV.on = 0; }
-    if (LV2.on) { int sl = input_layer(LV2.slot); if (sl >= 0) LV2.slot = (uint8_t)sl; else LV2.on = 0; }
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
+    ud_init();                                           /* (UNDO: the steps before were another groove's) */
     publish_session(); publish_bar(0);
     break; }
   case C_KEY: {                                         /* KEY (the TEMPO page): the band a semitone up / down – every note, yours too */
@@ -807,22 +888,38 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
     break; }
+  case C_SCALE: {                                       /* SCALE (the KEY page, 23 Nov): a = S_*; every note moves to the new scale's same step, yours too */
+    int o = S.h.scale % S_COUNT, nw = m->a % S_COUNT;
+    if (o == nw) break;
+    for (int i = 0; i < OF_LAYERS; i++) {
+      of_layer *l2 = &S.L[i];
+      if (!l2->role || l2->role >= R_TAKE || l2->role == R_DRUMS || l2->role == R_PERC) continue;
+      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { of_step *st = &l2->part[s2]; for (int k = 0; k < st->n && k < OF_POLY; k++) {
+        int r = ((st->note[k] - S.h.root) % 12 + 12) % 12;
+        for (int d = 0; d < 7; d++) if (SCALE[o][d] == r) { int n2 = st->note[k] + SCALE[nw][d] - SCALE[o][d]; st->note[k] = (uint8_t)(n2 < 0 ? 0 : n2 > 127 ? 127 : n2); break; }   /* (a note outside the old scale stays) */
+      } }
+    }
+    S.h.scale = (uint8_t)nw;
+    all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
+    break; }
   case C_GNAME: if (m->a < 13) { S.name[m->a] = (char)m->b; S.name[13] = 0; } publish_session(); break;   /* the groove's name, a letter at a time (0 ends it) */
   case C_EXPORT: xp_start(m->a); break;
-  case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
+  case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
-    pt_reset(TPL.nl == 0);                               /* START CLEAN (no parts): the patterns and the sequence go; NEW SONG keeps your own (a demo, a set built style by style) */
-    rc_stop(); rc_undo_ok = 0;
-    all_off(); pend_n = 0; midi_all_off();
+    if (m->f < 0.5f) groove_clean();                     /* nothing of the old groove (saved first; f 1: the demo's maker) – 24 Nov: a NEW SONG kept its patterns, and
+                                                            TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
+    static uint8_t kc[16][8]; memcpy(kc, S.ptc, sizeof kc);   /* (the patterns kept – the demo's maker – keep their chords' colour too:
+                                                            it lives in S, and a new song cleared it; 25 Nov, THE DEMO's jazz) */
     comp_tmpl(seed);
+    if (m->f >= 0.5f) memcpy(S.ptc, kc, sizeof kc);
     band_fit_all();                                      /* (the band listens: of_band.h) */
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
     memset(S.name, 0, sizeof S.name);                    /* (a new groove: no name until it gets one) */
     au_gc();
-    LV.on = 0; LV2.on = 0;
     a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
+    ud_init();                                           /* (UNDO: the steps before were another groove's) */
     publish_session(); publish_bar(0);
     break; }
   case C_REC:                                            /* REC on the SEQ page: a = RO_*, the layer */
@@ -835,7 +932,29 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_STEP: {                                         /* SEQ: a step set or cleared by hand; a = the step, f = note | vel << 8 | len << 16 */
     if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
     if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (edited by hand: yours – EVOLVE leaves it, GENERATE gives it back) */
+    if (m->b == SO_COPY || m->b == SO_CLRBAR) {          /* a whole bar: a = the bar, f = where it goes (COPY) */
+      int spb = ly_spb(ly), from = m->a * spb, to = (int)m->f * spb;
+      for (int k = 0; k < spb; k++) {
+        if (from + k >= RT_STEPS_MAX || (m->b == SO_COPY && to + k >= RT_STEPS_MAX)) break;
+        if (m->b == SO_COPY) ly->part[to + k] = ly->part[from + k]; else ly->part[from + k].n = 0;
+        ly->part[(m->b == SO_COPY ? to : from) + k].hand = 1;
+      }
+      break;
+    }
     of_step *st = &ly->part[m->a % (OF_STEPS * OF_MAXBARS)];
+    if (m->b == SO_ADD) {                                 /* a note into the step (drums: one more instrument) */
+      int v = (int)m->f, nt = v & 127, has = 0;
+      for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] == nt) has = 1;
+      if (!has && st->n < OF_POLY) { if (!st->n) { st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; } st->note[st->n++] = (uint8_t)nt; }
+      st->hand = 1; break;
+    }
+    if (m->b == SO_DEL) {                                 /* a note out of the step */
+      int nt = (int)m->f & 127, j = 0;
+      for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] != nt) st->note[j++] = st->note[k];
+      st->n = (uint8_t)j; st->hand = 1; break;
+    }
+    if (m->b == SO_VEL) { st->vel = (uint8_t)vd_clamp(m->f, 1.0f, 127.0f); st->hand = 1; break; }
+    if (m->b == SO_LEN) { st->len = (uint8_t)vd_clamp(m->f, 1.0f, 255.0f); st->hand = 1; break; }
     if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; }
     else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }
     break; }
@@ -884,8 +1003,8 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break;
-  case C_MONITOR: if (m->layer == 1) LV2.dry = m->a; else LV.dry = m->a; break;
-  case C_FOLLOW: LV.follow = m->a; fw_reset(); break;
+  case C_MONITOR: { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
+  case C_FOLLOW: if (m->layer == 1) { LV2.follow = m->a; if (m->a) LV.follow = 0; } else { LV.follow = m->a; if (m->a) LV2.follow = 0; } fw_reset(); break;   /* (layer: the channel; one follows at most) */
   case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:
     if (m->a < BOARD_N) {
@@ -898,6 +1017,7 @@ static void apply_cmd(const of_cmdmsg *m)
     of_pedal *bd = m->layer == 1 ? board2 : board;
     if (m->a < BOARD_N && m->b < 4) bd[m->a].p[m->b] = vd_clamp(m->f, 0.0f, 1.0f);
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
+    else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
   case C_TEMPO: S.h.bpm = (float)(int)(vd_clamp(m->f, 40.0f, 240.0f) + 0.5f); break;
   case C_SWING:
@@ -909,14 +1029,14 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.swing = vd_clamp(m->f, 0.0f, 1.0f);
     break;
   case C_CT_ARM:
-    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f); ct_click = (m->b >> 2) & 1;
+    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing); ct_click = (m->b >> 2) & 1;
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
     break;
-  case C_CT_STOP: ct_stop_req = 1; break;
+  case C_CT_STOP: ct_stop(); if (!a_playing) ct_stop_now(); break;   /* (nothing playing: no bar line to wait for) */
   case C_CT_CANCEL: ct_cancel(); break;
   case C_TAKE_MAKE: {
     /* a new layer for a take: its part is filled by C_TAKE_NOTE */
-    int bars = m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
+    int bars = m->a == 1 || m->a == 2 || m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS;
     memset(ly, 0, sizeof *ly);
     ly->role = R_TAKE; ly->bars = (uint8_t)bars;
     int g = (int)m->f, played = g >= 100; g %= 100;      /* (+100: a take from the keys – the lane they played) */
@@ -936,10 +1056,38 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break; }
+  case C_TAKE_INTO: {                                    /* REC on a lane: its part becomes the take (a = bars, b = 1: the first time,
+                                                            kept for UNDO; f = SNAP's grid); C_TAKE_NOTE fills it */
+    if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
+    if (m->b || tk_layer != li) { memcpy(tk_undo, ly->part, sizeof tk_undo); tk_bars = ly->bars; tk_rate = ly->rate; tk_comp = ly->comp; tk_layer = (int8_t)li; }
+    int bars = m->a == 1 || m->a == 2 || m->a == 4 || m->a == 8 || m->a == 16 ? m->a : OF_BARS, g = (int)m->f;
+    for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+    memset(ly->part, 0, sizeof ly->part);
+    ly->bars = (uint8_t)bars;
+    ly->rate = (uint8_t)(g >= 0 && g < RT_COUNT && rt_fits(g) && bars * rt_spb(g) <= RT_STEPS_MAX ? g : RT_16);
+    if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (your notes: EVOLVE leaves them) */
+    tk_into = (int8_t)li;
+    publish_session();
+    break; }
+  case C_PKIND:                                          /* a PERC lane's instrument in the kit (INSTRUMENT, 24 Nov): its part played on it */
+    if (ly->role != R_PERC || m->a < 1 || m->a >= PK_COUNT) break;
+    ly->pkind = m->a;
+    { int any = 0; for (int s2 = 0; s2 < RT_STEPS_MAX && !any; s2++) any = ly->part[s2].n != 0;
+      if (any || ly->comp == LC_AUTO) gen_layer(li); }   /* (an empty lane of yours stays empty: WRITE fills it) */
+    publish_session();
+    break;
+  case C_TAKE_UNDO:                                      /* the lane's part as it was before REC */
+    if (tk_layer == li) {
+      for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) { vd_env_gate(&V[i].amp, 0); V[i].gate = 0; }
+      memcpy(ly->part, tk_undo, sizeof tk_undo); ly->bars = tk_bars; ly->rate = tk_rate; ly->comp = tk_comp;
+      tk_layer = -1; tk_into = -1;
+      publish_session();
+    }
+    break;
   case C_TAKE_NOTE: {
     uint32_t v = (uint32_t)m->f;
     int step = (int)(v >> 8), vel = (int)(v & 0xFF);
-    if (ly->role == R_TAKE && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
+    if ((ly->role == R_TAKE || tk_into == li) && step < ly->bars * ly_spb(ly) && step < RT_STEPS_MAX) {
       of_step *st = &ly->part[step];
       int have = 0; for (int k = 0; k < st->n; k++) if (st->note[k] == m->a) have = 1;
       if (!st->n) { st->n = 1; st->note[0] = m->a; st->vel = (uint8_t)(vel ? vel : 90); st->len = m->b; }
@@ -954,9 +1102,10 @@ static void apply_cmd(const of_cmdmsg *m)
       for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li) V[i].active = 0;
       for (int i = 0; i < pend_n; ) { if (pend[i].layer == li) pend[i] = pend[--pend_n]; else i++; }
       for (int i = 0; i < mo_n; ) { if (mo[i].layer == li) midi_off_now(i, 0); else i++; }
-      if (ly->role == R_INPUT && LV.on && LV.slot == li) LV.on = 0;
-      if (ly->role == R_INPUT && LV2.on && LV2.slot == li) LV2.on = 0;
+      if (ly->role == R_INPUT && LV.on && LV.slot == li) { LV.on = 0; LV.follow = 0; }   /* (FOLLOW goes with its lane) */
+      if (ly->role == R_INPUT && LV2.on && LV2.slot == li) { LV2.on = 0; LV2.follow = 0; }
       if (RS.layer == li && (RS.state == RS_WAIT || RS.state == RS_REC)) RS.state = RS_IDLE;
+      if (tk_layer == li) tk_layer = -1; if (tk_into == li) tk_into = -1;
       memset(ly, 0, sizeof *ly);
       a_hand_end[li] = 0; a_mute_g[li] = 0.0f;
       au_gc();
@@ -1097,7 +1246,9 @@ static void apply_cmd(const of_cmdmsg *m)
       case AS_ARP: ly->arp_on = 1; ly->arp_mode = AM_UPDOWN; ly->arp_rate = AR_16; ly->arp_oct = 2; ly->arp_len = 0.6f; break;
       case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
       case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
-      case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; break;
+      case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; if (role == R_PERC) ly->pkind = PK_SHAKER; break;
+      case AS_CONGAS: case AS_CLAVES: case AS_COWBELL: case AS_TAMB: case AS_TOMS: ly->pkind = (uint8_t)(PK_CONGAS + m->b - AS_CONGAS); break;   /* (the percussion's own) */
+      case AS_AUTO: if (role == R_PERC) { static uint32_t pk_r = 0x5EED; ly->pkind = (uint8_t)(PK_CONGAS + of_ri(&pk_r, PK_COUNT - 1)); } break;   /* (PERCUSSION: an instrument of the kit, 24 Nov) */
       case AS_ANSWER: ly->comp = LC_ANSWER; ly->ans_src = 255; ly->ans_mode = AM2_ECHO; ly->ans_when = 0; ly->ans_len = 2; ly->ans_shift = 0; an_from[li] = -1; an_call0[li] = -1; break;
       default: break;
       }
@@ -1142,6 +1293,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   VIBE_ACQUIRE();
   for (uint32_t k = cmd_r; k != w; k++) apply_cmd(&cmd_q[k % CMD_N]);
   VIBE_RELEASE(); cmd_r = w;
+  song_glide(frames);                                    /* (the sections' colour: gliding) */
   pd_heavy_ok(board, board_n, LV.on && S.L[LV.slot].role == R_INPUT, S.L);                /* (two VOCODERs, two HARMONYs at most: the rest play dry) */
   au_copy();
   if (wl_layer >= 0 && wl_layer < OF_LAYERS) {           /* the layer page's layer, as it is now */
@@ -1433,7 +1585,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; a SEGUE) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
@@ -1460,7 +1612,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float xml[OF_SUB], xmr[OF_SUB], xms[OF_SUB];
     xm_render(xml, xmr, xms, m);                          /* CHRISTMAS: the jingle, beside the band */
     for (int k = 0; k < m; k++) {
-      float L = xml[k], R = xmr[k], send = xms[k], dsend = 0.0f;
+      float L = xml[k], R = xmr[k], send = xms[k], sendr = xms[k], dsend = 0.0f;   /* (the reverb's send: stereo, as Siren Space places the lane – 26 Nov) */
       float pe = pump_env * pump_env;
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
@@ -1479,7 +1631,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           float sl, sr; sp_tick(i, x, &sl, &sr);
           L += sl * gs[i] + wl * gw[i]; R += sr * gs[i] + wr * gw[i];
           if (xp_on) xp_layer(i, sl * gs[i] + wl * gw[i], sr * gs[i] + wr * gw[i]);
-          send += x * rs[i]; dsend += x * gd[i];
+          send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
           continue;
         }
         if (lv_on && i == lv_slot && lv_st) {                 /* the stereo input: left and right through the balance */
@@ -1489,14 +1641,14 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           x *= duck; xr *= duck;
           L += x * gl[i] * 1.414f; R += xr * gr[i] * 1.414f;
           if (xp_on) xp_layer(i, x * gl[i] * 1.414f, xr * gr[i] * 1.414f);
-          send += (x + xr) * 0.5f * rs[i]; dsend += (x + xr) * 0.5f * gd[i];
+          send += x * rs[i]; sendr += xr * rs[i]; dsend += (x + xr) * 0.5f * gd[i];
           continue;
         }
         if (x == 0.0f) continue;
         float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
         x *= 1.0f - pm[i] * pe;
         float sl, sr; sp_tick(i, x, &sl, &sr);
-        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i]; dsend += x * gd[i];
+        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
         if (xp_on) xp_layer(i, sl * gs[i], sr * gs[i]);
       }
       if (++en_pos >= EN_N) en_pos = 0;
@@ -1505,7 +1657,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float dlo_l, dlo_r;
       delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
       float rl, rr;
-      reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
+      reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
@@ -1544,7 +1696,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   PUB.bpm = bpm;
   a_clock += (uint64_t)frames;
   for (int i = 0; i < OF_LAYERS; i++) { PUB.sp_az[i] = sp_az_now[i]; PUB.sp_dist[i] = sp_dist_now[i]; PUB.sp_h[i] = sp_h_now[i]; }
-  rv_fb = 0.72f + 0.22f * ROOM_SIZE; rv_damp = 0.25f + 0.6f * ROOM_TONE;
+  rv_room(ROOM_SIZE, ROOM_TONE);
   /* meters, once a block */
   float dec = vd_coef(0.30f, SR / (float)(frames > 0 ? frames : 1));
   for (int i = 0; i < OF_LAYERS; i++) { PUB.meter[i] = lpeak[i]; lpeak[i] *= dec; }
@@ -1573,6 +1725,7 @@ void vibe_on_init(float sample_rate)
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
   theme_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  vibe_play_keys(0);                                     /* PLAY KEYS: Overfall's own – the groove's key and scale, all thirteen (of_ui.h) */
   vf_shift_walk(1);                                      /* SHIFT + DATA walks it too (an MPK mini's knob) */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */
   st_init();                                             /* the stage (SDK 23): a bigger picture in the plugin and the browser */
@@ -1615,6 +1768,7 @@ void vibe_on_init(float sample_rate)
   ui_init();
 }
 
+#include "of_boot.h"
 #include "of_ui.h"
 /* the 1.0 session format, frozen: these sizes must not change (a new setting takes bytes from a spare[]) */
 _Static_assert(sizeof(of_patch) == 128, "of_patch: frozen at 128 bytes");

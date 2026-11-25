@@ -3,7 +3,7 @@
  *
  * Overfall – NEW SONG's styles and templates. A template is a whole song set up: tempo, key, scale and swing, the song
  * form, the layers and their sounds, the chords, how the drums and the bass play. The built-in ones are the styles
- * (from house to chamber music, a nod to the FM-1 firmwares before Overfall); your own are saved as TEMPLATE01 ...
+ * (from house to chamber music, a nod to the FM-1 firmwares before Overfall) (25 Nov: no templates of your own any more) ...
  * The control flow fills TPL and sends C_TMPL; the audio flow builds the session from it (comp_tmpl).
  */
 #ifndef OF_STYLE_H
@@ -126,6 +126,19 @@ static const of_sty STY[ST_COUNT] = {
   { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,
     { { R_DRUMS, "LOUNGE KIT", 0 }, { R_BASS, "@UPRIGHT BASS", "WARM BASS PLUCKED" }, { R_CHORDS, "NYLON", 0 },
       { R_PAD, "VIBES", 0 }, { R_LEAD, "FLUTE", 0 }, { R_CHORDS, "E PIANO", 0 } } },
+  /* DOWNTEMPO: wide and slow – a soft broken beat, warm pads, tines, a breathy flute far off (22 Nov) */
+  { 88, 0.12f, S3(S_DORIAN, S_AEOLIAN, S_LYDIAN), FORM_LOOP, 0, DS_BREAK, BS_SUSTAIN, 1, 0.35f, 0.40f, 0.55f, 0.40f,
+    { { R_DRUMS, "FEATHER KIT", 0 }, { R_BASS, "SUEDE BASS", 0 }, { R_PAD, "WARM BLANKET", 0 },
+      { R_CHORDS, "TINE PIANO", 0 }, { R_PLUCK, "NYLON PLUCK", 0 }, { R_TEXTURE, "MORNING MIST", 0 }, { R_LEAD, "BREATHY FLUTE", 0 } } },
+  /* NU-METAL: drop-tuned power chords on a riff the bass and the kick lock to, a clean guitar for the verses, a piano
+     hook, a string machine, the DJ's scratches – a song: soft verses, heavy choruses (24 Nov) */
+  { 100, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_AEOLIAN), FORM_POP, 0, DS_METAL, BS_RIFF, 0, 0.85f, 0.60f, 0.45f, 0.50f,
+    { { R_DRUMS, "METAL KIT", 0 }, { R_BASS, "DIRTY BASS", 0 }, { R_CHORDS, "DIST GUITAR", 0 },
+      { R_PLUCK, "CLEAN GUITAR", 0 }, { R_LEAD, "GRAND PIANO", 0 }, { R_PAD, "STRING MACHINE", 0 }, { R_TEXTURE, "SCRATCHES", 0 } } },
+  /* NU-METAL BALLAD: the slow ones – a grand, a clean guitar picking, strings, half time; the amp guitars held open */
+  { 70, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_POP, 0, DS_METAL, BS_RIFF, 0, 0.45f, 0.40f, 0.40f, 0.45f,
+    { { R_DRUMS, "METAL KIT", 0 }, { R_BASS, "PICK BASS", 0 }, { R_CHORDS, "GRAND PIANO", 0 },
+      { R_PLUCK, "CLEAN GUITAR", 0 }, { R_PAD, "REEL STRINGS", 0 }, { R_CHORDS, "DIST GUITAR", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -161,6 +174,18 @@ static void comp_tmpl(uint32_t seed)
       S.L[i].preset = (uint16_t)c; S.L[i].patch = *snd_patch(c); S.L[i].engine = S.L[i].patch.engine;
     }                                                      /* (a pack sound: the control flow loads it onto the layer next) */
     if (role != R_DRUMS && role != R_PERC) S.L[i].feel[F_SWING] *= 0.6f;
+    if (t.style == ST_DOWNTEMPO) {                         /* DOWNTEMPO: wide, a long room, hardly pumping */
+      of_layer *ly = &S.L[i];
+      if (ly->pump > 0.08f) ly->pump = 0.08f;
+      if (role != R_DRUMS && role != R_BASS) { if (ly->rev < 0.45f) ly->rev = 0.45f; if (ly->width < 0.6f) ly->width = 0.6f; }
+      if (role == R_LEAD || role == R_PLUCK) { if (ly->dly < 0.25f) ly->dly = 0.25f; }
+    }
+    if (t.style == ST_NUMETAL || t.style == ST_NUBALLAD) {   /* NU-METAL: no pumping; the amp guitars wide and close, the rest in a room */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role == R_CHORDS && nm_amp(ly)) { ly->width = 0.85f; if (ly->rev > 0.12f) ly->rev = 0.12f; ly->dly = 0.0f; }
+      else if (role == R_PLUCK) { if (ly->dly < 0.22f) ly->dly = 0.22f; if (ly->rev < 0.30f) ly->rev = 0.30f; }
+      else if (role != R_DRUMS && role != R_BASS) { if (ly->rev < (t.style == ST_NUBALLAD ? 0.40f : 0.25f)) ly->rev = t.style == ST_NUBALLAD ? 0.40f : 0.25f; }
+    }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;
     }
@@ -179,7 +204,7 @@ static void comp_tmpl(uint32_t seed)
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   prog_roll(&r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(&r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);   /* the chorus's, the bridge's */
   if (!t.pmode && L == 4) prog_take(0);                  /* (two bars a chord where the style holds them) */
-  S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0;   /* (a groove is a loop: no sections on the pads; a song is your patterns) */
+  S.form = FORM_LOOP; S.nsec = 0; S.sec = 0; S.keychg = 0; S.arc_on = 0;   /* (a groove is a loop: COMPOSE A SONG makes a song) */
   comp_grids(&r);
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) gen_layer(i);
   if (S.form != FORM_LOOP) song_harmony();

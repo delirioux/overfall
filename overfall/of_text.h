@@ -59,8 +59,13 @@ static inline void of_blend(int x, int y, uint32_t c, int a15)
   *p = (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 }
 
+/* the soft keys' captions as drawn this frame: the physical keys get them (of_ui.h fk_flush) – every page, whoever draws
+   its key row (23 Nov: they kept HOME's ADD .. SONG everywhere) */
+static char of_fklab[6][8];
 static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
 {
+  if (y == 293 && align == VG_CENTER && x % 80 == 40 && x >= 0 && x < 480) {
+    char *o = of_fklab[x / 80]; int n = 0; while (t[n] && n < 7) { o[n] = t[n]; n++; } o[n] = 0; }
   if (!of_own(font) || !of_fb) return vg_text(t, x, y, font, c, align);
   const of_font *f = of_face(font);
   if (font & OF_UP && !(font & VG_X2)) y -= f->ascent - of_face(font & ~OF_UP)->ascent;   /* a step up: on the same baseline */
@@ -90,6 +95,8 @@ static int of_text(const char *t, int x, int y, int font, uint32_t c, int align)
 static int of_text_fit(const char *t, int x, int y, int font, uint32_t c, int align, int maxw)
 {
   if (maxw <= 0) return 0;
+  if (y == 293 && align == VG_CENTER && x % 80 == 40 && x >= 0 && x < 480) {   /* (a soft key's caption, shrunk or not) */
+    char *o = of_fklab[x / 80]; int n = 0; while (t[n] && n < 7) { o[n] = t[n]; n++; } o[n] = 0; }
   if (of_text_width(t, font) <= maxw) return of_text(t, x, y, font, c, align);
   if (of_own(font)) {                                      /* a step down Overfall's own sizes first, kept on the same middle */
     int b = font & 0xFF, x2 = font & VG_X2, h0 = of_font_height(font);

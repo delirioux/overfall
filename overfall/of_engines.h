@@ -185,7 +185,8 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
   }
   vd_env_set(&v->amp, p->type == PM_BLOWN ? 0.04f + p->hard * 0.1f : 0.0005f, 0.1f, 1.0f, p->release, SR);
   vd_env_gate(&v->amp, 1);
-  if (p->type == PM_STRING) {
+  if (pm_str(p->type)) {
+    for (int k = 0; k < 4; k++) v->md[k][0] = v->md[k][1] = 0.0f;   /* (the amp's filters, AMP GUITAR) */
     /* the string's first shape: a noise burst, softened by brightness and velocity, plucked at a point (a comb) */
     float len = SR / f; if (len > PM_N - 4) len = PM_N - 4; if (len < 4) len = 4;
     int n = (int)len;
@@ -199,6 +200,9 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
   } else if (p->type == PM_BLOWN) {
     float *buf = pm_buf[vi];
     for (int i = 0; i < PM_N; i++) buf[i] = 0.0f;
+  } else if (p->type == PM_SCRATCH) {                    /* a scratch: the record's phase, the filter, the fader – from rest */
+    for (int k = 0; k < 4; k++) v->md[k][0] = v->md[k][1] = 0.0f;
+    if (!v->nz.s) v->nz.s = 0x2545F491u;
   } else {
     int t = pm_row(p->type);
     if (p->type == PM_SLEIGH) {                          /* the strap shaken: up an octave and a half; each shake a little apart */
@@ -225,11 +229,12 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
 {
   if (v->pm_type != p->type) { v->active = 0; return; }   /* the sound became another model (INSTR, a pattern): this voice ends */
   if (pm_nature(p->type)) { nt_render(v, vi, p, feel, out, n); return; }
+  v_glide(v, n);
   float *buf = pm_buf[vi];
   float bright = vd_clamp(p->bright + (feel[F_BRIGHT] + sec_bright - 0.5f) * 0.6f, 0.0f, 1.0f);
   float pf = v->freq * lay_pmul[v->layer];
   float g = 0.0f;
-  if (p->type == PM_STRING) {
+  if (pm_str(p->type)) {
     float len = SR / pf - 0.5f; if (len > PM_N - 4) len = PM_N - 4; if (len < 2) len = 2;
     v->pm_len = len;
     g = of_pole(-6.9078f / (p->decay * pf));      /* the loop's loss: -60 dB in `decay` s */
@@ -239,7 +244,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
   for (int i = 0; i < n; i++) {
     float a = vd_env_next(&v->amp);
     float y = 0.0f;
-    if (p->type == PM_STRING) {
+    if (pm_str(p->type)) {
       float rp = (float)v->pm_w - v->pm_len; while (rp < 0.0f) rp += PM_N;
       int i0 = (int)rp; float fr = rp - i0; int i1 = i0 + 1 >= PM_N ? 0 : i0 + 1;
       float x = buf[i0] + (buf[i1] - buf[i0]) * fr;
@@ -250,6 +255,38 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
       /* a little body: the low end of the box */
       v->pm_lp2 += (x - v->pm_lp2) * 0.04f;
       y = (x + v->pm_lp2 * p->body * 1.6f) * 4.0f;
+      if (p->type == PM_EGTR) {                          /* E-GUITAR: a pickup near the bridge – the lows thinned, no box */
+        v->md[0][0] += (x - v->md[0][0]) * 0.02f;
+        y = (x - v->md[0][0] * 0.7f) * 4.0f;
+        v->md[0][1] += (y - v->md[0][1]) * (0.25f + 0.5f * bright); y = v->md[0][1];   /* (the tone knob) */
+      } else if (p->type == PM_DGTR) {                   /* AMP GUITAR: the lows out before the amp (tight), driven hard, a 4x12 */
+        v->md[0][0] += (x - v->md[0][0]) * 0.035f;
+        float d = (x - v->md[0][0] * (0.6f + 0.35f * p->body)) * (10.0f + 50.0f * p->hard);
+        d = d / (1.0f + vd_absf(d));                     /* (the amp: soft, then flat) */
+        v->md[0][1] += (d - v->md[0][1]) * (0.30f + 0.35f * bright);   /* the cabinet: no fizz above 5 kHz … */
+        v->md[1][0] += (v->md[0][1] - v->md[1][0]) * (0.30f + 0.35f * bright);
+        v->md[1][1] += (v->md[1][0] - v->md[1][1]) * 0.012f;   /* … and its thump */
+        y = (v->md[1][0] + v->md[1][1] * 0.8f) * 0.55f;
+      }
+    } else if (p->type == PM_SCRATCH) {
+      /* a scratch: a held "aah" on the record, the hand moving it back and forth (decay: the strokes a second), the fader
+         cutting it (body: how often), the needle's dust (hard) */
+      float rate = 1.5f + p->decay * 1.5f, ph = v->pm_t * rate;
+      float spd = vd_sin(ph);                            /* the record's speed: forward, back */
+      float as = vd_absf(spd);
+      float fi = pf * (0.15f + 1.85f * as);              /* faster: higher */
+      v->md[0][0] += fi / SR; if (v->md[0][0] >= 1.0f) v->md[0][0] -= 1.0f;
+      float src = 2.0f * v->md[0][0] - 1.0f + vd_noise_next(&v->nz) * (0.05f + 0.25f * p->hard);
+      float fc = (500.0f + 2600.0f * as * (0.5f + 0.5f * bright)) / SR, q = 0.18f;   /* the "aah": a band that moves with the speed */
+      float f1 = 6.2831853f * fc; if (f1 > 0.9f) f1 = 0.9f;
+      float hp = src - v->md[1][0] - q * v->md[1][1];
+      v->md[1][1] += f1 * hp; v->md[1][0] += f1 * v->md[1][1];
+      float cut = 1.0f;
+      if (p->body > 0.05f) { float fp = ph * (1.0f + 3.0f * p->body); fp -= (int)fp; cut = fp < 0.5f ? 1.0f : 0.0f; }   /* the fader */
+      v->md[2][0] += (cut - v->md[2][0]) * 0.02f;        /* (no click) */
+      y = v->md[1][1] * vd_sqrt(as) * v->md[2][0] * 2.2f;
+      v->pm_t += 1.0f / SR; if (v->pm_t > 1000.0f) v->pm_t -= 1000.0f;
+      if (v->amp.stage == 3 && a < 0.0005f) { v->active = 0; return; }
     } else if (p->type == PM_BLOWN) {
       /* a flute: breath into a jet, the jet onto the bore's reflection (STK's model, in short) */
       float len = SR / (pf * 0.66667f) - 0.5f;           /* the bore for 2/3 of the note: it overblows a fifth up (as STK) */
@@ -304,7 +341,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
     out[i] += y * a * v->vel * 0.5f;
   }
   if (!v->amp.stage) v->active = 0;
-  if (p->type == PM_STRING && v->pm_t == 0.0f) {
+  if (pm_str(p->type) && v->pm_t == 0.0f) {
     /* a string stops on its own: when its loop is silent */
     float e = 0.0f; for (int k = 0; k < 64; k++) { float q = buf[(v->pm_w + PM_N - 1 - k) % PM_N]; e += q * q; }
     if (e < 1e-9f) v->active = 0;
@@ -389,6 +426,7 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
   float bright = vd_exp2((feel[F_BRIGHT] + sec_bright - 0.5f) * 2.5f);
   for (int s0 = 0; s0 < n; s0 += OF_SUB) {
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
+    v_glide(v, m);
     float pf = v->freq * lay_pmul[v->layer];
     int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
     v->pm_t += m / SR;

@@ -74,6 +74,17 @@ static void song_harmony(void)
   }
 }
 
+/* ARC's LENGTH: the form's sections shorter or longer (halved, as they are, half again – on 4, 8, 16 or 16s of bars) */
+static void arc_lengths(int form)
+{
+  static const float F[3] = { 0.5f, 1.0f, 1.5f };
+  for (int i = 0; i < S.nsec && i < FORM_MAX; i++) {
+    int b = FORMS[form][i].bars ? FORMS[form][i].bars : S.sec_len[i];
+    float x = b * F[S.arc_len % 3];                    /* (on lengths the song's patterns play whole: 4, 8, 16, then 16s) */
+    int v = x < 6.0f ? 4 : x < 12.0f ? 8 : x < 24.0f ? 16 : (int)(x / 16.0f + 0.5f) * 16; if (v > 48) v = 48;
+    S.sec_len[i] = (uint8_t)v;
+  }
+}
 /* a form into the session: AUTO picks by the groove's mood and energy */
 static void song_plan(int form, uint32_t *r)
 {
@@ -92,6 +103,7 @@ static void song_plan(int form, uint32_t *r)
     if (of_rf(r) < 0.2f) form = FORM_JAM;
   }
   for (int i = 0; i < FORM_MAX && FORMS[form][i].bars; i++) { S.sec_type[i] = FORMS[form][i].t; S.sec_len[i] = FORMS[form][i].bars; S.nsec++; }
+  if (S.arc_on) arc_lengths(form);                      /* ARC's LENGTH */
   }
   /* the chorus and the bridge get chords of their own */
   prog_roll(r, S.progs[1], S.progs[0], S.pcx[1], S.pcq[1]); prog_roll(r, S.progs[2], S.progs[1], S.pcx[2], S.pcq[2]);
@@ -103,25 +115,30 @@ static void song_new(uint32_t seed)
   uint32_t r = seed * 2246822519u + 3266489917u;
   memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS);
   S.root0 = S.h.root;
-  S.keychg = 0;                                         /* (no sections, no KEY CHANGE: a groove is a loop; a song is your patterns) */
+  S.keychg = 0; S.arc_on = 0;                          /* (no sections, no KEY CHANGE: a groove is a loop – COMPOSE A SONG makes a song) */
   song_plan(FORM_LOOP, &r);
   song_harmony();
 }
 
 /* at every bar line: on to the next section when this one is done (or a jump was asked for, at a 4-bar line) */
 /* the build sweeps up; a drop lands bright (also for a pattern caught in such a section) */
+/* ARC's PEAK (0..1; a song not from COMPOSE: as before, 0.5) */
+static float arc_peak(void) { return S.arc_on ? (S.arc_peak ? S.arc_peak : 50) / 100.0f : 0.5f; }
 static void song_bright(int t, int bar, int len)
 {
-  if (t == SC_BUILD) sec_bright = -0.25f + 0.5f * bar / (float)(len ? len : 1);
-  else if (t == SC_DROP) sec_bright = 0.1f;
-  else if (t == SC_BREAK || t == SC_INTRO || t == SC_OUTRO) sec_bright = -0.15f;
-  else sec_bright = 0.0f;
+  /* subtle (23 Nov): a touch darker at the edges and in a break, a touch brighter in a chorus, the build rising slowly; PEAK
+     scales it, and it glides there (song_glide) – never a jump */
+  float u = bar / (float)(len ? len : 1), k = 0.5f + arc_peak();
+  float v = t == SC_BUILD ? -0.10f + 0.18f * u : t == SC_DROP ? 0.07f : t == SC_CHORUS ? 0.05f : t == SC_PRE ? 0.02f * u
+          : t == SC_BREAK ? -0.08f : t == SC_INTRO ? -0.10f + 0.06f * u : t == SC_OUTRO ? -0.08f - 0.06f * u : t == SC_BRIDGE ? -0.03f : 0.0f;
+  sec_bright_t = v * k;
 }
+static void song_glide(int frames) { float a = frames / (SR * 2.5f); if (a > 1.0f) a = 1.0f; sec_bright += (sec_bright_t - sec_bright) * a; }
 
 static uint8_t sec_loop;                 /* LOOP (SHIFT + PLAY): the section (or the pattern) goes round, the groove waits */
 static int song_bar(int cycle_bar)
 {
-  if (S.form == FORM_LOOP || !S.nsec) { sec_bright = 0.0f; return 0; }
+  if (S.form == FORM_LOOP || !S.nsec) { sec_bright_t = 0.0f; return 0; }
   int t = sec_type();
   S.sec_bar++;
   int next = S.sec_bar >= S.sec_len[S.sec % S.nsec] || (S.jump && cycle_bar % 4 == 0);
@@ -171,13 +188,15 @@ static float song_step(int li, const of_layer *ly, int step, int note)
   }
   if (!(sect_roles_now(t) & RB2(ly->role))) return 0.0f;
   float keep = SECT_KEEP[t];
+  if (S.arc_on) keep = 1.0f - (1.0f - keep) * (0.4f + 1.2f * arc_peak()); if (keep < 0.2f) keep = 0.2f;
   if (keep < 1.0f && step % 4) {
     uint32_t h = (uint32_t)(step * 2654435761u) ^ (uint32_t)(li * 40503u) ^ (uint32_t)(S.sec * 97u);
     h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
     if ((h & 1023) / 1023.0f > keep) return 0.0f;
   }
   (void)note;
-  return SECT_PUSH[t];
+  if (!S.arc_on) return SECT_PUSH[t];
+  return 1.0f + (SECT_PUSH[t] - 1.0f) * (0.4f + 1.2f * arc_peak());   /* ARC's PEAK: the contrast between the quiet and the loud */
 }
 
 /* the drums' extra notes: a fill in a section's last bar, the build's roll – notes to add at this step (0..3) */
@@ -194,7 +213,7 @@ static int song_drums(int bar_step, uint8_t *notes, uint8_t *vel)
     notes[0] = 38; vel[0] = (uint8_t)(60 + 60 * prog);
     return 1;
   }
-  int lb = g_meter == MT_68 || g_meter == MT_128 || g_meter == MT_78 ? 6 : 4;   /* the bar's last beat: three eighths in 6/8, 12/8, 7/8 */
+  int lb = mt_lastbeat();                                 /* the bar's last beat (4/4: four sixteenths; three eighths in 6/8, 12/8, 7/8 …) */
   int e = bar_step - (g_bl - lb);
   if (last && e >= 0 && e < lb) {
     static const uint8_t FILL[4] = { 45, 45, 48, 38 }, FILL6[6] = { 45, 45, 47, 47, 48, 38 };

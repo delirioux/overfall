@@ -209,6 +209,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.7 Hands-on (until 3 December)
 
+- [ ] The LIVE workflow overhauled (asked 24 Nov): the LIVE page (DRUMS / BAND / SCENES, HOME F3) as a whole; e.g. FADE
+  and THE LANE show on DRUMS, where they do nothing, and THE LANE is not where the one-shots go
 - [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
   the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
   with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
@@ -254,6 +256,110 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] ADD › ANSWER (22 Nov): listens to the picked lane if melodic, else the first melodic one; none: NOTHING TO ANSWER
   YET; the toast names it (LANE 08 ANSWERS BASS), HOME shows the new lane; the pads stay PLAY with an ANSWER lane (the
   band running switched them to MUTE: nothing reached it), its row shows its answer's notes
+- [x] Without pads, ENTER and MENU (the VIBE Box – HARDWARE.md, 23 Nov; the SDK reports 16 pads everywhere, so for every
+  device, the pads stay): SHIFT + F5 on HOME the MENU, MENU › MIDI LEARN, the mixer's K1 MUTE / K2 SOLO; LIVE: DATA picks a
+  row, K1-K4 play it (held as pads), F3 SCENES (the patterns); SEQ: knob 1 the step (bar.step), DATA pushed sets it (SHIFT +
+  knob 1: a bar); GATE: F4 STEP >, F5 SET; PATTERNS: SAVE then PUSH saves on knob 1's, SONG: PUSH adds PATTERNS' pick.
+  Not: the PLAY KEYS' octave (SHIFT + - / + is UNDO / REDO)
+- [x] SDK 28 (24 Nov): vg_text no longer hangs on a missing glyph; PLAY KEYS – Overfall's own (vibe_play_keys(0)): SHIFT +
+  K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
+  RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
+- [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] A sample lane to REC into (25 Nov, asked): ADD > A SAMPLE adds an empty one (the lane at once); REC on it records
+  IN 1 / IN 2 from the next bar, REC again stops on the nearest bar line: the take is its sample, a loop in tempo (1, 2,
+  4, 8 bars, the rest silent), TRIM opens to cut it, BACK: the lane. REC again: recorded anew. Measured: 2 bars at 103
+  BPM 4.66 s, 1 bar at 99 BPM 2.42 s. A card's samples: the SAMPLES page
+- [x] With the GROOVE picked nothing plays (24 Nov, asked): the pads mute (tap) and solo (hold) the lanes, the keys say
+  "PICK A LANE TO PLAY IT"; a lane picked: they play it as before
+- [x] Names (24 Nov): every generated groove (GENERATE, COMPOSE, STEP BY STEP) is named once made; the number is one
+  past your saved grooves of that name (and the one playing) – no counter, a groove never kept takes no number
+- [x] Not every chord extended (24 Nov, asked): in every four bars one chord (the 2nd or the 4th) wears the seventh,
+  ninth or more – now and then two; the rest are triads (a dominant keeps its 7th; MOOD's tension too only there; your
+  own chords as you set them); the names on screen the same (ext_bar_ok, both sides)
+- [x] CHORDS: turning a chord shows the list (24 Nov) – the key's I-VII first, then from outside it (violet), the one
+  picked lit; numerals are degrees of the key (PHRYGIAN: II, not bII; outside it: #II, bV), on the bars too
+- [x] Everything is a groove (24 Nov, asked): no "song" on any screen or in the cheatsheet – COMPOSE A GROOVE (named
+  Groove001 too), the GROOVE FILE, NEW GROOVE (STEP BY STEP); the order of patterns is the CHAIN (HOME F6, the tab, PLAY /
+  STOP). Only texts changed
+- [x] A new groove starts clean, always (24 Nov, asked): NEW, a NEW SONG (STEP BY STEP), an empty groove and a load –
+  nothing of the one before: the patterns and the song, UNDO's steps, the live inputs and their pedals, notes REC, the
+  arpeggios, every LIVE effect (fills, drops, riser, sweep, repeat, tape stop, faders), a take and its UNDO; on the pages:
+  the lanes' tape and pedals, the lane picked, the cursors (groove_clean, ui_groove_clean)
+- [x] STEP BY STEP kept the old groove's patterns and song (24 Nov, found: TIMELINE played the demo in a NU-METAL
+  groove) – a new song now starts without them (the old groove saved first). Measured: demo, then NU-METAL: SONG 0 bars
+- [x] THE DEMO is never saved (24 Nov, asked): change it all you like – no AUTOSAVE, no SAVE (it says so), not saved
+  first when another groove comes, no song file in EXPORT (the mix and stems are fine); a song file of yours as before.
+  Measured: the demo changed, 60 s on: nothing written (a groove of yours: slot 1). Also: STEP BY STEP made its song in
+  the groove you had (AUTOSAVE wrote it over that one) – now the old one is saved first and the new song has its own
+- [x] B on the GROOVE (24 Nov): with the GROOVE lane picked, B skips through the song a section (a slot of the
+  sequence) at a time, from the next bar ("SKIP: 3/8 BUILD"); a loop says so; elsewhere B stays SWING. Two toasts built
+  on the stack (garbled text) made static: the skip's, and "50 GROOVES: … MADE ROOM"
+- [x] TAP (24 Nov): the GROOVE lane's second tab – F1 or a DATA push on the beat, the average of the last eight taps
+  (two seconds still: anew), F5 /2, F6 x2, knob 1 TEMPO by hand. Measured: six taps at 0.5 s give 120 BPM
+- [x] NU-METAL and NU-METAL BALLAD (24 Nov, asked): two styles (GENERATE A GROOVE STEP BY STEP, the SOUNDS filter,
+  names NuMetal001 / NuBallad001), FORM POP: whole songs. A riff a groove (DS_METAL, BS_RIFF): drop-D power chords,
+  palm-muted chugs on the tonic, the bass and the kick on it; calm or the ballad: chords held open, half time. New
+  sounds (appended): DIST GUITAR, LEAD GUITAR (PHYS AMP GUITAR), CLEAN GUITAR (E-GUITAR), METAL KIT, SCRATCHES (PHYS
+  SCRATCH: a record moved by hand, the fader), GRAND PIANO (FM), DIRTY BASS; trims measured
+- [x] A PERC lane's INSTRUMENT is the instrument in the kit (24 Nov): CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS, SHAKERS &
+  RIMS (turning it writes the lane for it; HOME and the stage show it); the kit is on SOUNDS (F6). ADD > PERCUSSION
+  picks one at random (it was shakers only: hi-hats, as heard); SHAKERS & RIMS keeps its own
+- [x] REC on a lane (24 Nov): REC = audio in only. On a lane page (SEQ too) REC records IN 1 / IN 2, from the next bar
+  (a count-in when stopped); REC again ends on the nearest bar line. The notes replace
+  the lane's part at once; the review (KEY, OCTAVE, SNAP, NOTE heard in the lane) has DONE, RETRY, UNDO (SHIFT: AUDIO,
+  SAMPLE). REC on HOME, HOME F2 TAKE, ADD > A TAKE: a new lane. An input lane: a new lane from its jack. Drums, audio: no.
+  Length: REC ends on the nearest bar line; the lane gets 1, 2, 4, 8 or 16 bars (a 1-bar take: a 1-bar lane). A new
+  lane plays E PIANO, and INSTRUMENT works on it (any played lane's sounds). Keys played meanwhile do not count; notes from keys or MIDI are SEQ's F1 REC. SEED is hidden. Measured: 15 notes into
+  02 BASS, UNDO gives the part back
+- [x] Turning INSTRUMENT on a lane page shows the list of what suits the lane (24 Nov), the one picked lit, 1.5 s
+- [x] AUTOTUNE SCALE / CHROMATIC (24 Nov, F1 on the pedal): CHROMATIC snaps to the nearest of all twelve notes, so you may
+  sing outside the band's scale (kept in the pedal's spare byte: files keep their size). Measured in F# MAJOR: C4 sung,
+  SCALE B3, CHROMATIC C4
+- [x] Groove names after the style (24 Nov): STEP BY STEP asks the name once built (the style chosen first), proposing the style's (Downtempo001,
+  TechHouse001 …, each style counting on its own), COMPOSE A SONG Song001, the rest Groove001; a groove saved without a
+  name its style's
+- [x] Pedal knobs that choose (FILTER MODE, AUTOTUNE and VOCODER OCTAVE, HARMONY LOWER): one stop a detent (they moved 1 %: 33 detents to the next), named on screen
+- [x] Percussion (24 Nov): CONGAS (muted, open high, low), COWBELL, TAMBOURINE, CLAVES, MID TOM – new sounds a PERC lane
+  plays only (62-64, 56, 54, 75, 47); the kits and their fills as before (measured: unchanged). ADD › PERCUSSION: CONGAS (a
+  tumbao), CLAVES (the son clave, BOSSA's), COWBELL, TAMBOURINE, TOMS; AUTO percussion: LATIN congas, BOSSA claves,
+  FRENCH DISCO and 80S POP a tambourine. Levels measured: congas -16 dB, claves -20, cowbell -21, tambourine -24. SEQ
+  names them
+- [x] LIVE page (23 Nov; HOME F3, SHIFT + pad 3 – DROP / FILL folded in): F1 DRUMS – ROLL, TOMS, KICKS, OPEN HAT
+  fills picked, BUILD 2 / 4 bars (the snare 4ths to 32nds, louder, the kick on the beats, a crash after; BUILD knob: how
+  hard – over 50 % the riser with it), FILL RANDOM, CRASH, KICK / SNARE / HATS / PERC out from the next beat, one-shots;
+  F2 BAND – the drops, RISER, SWEEP, TAPE, FADE EVERYTHING, the repeats, FADE the lane (DATA), BASS, HARMONY, MELODY.
+  FADE knob: CUT, 1 or 2 beats, 1 or 2 bars. Measured: KICK out 15-20 dB less kick, back on the beat; the fades; the build
+  10 > 14 > 17 > 24 snare hits a bar
+- [x] The physical F keys say what the page's key row says (they kept HOME's ADD .. SONG on every page)
+- [x] Pedals: MIX on knob 1 (and the pedal's left knob), at 0 when added – for live mixing; stored as before (files stay)
+- [x] The METAL hats (BOOM, CLUB, TECHNO, TRAP KIT) 12-15 dB under the other kits' (measured, tools/mklevels.sh): gain
+  0.30 -> 1.6, the six square waves started apart (all edges at the hit: a click) – now -29 to -33 dB RMS as the rest,
+  peaks -8 dBFS
+- [x] LIVE folded into the INPUT lanes (23 Nov): ADD › INPUT makes one (INPUT 1 on IN 1, INPUT 2 on IN 2, two at most);
+  its LAYER page: INPUT (the jack), VOLUME, TYPE, HEARS; FOLLOW, GATE, FX, SPACE, DRY. FOLLOW on either input, one at
+  a time (INPUT 2 got its own tracker for it); deleting the lane ends its FOLLOW. HOME's F3 (LIVE) is free
+- [x] The INPUT lane's pages (23 Nov): it had none (LAYER, then pages outside the row: < > and DATA picked other lanes).
+  Now a lane's row: LAYER, a page per pedal (LIVE's board), GATE, LEVELS, SPACE; push on LAYER opens its pedals; the
+  LAYER page's keys GATE, FX, SPACE only
+- [x] KEY page (23 Nov): HARMONY became KEY, right before CHORDS – KEY, SCALE (every note to the new scale's same step,
+  yours too), CHORD COLOUR, CHORDS, the key's seven chords along the top. The GROOVE's pages: a DATA push the next one,
+  after the last home, as a lane's (FEEL's back-to-the-middle: ENTER)
+- [x] VARIATION (23 Nov): CHORDS, PAD, SFX and the plain DRUMS ignored it (their part chosen by the lane's seed alone);
+  now CHORDS another rhythm, inversion and voicing, PAD another inversion and voicing, SFX another interval and register,
+  DRUMS another kick, snare or clap, open hats – 0 the part as made
+- [x] COMPOSE A SONG (23 Nov): a start item – intro to outro by the composer, sections that come back evolved, the
+  filters moving subtly with the sections; ARC on the GROOVE lane: SHAPE, LENGTH, PEAK, KEY CHANGE, the song drawn
+- [x] ANSWER (23 Nov): made on a lane, it answers that lane – what the lane plays itself too, not only your hand –
+  going on with its line (CONTINUE) every 2 bars (BEHIND); knob 1 set to WHAT YOU PLAY: only your keys, pads, MIDI,
+  and it waits until you stop (IN TURN)
+- [x] The walking bass (23 Nov): its step to the next chord a note of the key (the scale step beside the next root), not
+  a semitone off it – it bit the chords held (the demo's jazz waltz on the organ); the demo made again. BANDCHK counts
+  the notes out of key per lane (OUTKEY), and with 4 or 5 goes through every style
+- [x] The demo again (23 Nov): opens on DOWNTEMPO, the jazz waltz on the GOSPEL ORGAN, TECH HOUSE and COSMIC softer;
+  a demo or song file only listened to is not kept as a groove (AUTOSAVE waits for a touch of yours)
+- [x] DOWNTEMPO (22 Nov): a style – 88 BPM, a soft broken beat on its own FEATHER KIT (round kick, brushes, dark short
+  hats), SUEDE BASS, WARM BLANKET, TINE PIANO, NYLON PLUCK, MORNING MIST, BREATHY FLUTE; wide, a long room, hardly
+  pumping. STEP BY STEP: the FORM tab and the form names in the style list gone (every groove is a loop)
 - [x] SOUND: F3 PRESETS – 100 hand-made sounds (analog and FM) in 11 groups, SOOTHING to ALIEN, heard as you scroll,
   PUSH keeps, RETURN puts yours back (of_design.h, numbered after the library: nothing moved); F4 RANDOM – every knob
   rolled within what stays playable. Levels measured (tools/mklevels.sh), the existing ones kept as they were
@@ -381,6 +487,21 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   on triplets by themselves
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)
+- [x] The new logo (25 Nov): `docs/logo/` – logo.svg, header.png, github-logo.png, bootscreen.svg; `icon.png` made from it; the boot screen at start-up (2 s, a press skips it); overfall.ico and the cheat sheet's emblem new; docs/screenshot.png retaken (Overfall theme, today's pages)
+- [x] The top bar's name is the logo's wordmark (over foam, fall teal; of_boot.h WM_IMG)
+- [x] A chain showed "LOOP 1/0": the bar counter read the form's section; now the pattern's bar in a chain (groove lane, its progress line, the form strip, the stage, MENU > SECTION)
+- [x] MENU: SESSIONS gone (EXPORT too complex); **EXPORT** (then **IMPORT**: a WAV from the media as a new audio lane, a loop of 1/2/4/8 bars, then TRIM) above ABOUT
+- [x] HATS TYPE ACOUSTIC was barely there: its filter sat at 9-12 kHz (−34 dB). Now 5-9 kHz and as loud as NOISE (−29.9 dB, measured)
+- [x] The cheat sheet: a short overview (start, the lanes, the keys, pads, MENU, handy) in the new logo's colours – the details stay in the README
+- [x] The soft keys one pattern (25 Nov): the page's own from F1 on, the way out / onward on the right. FX board (ADD REMOVE MOVE BYPASS), STEP BY STEP (actions F1, BACK F5, NEXT/BUILD F6; METER 4/4), PRESETS list (BACK F5, KEEP F6), SAVE A SOUND (BACK F6), EXPORT (F1), TAP (/2 F2, x2 F3), IMPORT (SOURCE F2)
+- [x] Templates gone (25 Nov): no TEMPLATE on DONE, no YOUR TEMPLATE rows on STYLE, no SHIFT + F4; a saved "tmpl" file is not read
+- [x] MENU (25 Nov): NEW GROOVES and NOW PLAYING gone, THE START PAGE on top; no TEMPO / SWING in its knob row. GENERATE (start page) shows its settings first (TEMPO FROM / UP TO, KEY, MOOD, SCALES, AT START; F1 GENERATE); HAND PLAY on the GROOVE lane (TEMPO page, F2)
+- [x] House rules (SDK AGENTS.md): a fresh device plays THE DEMO at once (AT POWER-ON: THE DEMO, the default; loaded in vibe_on_init, plays without drawing); firmware.json "play_keys": false. HOME on the lanes = the controls (vg_controls, 25 Nov: the main ones), then the scopes, the mixer
+- [x] HARMONY's VOX is VOICES: 1, 2 or 3 (a third, a fifth, the octave; a choice, not a knob); a lane from a sample or an imported WAV is called SAMPLE (a take stays AUDIO); STEP BY STEP always makes a whole song – the style's form on an ARC, intro to outro (25 Nov)
+- [x] Odd groupings (25 Nov): 5/8 2+3 and 3+2, 8/8 3+3+2 and 3+2+3, 7/8 3+2+2 and 2+3+2 – the composer writes on their groups (beats, kick and backbeat, fills on the last group)
+- [x] EDIT (25 Nov, F2 with a lane picked): the pads are the bar's 16 steps – tap on/off, hold + keys = its notes (a chord), hold + knobs = NOTE, OCTAVE, LENGTH, VELOCITY; drums: a key picks the instrument, a TR grid; < > the bar, F1 COPY onto the next bar, F3 CLEAR, F4 UNDO
+- [x] LIVE (25 Nov): one map, no banks – FILLS (roll, toms, kicks, crash), DROPS (drums, bass, both, the band), MOVES (riser, build, sweep, tape stop), STUTTER (1/4-1/32); knob 1 FADE; SCENES are the pads' SCENE mode; the one-shots and the lane fades gone
+- [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; about 6 minutes. The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
@@ -393,6 +514,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## After the contest
 
+- [ ] An INSTRUMENT file (EXPORT): one lane's sound – settings and all its samples (a multisample, a kit) – in one file,
+  loaded again through ADD › A SAMPLE as a whole instrument, on another device too (asked 23 Nov)
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
 - [ ] EXPORT and IMPORT from the web face: buttons that ask Overfall to write the song or the WAVs (the page itself may
   not touch files: the firmware writes them), and a song dropped onto the browser window is loaded

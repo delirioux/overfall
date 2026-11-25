@@ -94,31 +94,38 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
  * the same on the screen */
 static const uint32_t PM_COL[PMODE_N] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF, 0xE8F0F2 };
-enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME };
+enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME, PG_PERF, PG_EDIT };   /* (PERF: the LIVE page – PG_LIVE is the pedals') */
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
-enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
+enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
+static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
 static int u_sel;                         /* selected layer (slot) */
-static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
+static int u_help;                        /* HOME: 0 off, 1 the controls (25 Nov, SDK house rule 5), 2 every scope, 3 the mixer */
 static int ch_from_menu;                  /* CHORDS opened from the menu: RETURN goes back there */
 static int u_rec_from_seq;                /* REC's page opened from SEQ: RETURN goes back there */
 static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: RETURN goes back there */
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
+static void xu_wav(void);                  /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */
 static void new_groove(void);              /* (of_menu.h) */
 static void gname_flush(void);             /* (of_nameui.h) */
+static void nm_open_after(int style);     /* (of_nameui.h) */
+static void lane_rec(int l);              /* (of_layerui.h) */
+static int u_on_layer_page(void);
+static void b_skip(int v);               /* (below) */
+static void ui_groove_clean(void);       /* (below) */
 static int u_gname_pend;                   /* (of_nameui.h: a name waiting for its new groove) */
 static void gig_open(void);                /* (of_menu.h) */
 static void wz_open(void);                 /* (of_wizui.h) */
@@ -189,6 +196,7 @@ static int scale_note_ctl(int deg, int oct)
 static const uint8_t PAD_DRUM[16] = { 36, 38, 39, 42, 46, 45, 48, 37, 70, 36, 38, 42, 41, 47, 39, 70 };
 
 static const char U_PLAY_HINT[] = "PLAY STARTS THE BAND";
+static void daw_init(void);                /* (SDK 11, below) */
 static void ui_init(void)
 {
   u_playing = (uint8_t)(SET.autostart != 0);
@@ -204,10 +212,13 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
+  else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_padmode = PM_MUTE; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
+  static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: NEXT on GROOVE, else none – 25 Nov) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
-  for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }
+  for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
+  u_song = 1;                                            /* at start: the GROOVE lane picked (25 Nov) – the keys wait for a lane */
+  daw_init();                                            /* SDK 11: the mixer as parameters */
 }
 
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
@@ -258,6 +269,58 @@ static float bpm_step(float d)
 #include "of_pack.h"
 static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_LEVEL, (uint8_t)li, 0, 0, u_level[li]); }
 static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); cmd_send(C_PAN, (uint8_t)li, 0, 0, u_pan[li]); }
+
+/* SDK 11 (25 Nov): the mixer as parameters with the fixed ids – mix_1_level … mix_16_solo, mix_select – so the DAW automates
+   the lanes and a mixer controller (the host's profiles) moves them; what Overfall does itself goes back (daw_sync).
+   The ids are for ever: never renumber or rename them. */
+#define DAW_W 4
+#define DAW_N (OF_LAYERS * DAW_W + 1)
+static vibe_param daw_list[DAW_N];
+static char daw_id[DAW_N][16], daw_nm[DAW_N][20];
+static const char *daw_grp[DAW_N];
+static void daw_init(void)
+{
+  static const char *const W[DAW_W] = { "level", "pan", "mute", "solo" }, *const WN[DAW_W] = { " Level", " Pan", " Mute", " Solo" };
+  static const char *const G[DAW_W] = { "MIX \xc2\xb7 LEVEL", "MIX \xc2\xb7 PAN", "MIX \xc2\xb7 MUTE", "MIX \xc2\xb7 SOLO" };
+  static const char *const ONOFF[2] = { "OFF", "ON" };
+  static const char *const LN[OF_LAYERS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
+  for (int t = 0; t < OF_LAYERS; t++) for (int w = 0; w < DAW_W; w++) {
+    int j = t * DAW_W + w, k = 0;
+    char *s = daw_id[j], *n = daw_nm[j];
+    for (const char *q = "mix_"; *q; q++) s[k++] = *q;
+    for (const char *q = LN[t]; *q; q++) s[k++] = *q;
+    s[k++] = '_'; for (const char *q = W[w]; *q; q++) s[k++] = *q; s[k] = 0;
+    k = 0; for (const char *q = "Lane "; *q; q++) n[k++] = *q;
+    for (const char *q = LN[t]; *q; q++) n[k++] = *q;
+    for (const char *q = WN[w]; *q; q++) n[k++] = *q; n[k] = 0;
+    daw_list[j] = (vibe_param){ s, n, w == 1 ? -1.0f : 0.0f, 1.0f, w == 0 ? 0.8f : 0.0f, "", w >= 2 ? 2 : 0, w >= 2 ? ONOFF : 0 };
+    daw_grp[j] = G[w];
+  }
+  daw_list[DAW_N - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
+  daw_grp[DAW_N - 1] = "MIX \xc2\xb7 LANE";
+  vibe_params(daw_list, DAW_N);
+  vibe_param_groups(daw_grp);
+}
+static float daw_of(int j)
+{
+  if (j == DAW_N - 1) return (float)(u_sel + 1);
+  int t = j / DAW_W, w = j % DAW_W;
+  return w == 0 ? PUB.level[t] : w == 1 ? PUB.pan[t] : w == 2 ? (float)(PUB.mute[t] != 0) : (float)(PUB.solo[t] != 0);
+}
+static void daw_param(int j, float v)                    /* the DAW's automation or a mixer controller */
+{
+  if (j < 0 || j >= DAW_N) return;
+  if (j == DAW_N - 1) { int l = (int)(v + 0.5f) - 1; if (l >= 0 && l < OF_LAYERS && PUB.role[l]) { u_sel = l; u_song = 0; } return; }
+  int t = j / DAW_W, w = j % DAW_W;
+  if (w == 0) set_level(t, v);
+  else if (w == 1) set_pan(t, v);
+  else if (w == 2) { u_mute[t] = v >= 0.5f; cmd_send(C_MUTE, (uint8_t)t, u_mute[t], 0, 0.0f); }
+  else { u_solo[t] = v >= 0.5f; cmd_send(C_SOLO, (uint8_t)t, u_solo[t], 0, 0.0f); }
+}
+static void daw_sync(void)                               /* what Overfall changed itself: to the DAW (only what differs) */
+{
+  for (int j = 0; j < DAW_N; j++) { float v = daw_of(j); if (vibe_param_get(j) != v) vibe_param_set(j, v); }
+}
 static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_PUMP, (uint8_t)li, 0, 0, u_pump[li]); }
 static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
 #include "of_params.h"
@@ -276,6 +339,9 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_layerui.h"
 #include "of_recui.h"
 #include "of_sequi.h"
+static void ud_ask(int fwd);              /* (of_session.h) */
+static void layer_note(int note, int down, float vel);   /* (below) */
+#include "of_editui.h"
 #include "of_trimui.h"
 #include "of_menu.h"
 #include "of_songui.h"
@@ -296,54 +362,113 @@ static int u_note_midi;                  /* the note being sent came from MIDI o
 static void layer_note(int note, int down, float vel)
 {
   if (!PUB.role[u_sel]) return;
+  if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
+    static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A LANE TO PLAY IT"); }
+    return;
+  }
   if (down) sq_heard(u_sel, note);
   if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
   else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
   sv_note(u_sel, down);
 }
 
-/* DROP / FILL (of_dropfill.h): the map, top row first */
-static const char *const DF_NAME[16] = { "FILL", "DROP", "DROP", "DROP", "RISER", "SWEEP", "TAPE", "DROP",
-                                         "1/4", "1/8", "1/16", "1/32", "KICK", "SNARE", "CLAP", "STAB" };
-static const char *const DF_SUB[16] = { "RANDOM", "DRUMS", "BASS", "BOTH", "4 BARS", "1 BAR DOWN", "HOLD", "THE BAND",
-                                        "HOLD", "HOLD", "HOLD", "HOLD", "ONE-SHOT", "ONE-SHOT", "ONE-SHOT", "THE BAND" };
-static const uint32_t DF_COL[4] = { 0xC9822E, 0xC0444A, 0x6C63D9, 0xB59A3A };
+/* LIVE (23 Nov; was DROP / FILL): one page for what you do live – two banks of 16 pads, top row first. DRUMS: the fills
+ * picked (and one at random), the build-ups, the drum parts out, one-shots. BAND: the drops, the riser, the sweep, the
+ * tape stop, the beat repeats, the fades (the lane picked, BASS, HARMONY, MELODY, everything). The page: HOME F3, or
+ * SHIFT + pad 3 (the pads stay LIVE's from any page after) */
+enum { LK_DF, LK_SHOT, LK_STAB, LK_CUT, LK_FADE };
+typedef struct { const char *name, *sub; uint8_t kind, arg; } of_lvpad;
+/* 25 Nov: one map, no banks – four rows, one kind each: FILLS, DROPS, MOVES, STUTTER (SCENES: the pads' SCENE mode) */
+static const of_lvpad LV_PAD[2][16] = {
+  { { "ROLL", "FILL", LK_DF, DF_FROLL }, { "TOMS", "FILL", LK_DF, DF_FTOMS }, { "KICKS", "FILL", LK_DF, DF_FKICKS }, { "CRASH", "ONE-SHOT", LK_SHOT, 49 },
+    { "DRUMS", "DROP", LK_DF, DF_DDRUMS }, { "BASS", "DROP", LK_DF, DF_DBASS }, { "DRUMS + BASS", "DROP", LK_DF, DF_DBOTH }, { "THE BAND", "DROP", LK_DF, DF_DALL },
+    { "RISER", "4 BARS", LK_DF, DF_RISER }, { "BUILD", "4 BARS", LK_DF, DF_BUILD4 }, { "SWEEP", "1 BAR DOWN", LK_DF, DF_SWEEP }, { "TAPE STOP", "HOLD", LK_DF, DF_TAPE },
+    { "1/4", "STUTTER", LK_DF, DF_REP4 }, { "1/8", "STUTTER", LK_DF, DF_REP8 }, { "1/16", "STUTTER", LK_DF, DF_REP16 }, { "1/32", "STUTTER", LK_DF, DF_REP32 } },
+  { { 0 } } };
+static const char *const LV_ROW[4] = { "FILLS", "DROPS", "MOVES", "STUTTER" };
+static const uint32_t LV_COL[3][4] = { { 0xD9A441, 0xC0444A, 0x8E6BD6, 0x3FA6A0 }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 }, { 0x5B8CFF, 0x5B8CFF, 0x5B8CFF, 0x5B8CFF } };
+static int lv_bank, lv_fade = 3, lv_build = 70, lv_row;  /* the bank: DRUMS, BAND, SCENES; FADE: CUT, 1 BEAT, 2 BEATS, 1 BAR, 2 BARS; BUILD: how hard, %;
+                                                            the row K1-K4 play (DATA picks it – a device without pads, 24 Nov) */
 static uint8_t df_held[16];
 static uint64_t df_stab_off;                             /* the stab's notes end then */
 static uint8_t df_stab_note[OF_LAYERS];
 
-/* a drop that is on (or waiting for the bar line) shows on its pad */
+static int lv_in(int g, int l)                           /* lane l in fade group g (0 the picked lane, 1 BASS, 2 HARMONY, 3 MELODY, 4 all) */
+{
+  int r = PUB.role[l];
+  if (!r) return 0;
+  switch (g) {
+  case 0: return l == u_sel && !u_song;
+  case 1: return r == R_BASS;
+  case 2: return r == R_CHORDS || r == R_PAD;
+  case 3: return r == R_LEAD || r == R_PLUCK || r == R_TAKE;
+  default: return 1;
+  }
+}
+static float lv_fade_secs(void)
+{
+  float beat = 60.0f / (PUB.bpm > 20.0f ? PUB.bpm : 120.0f), bar = beat * (PUB.bl ? PUB.bl : 16) / 4.0f;
+  static const float B[5] = { 0, 1, 2, 0, 0 };
+  return lv_fade == 3 ? bar : lv_fade == 4 ? bar * 2.0f : B[lv_fade % 5] * beat;
+}
+/* a pad that is on (or waiting for the line) shows it */
 static int df_lit(int p)
 {
+  if (lv_bank == 2) return (PUB.pt_cur == (p & 15) && PUB.pt_mode != PT_FREE) || (PUB.pt_cue == (p & 15) && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1));   /* SCENES: playing, or blinking for the next bar */
+  const of_lvpad *d = &LV_PAD[lv_bank & 1][p & 15];
   int o = PUB.df_on;
-  return p == 1 ? (o & 1) && !(o & 2) : p == 2 ? (o & 2) && !(o & 1) : p == 3 ? (o & 3) == 3 : p == 7 ? (o & 4) != 0 : 0;
+  switch (d->kind) {
+  case LK_CUT: return ((PUB.df_cut | PUB.df_cut >> 4) & d->arg) != 0;
+  case LK_FADE: { int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) { if (!(PUB.lv_out >> l & 1)) return 0; any = 1; } return any; }
+  case LK_DF:
+    if (d->arg == DF_BUILD2 || d->arg == DF_BUILD4) return PUB.df_build;
+    return d->arg == DF_DDRUMS ? (o & 1) && !(o & 2) : d->arg == DF_DBASS ? (o & 2) && !(o & 1) : d->arg == DF_DBOTH ? (o & 3) == 3 : d->arg == DF_DALL ? (o & 4) != 0 : 0;
+  default: return 0;
+  }
 }
 
 static void df_pad(int pad, int down, float vel)
 {
+  pad &= 15;
   df_held[pad] = (uint8_t)down;
-  if (pad < 12) {
-    static const uint8_t A[12] = { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32 };
-    static uint64_t up_at[12];
-    int b = down;
-    if (pad >= 1 && pad <= 3) {                          /* the drops: a double tap holds them until tapped again */
-      if (down && up_at[pad] && vibe_frames() - up_at[pad] < (uint64_t)(SR * 0.3f)) b = 2;
-      if (!down) up_at[pad] = vibe_frames();
-    } else if (pad == 7) { if (down && up_at[7] && vibe_frames() - up_at[7] < (uint64_t)(SR * 0.3f)) b = 2; if (!down) up_at[7] = vibe_frames(); }
-    if (b == 2) { up_at[pad] = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
-    if (pad == 0 && !down) return;
-    if (pad >= 4 && pad <= 5 && !down) return;
-    cmd_send(C_DF, 0, A[pad], (uint8_t)b, 0.0f);
+  if (lv_bank == 2) { scene_pad(pad, down); return; }   /* SCENES (the pads' SCENE mode): a saved one plays from the next bar, an empty one saves; held: saves over */
+  const of_lvpad *d = &LV_PAD[lv_bank & 1][pad];
+  switch (d->kind) {
+  case LK_DF: {
+    static uint64_t up_at[2][16];
+    int b = down, drop = d->arg == DF_DDRUMS || d->arg == DF_DBASS || d->arg == DF_DBOTH || d->arg == DF_DALL;
+    uint64_t *u = &up_at[lv_bank & 1][pad];
+    if (drop) {                                          /* the drops: a double tap holds them until tapped again */
+      if (down && *u && vibe_frames() - *u < (uint64_t)(SR * 0.3f)) b = 2;
+      if (!down) *u = vibe_frames();
+      if (b == 2) { *u = 0; toast("DROPPED UNTIL YOU TAP AGAIN"); }
+      else if (down && df_lit(pad)) toast("DROP OFF");      /* (pressed again: gone at once, waiting or not – of_dropfill.h) */
+    } else if (!down && d->arg != DF_TAPE && (d->arg < DF_REP4 || d->arg > DF_REP32)) return;   /* (only TAPE and the repeats are held) */
+    cmd_send(C_DF, 0, d->arg, (uint8_t)b, d->arg == DF_BUILD2 || d->arg == DF_BUILD4 ? lv_build / 100.0f : 0.0f);
+    return; }
+  case LK_CUT:
+    if (!down) return;
+    { int want = ((PUB.df_cut >> 4) ^ d->arg) & 15; cmd_send(C_DF, 0, DF_CUT, (uint8_t)want, 0.0f); PUB.df_cut = (uint8_t)((PUB.df_cut & 15) | want << 4); }
     return;
-  }
-  if (pad < 15) {                                        /* a one-shot on the first drum layer */
-    static const uint8_t N[3] = { 36, 38, 39 };
+  case LK_FADE: {
+    if (!down) return;
+    int any = 0, in = 0;
+    for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) { any = 1; if (!(PUB.lv_out >> l & 1)) in = 1; }
+    if (!any) { toast(d->arg ? "NO SUCH LANE IN THE BAND" : "PICK A LANE FIRST (DATA)"); return; }
+    float t = lv_fade_secs();
+    for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) {   /* any of them in: all out; all out: all back */
+      cmd_send(C_DF, (uint8_t)l, DF_FADE, (uint8_t)!in, t);
+      if (in) PUB.lv_out |= (uint16_t)(1u << l); else PUB.lv_out &= (uint16_t)~(1u << l);
+    }
+    return; }
+  case LK_SHOT:                                          /* a one-shot on the first drum layer */
     for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) {
-      if (down) cmd_send(C_NOTE_ON, (uint8_t)l, N[pad - 12], (uint8_t)vd_clamp((vel > 0.0f ? vel : 0.9f) * 127.0f, 1.0f, 127.0f), 0.0f);
-      else cmd_send(C_NOTE_OFF, (uint8_t)l, N[pad - 12], 0, 0.0f);
+      if (down) cmd_send(C_NOTE_ON, (uint8_t)l, d->arg, (uint8_t)vd_clamp((vel > 0.0f ? vel : 0.9f) * 127.0f, 1.0f, 127.0f), 0.0f);
+      else cmd_send(C_NOTE_OFF, (uint8_t)l, d->arg, 0, 0.0f);
       break;
     }
     return;
+  default: break;
   }
   if (!down) return;                                     /* STAB: the band's chord, short, on its chord-playing layers */
   for (int l = 0; l < OF_LAYERS; l++) {
@@ -361,6 +486,7 @@ static void df_tick(void)
   df_stab_off = 0;
   for (int l = 0; l < OF_LAYERS; l++) if (df_stab_note[l]) { cmd_send(C_NOTE_OFF, (uint8_t)l, df_stab_note[l], 0, 0.0f); df_stab_note[l] = 0; }
 }
+#include "of_perfui.h"                                  /* (the LIVE page: after its pads) */
 
 /* < > (see the global buttons): pages where there are; the lane only where the page is the lane's */
 static int nav_lane_page(void)
@@ -374,13 +500,7 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
-  if (u_page == PG_LIVE && u_bt < 0 && u_pick < 0) {     /* LIVE: LIVE 1 / LIVE 2 (its lane picked, when it is on) */
-    u_lc = !u_lc; u_pedal_sel = 0;
-    const of_livepub *c = u_lc ? &LV2 : &LV;
-    if (c->on && PUB.role[c->slot] == R_INPUT) u_sel = c->slot;
-    if (u_lc && !u_board2_init) { board_default(u_board2, &u_board2_n); u_board2_init = 1; }
-    return;
-  }
+  if (u_page == PG_PERF) return;                          /* LIVE: one map (25 Nov) */
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
@@ -408,7 +528,7 @@ static void pad_event(int pad, int down, float vel)
       if (pad == PM_MUTE) toast("MUTE: TAP MUTES A LANE, HOLD SOLOS IT");
       if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
       if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
-      if (pad == PM_DROP) toast("DROP / FILL: FILLS, DROPS, REPEATS, ONE-SHOTS");
+      if (pad == PM_DROP) { u_page = PG_PERF; toast("LIVE: FILLS, BUILDS, DROPS, FADES (F1 / F2)"); }   /* (the page with it) */
     }
     return;
   }
@@ -417,8 +537,8 @@ static void pad_event(int pad, int down, float vel)
     if (down && pad < OF_LAYERS && PUB.role[pad]) { u_sel = pad; u_song = 0; }
     return;
   }
-  if (u_padmode == PM_DROP) { df_pad(pad, down, vel); return; }
-  if (u_padmode == PM_MUTE) {
+  if (u_padmode == PM_DROP || u_page == PG_PERF) { df_pad(pad, down, vel); return; }   /* LIVE (its page: always) */
+  if (u_padmode == PM_MUTE || (u_padmode == PM_PLAY && u_song)) {   /* (the GROOVE picked: the pads mute and solo – 24 Nov) */
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
     uint64_t held = vibe_frames() - u_pad_down[pad];
@@ -481,16 +601,150 @@ static void generate(void)
   toast("GENERATED: A NEW PART");
 }
 
+/* NEXT (25 Nov, F2 with the GROOVE lane picked): the groove grows part by part. The part you're in is kept (a pad of its
+   own, at the end of the chain, if it has none yet); the next part goes into the next free pad, at the end of the chain,
+   as a copy – COPY, or VARY / BUILD / BREAK / NEW CHORDS of it – and you're in it: what you change sticks to it. */
+static int sg_n(void);                    /* (of_songui.h) */
+static int nx_open, nx_sel;
+enum { NX_COPY, NX_VARY, NX_BUILD, NX_BREAK, NX_CHORDS, NX_N };
+static const char *const NX_NAME[NX_N] = { "COPY", "VARY", "BUILD", "BREAK", "NEW CHORDS" };
+static const char *const NX_WHAT[NX_N] = { "THE SAME, YOURS TO CHANGE", "THE SAME CHORDS, EVERY PART NEW", "FULLER: EVERY PART BUSIER",
+                                           "DRUMS AND BASS OUT, THE REST PLAYS ON", "NEW CHORDS, EVERY PART NEW ON THEM" };
+static int nx_free_pad(int after) { VIBE_ACQUIRE(); for (int k = after + 1; k < PT_N; k++) if (!PT[k].used) return k; return -1; }
+static void nx_rewrite(void)                              /* every lane written new (the composer's, its own notes replaced) */
+{
+  for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE && PUB.comp[l] != LC_ANSWER) {
+    cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
+    cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));
+  }
+}
+static void nx_go(int how)
+{
+  int n = sg_n(), a = -1;
+  int in_pat = PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0;
+  if (!in_pat) {                                          /* the part you're in: kept first */
+    a = nx_free_pad(-1);
+    if (a < 0) { toast("16 PARTS: THE GROOVE IS FULL"); return; }
+    cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)a, (float)n); n++;
+  }
+  int b = nx_free_pad(a);
+  if (b < 0) { toast("16 PARTS: THE GROOVE IS FULL"); return; }
+  if (PUB.composer == CM_EVOLVES) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }   /* (a part stays as you made it) */
+  cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)b, (float)n);       /* the next part: a copy, at the end of the chain – you're in it */
+  switch (how) {
+  case NX_VARY: nx_rewrite(); break;
+  case NX_BUILD:
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) {
+      cmd_send(C_FEEL, (uint8_t)l, F_DENSITY, 0, 0.85f); cmd_send(C_FEEL, (uint8_t)l, F_ENERGY, 0, 0.85f);
+      if (u_mute[l]) { u_mute[l] = 0; cmd_send(C_MUTE, (uint8_t)l, 0, 0, 0.0f); }
+    }
+    nx_rewrite(); break;
+  case NX_BREAK:
+    for (int l = 0; l < OF_LAYERS; l++) { int r = PUB.role[l];
+      if (r == R_DRUMS || r == R_PERC || r == R_BASS) { u_mute[l] = 1; cmd_send(C_MUTE, (uint8_t)l, 1, 0, 0.0f); } }
+    break;
+  case NX_CHORDS: cmd_send(C_PROG, 0, PO2_NEW, 0, 0.0f); nx_rewrite(); break;
+  default: break;
+  }
+  { static char m[40]; int k = 0; for (const char *q = "PART "; *q; q++) m[k++] = *q;
+    char nb[4]; vg_itoa(n + 1, nb); for (const char *q = nb; *q; q++) m[k++] = *q;
+    m[k++] = ':'; m[k++] = ' '; for (const char *q = NX_NAME[how % NX_N]; *q; q++) m[k++] = *q; m[k] = 0; toast(m); }
+}
+static int nx_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA || e->id == VE_1) { int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0; if (e->id == VE_DATA) d = wl(d);
+      nx_sel += d; if (nx_sel < 0) nx_sel = 0; if (nx_sel >= NX_N) nx_sel = NX_N - 1; }
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F2) { nx_open = 0; nx_go(nx_sel); return 1; }
+  if (e->id == VB_RETURN || e->id == VB_HOME || (e->id >= VB_F1 && e->id <= VB_F6)) { nx_open = 0; return 1; }
+  return 0;
+}
+static void draw_next(void)
+{
+  int x = 60, y = 52, w = 360, rh = 34, h = 44 + NX_N * rh + 24;
+  vg_round(x, y, w, h, 8, PANEL); vg_round(x, y, w, 4, 2, TEAL);
+  vg_text("NEXT PART", x + 16, y + 12, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("ENTER: GO  RETURN: BACK", x + w - 14, y + 14, VG_SMALL, FAINT, VG_RIGHT);
+  for (int i = 0; i < NX_N; i++) {
+    int yy = y + 40 + i * rh, sel = i == nx_sel;
+    if (sel) { vg_rect(x + 8, yy, w - 16, rh - 3, PANEL2); vg_rect(x + 8, yy, 3, rh - 3, TEAL); }
+    vg_text(NX_NAME[i], x + 20, yy + 2, VG_BOLD, sel ? FOAM : TEXT2, VG_LEFT);
+    of_text_fit(NX_WHAT[i], x + 20, yy + 18, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT, w - 40);
+  }
+}
+
+/* THE WORDMARK (docs/logo/logo.svg's "overfall": foam and teal) where the name goes – blended over what is there */
+static int draw_wordmark(int x0, int y0)
+{
+  for (int y = 0; y < WM_H; y++) for (int x = 0; x < WM_W; x++) {
+    int k = y * WM_W + x, a = (WM_IMG[k >> 1] >> ((k & 1) ? 0 : 4)) & 15;
+    int X = x0 + x, Y = y0 + y;
+    if (!a || X < 0 || Y < 0 || X >= of_w || Y >= of_h) continue;
+    uint32_t c = x < WM_SPLIT ? FOAM : TEAL;
+    uint16_t *d = of_fb + Y * of_w + X;
+    int dr = (*d >> 11) << 3, dg = ((*d >> 5) & 63) << 2, db = (*d & 31) << 3;
+    int r = dr + (((int)(c >> 16 & 255) - dr) * a) / 15, g = dg + (((int)(c >> 8 & 255) - dg) * a) / 15, b = db + (((int)(c & 255) - db) * a) / 15;
+    *d = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+  }
+  return WM_W;
+}
+
+/* THE BOOT SCREEN: docs/logo/bootscreen.svg at start-up, 2 s – any press skips it */
+static uint8_t u_boot = 1;
+/* the boot screen gone: with THE DEMO playing at start, 5 s to say where it is turned off (25 Nov) */
+static void boot_done(void)
+{
+  u_boot = 0;
+  if (pw_mode == PW_DEMO && gs_demo) { u_toast = "THE DEMO: TURN IT OFF IN MENU > SYSTEM > AT POWER-ON"; u_toast_until = vibe_frames() + (uint64_t)(SR * 5.0f); }
+}
+static void draw_boot(uint16_t *fb)
+{
+  for (int i = 0; i < 480 * 320; i++) fb[i] = 0;
+  int x0 = (480 - BOOT_W) / 2, y0 = (320 - BOOT_H) / 2;
+  for (int y = 0; y < BOOT_H; y++) for (int x = 0; x < BOOT_W; x++) {
+    int k = y * BOOT_W + x, g = (BOOT_IMG[k >> 1] >> ((k & 1) ? 0 : 4)) & 15;
+    if (g) fb[(y0 + y) * 480 + x0 + x] = (uint16_t)(((g * 31 / 15) << 11) | ((g * 63 / 15) << 5) | (g * 31 / 15));
+  }
+}
+
 void vibe_on_event(const vibe_event *e)
 {
+  if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
+  daw_sync();                                            /* (what the last event changed: to the DAW) */
+  if (u_boot) {                                          /* the boot screen: a press only ends it */
+    int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
+    if (press || e->type == VIBE_EV_ENCODER) { boot_done(); return; }
+  }
+  if (u_page == PG_EDIT && edit_event(e)) return;       /* EDIT: the pads are the steps (of_editui.h) */
   u_sync();
+  /* a touch of yours (not PLAY, STOP, the way round – HOME, MENU, RETURN, < >, DATA): a loaded demo or song file is yours now */
+  if ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_PLAY && e->id != VB_STOP && e->id != VB_HOME && e->id != VB_MENU && e->id != VB_RETURN
+       && e->id != VB_LEFT && e->id != VB_RIGHT && e->id != VB_DATA_PUSH && e->id != VB_SHIFT && e->id != VB_ENTER && u_page != PG_SAMPLES && u_page != PG_START)
+      || (e->type == VIBE_EV_ENCODER && e->id != VE_DATA) || (e->type == VIBE_EV_PAD && e->down) || (e->type == VIBE_EV_NOTE && e->down)) gs_user = 1;
   e = lt_rewrite(e);                                     /* inside a layer's tab: DATA is the framed knob */
   if (e->type == VIBE_EV_STAGE) { if (e->id <= VIBE_STAGE_WHEEL) stage_event(e); return; }   /* the stage (of_stage.h) */
   if (!(e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT)) { int id; if (vf_event(e, &id) != VF_NO) return; }   /* FOCUS took it */
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) { u_shift = e->down; return; }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
+  /* PLAY KEYS (SDK 28): SHIFT + K1-K6 play the first six steps of the groove's KEY and SCALE (all thirteen – the VIBE's
+     own list has ten, so Overfall plays them itself: vibe_play_keys(0)), as notes from the keys – on the lane picked,
+     recorded, followed, answered as any; SHIFT + RETURN locks them (K1-K6 play without SHIFT), again: back */
+  { static int lock; static uint8_t held[6];
+    if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && u_shift) {
+      if (e->down) { lock = !lock; toast(lock ? "PLAY KEYS: K1-K6 PLAY THE KEY (SHIFT + RETURN: BACK)" : "PLAY KEYS OFF: K1-K6 ARE THE PAGES AGAIN"); }
+      return; }
+    if (e->type == VIBE_EV_BUTTON && e->id >= VB_K1 && e->id <= VB_K6 && (u_shift || lock || held[e->id - VB_K1])) {
+      int k = e->id - VB_K1;
+      if (e->down) held[k] = (uint8_t)scale_note_ctl(k, 4); else if (!held[k]) return;
+      vibe_event n = { VIBE_EV_NOTE, held[k], (uint8_t)e->down, { 0, VIBE_NOTE_KEYS, 0 }, 0.8f };
+      if (!e->down) held[k] = 0;
+      vibe_on_event(&n);
+      return; } }
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the controls, the scopes, the mixer */
     if (u_page != PG_MAIN) { go_home(); return; }
-    u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0;
+    u_help = (u_help + 1) % 4;
     return;
   }
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;   /* TRIM: A and B are the cut */
@@ -519,9 +773,10 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
     u_help = 0;
-    if (u_page == PG_SEQ) sq_rec_toggle();               /* on SEQ: notes into the layer's part */
-    else if (u_page == PG_CATCH) catch_event(e);         /* on CATCH: record, stop */
-    else if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); c_open(); u_page = PG_CATCH; }
+    if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
+    else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
+    else if (u_on_layer_page() || u_page == PG_SEQ) lane_rec(u_sel);   /* on a lane: the take into it (24 Nov) */
+    else { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); lane_rec(-1); }   /* HOME, elsewhere: a new lane */
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -542,7 +797,8 @@ void vibe_on_event(const vibe_event *e)
     if (u_help) u_help = 0;
     else if (u_from_start && (u_page == PG_MENU || u_page == PG_WIZ)) { u_from_start = 0; m_edit = 0; m_sec = -1; u_page = PG_START; }   /* (came from the start page: back there) */
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
-    else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_HAND || u_page == PG_CREDITS) u_page = PG_MENU;
+    else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_CREDITS) u_page = PG_MENU;
+    else if (u_page == PG_HAND) u_page = PG_SONGSET;    /* (HAND PLAY: on the GROOVE lane now, its TEMPO page) */
     else if (u_page == PG_BROWSE) br_back(0);
     else if (u_page == PG_WIZ) u_page = PG_MENU;
     else if (u_page == PG_EXPORT) u_page = PG_MENU;
@@ -555,14 +811,16 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = sb_songs && u_from_start ? PG_START : sb_songs ? PG_MENU : PG_MAIN; if (sb_songs) u_from_start = 0; sb_songs = 0; } else sf_sel = 0; }
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
+    else if (u_page == PG_START && sp_gen) sp_gen = 0;         /* (GENERATE's settings: back to the list) */
     else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
-    else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
+    else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || u_page == PG_PERF || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;
+    else if (u_page == PG_CATCH && c_lane_mode) { if (CT.state == CT_DONE && A.stage == 2) c_lane_leave(0); }   /* (the review: kept) */
     else if (u_page == PG_CATCH) { if (CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { c_kill_preview(); u_page = PG_MAIN; } }
     return;
   }
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
-  if (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
+  if ((u_help == 2 || u_help == 1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
   /* the same on every page: the layer with < > (a lane's pages: the pages; TAPE: TAPE / STRETCH), tempo on A, swing on B */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) {   /* SHIFT + < UNDO, SHIFT + > REDO */
     ud_ask(e->id == VB_RIGHT);
@@ -583,9 +841,10 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_song) { b_skip(e->value); return; }   /* the GROOVE picked: B skips through the song */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_PERF && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
       && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && u_page != PG_EXPORT && lpage_key(e->id)) return;
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
   if (lt_event(e)) return;                               /* a layer's (or the SONG lane's) tabs: DATA turns them */
@@ -599,6 +858,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_LFO && e->type != VIBE_EV_NOTE && lfo_event(e)) return;
   if (u_page == PG_BROWSE && e->type != VIBE_EV_NOTE && browse_event(e)) return;
   if (u_page == PG_WIZ && e->type != VIBE_EV_NOTE && wiz_event(e)) return;
+  if (nx_open && (u_page != PG_MAIN || nx_event(e))) { if (u_page != PG_MAIN) nx_open = 0; else return; }   /* NEXT's choice */
   if (u_page == PG_START && e->type != VIBE_EV_NOTE && start_event(e)) return;
   if (u_page == PG_SONGSET && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && songset_event(e)) return;
   if (u_page == PG_EXPORT && e->type != VIBE_EV_NOTE && export_event(e)) return;
@@ -617,6 +877,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_SAMPLES && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && sample_event(e)) return;
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   if (u_page == PG_CREDITS && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && credits_event(e)) return;
+  if (u_page == PG_PERF && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && perf_event(e)) return;
   /* what a page did not take is not HOME's: its F keys, ENTER, DATA and knobs work on HOME only (the keys, the pads and
      OCT stay everywhere) – else an F key on CREDITS opened LIVE, a knob there changed the picked lane's sound unseen */
   if (u_page != PG_MAIN && ((e->type == VIBE_EV_BUTTON && e->id != VB_OCT_DOWN && e->id != VB_OCT_UP) || e->type == VIBE_EV_ENCODER)) return;
@@ -660,14 +921,15 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: c_open(); u_page = PG_CATCH; break;
+    case VB_F2: if (u_song) { nx_open = 1; nx_sel = NX_COPY; } else if (ed_ok(u_sel)) ed_open(); else toast("A TAKE OR AN INPUT: NO STEPS TO EDIT"); break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
-    case VB_F3: live_open(); u_bt = -1; u_page = PG_LIVE; break;
+    case VB_F3: u_page = PG_PERF; u_padmode = PM_DROP; break;   /* LIVE: fills, builds, drops, fades (the pads with it) */
     case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
+      if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
       else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast("EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
       break;
@@ -700,7 +962,7 @@ void vibe_on_event(const vibe_event *e)
           static char msg[40]; int n = 0;
           const char *a = "SHIFT + F6 AGAIN: DELETE "; while (*a) msg[n++] = *a++;
           msg[n++] = (char)('0' + (l + 1) / 10); msg[n++] = (char)('0' + (l + 1) % 10); msg[n++] = ' ';
-          for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p; p++) msg[n++] = *p;
+          for (const char *p = lane_rname(l); *p; p++) msg[n++] = *p;
           msg[n] = 0;
           toast(msg); armed = vibe_frames(); armed_for = l;
         }
@@ -758,11 +1020,17 @@ static int bar_kind(int bar)
 static void bar_name(int bar, char *out)
 {
   bar %= OF_MAXBARS;
-  int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4;
-  if (!x && !k0 && e == CE_AUTO && PUB.seventh < 2) { chord_name(PUB.prog[bar] % 7, PUB.seventh, out); return; }
-  if (!x && !k0 && e == CE_AUTO) e = ext_up(PUB.prog[bar] % 7, PUB.seventh, SCALE[PUB.scale % S_COUNT]);   /* (the CHORDS knob: 9THS and up) */
+  int x = PUB.hx[bar], k0 = PUB.hq[bar] & 15, e = PUB.hq[bar] >> 4, sev = PUB.seventh, plain = !ext_bar_ok(PUB.prog, bar);
+  if (plain) {                      /* a plain bar: as the composer plays it (of_comp.h chord_notes) */
+    int kk = k0 ? k0 : x ? CQ_MAJ : -1;
+    if (!PUB.puser && e != CE_AUTO && kk != CQ_DOM) e = CE_AUTO;
+    if (e == CE_AUTO) sev = 0;
+  }
+  if (!x && !k0 && e == CE_AUTO && sev < 2) { chord_name(PUB.prog[bar] % 7, sev, out); return; }
+  if (!x && !k0 && e == CE_AUTO) e = ext_up(PUB.prog[bar] % 7, sev, SCALE[PUB.scale % S_COUNT]);   /* (the CHORDS knob: 9THS and up) */
   int k = bar_kind(bar);
-  if (e == CE_AUTO) e = (PUB.seventh || k == CQ_DOM) ? CE_7 : CE_TRIAD;
+  if (plain && !k0 && !x && k == CQ_DOM && !PUB.puser) k = CQ_MAJ;   /* (its ninth taken: no longer a dominant – a plain V) */
+  if (e == CE_AUTO) e = (sev || k == CQ_DOM) ? CE_7 : CE_TRIAD;
   if (!x && !k0 && e == CE_7) { chord_name(PUB.prog[bar] % 7, 1, out); return; }   /* (the scale's own seventh) */
   static const char *const SUF[CQ_COUNT][CE_COUNT] = {
     { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" }, { "", "", "maj7", "maj9", "maj7#11", "maj13", "add9" },
@@ -772,16 +1040,24 @@ static void bar_name(int bar, char *out)
   int n = 0; while (*nm) out[n++] = *nm++; while (*sf) out[n++] = *sf++; out[n] = 0;
 }
 /* its roman numeral: IV, bVII, iv, II7 (lower case: minor) */
-static void bar_roman(int bar, char *out)
+/* a chord's numeral as a degree of the key (24 Nov): the key's own I-VII whatever the mode (PHRYGIAN's second is II, not
+   bII); one from outside the key: a degree sharpened or flattened (#II, bV). Lower case: minor, o: diminished */
+static void roman_in_key(int semi, int kind, char *out)
 {
-  static const char *const RN[12] = { "I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII" };
-  static const char *const RL[12] = { "i", "bii", "ii", "biii", "iii", "iv", "#iv", "v", "bvi", "vi", "bvii", "vii" };
-  int k = bar_kind(bar), s = bar_semi(bar) % 12;
-  const char *q = (k == CQ_MIN || k == CQ_DIM) ? RL[s] : RN[s];
-  int n = 0; while (*q) out[n++] = *q++;
-  if (k == CQ_DIM) out[n++] = 'o';
+  static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" };
+  static const char *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT];
+  int s = (semi % 12 + 12) % 12, d = -1, acc = 0, n = 0;
+  for (int k = 0; k < 7; k++) if (sc[k] % 12 == s) d = k;
+  if (d < 0) for (int k = 0; k < 7; k++) if ((sc[k] + 1) % 12 == s) { d = k; acc = 1; }   /* #: a degree raised … */
+  if (d < 0) for (int k = 0; k < 7; k++) if ((sc[k] + 11) % 12 == s) { d = k; acc = -1; } /* … else b: one lowered */
+  if (d < 0) { d = 0; }
+  if (acc) out[n++] = acc > 0 ? '#' : 'b';
+  for (const char *q = (kind == CQ_MIN || kind == CQ_DIM) ? RL[d] : RN[d]; *q; q++) out[n++] = *q;
+  if (kind == CQ_DIM) out[n++] = 'o';
   out[n] = 0;
 }
+static void bar_roman(int bar, char *out) { roman_in_key(bar_semi(bar), bar_kind(bar), out); }
 
 /* The step line, on every screen just under the top: the bar's 16 steps across the full width (the step now lit, the
  * steps played this bar dim teal, the beats marked), and under it a hairline with how far we are in the pattern – the
@@ -809,7 +1085,7 @@ static void draw_topbar(void)
   char buf[24];
   vg_rect(0, 0, 480, 26, PANEL);
   const int Y = 3;
-  if (u_page == PG_START || (u_page == PG_NAME && nm_then >= 0)) { vg_text("OVERFALL", 8, Y, VG_BOLD, TEAL, VG_LEFT); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
+  if (u_page == PG_START || (u_page == PG_NAME && nm_then >= 0)) { draw_wordmark(8, 5); return; }   /* (the start page: nothing set up yet – no key, tempo, song) */
   /* from the right: the samples' memory, the load, the beat, the tempo */
   int xr = 476;
   float ld = PUB.load;                                     /* two small bars, one over the other: the load (amber when */
@@ -827,7 +1103,7 @@ static void draw_topbar(void)
   vg_rect(xr, 6, 1, 14, LINE);
   /* from the left: the name, the key, the chord, where the song is */
   int x = 8;
-  x += vg_text("OVERFALL", x, Y, VG_BOLD, TEAL, VG_LEFT) + 6;
+  x += draw_wordmark(x, 5) + 6;
   vg_rect(x, 6, 1, 14, LINE); x += 7;
   x += vg_text(NOTE_NAME[PUB.root % 12], x, Y, VG_BOLD, FOAM, VG_LEFT) + 4;
   x += vg_text(SCALE_NAME[PUB.scale % S_COUNT], x, Y, VG_BOLD, FOAM, VG_LEFT) + 8;
@@ -880,7 +1156,7 @@ static void draw_topbar(void)
 /* the picked layer's lane, two rows tall: what it is and what it plays – the role and the instrument under each other,
  * the bar it plays (drums: kick, snare and hats on rows of their own; the rest: the notes at their pitch) with the
  * playhead, the note or chord under the playhead, and its state (PLAYS, RESTS, MUTED, SOLO, HAND) */
-/* an input lane's name: which LIVE and which jack (LIVE 1 IN 1, LIVE 2 IN 2) */
+/* an input lane's name: which input and which jack (INPUT 1 IN 1, INPUT 2 IN 2) */
 static const char *live_lane_name(int l)
 {
   static char b[2][16];
@@ -888,17 +1164,18 @@ static const char *live_lane_name(int l)
   const of_livepub *c = two ? &LV2 : &LV;
   if (!c->on || c->slot != l) return "AUDIO IN";
   char *o = b[two]; int n = 0;
-  for (const char *q = two ? "LIVE 2  " : "LIVE 1  "; *q; q++) o[n++] = *q;
+  for (const char *q = two ? "INPUT 2  " : "INPUT 1  "; *q; q++) o[n++] = *q;
   for (const char *q = c->mode == 0 ? "IN 1" : c->mode == 1 ? "IN 2" : "IN 1+2"; *q; q++) o[n++] = *q;
   o[n] = 0;
   return o;
 }
-static const char *live_lane_short(int l) { return LV2.on && LV2.slot == l ? "LIVE 2" : LV.on && LV.slot == l ? "LIVE 1" : "AUDIO IN"; }
+static const char *live_lane_short(int l) { return LV2.on && LV2.slot == l ? (LV2.follow ? "INPUT 2 FOLLOWED" : "INPUT 2") : LV.on && LV.slot == l ? (LV.follow ? "INPUT 1 FOLLOWED" : "INPUT 1") : "AUDIO IN"; }
 static const char *lane_sound(int l)
 {
   int role = PUB.role[l];
   if (role == R_AUDIO) return "AUDIO TAKE";
   if (role == R_INPUT) return live_lane_name(l);
+  if (role == R_PERC && PUB.engine[l] != E_SAMPLE && PUB.pk[l] && PUB.pk[l] < PK_COUNT) return PK_UI[PUB.pk[l]];   /* (the instrument in the kit) */
   if (PUB.kit[l] < KIT_MAX) return kit_name[PUB.kit[l]];
   if (PUB.smp[l] < SM_MAX) return sm_name[PUB.smp[l]];
   return snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
@@ -930,6 +1207,43 @@ static void lane_db(int li, char *a)
   if (u_level[li] <= 0.001f) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
   vg_ftoa(of_db(u_level[li] * u_level[li] * 1.4f), 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
 }
+/* a new groove (24 Nov): the control flow's side of nothing going on from the one before – what the lanes' pages kept
+ * (tape, pedals), the INPUT lanes' boards, the lane picked, a take, the pages' own cursors */
+static int u_bsk = -1;                    /* (b_skip, below: the slot just picked) */
+static uint64_t u_bsk_t;
+static void ui_groove_clean(void)
+{
+  for (int l = 0; l < OF_LAYERS; l++) { tape_ui_new(l); u_lboard_n[l] = 0; memset(u_lboard[l], 0, sizeof u_lboard[l]); }
+  u_board_n = u_board2_n = 0; u_pedal_sel = 0; u_live_mode = u_live_mode2 = -1; u_bt = -1; u_pick = -1;
+  u_sel = 0; u_song = 0; u_top = 0; u_peek = -1;
+  if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;
+  c_lane_mode = 0; A.stage = 0; c_kill_preview();
+  u_bsk = -1; u_ipop_l = -1; tp_n = 0; sg_from = -1;
+}
+
+/* B on the GROOVE (24 Nov): through the song a section at a time – the sequence's slot before or after, from the next
+ * bar; turned fast, on from the one just picked. A loop has no song; a composed form without a sequence: onward only */
+static void b_skip(int v)
+{
+  int d = v > 0 ? 1 : v < 0 ? -1 : 0;
+  if (!d) return;
+  VIBE_ACQUIRE();
+  int n = SG.n;
+  if (PUB.pt_mode != PT_SONG || n < 2) {
+    if (PUB.form != FORM_LOOP && d > 0) { cmd_send(C_NEXTSEC, 0, 0, 0, 0.0f); toast("ON TO THE NEXT SECTION"); }
+    else toast(PUB.form != FORM_LOOP ? "THIS GROOVE SKIPS ONWARD ONLY" : "A LOOP: NO SECTIONS TO SKIP THROUGH");
+    return;
+  }
+  int cur = u_bsk >= 0 && vibe_frames() - u_bsk_t < (uint64_t)(SR * 2.0f) ? u_bsk : PUB.sg_slot;
+  int s = cur + d; if (s < 0) s = 0; if (s >= n) s = n - 1;
+  u_bsk = s; u_bsk_t = vibe_frames();
+  cmd_send(C_PAT, 0, PO_LOCATE, (uint8_t)s, 0.0f);
+  static char t[40]; int k = 0; const char *q;          /* (the toast keeps the text: not on the stack) */
+  for (q = "SKIP: "; *q; q++) t[k++] = *q;
+  vg_itoa(s + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(n, t + k); k = (int)strlen(t); t[k++] = ' ';
+  for (q = SECT_NAME[PT[SG.s[s].pat % PT_N].sect % SC_COUNT]; *q; q++) t[k++] = *q; t[k] = 0;
+  toast(t);
+}
 static void master_db(char *a)                           /* the master volume as the GROOVE lane shows it */
 {
   if (PUB.mvol >= 200) { a[0] = '-'; a[1] = 'I'; a[2] = 'N'; a[3] = 'F'; a[4] = 0; return; }
@@ -949,7 +1263,7 @@ static void draw_lane(int y, int li, int step)
   if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
   vg_text(t, 12, y + 6, VG_MED, kb ? 0x070D12 : TEAL, VG_LEFT);
   /* what it is: the role, the instrument under it */
-  vg_text(ROLE_NAME[role], 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(lane_rname(li), 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   of_text_fit(lane_sound(li), 36, y + 35, VG_BOLD, TEXT2, VG_LEFT, 150);
   /* what it plays: this bar */
   const int X0 = 188, SW = 10, Y0 = y + 5, H = 48;
@@ -1027,7 +1341,7 @@ static void draw_row(int y, int li, int sel, int step)
   if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
   vg_text(num, 12, y + 6, OF_SEL(VG_MED, sel), kb ? 0x070D12 : sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
-  vg_text(ROLE_NAME[role], 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(lane_rname(li), 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   if (PUB.hand[li]) {                                    /* HAND PLAY: yours for so many bars */
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
     vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);
@@ -1104,8 +1418,8 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "CATCH", "LIVE", "GENERATE", "EVOLVE", "SONG" };
-  static const char *const FS[6] = { "NEW", 0, 0, 0, 0, "DELETE" };   /* SHIFT: what the keys do then */
+  const char *F[6] = { "ADD", u_song ? "NEXT" : ed_ok(u_sel) ? "EDIT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
+  static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
     int x = i * 80, sh = u_shift && FS[i], lit = i == 4 && evo && !sh;
@@ -1117,7 +1431,7 @@ static void draw_softkeys(void)
 
 static void draw_padmode(void)
 {
-  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "DROP/FILL", "SCENE", "SELECT" };
+  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "LIVE", "SCENE", "SELECT" };
   vg_rect(4, 30, HW, 30, BG);
   for (int i = 0; i < PMODE_N; i++) {
     int x = 6 + i * 94, on = i == u_padmode;
@@ -1130,6 +1444,7 @@ static void draw_padmode(void)
 static void update_leds(void)
 {
   if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if (u_page == PG_EDIT && !u_shift) { edit_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
@@ -1138,7 +1453,7 @@ static void update_leds(void)
     else if (u_padmode == PM_MUTE) {
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
-    else if (u_padmode == PM_DROP) { c = DF_COL[p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
+    else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
     vibe_led_pad(p, c, lv);
   }
@@ -1155,17 +1470,33 @@ static void draw_frame(void);
 #endif
 void vibe_on_draw(uint16_t *fb)
 {
+  daw_sync();                                            /* SDK 11: the lanes' mix to the DAW */
+  if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } boot_done(); }
 #ifdef OF_MKDEMO
   mk_tick();
 #endif
   of_fb = fb; of_w = 480; of_h = 320;
+  { int list = u_pick >= 0 || ps_on || sv_open || u_page == PG_ADD || u_page == PG_BROWSE || u_page == PG_SAMPLES || u_page == PG_START
+             || u_page == PG_MENU || u_page == PG_NAME || u_page == PG_WIZ || u_page == PG_EXPORT;
+    vf_enable(!list);                                    /* FOCUS (a long DATA / ENTER press): not over a list – DATA is the list's (24 Nov: it walked the knobs, the list stuck) */
+    static int was = -1; int now = vf_active();
+    if (was >= 0 && now != was && !list && vibe_frames() > (uint64_t)(SR * 2.0f)) toast(now ? "FOCUS: DATA WALKS THE SCREEN - HOLD DATA OR RETURN: OFF" : "FOCUS OFF");   /* (a long press turned it, or 6 s untouched: say so – not over a list, it waits there) */
+    was = now; }
   vf_begin(); of_vf_on = 1;
+  memset(of_fklab, 0, sizeof of_fklab);
   draw_frame();
+  { static char sent[6][8]; static int first = 1;          /* the physical F keys: what the page's key row says (sent when it changes) */
+    for (int i = 0; i < 6; i++) if (first || strcmp(sent[i], of_fklab[i])) { memcpy(sent[i], of_fklab[i], 8); vibe_label(VB_F1 + i, sent[i]); }
+    first = 0; }
   of_vf_on = 0; vf_end(0xFF8A1F);
+#ifdef OF_MKDEMO
+  mk_after(fb);
+#endif
 }
 
 static void draw_frame(void)
 {
+  tuner_guard();                                         /* (the TUNER closes when you leave its board) */
   u_sync();
   { static int last_sec = -1, last_form = -1;            /* a section starts: say what it is (on HOME, while playing) */
     int now = PUB.form ? PUB.sec_type : -1;
@@ -1201,13 +1532,28 @@ static void draw_frame(void)
   if (u_page != PG_MENU) m_edit = 0;   /* the band plays: the hint has done its work */
   vg_clear(BG);
   ul_sync();
+  if (u_help == 1) {                                     /* HOME on the lanes: what the controls do (SDK house rule 5) – the main ones; RETURN or HOME on */
+    static const char *const ROWS[] = {
+      "KEYS", "PLAY THE LANE",      "PADS", "PLAY / MUTE",
+      "DATA", "PICK A LANE",        "DATA PUSH", "ITS PAGES",
+      "LEFT / RIGHT", "PAGES",      "KNOB 1", "VOLUME",
+      "A / B", "TEMPO / SWING",     "F1", "ADD A LANE",
+      "F2", "NEXT PART",            "F3", "LIVE",
+      "F4", "GENERATE",             "F5", "EVOLVE",
+      "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
+      "REC", "RECORD",              "PLAY / STOP", "THE BAND",
+      "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
+      "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER" };
+    vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
+    return;
+  }
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
   if (u_help == 3) { draw_mixer(); draw_stepline(21); return; }
   if (u_page != PG_MAIN) {
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
-    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
-    if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
+    if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_PERF) draw_perf(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
+    if (u_page == PG_EDIT) draw_edit(); else if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {
@@ -1239,18 +1585,6 @@ static void draw_frame(void)
   }
   if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(pc, 470, 268, VG_SMALL, WARN, VG_RIGHT, 470 - hdr_end); }   /* (the pedal, under the lanes) */
   int step = PUB.step;
-  if (u_padmode == PM_DROP && !u_shift) {                /* DROP / FILL: the pads' map */
-    vg_rect(4, 28, HW, 24, BG);
-    vg_text("DROP / FILL", 12, 31, VG_SMALL, TEAL, VG_LEFT);
-    vg_text("SHIFT + PAD 1: PLAY AGAIN", 470, 31, VG_SMALL, FAINT, VG_RIGHT);
-    for (int p = 0; p < 16; p++) {
-      int x = 6 + (p % 4) * 118, y = 52 + (p / 4) * 56, h = df_held[p] || df_lit(p);
-      vg_round(x, y, 114, 52, 4, h ? DF_COL[p / 4] : PANEL2);
-      vg_rect(x, y, 114, 3, DF_COL[p / 4]);
-      vg_text(DF_NAME[p], x + 57, y + 8, VG_BOLD, h ? BG : FOAM, VG_CENTER);
-      of_text_sdk(DF_SUB[p], x + 57, y + 29, VG_SMALL, h ? BG : DIM, VG_CENTER);
-    }
-  } else
   { int y = 30;
     draw_song_lane(y, u_song, step); y += LANE_H;        /* the GROOVE lane, always on top, always two rows */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
@@ -1264,6 +1598,7 @@ static void draw_frame(void)
   }
   if (u_shift) draw_padmode();
   draw_softkeys();                                       /* (HOME is the overview: the knobs' strip and the meters live elsewhere) */
+  if (nx_open && u_page == PG_MAIN) draw_next();         /* NEXT's choice, over the lanes */
 
   if (ml_state != ML_OFF) draw_learn();
   else if (u_toast && vibe_frames() < u_toast_until) {

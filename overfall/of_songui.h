@@ -129,9 +129,9 @@ static int song_event(const vibe_event *e)
     if (u_sg_view == 1) {                                /* SONG: a tap puts the pattern at the end of the song */
       if (!e->down) return 1;
       if (!pt_used(pad)) { pt_say("PATTERN ", pad, " IS EMPTY: SAVE IT ON PATTERNS"); return 1; }
-      if (n >= SG_N) { toast("THE SONG IS FULL (64)"); return 1; }
+      if (n >= SG_N) { toast("THE CHAIN IS FULL (64)"); return 1; }
       cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)n, (float)pad); u_slot = n;
-      pt_say("PATTERN ", pad, " ADDED TO THE SONG"); return 1;
+      pt_say("PATTERN ", pad, " ADDED TO THE CHAIN"); return 1;
     }
     /* PATTERNS: a tap plays it from the next bar (an empty pad: the band saved there), held: saved over;
        after F3 SAVE: the band saved on the pad tapped, whatever was there */
@@ -142,7 +142,7 @@ static int song_event(const vibe_event *e)
     int held = vibe_frames() - at[pad] > (uint64_t)(SR * 0.6f);
     if (!pt_used(pad) || held || u_shift) { pt_save(pad); return 1; }
     int s = -1; for (int i = 0; i < n; i++) if (slot_pat(i) == pad) { s = i; break; }
-    if (PUB.pt_mode == PT_SONG && s >= 0) { cmd_send(C_PAT, 0, PO_SONG, (uint8_t)s, 0.0f); pt_say("THE SONG: ON FROM PATTERN ", pad, ""); return 1; }
+    if (PUB.pt_mode == PT_SONG && s >= 0) { cmd_send(C_PAT, 0, PO_SONG, (uint8_t)s, 0.0f); pt_say("THE CHAIN: ON FROM PATTERN ", pad, ""); return 1; }
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)pad, 0.0f);
     pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
     return 1;
@@ -171,7 +171,7 @@ static int song_event(const vibe_event *e)
   if (u_sg_view == 0) switch (e->id) {
   case VB_F1:                                            /* SAVE: then the pad (F1 again: no) */
     if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); }
-    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP THE PAD FOR IT"); }
+    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP A PAD - OR PUSH: ON KNOB 1'S"); }
     return 1;
   case VB_F2: {                                          /* CLEAR the pattern knob 1 points at: twice */
     int p = u_psel; if (!pt_used(p)) return 1;
@@ -179,23 +179,29 @@ static int song_event(const vibe_event *e)
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
   case VB_ENTER: case VB_DATA_PUSH:
-    if (!pt_used(u_psel)) return 1;
+    if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; pt_save(u_psel); return 1; }   /* after SAVE: on knob 1's (a device without pads, 24 Nov) */
+    if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: F1 SAVE, THEN PUSH"); return 1; }
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)u_psel, 0.0f); pt_say("PATTERN ", u_psel, u_playing ? " FROM THE NEXT BAR" : ""); return 1;
   default: return 0;
   }
   switch (e->id) {                                       /* SONG */
+  case VB_ENTER: case VB_DATA_PUSH:                      /* PUSH: the pattern picked on PATTERNS at the end (as its pad tapped) – without pads */
+    if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: SAVE IT ON PATTERNS"); return 1; }
+    if (n >= SG_N) { toast("THE CHAIN IS FULL (64)"); return 1; }
+    cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)n, (float)u_psel); u_slot = n;
+    pt_say("PATTERN ", u_psel, " ADDED TO THE CHAIN"); return 1;
   case VB_F1:
-    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("THE SONG STOPPED: THIS PATTERN LOOPS"); return 1; }
-    if (!n) { toast("TAP PADS IN ORDER: THAT IS THE SONG"); return 1; }
+    if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("THE CHAIN STOPPED: THIS PATTERN LOOPS"); return 1; }
+    if (!n) { toast("TAP PADS IN ORDER (OR PUSH: PATTERNS' PICK): THAT IS THE CHAIN"); return 1; }
     cmd_send(C_PAT, 0, PO_SONG, (uint8_t)(u_slot < n ? u_slot : 0), 0.0f);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
-    toast("THE SONG PLAYS"); return 1;
+    toast("THE CHAIN PLAYS"); return 1;
   case VB_F2: if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; } return 1;
-  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "ONCE: THE BAND STOPS AT THE END" : "LOOP: THE SONG GOES ROUND"); return 1; }
+  case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "ONCE: THE BAND STOPS AT THE END" : "LOOP: THE CHAIN GOES ROUND"); return 1; }
   case VB_F6:                                            /* CLEAR the song: twice */
     if (!n) return 1;
-    if (armed_k == 100 && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { for (int i = 0; i < n; i++) cmd_send(C_PAT, 0, PO_DELETE, 0, 0.0f); u_slot = 0; armed_k = -1; toast("THE SONG CLEARED (THE PATTERNS STAY)"); }
-    else { armed = vibe_frames(); armed_k = 100; toast("F6 AGAIN: CLEAR THE SONG"); }
+    if (armed_k == 100 && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { for (int i = 0; i < n; i++) cmd_send(C_PAT, 0, PO_DELETE, 0, 0.0f); u_slot = 0; armed_k = -1; toast("THE CHAIN CLEARED (THE PATTERNS STAY)"); }
+    else { armed = vibe_frames(); armed_k = 100; toast("F6 AGAIN: CLEAR THE CHAIN"); }
     return 1;
   default: return 0;
   }
@@ -249,8 +255,8 @@ static void draw_song(void)
     a = SG.loop ? "  LOOP" : "  ONCE"; while (*a) b[k++] = *a++; b[k] = 0;
     vg_text(b, 472, 52, VG_SMALL, DIM, VG_RIGHT); }
   if (!n) {
-    vg_text("TAP PADS IN ORDER", 240, 120, VG_BIG, DIM, VG_CENTER);
-    vg_text("THAT IS THE SONG", 240, 152, VG_BOLD, FAINT, VG_CENTER);
+    vg_text("TAP PADS IN ORDER - OR PUSH", 240, 120, VG_BIG, DIM, VG_CENTER);   /* (PUSH: PATTERNS' pick, a device without pads) */
+    vg_text("THAT IS THE CHAIN", 240, 152, VG_BOLD, FAINT, VG_CENTER);
   } else {
     const int rows = 7;
     if (u_slot < u_slot_top) u_slot_top = u_slot;
@@ -282,8 +288,8 @@ static void draw_song(void)
     kv[2][0] = 'x'; vg_itoa(SG.s[u_slot].reps ? SG.s[u_slot].reps : 1, kv[2] + 1); Vv[2] = kv[2];
   }
   knobs4(K, Vv, 0x7);
-  static const char *const F1[6] = { "PLAY SONG", "DELETE", "LOOP", "", "", "CLEAR" };
-  static const char *const F2[6] = { "STOP SONG", "DELETE", "LOOP", "", "", "CLEAR" };
+  static const char *const F1[6] = { "PLAY", "DELETE", "LOOP", "", "", "CLEAR" };
+  static const char *const F2[6] = { "STOP", "DELETE", "LOOP", "", "", "CLEAR" };
   fkeys(mode == PT_SONG ? F2 : F1, (SG.loop ? 4 : 0) | (mode == PT_SONG ? 1 : 0));
 }
 

@@ -68,7 +68,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   x += vg_text(b, x, 10, VG_BIG | VG_X2, TEAL, VG_LEFT) + 36;
   if (PUB.form) {
     int n = 0; for (const char *q = SECT_NAME[PUB.sec_type % SC_COUNT]; *q; q++) b[n++] = *q;
-    b[n++] = ' '; vg_itoa(PUB.sec_bar + 1, b + n); n = (int)strlen(b); b[n++] = '/'; vg_itoa(PUB.sec_len, b + n);
+    { int sg = PUB.pt_mode == PT_SONG; b[n++] = ' '; vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, b + n); n = (int)strlen(b); b[n++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, b + n); }
     vg_text(b, x, 18, VG_MED | VG_X2, WARN, VG_LEFT);
   }
   vg_round(STW - 190, 12, 166, 48, 8, PUB.playing ? TEAL : PANEL2);
@@ -80,7 +80,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
   st_n = n;
   if (!n) {
     vg_text("NO LAYERS YET", STW / 2, 260, VG_BIG | VG_X2, FOAM, VG_CENTER);
-    vg_text("ADD ONE ON THE DEVICE (F1), OR MENU > NEW SONG", STW / 2, 330, VG_MED | VG_X2, DIM, VG_CENTER);
+    vg_text("ADD ONE ON THE DEVICE (F1), OR MENU > NEW GROOVES", STW / 2, 330, VG_MED | VG_X2, DIM, VG_CENTER);
   }
   st_lw = n ? (STW - 48) / n : 0; if (st_lw > 160) st_lw = 160;
   st_x0 = (STW - st_lw * n) / 2;
@@ -93,8 +93,8 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
     vg_rect(lx + 6, 96, 6, 54, rc);
     char nb[4] = { (char)('0' + (li + 1) / 10), (char)('0' + (li + 1) % 10), 0, 0 };
     of_text_fit(nb, lx + 20, 96, VG_SMALL | VG_X2, sel ? TEAL : DIM, VG_LEFT, w - 24);
-    of_text_fit(ROLE_NAME[role % R_COUNT], lx + 20, 122, VG_BOLD | VG_X2, u_mute[li] ? FAINT : rc, VG_LEFT, w - 24);
-    const char *snd = PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : PUB.smp[li] < SM_MAX ? sm_name[PUB.smp[li]] : role == R_INPUT ? live_lane_name(li) : role == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[li]);
+    of_text_fit(lane_rname(li), lx + 20, 122, VG_BOLD | VG_X2, u_mute[li] ? FAINT : rc, VG_LEFT, w - 24);
+    const char *snd = role == R_PERC && PUB.engine[li] != E_SAMPLE && PUB.pk[li] && PUB.pk[li] < PK_COUNT ? PK_UI[PUB.pk[li]] : PUB.kit[li] < KIT_MAX ? kit_name[PUB.kit[li]] : PUB.smp[li] < SM_MAX ? sm_name[PUB.smp[li]] : role == R_INPUT ? live_lane_name(li) : role == R_AUDIO ? "AUDIO TAKE" : snd_name(PUB.preset[li]);
     of_text_fit(snd, lx + 8, 154, VG_SMALL, TEXT2, VG_LEFT, w - 12);
     /* the fader, the meter */
     int fx = lx + (int)(w * 0.30f);

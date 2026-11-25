@@ -11,7 +11,24 @@
 
 #define SONG_COL 0xFF8F1F                 /* the groove's own colour: orange */
 #define SONG_DK  0x4A2A0E                 /* (its dark shade: what is not playing now) */
-enum { SS_TEMPO, SS_FORM, SS_NEW, SS_SEGUE, SS_N };
+enum { SS_TEMPO, SS_FORM, SS_NEW, SS_SEGUE, SS_ARC, SS_TAP, SS_N };   /* (ARC: a song COMPOSE A SONG made; TAP: 24 Nov) */
+/* TAP: the tempo tapped – F1 or a DATA push; from the second tap the average of the last eight; two seconds still: anew */
+static uint64_t tp_t[8];
+static int tp_n;
+static void tap_now(void)
+{
+  uint64_t now = vibe_frames();
+  if (tp_n && now - tp_t[(tp_n - 1) % 8] > (uint64_t)(SR * 2.0f)) tp_n = 0;
+  tp_t[tp_n % 8] = now; tp_n++;
+  if (tp_n < 2) return;
+  int k = tp_n < 8 ? tp_n : 8;
+  double span = (double)(tp_t[(tp_n - 1) % 8] - tp_t[(tp_n - k) % 8]) / (k - 1);
+  if (span <= 0.0) return;
+  float bpm = (float)(60.0 * SR / span);
+  while (bpm > 240.0f) bpm *= 0.5f; while (bpm < 40.0f) bpm *= 2.0f;
+  bpm = (float)(int)(bpm + 0.5f);
+  cmd_send(C_TEMPO, 0, 0, 0, bpm); PUB.bpm = bpm;
+}
 static int sg_from = -1, sg_bars_each = 4;   /* SEGUE: the slot it goes from (to the next), bars each */
 static int ss_tab;
 
@@ -69,7 +86,8 @@ static void draw_song_lane(int y, int sel, int step)
       int h = big ? 10 : 6, yy = sy + 10 - h;            /* the big sections stand taller */
       vg_rect(x, yy, sw - 1, h, on ? SONG_COL : big ? 0x7A4512 : SONG_DK);
       if (on) {                                          /* how far into it */
-        int done = PUB.sec_len ? (sw - 1) * ((pass * (lens[i] / reps)) + PUB.sec_bar + 1) / lens[i] : 0;
+        int sb = PUB.pt_mode == PT_SONG ? PUB.pt_bar : PUB.sec_bar;   /* (a chain: the pattern's bar) */
+        int done = lens[i] ? (sw - 1) * ((pass * (lens[i] / reps)) + sb + 1) / lens[i] : 0;
         vg_rect(x, sy + 12, done, 2, FOAM);
       }
       x += sw;
@@ -87,8 +105,9 @@ static void draw_song_lane(int y, int sel, int step)
       of_text_fit(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT, 400 - chw - x0);
     } else if (what) {
       for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
-      vg_itoa(PUB.sec_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.sec_len, t + k); k = (int)strlen(t);
-      if (PUB.sec_loop) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
+      { int sg = PUB.pt_mode == PT_SONG;                  /* (a chain: the pattern's bar – the form's section is not playing; 25 Nov: LOOP 1/0) */
+        vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, t + k); k = (int)strlen(t); }
+      if (PUB.sec_loop && PUB.pt_mode != PT_SONG) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }
       if (reps > 1) { t[k++] = ' '; t[k++] = '('; vg_itoa(pass + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(reps, t + k); k = (int)strlen(t); t[k++] = ')'; }
       t[k] = 0;
       of_text_fit(t, x0 + w + 8, sy - 1, VG_SMALL, TEXT2, VG_LEFT, 400 - chw - (x0 + w + 8));
@@ -113,13 +132,28 @@ static int songset_event(const vibe_event *e)
     } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* KEY: the band a semitone up / down, every note with it */
       cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12);
     } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
-    if (ss_tab == SS_FORM && e->id == VE_1) {             /* CHORD COLOUR: 0-100 %, in fives */
+    if (ss_tab == SS_TAP && e->id == VE_1) { menu_change(M_TEMPO, (float)d); tp_n = 0; return 1; }   /* (TEMPO: by hand after the taps) */
+    if (ss_tab == SS_FORM && e->id == VE_1) {             /* KEY: the band a semitone up / down, every note with it (as TEMPO's) */
+      cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12); return 1; }
+    if (ss_tab == SS_FORM && e->id == VE_2) {             /* SCALE: every note to the new scale's same step */
+      int p = scale_pos(PUB.scale) + d; if (p < 0) p = 0; if (p >= S_COUNT) p = S_COUNT - 1;
+      int s = SCALE_ORDER[p]; if (s != PUB.scale) { cmd_send(C_SCALE, 0, (uint8_t)s, 0, 0.0f); PUB.scale = (uint8_t)s; } return 1; }
+    if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
       toast(v == 0 ? "THE KEY'S OWN CHORDS ONLY" : v < 40 ? "NOW AND THEN A CHORD FROM OUTSIDE THE KEY" : v < 70 ? "MORE CHORDS FROM OUTSIDE, MORE NINTHS" : "RICH: BORROWED CHORDS, NINTHS, ELEVENTHS, THIRTEENTHS"); }
-    if (ss_tab == SS_FORM && e->id == VE_2) {
+    if (ss_tab == SS_FORM && e->id == VE_4) {
       int v = PUB.seventh + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v >= CH_LV_N) v = CH_LV_N - 1;
       cmd_send(C_PROG, 0, PO2_SEV, 0, (float)v); PUB.seventh = (uint8_t)v;
+    }
+    if (ss_tab == SS_ARC) {                              /* ARC: SHAPE, LENGTH, PEAK, KEY CHANGE */
+      static const uint8_t SH[5] = { FORM_POP, FORM_CLUB, FORM_HIPHOP, FORM_AMBIENT, FORM_JAM };
+      if (e->id == VE_1) { int k = 0; for (int i = 0; i < 5; i++) if (SH[i] == PUB.form) k = i; k += d; if (k < 0) k = 0; if (k > 4) k = 4;
+        if (SH[k] != PUB.form) { cmd_send(C_ARC, 0, 1, 0, (float)SH[k]); toast(FORM_NAME[SH[k]]); } }
+      else if (e->id == VE_2) { int v = PUB.arc_len + d; if (v >= 0 && v <= 2) cmd_send(C_ARC, 0, 2, 0, (float)v); }
+      else if (e->id == VE_3) { int v = PUB.arc_peak + 5 * d; if (v < 5) v = 5; if (v > 100) v = 100; cmd_send(C_ARC, 0, 3, 0, (float)v); }
+      else if (e->id == VE_4) cmd_send(C_ARC, 0, 4, 0, d > 0 ? 1.0f : 0.0f);
+      return 1;
     }
     if (ss_tab == SS_SEGUE && e->id == VE_1) { int n = sg_n(); sg_from += d; if (sg_from > n - 2) sg_from = n - 2; if (sg_from < 0) sg_from = 0; }
     if (ss_tab == SS_SEGUE && e->id == VE_2) { sg_bars_each = d > 0 ? (sg_bars_each == 2 ? 4 : 8) : (sg_bars_each == 8 ? 4 : 2); }
@@ -133,6 +167,15 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
+  if (ss_tab == SS_TEMPO && e->id == VB_F2) { u_page = PG_HAND; return 1; }   /* HAND PLAY (25 Nov, from MENU > NOW PLAYING) */
+  if (ss_tab == SS_TAP) {
+    if (e->id == VB_F1 || e->id == VB_DATA_PUSH || e->id == VB_ENTER) { tap_now(); return 1; }
+    if (e->id == VB_F2 || e->id == VB_F3) {             /* /2, x2: tapped the half or the double (F2, F3 – 25 Nov) */
+      float b = e->id == VB_F2 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
+      if (b < 40.0f || b > 240.0f) { toast("OUT OF RANGE: 40 - 240 BPM"); return 1; }
+      b = (float)(int)(b + 0.5f); cmd_send(C_TEMPO, 0, 0, 0, b); PUB.bpm = b; tp_n = 0; return 1;
+    }
+  }
   if (ss_tab == SS_NEW) {
     switch (e->id) {
     case VB_F1: wz_open(); return 1;
@@ -183,7 +226,7 @@ static void sq_draw(void)
     PUB.segue_ok = 0;
   }
   if (n < 2) { vg_text("A SEQUENCE OF TWO COMPOSITIONS FIRST:", 240, 100, VG_BOLD, TEXT2, VG_CENTER);
-               vg_text("PATTERNS: KEEP ONE, NEW SONG, KEEP THE NEXT", 240, 128, VG_SMALL, DIM, VG_CENTER); }
+               vg_text("PATTERNS: KEEP ONE, NEW GROOVE, KEEP THE NEXT", 240, 128, VG_SMALL, DIM, VG_CENTER); }
   else {
     if (sg_from < 0 || sg_from > n - 2) {                /* the first place two compositions meet */
       VIBE_ACQUIRE(); sg_from = 0;
@@ -221,18 +264,89 @@ static void draw_songset(void)
     wz_knob(2, "TIME SIG", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
     wz_knob(3, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);   /* the band a semitone up / down */
     wz_kw = 120;
-    static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
+    static const char *const F[6] = { "NAME", "HAND PLAY", 0, 0, 0, 0 };
     fkeys(F, 0);
-  } else if (ss_tab == SS_FORM) {                       /* HARMONY: the chords GENERATE writes – how colourful, how far */
-    wz_knob(0, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(1, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
+  } else if (ss_tab == SS_TAP) {                        /* TAP: the tempo big, the taps as dots, what to press */
+    char b[8]; vg_itoa((int)(PUB.bpm + 0.5f), b);
+    vg_text(b, 240, 70, VG_BIG | VG_X2, FOAM, VG_CENTER);
+    vg_text("BPM", 240, 128, VG_BOLD, DIM, VG_CENTER);
+    int fresh = tp_n && vibe_frames() - tp_t[(tp_n - 1) % 8] < (uint64_t)(SR * 2.0f), shown = fresh ? (tp_n < 8 ? tp_n : 8) : 0;
+    int flash = fresh && vibe_frames() - tp_t[(tp_n - 1) % 8] < (uint64_t)(SR * 0.12f);
+    for (int i = 0; i < 8; i++) vg_round(240 - 4 * 22 + i * 22 + 4, 160, 14, 14, 7, i < shown ? (flash && i == shown - 1 ? FOAM : SONG_COL) : LINE);
+    vg_text(fresh ? (tp_n < 4 ? "KEEP TAPPING" : "TAPPED") : "TAP F1 OR PUSH DATA, ON THE BEAT", 240, 190, VG_SMALL, fresh ? TEXT2 : DIM, VG_CENTER);
+    menu_value(M_TEMPO, v[0]);
+    const char *K[4] = { "TEMPO", 0, 0, 0 }, *Vv[4] = { v[0], 0, 0, 0 };
+    knobs4(K, Vv, 0);
+    static const char *const F[6] = { "TAP", "/2", "x2", 0, 0, 0 };
+    fkeys(F, 0);
+  } else if (ss_tab == SS_ARC) {                        /* ARC: the song drawn – its sections as blocks, as high as they go, the curve over them */
+    static const float EN[SC_COUNT] = { 0.25f, 0.50f, 0.65f, 0.90f, 0.30f, 0.60f, 1.00f, 0.55f, 0.25f };
+    static const char *const AB[SC_COUNT] = { "INTRO", "VERSE", "PRE", "CHORUS", "BREAK", "BUILD", "DROP", "BRIDGE", "OUTRO" };
+    float pk = PUB.arc_peak / 100.0f, kk = 0.4f + 1.2f * pk;
+    int n = 0, len[16], typ[16], tot = 0, cur = 0, cbar = PUB.sec_bar;
+    VIBE_ACQUIRE();
+    if (PUB.pt_mode == PT_SONG && sg_n()) {               /* (playing: the sequence of the song's patterns, a section each) */
+      n = SG.n > 16 ? 16 : SG.n; cur = PUB.sg_slot;
+      for (int i = 0; i < n; i++) { const of_pat *p = &PT[SG.s[i].pat % PT_N]; int rp = SG.s[i].reps ? SG.s[i].reps : 1;
+        len[i] = (p->bars ? p->bars : OF_BARS) * rp; typ[i] = p->sect % SC_COUNT; tot += len[i];
+        if (i == cur) cbar = PUB.sg_rep * (p->bars ? p->bars : OF_BARS) + PUB.pt_bar; }
+    } else { n = S.nsec > 16 ? 16 : S.nsec; cur = n ? S.sec % n : 0;
+      for (int i = 0; i < n; i++) { len[i] = S.sec_len[i] ? S.sec_len[i] : 4; typ[i] = S.sec_type[i] % SC_COUNT; tot += len[i]; } }
+    const int X0 = 16, W = 448, YB = 206, H = 108;
+    { int secs = (int)(tot * (60.0f / (PUB.bpm > 1.0f ? PUB.bpm : 120.0f)) * (MT_BL[PUB.mt % MT_COUNT] / 4.0f));
+      char t[48]; int k = 0; const char *q;
+      for (q = "THE GROOVE: "; *q; q++) t[k++] = *q; for (q = FORM_NAME[PUB.form % FORM_COUNT]; *q; q++) t[k++] = *q;
+      for (q = "  "; *q; q++) t[k++] = *q; vg_itoa(secs / 60, t + k); k = (int)strlen(t); t[k++] = ':'; t[k++] = (char)('0' + secs % 60 / 10); t[k++] = (char)('0' + secs % 10);
+      for (q = "  "; *q; q++) t[k++] = *q; vg_itoa(tot, t + k); k = (int)strlen(t); for (q = " BARS"; *q; q++) t[k++] = *q; t[k] = 0;
+      vg_text(t, 14, 56, VG_SMALL, DIM, VG_LEFT); }
+    vg_rect(X0, YB, W, 1, LINE);
+    float px[34], py[34]; int m = 0, x = X0, playx = -1;
+    for (int i = 0; i < n && tot; i++) {
+      int sw = W * len[i] / tot, on = i == cur, t = typ[i];
+      float e0 = 0.5f + (EN[t] - 0.5f) * kk, e1 = e0;
+      if (t == SC_BUILD) { e0 = 0.5f + (0.55f - 0.5f) * kk; e1 = 0.5f + (0.95f - 0.5f) * kk; }   /* (the build: a slope) */
+      if (t == SC_INTRO) { e0 = 0.5f + (0.15f - 0.5f) * kk; e1 = 0.5f + (0.35f - 0.5f) * kk; }
+      if (t == SC_OUTRO) { e0 = 0.5f + (0.35f - 0.5f) * kk; e1 = 0.5f + (0.10f - 0.5f) * kk; }
+      e0 = vd_clamp(e0, 0.05f, 1.0f); e1 = vd_clamp(e1, 0.05f, 1.0f);
+      uint32_t c = on ? SONG_COL : (t == SC_CHORUS || t == SC_DROP) ? 0x7A4512 : SONG_DK;
+      for (int xx = 0; xx < sw - 2; xx++) { float u = xx / (float)(sw > 3 ? sw - 3 : 1), e = e0 + (e1 - e0) * u; int hh = (int)(e * H); vg_rect(x + xx, YB - hh, 1, hh, c); }
+      if (sw > 30) of_text_fit(AB[t], x + sw / 2, YB + 4, VG_SMALL, on ? FOAM : DIM, VG_CENTER, sw - 4);
+      if (m < 32) { px[m] = (float)x + 1; py[m] = YB - e0 * H - 6; m++; px[m] = (float)(x + sw - 2); py[m] = YB - e1 * H - 6; m++; }
+      if (on) playx = x + (sw - 2) * cbar / (len[i] ? len[i] : 1);
+      x += sw;
+    }
+    for (int pass = 0; pass < 2; pass++) for (int i = 1; i < m; i++) vg_line(px[i - 1], py[i - 1], px[i], py[i], pass ? 2.0f : 6.0f, pass ? FOAM : 0x3A2A18);   /* the energy, over it all */
+    if (playx >= 0) { vg_rect(playx, YB - H - 10, 2, H + 10, FOAM); vg_circle((float)playx + 1, (float)(YB - H - 12), 4.0f, FOAM); }
+    char v1[12], v2[12], v3[12], v4[8];
+    { const char *q = FORM_NAME[PUB.form % FORM_COUNT]; int k = 0; while (*q && k < 11) v1[k++] = *q++; v1[k] = 0; }
+    { static const char *const L[3] = { "SHORT", "MEDIUM", "LONG" }; const char *q = L[PUB.arc_len % 3]; int k = 0; while (*q) v2[k++] = *q++; v2[k] = 0; }
+    vg_itoa(PUB.arc_peak, v3); { int k = (int)strlen(v3); v3[k++] = ' '; v3[k++] = '%'; v3[k] = 0; }
+    v4[0] = 0; { const char *q = PUB.keychg ? "ON" : "OFF"; int k = 0; while (*q) v4[k++] = *q++; v4[k] = 0; }
+    const char *K[4] = { "SHAPE", "LENGTH", "PEAK", "KEY CHANGE" }, *Vv[4] = { v1, v2, v3, v4 };
+    knobs4(K, Vv, 0);
+    static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
+    fkeys(F, 0);
+  } else if (ss_tab == SS_FORM) {                       /* KEY: the key, its scale, and the chords GENERATE writes – how colourful, how far */
+    { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
+      static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" }, *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
+      for (int dg = 0; dg < 7; dg++) {
+        int th = (sc[(dg + 2) % 7] - sc[dg] + 12) % 12, fi = (sc[(dg + 4) % 7] - sc[dg] + 12) % 12, cx = 34 + dg * 68;
+        char nm[12], rn[8]; chord_name(dg, 0, nm);
+        { const char *q = th == 4 ? RN[dg] : RL[dg]; int k = 0; while (*q) rn[k++] = *q++; if (fi == 6) rn[k++] = 'o'; else if (fi == 8) rn[k++] = '+'; rn[k] = 0; }
+        vg_text(rn, cx - 2, 58, VG_SMALL, dg ? DIM : TEAL, VG_RIGHT);   /* (one line: the step, its chord) */
+        of_text_fit(nm, cx + 2, 58, VG_SMALL, dg ? TEXT2 : FOAM, VG_LEFT, 40);
+      } }
     wz_kw = 120;
+    wz_knob(0, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);
+    wz_knob(1, "SCALE", SCALE_NAME[PUB.scale % S_COUNT], scale_pos(PUB.scale) / (float)(S_COUNT - 1), 0);
+    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
+    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();
   } else {
-    static const char *const NM[4] = { "NEW SONG", "A NEW GROOVE", "START CLEAN", "THE DEMO" };
+    static const char *const NM[4] = { "STEP BY STEP", "A NEW GROOVE", "START CLEAN", "THE DEMO" };
     static const char *const WH[4] = { "STYLE, TEMPO, FORM, PARTS", "OVERFALL ROLLS A BAND", "AN EMPTY BAND (F3 TWICE)", "FIFTEEN STYLES, A PATTERN EACH" };
     for (int i = 0; i < 4; i++) {
       int y = 58 + i * 44;
@@ -243,7 +357,7 @@ static void draw_songset(void)
       vg_text(NM[i], 66, y + 4, VG_BIG, FOAM, VG_LEFT);
       of_text_fit(WH[i], 460, y + 13, VG_SMALL, DIM, VG_RIGHT, 200);
     }
-    static const char *const F[6] = { "NEW SONG", "GROOVE", "CLEAN", "DEMO", 0, 0 };
+    static const char *const F[6] = { "STEPS", "GROOVE", "CLEAN", "DEMO", 0, 0 };
     fkeys(F, 0);
   }
 }
