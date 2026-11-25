@@ -8,7 +8,7 @@
 
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
-an audio layer you can reshape, or the seed the band builds on. Any music, no genre built in. The design is in
+an audio layer you can reshape, or the seed the band builds on. The design is in
 [docs/DESIGN.md](docs/DESIGN.md).
 
 Overfall is a native VIBE FM firmware: one `.wasm` that runs in the VIBE FM Playground in the browser, as a plugin in
