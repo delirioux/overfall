@@ -597,6 +597,81 @@ static void generate(void)
   toast("GENERATED: A NEW PART");
 }
 
+/* NEXT (25 Nov, F2 with the GROOVE lane picked): the groove grows part by part. The part you're in is kept (a pad of its
+   own, at the end of the chain, if it has none yet); the next part goes into the next free pad, at the end of the chain,
+   as a copy – COPY, or VARY / BUILD / BREAK / NEW CHORDS of it – and you're in it: what you change sticks to it. */
+static int sg_n(void);                    /* (of_songui.h) */
+static int nx_open, nx_sel;
+enum { NX_COPY, NX_VARY, NX_BUILD, NX_BREAK, NX_CHORDS, NX_N };
+static const char *const NX_NAME[NX_N] = { "COPY", "VARY", "BUILD", "BREAK", "NEW CHORDS" };
+static const char *const NX_WHAT[NX_N] = { "THE SAME, YOURS TO CHANGE", "THE SAME CHORDS, EVERY PART NEW", "FULLER: EVERY PART BUSIER",
+                                           "DRUMS AND BASS OUT, THE REST PLAYS ON", "NEW CHORDS, EVERY PART NEW ON THEM" };
+static int nx_free_pad(int after) { VIBE_ACQUIRE(); for (int k = after + 1; k < PT_N; k++) if (!PT[k].used) return k; return -1; }
+static void nx_rewrite(void)                              /* every lane written new (the composer's, its own notes replaced) */
+{
+  for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE && PUB.comp[l] != LC_ANSWER) {
+    cmd_send(C_LCOMP, (uint8_t)l, LC_AUTO, 0, 0.0f);
+    cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));
+  }
+}
+static void nx_go(int how)
+{
+  int n = sg_n(), a = -1;
+  int in_pat = PUB.pt_mode != PT_FREE && PUB.pt_cur >= 0;
+  if (!in_pat) {                                          /* the part you're in: kept first */
+    a = nx_free_pad(-1);
+    if (a < 0) { toast("16 PARTS: THE GROOVE IS FULL"); return; }
+    cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)a, (float)n); n++;
+  }
+  int b = nx_free_pad(a);
+  if (b < 0) { toast("16 PARTS: THE GROOVE IS FULL"); return; }
+  if (PUB.composer == CM_EVOLVES) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }   /* (a part stays as you made it) */
+  cmd_send(C_PAT, 0, PO_KEEP, (uint8_t)b, (float)n);       /* the next part: a copy, at the end of the chain – you're in it */
+  switch (how) {
+  case NX_VARY: nx_rewrite(); break;
+  case NX_BUILD:
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) {
+      cmd_send(C_FEEL, (uint8_t)l, F_DENSITY, 0, 0.85f); cmd_send(C_FEEL, (uint8_t)l, F_ENERGY, 0, 0.85f);
+      if (u_mute[l]) { u_mute[l] = 0; cmd_send(C_MUTE, (uint8_t)l, 0, 0, 0.0f); }
+    }
+    nx_rewrite(); break;
+  case NX_BREAK:
+    for (int l = 0; l < OF_LAYERS; l++) { int r = PUB.role[l];
+      if (r == R_DRUMS || r == R_PERC || r == R_BASS) { u_mute[l] = 1; cmd_send(C_MUTE, (uint8_t)l, 1, 0, 0.0f); } }
+    break;
+  case NX_CHORDS: cmd_send(C_PROG, 0, PO2_NEW, 0, 0.0f); nx_rewrite(); break;
+  default: break;
+  }
+  { static char m[40]; int k = 0; for (const char *q = "PART "; *q; q++) m[k++] = *q;
+    char nb[4]; vg_itoa(n + 1, nb); for (const char *q = nb; *q; q++) m[k++] = *q;
+    m[k++] = ':'; m[k++] = ' '; for (const char *q = NX_NAME[how % NX_N]; *q; q++) m[k++] = *q; m[k] = 0; toast(m); }
+}
+static int nx_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER) {
+    if (e->id == VE_DATA || e->id == VE_1) { int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0; if (e->id == VE_DATA) d = wl(d);
+      nx_sel += d; if (nx_sel < 0) nx_sel = 0; if (nx_sel >= NX_N) nx_sel = NX_N - 1; }
+    return 1;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F2) { nx_open = 0; nx_go(nx_sel); return 1; }
+  if (e->id == VB_RETURN || e->id == VB_HOME || (e->id >= VB_F1 && e->id <= VB_F6)) { nx_open = 0; return 1; }
+  return 0;
+}
+static void draw_next(void)
+{
+  int x = 60, y = 52, w = 360, rh = 34, h = 44 + NX_N * rh + 24;
+  vg_round(x, y, w, h, 8, PANEL); vg_round(x, y, w, 4, 2, TEAL);
+  vg_text("NEXT PART", x + 16, y + 12, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("ENTER: GO  RETURN: BACK", x + w - 14, y + 14, VG_SMALL, FAINT, VG_RIGHT);
+  for (int i = 0; i < NX_N; i++) {
+    int yy = y + 40 + i * rh, sel = i == nx_sel;
+    if (sel) { vg_rect(x + 8, yy, w - 16, rh - 3, PANEL2); vg_rect(x + 8, yy, 3, rh - 3, TEAL); }
+    vg_text(NX_NAME[i], x + 20, yy + 2, VG_BOLD, sel ? FOAM : TEXT2, VG_LEFT);
+    of_text_fit(NX_WHAT[i], x + 20, yy + 18, VG_SMALL, sel ? TEXT2 : DIM, VG_LEFT, w - 40);
+  }
+}
+
 /* THE WORDMARK (docs/logo/logo.svg's "overfall": foam and teal) where the name goes – blended over what is there */
 static int draw_wordmark(int x0, int y0)
 {
@@ -772,6 +847,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_LFO && e->type != VIBE_EV_NOTE && lfo_event(e)) return;
   if (u_page == PG_BROWSE && e->type != VIBE_EV_NOTE && browse_event(e)) return;
   if (u_page == PG_WIZ && e->type != VIBE_EV_NOTE && wiz_event(e)) return;
+  if (nx_open && (u_page != PG_MAIN || nx_event(e))) { if (u_page != PG_MAIN) nx_open = 0; else return; }   /* NEXT's choice */
   if (u_page == PG_START && e->type != VIBE_EV_NOTE && start_event(e)) return;
   if (u_page == PG_SONGSET && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && songset_event(e)) return;
   if (u_page == PG_EXPORT && e->type != VIBE_EV_NOTE && export_event(e)) return;
@@ -834,7 +910,7 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: lane_rec(-1); break;                     /* (TAKE: as REC on HOME, a new lane) */
+    case VB_F2: if (u_song) { nx_open = 1; nx_sel = NX_COPY; break; } lane_rec(-1); break;   /* (TAKE: as REC on HOME, a new lane; GROOVE picked: NEXT) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
@@ -1331,7 +1407,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };
+  const char *F[6] = { "ADD", u_song ? "NEXT" : "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT) */
   static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
@@ -1494,6 +1570,7 @@ static void draw_frame(void)
   }
   if (u_shift) draw_padmode();
   draw_softkeys();                                       /* (HOME is the overview: the knobs' strip and the meters live elsewhere) */
+  if (nx_open && u_page == PG_MAIN) draw_next();         /* NEXT's choice, over the lanes */
 
   if (ml_state != ML_OFF) draw_learn();
   else if (u_toast && vibe_frames() < u_toast_until) {
