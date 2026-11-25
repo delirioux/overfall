@@ -10,7 +10,7 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
   { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 2, MX_COSMIC },    /* 0 C#, the opening (25 Nov: the best part): 5/4, FLANGER */
@@ -21,7 +21,7 @@ static const mk_part MK[] = {
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 5 F,  7/8, DRIVE, CRUSH */
   { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 6 Bb, a waltz in 13THS */
   { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 7 G,  6/8, TAPE */
-  { ST_NUBALLAD,  3, S_IONIAN,     MT_44,  72, -1, -1.0f,  8, 2, MX_VANGELIS },  /* 8 Eb, Vangelis': a grand, big half-time drums, swelling brass, a choir, a lead */
+  { ST_DNB,       6, S_AEOLIAN,    MT_44, 172, -1, -1.0f,  8, 2, MX_DNB },       /* 8 F#, DRUM & BASS (25 Nov, for the ballad): high energy before the finale, a SYNC LEAD on top */
   { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  80s pop, then a tone up (its own pad) */
   { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_NONE },      /* 10 D, the way out: NU-METAL */
 };
@@ -145,6 +145,11 @@ static void mk_dress(int d)
     mk_space(pd, MV_ORBIT, 8, 0.6f, 0.7f);
     mk_pedal(pd, 0, PD_CHORUS, 0.15f, 0.6f, 0.7f, 0.45f);
     break; }
+  case MX_DNB:                                             /* the pad pumping, the lead wide and flying */
+    if (pd >= 0) set_pump(pd, 0.7f);
+    mk_space(ld, MV_FLYBY, 2, 0.5f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
+    mk_pedal(bs, 0, PD_DRIVE, 0.25f, 0.5f, 0.5f, 0.4f);
+    break;
   case MX_POP:
     if (pd >= 0) set_pump(pd, 0.4f);
     mk_pedal(ld, 0, PD_CHORUS, 0.3f, 0.5f, 0.8f, 0.4f);
@@ -244,8 +249,8 @@ static void mk_tick(void)
     WZ.key = m->key; WZ.scale = m->scale; WZ.bpm = m->bpm; WZ.meter = m->meter;
     if (m->sev >= 0) WZ.sevenths = (uint8_t)m->sev;
     if (m->swing >= 0.0f) WZ.swing = m->swing;
-    if (m->dress == MX_HOUSE && WZ.nl < TP_LAYERS) {      /* HOUSE: a melody on top (25 Nov: the style has none) */
-      WZ.role[WZ.nl] = R_LEAD; WZ.snd[WZ.nl] = wz_find("SOFT LEAD"); wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
+    if ((m->dress == MX_HOUSE || m->dress == MX_DNB) && WZ.nl < TP_LAYERS) {   /* HOUSE, DRUM & BASS: a melody on top (25 Nov: the styles have none) */
+      WZ.role[WZ.nl] = R_LEAD; WZ.snd[WZ.nl] = wz_find(m->dress == MX_DNB ? "SYNC LEAD" : "SOFT LEAD"); wz_alt[WZ.nl] = TP_NONE; WZ.nl++;
     }
     wz_form(FORM_LOOP); wz_roll();
     wz_keep_pats = 1; wz_build(); wz_keep_pats = 0;      /* (the patterns caught so far stay: 25 Nov, wz_build cleans up since 24 Nov) */

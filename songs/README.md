@@ -15,7 +15,7 @@ minutes, then round again. It plays at once on a fresh device (AT POWER-ON: THE 
 | – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
 | 7 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS on the GOSPEL ORGAN, the lead SWAYs |
 | 8 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
-| 9 | Vangelis' way (NU-METAL BALLAD's band) | Eb major | 72 | 4/4 | a grand, SESSION DRUMS half time in a big room, SUB BASS, CS BRASS swelling, a REEL CHOIR orbiting, a BRIGHT LEAD singing |
+| 9 | DRUM & BASS | F# minor | 172 | 4/4 | high energy before the finale: the pad pumping, a SYNC LEAD flying by, a little DRIVE on the bass |
 | 10 | 80S POP | C major → D major | 118 | 4/4 | once in C, then a KEY CHANGE a tone up |
 | 11 | The way out: NU-METAL | D minor | 100 | 4/4 | its own band |
 
