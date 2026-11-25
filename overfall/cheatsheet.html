@@ -1,227 +1,95 @@
-<!-- Overfall cheat sheet: an HTML fragment shown beside the device (the emulator, the Playground). Everything is drawn
-     here – the keys, knobs and pads as small pictures in CSS and SVG, no image files – and styled under .ofc so it
-     touches nothing else on the page. HOME on the device shows every control of the page you are on. -->
+<!-- Overfall cheat sheet: an HTML fragment shown beside the device (the emulator, the Playground), styled under .ofc
+     so it touches nothing else on the page. A short overview – the README has the rest. -->
 <div class="ofc">
 <style>
-.ofc { --teal: #1FB8C9; --foam: #E8F4F2; --deep: #070D12; --card: #0D1820; --card2: #122230; --dim: #7E97A3; --warm: #E8A33C;
+.ofc { --teal: #1FB8CC; --foam: #EAF2F2; --deep: #080D13; --card: #0D1820; --card2: #122230; --dim: #7E97A3; --hot: #FF5A1F;
   font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #C9D6DB; margin: -14px -16px -16px; }
 .ofc .hero { position: relative; padding: 16px 16px 12px; border-radius: 14px 14px 0 0; overflow: hidden;
-  background: radial-gradient(120% 140% at 50% 110%, #0E2A33 0%, #070D12 60%); border-bottom: 1px solid #16303a; }
-.ofc .hero svg.logo { position: absolute; right: -6px; top: -4px; width: 84px; height: 84px; }
-.ofc .hero h2 { margin: 0; font: 800 22px/1 system-ui, sans-serif; letter-spacing: 0.08em;
-  background: linear-gradient(90deg, var(--teal), var(--foam)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.ofc .hero .ver { display: inline-block; margin-top: 6px; padding: 1px 7px; border-radius: 99px; font: 700 9.5px ui-monospace, monospace;
-  color: var(--deep); background: var(--teal); letter-spacing: 0.06em; }
-.ofc .hero p { margin: 8px 0 0; color: var(--dim); max-width: 200px; }
-.ofc .body { padding: 10px 12px 14px; }
+  background: radial-gradient(120% 140% at 50% 110%, #0E2A33 0%, #080D13 60%); border-bottom: 1px solid #16303a; }
+.ofc .hero svg.logo { position: absolute; right: 12px; top: 12px; width: 62px; height: 62px; }
+.ofc .hero h2 { margin: 0; font: 800 26px/1 system-ui, sans-serif; letter-spacing: -0.01em; color: var(--foam); }
+.ofc .hero h2 span { color: var(--teal); }
+.ofc .hero .ver { display: inline-block; margin-top: 7px; padding: 1px 7px; font: 700 9.5px ui-monospace, monospace;
+  color: var(--deep); background: var(--hot); letter-spacing: 0.14em; }
+.ofc .hero p { margin: 8px 0 0; color: var(--dim); max-width: 230px; }
+.ofc .body { padding: 6px 12px 14px; }
 .ofc .card { margin: 10px 0 0; padding: 9px 10px 8px; border-radius: 12px; background: linear-gradient(180deg, var(--card2), var(--card));
-  border: 1px solid #18303b; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
-.ofc h3 { margin: 0 0 7px; display: flex; align-items: center; gap: 7px; font: 800 10px ui-monospace, monospace;
+  border: 1px solid #18303b; }
+.ofc h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 7px; font: 800 10px ui-monospace, monospace;
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
-.ofc h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #1FB8C955, transparent); }
-.ofc .row { display: flex; align-items: center; gap: 9px; padding: 4px 0; border-top: 1px solid #ffffff08; }
+.ofc h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #1FB8CC55, transparent); }
+.ofc .row { display: flex; align-items: center; gap: 9px; padding: 3px 0; border-top: 1px solid #ffffff08; }
 .ofc h3 + .row { border-top: 0; }
-.ofc .row .ctl { flex: 0 0 98px; display: flex; gap: 3px; align-items: center; }
+.ofc .row .ctl { flex: 0 0 112px; display: flex; gap: 2px; align-items: center; flex-wrap: wrap; }
 .ofc .row .txt b { color: var(--foam); font-weight: 650; }
 .ofc .row .txt i { font-style: normal; color: var(--dim); }
-/* a key, as on the device: dark, raised, a light on top */
-.ofc .okey { display: inline-flex; align-items: center; justify-content: center; height: 21px; min-width: 30px; padding: 0 6px;
+.ofc .okey { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 24px; padding: 0 4px;
   border-radius: 5px; font: 700 9px ui-monospace, monospace; letter-spacing: 0.04em; color: #D3D6DB;
-  background: linear-gradient(180deg, #44474e, #2c2e33); box-shadow: 0 2px 0 #111215, 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12); }
-.ofc .okey.wide { min-width: 44px; }
-.ofc .okey.lit { color: var(--deep); background: linear-gradient(180deg, color-mix(in srgb, var(--c, #1FB8C9) 85%, #fff), var(--c, #1FB8C9));
-  box-shadow: 0 2px 0 #111215, 0 0 10px color-mix(in srgb, var(--c, #1FB8C9) 70%, transparent), inset 0 1px 0 rgba(255,255,255,0.35); }
+  background: linear-gradient(180deg, #44474e, #2c2e33); box-shadow: 0 2px 0 #111215, inset 0 1px 0 rgba(255,255,255,0.12); }
+.ofc .okey.lit { color: var(--deep); background: var(--c, #1FB8CC); box-shadow: 0 2px 0 #111215, 0 0 8px color-mix(in srgb, var(--c, #1FB8CC) 60%, transparent); }
 .ofc .okey svg { width: 12px; height: 12px; }
 .ofc .plus { color: var(--dim); font: 700 10px ui-monospace, monospace; }
-/* an encoder: knurled ring, cap, a white mark */
-.ofc .oknob { position: relative; display: inline-block; width: 22px; height: 22px; border-radius: 50%;
-  background: repeating-conic-gradient(#1d1f23 0 8deg, #61646c 8deg 12deg, #2a2c31 12deg 16deg);
-  box-shadow: 0 3px 6px rgba(0,0,0,0.6), 0 1px 0 #0b0c0e; transform: rotate(var(--a, -40deg)); }
-.ofc .oknob::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #62656d, #2a2c31 75%); }
-.ofc .oknob::after { content: ""; position: absolute; left: 10px; top: 4px; width: 2px; height: 6px; border-radius: 1px; background: #f0eee8; }
-.ofc .okn { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; font: 700 8px ui-monospace, monospace; color: var(--dim); }
-.ofc .ojog { width: 26px; height: 26px; background: repeating-conic-gradient(#1d1f23 0 3deg, #555860 3deg 5deg, #2a2c31 5deg 6deg); }
-.ofc .ojog::after { left: 12px; }
-/* a pad: soft, glowing in its colour */
-.ofc .opad { display: inline-block; width: 20px; height: 20px; border-radius: 5px;
-  background: radial-gradient(circle at 50% 45%, var(--c, #1FB8C9), color-mix(in srgb, var(--c, #1FB8C9) 45%, #1d1f23) 80%);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--c, #1FB8C9) 65%, transparent), 0 2px 0 #111215; }
-.ofc .opads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; margin-bottom: 6px; border-radius: 10px; background: #0A1117; }
-.ofc .opads .opad { width: auto; height: 34px; border-radius: 7px; display: flex; flex-direction: column; justify-content: flex-end;
-  padding: 3px 5px; font: 800 10px ui-monospace, monospace; color: rgba(7,13,18,0.85); }
-.ofc .opads .opad small { font: 700 7.5px ui-monospace, monospace; opacity: 0.8; }
+.ofc .oknob { position: relative; display: inline-block; width: 20px; height: 20px; border-radius: 50%;
+  background: repeating-conic-gradient(#1d1f23 0 8deg, #61646c 8deg 12deg, #2a2c31 12deg 16deg); transform: rotate(-40deg); }
+.ofc .oknob::after { content: ""; position: absolute; left: 9px; top: 3px; width: 2px; height: 6px; border-radius: 1px; background: #f0eee8; }
+.ofc .opad { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: var(--c, #1FB8CC);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--c, #1FB8CC) 60%, transparent); }
 .ofc .note { margin: 6px 0 0; color: var(--dim); font-size: 11px; }
-.ofc .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.ofc .chip { padding: 1px 7px; border-radius: 99px; font: 700 9px ui-monospace, monospace; color: var(--foam); background: #1FB8C922; border: 1px solid #1FB8C944; }
-.ofc .song { display: flex; gap: 2px; margin: 4px 0 6px; }
-.ofc .song span { flex: var(--w, 1); height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
-  font: 800 7.5px ui-monospace, monospace; color: var(--deep); background: var(--c); }
 </style>
 
 <div class="hero">
   <svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="ofc-h"><circle cx="60" cy="60" r="54"/></clipPath></defs><circle cx="60" cy="60" r="54" fill="none" stroke="#EAF2F2" stroke-width="5"/><g clip-path="url(#ofc-h)" fill="none" stroke-width="5" stroke-linecap="round"><path d="M0 30 Q15 27 30 30 T60 30 T90 30 T120 30" stroke="#EAF2F2"/><path d="M0 46 Q15 38 30 46 T60 46 T90 46 T120 46" stroke="#1FB8CC"/><path d="M0 62 Q15 46 30 62 T60 62 T90 62 T120 62" stroke="#FF5A1F"/><path d="M0 78 Q15 70 30 78 T60 78 T90 78 T120 78" stroke="#1FB8CC"/><path d="M0 94 Q15 91 30 94 T60 94 T90 94 T120 94" stroke="#EAF2F2"/></g></svg>
-  <h2>OVERFALL</h2>
-  <span class="ver">0.5 · LIVE MIXING GROOVEBOX</span>
-  <p>A band of up to 16 layers writes itself. You mix, play, sing and steer.</p>
+  <h2>over<span>fall</span></h2>
+  <span class="ver">VIBE FM</span>
+  <p>A live mixing groovebox: a band of up to 16 lanes writes itself. You mix, play, sing and steer.</p>
 </div>
 
 <div class="body">
 
 <div class="card">
-  <h3>Workflows · how do you play today?</h3>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#F2C14E">GIG</span></div><div class="txt"><b>Your keyboard, your sounds.</b> 1 ADD › YOUR OWN SYNTH (or any sound; one you edit stays yours) a layer per sound you need · 2 MENU › MIDI, CLOCK &amp; CV: give them your keyboard's channel, NOTES IN = <b>BY CHANNEL, ONE LAYER</b> · 3 your patch buttons (Program Change 1, 2, 3 …) pick the layer, held notes ring on · 4 MIDI LEARN (SHIFT + ENTER) your knobs · 5 it keeps itself (every groove by name) · at the gig: <b>LOAD A GROOVE</b> – the layers, channels, learned knobs and pedals come back</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#3FD0C9">LIVE SET</span></div><div class="txt"><b>The band suggests, you keep.</b> 1 GENERATE A GROOVE, or STEP BY STEP (style, key, tempo, meter) · 2 HOME: <b>F4 GENERATE</b> (the lane new; on the GROOVE lane new chords and every lane new) · <b>F5 EVOLVE</b> (it keeps varying; a lane you edit stays yours) · 3 you like it: PATTERNS, <b>F1 SAVE, then a pad</b> · 4 the CHAIN page: tap your pads in order · 5 perform: pads in MUTE (tap mute, hold solo), DROP / FILL (SHIFT + pad 3), SCENE pads (SHIFT + pad 4) · 5 CATCH (REC) to sing a part in, LIVE for the input</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#B07CFF">EMPTY</span></div><div class="txt"><b>Every note yours.</b> 1 NEW EMPTY GROOVE: an empty band, what you add starts empty · 2 F1 ADD › YOUR OWN SYNTH: shape it on SOUND, F5 SAVE it · 3 SEQ (K6): the pads as steps, REC records the keys (GRID on PLAYS for triplets) · 4 the GROOVE's CHORDS page: chords by hand · 5 when you want help: <b>F4 GENERATE</b> on HOME, or the lane's GENERATE page (a bar or the part, BUSY, HEIGHT, KEEP MINE), UNDO takes it back · 6 a partner: ADD › ANSWER – play a phrase, stop, it echoes, reverses, goes on with it, or follows you as a canon</div></div>
-</div>
-
-<div class="card">
   <h3>Start</h3>
-  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#6EE7A8"><svg viewBox="0 0 12 12"><path d="M3 2 L10 6 L3 10 Z" fill="#070D12"/></svg></span></div>
-    <div class="txt"><b>PLAY</b> starts the band <i>– it waits, so you can set things first</i> · <b>STOP</b> pauses, PLAY goes on from there, STOP again: back to the start · <b>SHIFT + PLAY: LOOP</b> <i>– the section or pattern goes round until pressed again; the PLAY light turns orange</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">DEMO</span></div><div class="txt"><b>The start page</b> at power-on (any time: MENU › THE START PAGE) asks how you play: <b>NEW EMPTY GROOVE</b> (every note yours, GENERATE when you want) · LOAD A GROOVE › (the demo, your saved slots, groove files) · GENERATE A GROOVE · GENERATE A GROOVE STEP BY STEP › · <b>PLAY THE DEMO</b> (a five-minute tour) · a new groove is named first · the band starts empty (the last session: LOAD A GROOVE › THE LAST SESSION; in a DAW the project comes back as kept) · which start: MENU › SYSTEM › AT POWER-ON</div></div>
-  <div class="row"><div class="ctl"><span class="okey">HOME</span></div><div class="txt">From any page: <b>back to the layers</b> · there: <b>every layer's scope</b> · again: <b>the mixer</b> <i>(DATA a lane, push: its level on DATA)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">PLAY</span><span class="okey">STOP</span><span class="okey">REC</span><span class="okey">MENU</span></div><div class="txt"><b>Global</b>: the same on every page <i>· REC: CATCH</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">RETURN</span><span class="plus">hold</span></div><div class="txt"><b>Back to the layers</b> from anywhere</div></div>
-  <div class="row"><div class="ctl"><span class="okey">MENU</span></div><div class="txt"><b>A NEW EMPTY GROOVE</b> (ENTER twice: no layers, the key and tempo stay – build it up with ADD) · <b>NEW GROOVE step by step</b> (style · tempo & key · form · layers – knob 3 <b>BEAT</b>, knob 4 <b>BASS LINE</b> · chords · build or keep as a template), new grooves (NEW: tempo, key, mood, form, scales), now playing (tempo, swing, <b>mood of every layer</b>, form), MIDI, pedal (<b>F2 WORKS ON</b>: the selected lane, LIVE 1 or LIVE 2), headphones, system (<b>THEME</b>: OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE; <b>DATA IN LISTS</b>: right goes down (as usual) or up; <b>MESSAGES</b>: how long a message stays on screen (1 to 10 s); <b>CHRISTMAS</b> on or off: the look, Jingle Bells at power-on, holly and bells in the top bar; <b>PLAY JINGLE BELLS</b>), <b>EXPORT</b> (the whole groove, one studio WAV, one push), <b>IMPORT</b> (a WAV as a new audio lane) <i>· or drop a .overfall on the window</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#6EE7A8"><svg viewBox="0 0 12 12"><path d="M3 2 L10 6 L3 10 Z" fill="#070D12"/></svg></span><span class="okey">STOP</span></div><div class="txt"><b>PLAY</b> starts the band · <b>STOP</b> pauses, again: back to the top · <b>SHIFT + PLAY</b> loops this section</div></div>
+  <div class="row"><div class="ctl"><span class="okey">START</span></div><div class="txt">At power-on: <b>NEW EMPTY GROOVE</b> · LOAD · GENERATE · COMPOSE · STEP BY STEP <i>– a made groove is named last</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey">HOME</span></div><div class="txt">Back to the lanes from anywhere · again: the mixer</div></div>
+  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey">◀ ▶</span></div><div class="txt"><b>UNDO · REDO</b> <i>– 24 steps, the band plays on</i></div></div>
 </div>
 
 <div class="card">
-  <h3>Main page · the layers</h3>
-  <div class="row"><div class="ctl"><span class="oknob ojog"></span><span class="okey">◀</span><span class="okey">▶</span></div>
-    <div class="txt"><b>The page before / after</b> wherever there are pages: a lane's pages <i>(held: the first / the last)</i>, TAPE ⇄ STRETCH, LIVE 1 ⇄ LIVE 2, NEW GROOVE's steps · <b>the lane</b> where the page is a lane's: HOME, FEEL, SPACE, TRACKER <i>– the keys play it; another lane on the same page: SELECT pads</i> · everywhere else <b>a step through the list</b>, as DATA: the MENU, the start page, ADD, the browsers, MIDI, PEDAL…</div></div>
-  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey">◀</span><span class="okey">▶</span></div>
-    <div class="txt"><b>UNDO · REDO</b> everything you change: sounds, steps, the mixer, pedals, ADD and DELETE, a NEW groove, patterns <i>– 24 steps; a knob turned is one step; the band plays on (not undone: playing, mutes, the transport, the live input, REC passes)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#F2C14E">GROOVE</span></div>
-    <div class="txt">The <b>GROOVE lane</b> on top (DATA up from the first layer): its <b>name</b> big (none: its style), the key, the chord now and the tempo small under it; a new groove is named first (the NAME page: DONE is picked – a push keeps the suggested name; DATA, ◀ ▶ or knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE, F2 SPACE, F3 abc / ABC, F5 CLEAR, F6 DONE), rename it on its TEMPO page (F1 NAME); knob 1 the <b>master volume</b> (shown at its end, as a lane's); push: its pages <b>TEMPO · FEEL 1-4 · FEEL 5-8 · CHORDS · HARMONY · PATTERNS · CHAIN · TIMELINE · XFADE</b> <i>(PATTERNS: the pads are yours alone – a tap plays it from the next bar; <b>F1 SAVE, then a pad: the band saved there</b>, whatever was on it (an empty pad saves too); F2 CLEAR · CHAIN: tap your pads in order, they go to the end; knob 1 the row, 2 its pattern, 3 TIMES; F1 PLAY / STOP, F2 DELETE, F3 LOOP, F6 CLEAR)</i> <i>(FEEL: the whole band at once – each control the lanes' average, turned: every lane moves as much; MOOD tense ↔ warm)</i> <i>(F6 on HOME: PATTERNS)</i> · TEMPO page: TEMPO · SWING · <b>TIME SIGNATURE</b> 4/4 · 3/4 · 6/8 · 12/8 · 5/4 · 7/8 (the parts laid out on it) · <b>KEY</b> (the band a semitone up / down, every note with it) · F1 NAME</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#F2C14E">CHORDS</span></div>
-    <div class="txt">Knobs 1-4: <b>CHORD 1-4</b> of the four bars in view <i>(the key's I-VII, then the roots outside it: bII, bIII, bVI, bVII…)</i> · SHIFT + knob 1 KIND <i>(major, minor, dominant, diminished, sus4)</i>, 2 EXTENSION <i>(7th, 9th, 11th, 13th, add9)</i> of the bar last turned, 3 the row of four (8 or 16 bars), 4 the save / load slot (F2 SAVE n, F3 LOAD n) · DATA: the next page · pads 1-7 the key's chords, pads 9-13 the roots outside it (violet), into the chord picked (turn its knob to pick another) · F4 BARS · <b>HARMONY page</b>: <b>CHORD COLOUR</b> <i>(OFF to 100 %: how often a chord from outside the key, how many ninths; from 70 % elevenths and thirteenths)</i> · CHORDS (TRIADS · 7THS · 9THS · 11THS · 13THS) – what GENERATE writes</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#F2C14E">XFADE</span></div>
-    <div class="txt"><b>From one composition to the next</b>, as a band changes grooves: knob 1 the slot it goes from (to the next), knob 2 2 · 4 · 8 bars · F1 MAKE: two patterns in between – OUT (drums and bass stay, the rest fades out, the tempo glides to the next one's), IN (the new drums and bass, the rest fades in)</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide" style="color:#F2C14E">TIMELINE</span></div>
-    <div class="txt">The whole groove, slot after slot, a row per layer: knobs 1 slot, 2 bar, 3 layer · F1 START · F2 « F3 » · F4 GO HERE · F5 EDIT <i>(that pattern loops, the layer's SEQ at that bar)</i> · F6 PLAY SEQ from the cursor</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">LANE</span></div>
-    <div class="txt">The selected layer's lane, twice as tall: <b>what it is</b> (type, instrument), <b>what it plays</b> this bar (drums: hats, snare, kick; the rest: notes at their pitch), the note or chord now, and <b>PLAYS · RESTS · MUTED · SOLO · HAND</b></div></div>
-  <div class="row"><div class="ctl">
-      <span class="okn"><span class="oknob" style="--a:-60deg"></span>1</span><span class="okn"><span class="oknob" style="--a:0deg"></span>2</span>
-      <span class="okn"><span class="oknob" style="--a:40deg"></span>3</span><span class="okn"><span class="oknob" style="--a:90deg"></span>4</span></div>
-    <div class="txt"><b>HOME is the overview: knob 1 alone</b>, the selected lane's <b>volume</b> (each lane shows its own at its end; on the GROOVE lane the master volume); knobs 2-4 do nothing here <i>– instrument, pump, energy and the rest: ENTER, the lane's pages · the stereo picture and the meters: the GROOVE's TEMPO page</i></div></div>
-  <div class="row"><div class="ctl"><span class="okn"><span class="oknob"></span>A</span><span class="okn"><span class="oknob" style="--a:30deg"></span>B</span></div>
-    <div class="txt"><b>Tempo · swing</b></div></div>
-  <div class="row"><div class="ctl"><span class="oknob ojog"></span><span class="plus">push</span></div><div class="txt"><b>The lane's pages, page after page</b> (ENTER on a lane): LAYER · the sound's pages (a take: TAPE · STRETCH; a sample: TRACKER) · LFO 1 · LFO 2 · ARP · GATE · a page per FX pedal · LEVELS (volume, pump, energy, width) · SPACE · FEEL 1-4 · FEEL 5-8 · SEQ · GENERATE · PLAYS – <b>◀ ▶ the page before / after</b> (the header: which page, n / N), knobs 1-4 the values (a page's bar, slot or cursor too), DATA the pages as ◀ ▶, F keys the page's actions, <b>RETURN back to the layers</b></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">GENERATE</span></div><div class="txt">The lane written new, as you ask: A BAR / ALL BARS · BUSY · HEIGHT · F1 GENERATE · F2 KEEP / REPLACE MINE · F3 UNDO <i>(HOME's F4: all bars at once)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">ANSWERS</span></div><div class="txt"><b>A partner that plays back</b> (ADD › ANSWER): knob 1 LISTENS TO (what you play, a layer, itself) · 2 <b>ECHO</b> · <b>REVERSE</b> · <b>CONTINUE</b> (goes on with your idea) · <b>CANON</b> (behind you, a round) · 3 MOVED (a third, a fifth, an octave …) · F1 IN TURN (it waits until you stop) / BEHIND · F2 LENGTH 1 · 2 · 4 bars <i>– on the band's clock: press PLAY</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">PLAYS</span></div><div class="txt">Knob 1 <b>ONCE AT</b> a section's start <i>(any, or the chorus, the drop…)</i> then silent, F1 FIRE once from the next bar · knob 2 <b>GRID</b>: 1/8 · 1/8T (triplets) · 1/16 · QUINT (five to a beat) · 1/16T · 1/32, each step its own note, the part moved onto it in every pattern <i>(finer than 1/16: 8 bars at most, the pads half a bar, A/B)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">F6</span></div><div class="txt">on the layer's page: <b>SOUNDS</b> – every sound by MOOD · KIND · STYLE · PART (knobs 1-4); DATA plays each, push keeps, RETURN puts back</div></div>
-  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="oknob ojog"></span><span class="plus">push</span></div><div class="txt"><b>Cue</b> the layer <i>– PRIVATE CUE and CUE on (MENU)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey">F6</span><span class="plus">×2</span></div><div class="txt"><b>Delete</b> the layer</div></div>
-  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey wide">ENTER</span></div><div class="txt"><b>MIDI learn</b> <i>– a knob or pad, then your controller</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#B38CFF">K1</span></div>
-    <div class="txt"><b>SOUND</b> · K2 <b>ENV</b> · K3 <b>LFO</b> (two: F1 / F2, knobs SHAPE · RATE · DEPTH · TO, F3 in time / free) · K4 <b>ARP / GATE</b> · K5 <b>FX</b> <i>(F4 ADD: choose from all 10 pedals · F3 REMOVE · F5 MOVE)</i> · K6 <b>SEQ</b> <i>(REC records into the part)</i> · SOUND is TAPE on an audio layer, TRACKER on a sample layer</div></div>
+  <h3>The lanes · HOME</h3>
+  <div class="row"><div class="ctl"><span class="oknob"></span></div><div class="txt"><b>DATA</b> picks a lane · <b>GROOVE</b> on top is the whole groove · push: its pages, <b>◀ ▶</b> page by page</div></div>
+  <div class="row"><div class="ctl"><span class="oknob"></span><span class="plus">1</span></div><div class="txt">Knob 1: the lane’s volume <i>(on GROOVE: the master)</i></div></div>
+  <div class="row"><div class="ctl"><span class="oknob"></span><span class="plus">A B</span></div><div class="txt"><b>A</b> tempo · <b>B</b> swing <i>(on GROOVE: B skips through the chain)</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey">KEYS</span></div><div class="txt">Play the selected lane <i>– pick a lane first</i></div></div>
 </div>
 
 <div class="card">
-  <h3>The F keys</h3>
-  <div class="row"><div class="ctl"><span class="okey wide">F1</span></div><div class="txt"><b>ADD</b> a layer: a part, your own synth, a sample, a take, the input; SFX ready-made: RAIN, WATERFALL, DROPLETS, ROLLING THUNDER; Christmas: <i>· SHIFT: NEW (a new groove)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">F2</span><span class="okey lit" style="--c:#FF5A4D"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#070D12"/></svg></span></div>
-    <div class="txt"><b>CATCH</b> sing or play a phrase: notes, key, chords</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">F3</span></div><div class="txt"><b>LIVE</b> the input as a channel, with pedals</div></div>
-  <div class="row"><div class="ctl"><span class="okey">F4</span><span class="okey">F5</span></div><div class="txt"><b>GENERATE</b> the lane new (on the GROOVE lane: new chords, every lane new) · <b>EVOLVE</b> on / off: the band keeps varying as it plays (a lane you edited stays yours; a saved pad stays as it is) <i>– SPACE and FEEL are a lane's: ENTER, then its pages</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">F6</span></div><div class="txt"><b>CHAIN</b> patterns and the chain they make <i>(the GROOVE lane's PATTERNS page) · SHIFT: DELETE the layer (twice)</i></div></div>
+  <h3>The keys</h3>
+  <div class="row"><div class="ctl"><span class="okey">F1</span><span class="okey">F2</span><span class="okey">F3</span></div><div class="txt"><b>ADD</b> a lane · <b>TAKE</b> a phrase you sing or play · <b>LIVE</b> the input, fills and drops</div></div>
+  <div class="row"><div class="ctl"><span class="okey">F4</span><span class="okey">F5</span><span class="okey">F6</span></div><div class="txt"><b>GENERATE</b> the lane new · <b>EVOLVE</b> it keeps varying · <b>CHAIN</b> patterns in order</div></div>
+  <div class="row"><div class="ctl"><span class="okey">K1</span>…<span class="okey">K6</span></div><div class="txt">The lane’s <b>SOUND · ENV · LFO · ARP · FX · SEQ</b></div></div>
+  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#FF5A4D"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#070D12"/></svg></span></div><div class="txt"><b>REC</b> on a lane: record into it, REC again stops on the bar · on HOME: a new lane</div></div>
 </div>
 
 <div class="card">
-  <h3>Drums · kits and types</h3>
-  <div class="row"><div class="ctl"><span class="okey wide">INSTR</span></div><div class="txt"><b>TIGHT · BOOM · CLUB · SOFT · TECHNO · LO-FI · DISCO · TRAP · SESSION DRUMS</b> <i>· with their styles: JAZZ BRUSHES · BIG BAND · MARCHING · LOUNGE · RHYTHM BOX</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#B38CFF">K1</span></div><div class="txt">SOUND: <b>TYPE</b> per drum – kick ROUND · 909 · 808 · ACOUSTIC · HARD · LO-FI · CONCERT; snare CLASSIC · 909 · 808 · BRUSH · CRACK · ACOUSTIC · MARCHING; hats NOISE · METAL · DARK · ACOUSTIC</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">BEAT</span></div><div class="txt">FOUR · DISCO · BREAK · 80S · LATIN · SPARSE · DNB · <b>SWING</b> (the ride, swung eighths) · <b>MARCH</b> · <b>BOSSA</b> <i>– NEW GROOVE, LAYERS, knob 3</i></div></div>
-  <p class="note">All synthesised. A ride (MIDI 51) and a crash (49) are in every kit.</p>
+  <h3>Pads</h3>
+  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="opad" style="--c:#3DDC84"></span></div><div class="txt">Pads 1-5 pick what the pads do: <b>PLAY</b> · <b>MUTE</b> · <b>DROP / FILL</b> · <b>SCENE</b> · <b>SELECT</b></div></div>
+  <div class="row"><div class="ctl"><span class="opad" style="--c:#F2A33A"></span></div><div class="txt">MUTE: tap mutes, hold solos <i>(GROOVE selected: always)</i></div></div>
+  <div class="row"><div class="ctl"><span class="opad" style="--c:#5B8CFF"></span></div><div class="txt">SCENE: an empty pad saves the band now, a saved one plays it from the next bar</div></div>
 </div>
 
 <div class="card">
-  <h3>CHAIN · patterns into a chain</h3>
-  
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#3a4650"></span></div><div class="txt"><b>Empty pad</b> (one of the 16 square pads) keeps the whole band as it is now <i>– sounds, mix, effects, feel, space</i></div></div>
-  <div class="row"><div class="ctl"><span class="opad"></span></div><div class="txt"><b>Saved pad</b> into that pattern from the next bar <i>(while the sequence plays: the sequence jumps there) · SHIFT: save over it</i></div></div>
-  <div class="row"><div class="ctl"><span class="okn"><span class="oknob"></span>1</span><span class="okn"><span class="oknob" style="--a:30deg"></span>2</span><span class="okn"><span class="oknob" style="--a:60deg"></span>3</span><span class="okn"><span class="oknob" style="--a:90deg"></span>4</span></div><div class="txt">The slot's <b>pattern</b> · <b>times</b> · <b>bars</b> · knob 4 <b>the slot</b> <i>(◀ ▶ the GROOVE's pages)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">F1</span><span class="okey">F2</span></div><div class="txt"><b>Insert · delete</b> a slot <i>· SHIFT + F2 twice: clear its pattern</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">F3</span><span class="okey">F4</span></div><div class="txt"><b>LOOP</b> · <b>play / stop</b> the chain</div></div>
-  <p class="note">The top bar shows slot, pattern and bar; nothing rewrites a pattern while it plays.</p>
+  <h3>MENU</h3>
+  <div class="row"><div class="ctl"><span class="okey">MENU</span></div><div class="txt"><b>NEW GROOVES</b> · <b>NOW PLAYING</b> · <b>CONNECTIONS</b> <i>(MIDI, clock, CV, pedal)</i> · <b>SYSTEM</b> <i>(theme, at power-on)</i></div></div>
+  <div class="row"><div class="ctl"><span class="okey">EXPORT</span></div><div class="txt">The whole groove as one studio WAV, one push</div></div>
+  <div class="row"><div class="ctl"><span class="okey">IMPORT</span></div><div class="txt">A WAV from your media as a new audio lane, then TRIM</div></div>
 </div>
 
 <div class="card">
-  <h3>Pads · one per layer</h3>
-  <div class="opads">
-    <div class="opad" style="--c:#3DDC84">1<small>SHIFT: PLAY</small></div><div class="opad" style="--c:#F2A33A">2<small>SHIFT: MUTE</small></div>
-    <div class="opad" style="--c:#FF4F5E">3<small>SHIFT: DROP</small></div><div class="opad" style="--c:#5B8CFF">4<small>SHIFT: SCENE</small></div>
-    <div class="opad" style="--c:#E8F0F2">5<small>SHIFT: SELECT</small></div><div class="opad" style="--c:#5FD38D">6</div><div class="opad" style="--c:#F07B4A">7</div><div class="opad" style="--c:#5B8DEF">8</div>
-    <div class="opad" style="--c:#F07BB8">9</div><div class="opad" style="--c:#6FE3D2">10</div><div class="opad" style="--c:#3a4650">11</div><div class="opad" style="--c:#3a4650">12</div>
-    <div class="opad" style="--c:#3a4650">13</div><div class="opad" style="--c:#3a4650">14</div><div class="opad" style="--c:#3a4650">15</div><div class="opad" style="--c:#3a4650">16</div>
-  </div>
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#3DDC84"></span></div><div class="txt"><b>PLAY</b> the pads play the selected layer – drum it yourself <i>(at start; the first PLAY of the band switches to MUTE – not in MANUAL: there they stay yours)</i></div></div>
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#F2A33A"></span></div><div class="txt"><b>MUTE</b> tap = mute · hold = solo</div></div>
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#FF4F5E"></span></div><div class="txt"><b>DROP / FILL</b> row 1 FILL (a different one every press) · DROP DRUMS · DROP BASS · DROP BOTH (from the next bar: tap 1 bar · hold as long as held · double tap until tapped again; the drums come back with a fill and a crash) · row 2 RISER · SWEEP · TAPE stop (held) · DROP THE BAND · row 3 held: repeat 1/4 · 1/8 · 1/16 · 1/32 · row 4 KICK · SNARE · CLAP · STAB</div></div>
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#5B8CFF"></span></div><div class="txt"><b>SCENE</b> a saved pad plays its pattern from the next bar · empty: save · hold: save over</div></div>
-  <div class="row"><div class="ctl"><span class="opad" style="--c:#E8F0F2"></span></div><div class="txt"><b>SELECT</b> pad n picks lane n <i>(lit in its colour, the picked one bright)</i> – then SHIFT + pad 1 to play it</div></div>
-  <p class="note">Hold SHIFT: only pads 1-5 light, each in its mode's colour. Otherwise lit in the layer's role colour; on SPACE the pads are a floor plan, on PATTERNS the 16 patterns.</p>
-</div>
-
-<div class="card">
-  <h3>The wheel alone · DATA runs it all</h3>
-  <div class="row"><div class="ctl"><span class="oknob ojog"></span><span class="plus">push</span></div><div class="txt"><b>On a lane's and the GROOVE's pages</b>: DATA and ◀ ▶ the pages, the knobs the rest · <b>in the MENU</b>: push goes into a value, DATA changes it, push: done <i>(SAVE / LOAD: DATA the slot, push does it)</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">ENTER</span><span class="plus">hold</span></div><div class="txt"><b>On every other page</b> (LIVE, CATCH, SPACE, FEEL, TAPE, TRACKER, MIDI …): ENTER or DATA held 0.6 s shows the frame – DATA walks the knobs and keys, ENTER takes a knob (DATA turns it) or presses a key, RETURN ends. <i>In the plugin and the browser: click a key or a knob.</i></div>
-</div>
-
-<div class="card">
-  <h3>STAGE · the big screen</h3>
-  <div class="row"><div class="ctl"><span class="okey wide">CLICK</span></div><div class="txt">In the plugin and the browser: a 1280 x 720 mixer. Click a lane to select it, drag or wheel a fader, click M / S, PLAY / STOP top right.</div></div>
-</div>
-
-<div class="card">
-  <h3>CATCH · your phrase</h3>
-  <div class="row"><div class="ctl"><span class="okey lit" style="--c:#FF5A4D"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#070D12"/></svg></span></div>
-    <div class="txt"><b>Record</b> after a count-in bar: 4, 8 or 16 bars <i>– sing, play into IN 1 / IN 2, or play the keys or a MIDI keyboard (the keys win: exact notes, chords kept); chords played into the input are heard as chords. CALCULATING, then the key and a chord per bar</i></div></div>
-  <div class="row"><div class="ctl"><span class="okn"><span class="oknob" style="--a:40deg"></span>3</span></div><div class="txt"><b>SNAP</b> the grid the notes land on: 1/8 · 1/8T · 1/16 · QUINT · 1/16T <i>– found by itself (a phrase in threes: triplets); the layer plays on that grid</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">LAYER</span></div><div class="txt">The notes as a layer <i>· SHIFT: the sound itself</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">SEED</span></div><div class="txt">The band takes your key and chords <i>· SHIFT: a sample</i> · <b>BOTH</b>: the layer, and the band follows</div></div>
-</div>
-
-<div class="card">
-  <h3>LIVE · the input</h3>
-  <div class="row"><div class="ctl"><span class="okey wide">INPUT</span></div><div class="txt">IN 1 · IN 2 · stereo <i>· SHIFT: line, mic, hi-z</i> · <b>&lt; &gt;: LIVE 1 / LIVE 2</b> – a second channel, mono, its own board (a guitar on IN 1, a mic on IN 2, each with its own pedals; FOLLOW listens to LIVE 1)</div></div>
-  <div class="row"><div class="ctl"><span class="okey lit wide">FOLLOW</span></div><div class="txt">The band takes key and chords from you</div></div>
-  <div class="row"><div class="ctl"><span class="okey">ADD</span><span class="okey">MOVE</span></div><div class="txt">Pedals: DATA picks one, knobs 1–4 set it</div></div>
-  <div class="chips"><span class="chip">FILTER</span><span class="chip">DRIVE</span><span class="chip">FUZZ</span><span class="chip">CHORUS</span><span class="chip">FLANGER</span>
-    <span class="chip">TAPE</span><span class="chip">AUTOTUNE</span><span class="chip">HARMONY</span><span class="chip">VOCODER</span><span class="chip">CRUSH</span></div>
-</div>
-
-<div class="card">
-  <h3>Samples · from your media</h3>
-  <div class="row"><div class="ctl"><span class="okey wide">ENTER</span></div><div class="txt">Open a folder, hear a file</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">LOAD</span></div><div class="txt">As knob 4 says: loop, sliced, hit, a role, grain</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">KIT</span></div><div class="txt">A folder as a drum kit, or with note names a multisample</div></div>
-  <div class="row"><div class="ctl"><span class="okey">GRAB</span><span class="okey">RESMP</span></div><div class="txt">The input's last seconds · 4 bars of the mix</div></div>
-  <div class="row"><div class="ctl"><span class="okey">K2</span></div><div class="txt"><b>STRETCH on an audio layer or a sample loop:</b> knob 1 <b>STRETCH</b> 1/2x .. 8x, the pitch kept · 2 <b>GRAIN</b> 5-80 ms (short: the 90s buzz) · 3 <b>SMOOTH</b> hard cut .. crossfaded · 4 <b>BITS</b> full · 12-bit · 8-bit <i>– K1 back to TAPE; F6 RESET clears both</i></div></div>
-  <div class="row"><div class="ctl"><span class="okey">TRIM</span></div><div class="txt"><b>F5 on TAPE or a sample layer's page:</b> knob <b>A</b> the start, <b>B</b> the end (SHIFT: 1 ms) · knob 1 THRESHOLD · F1 <b>AUTO CUT</b> the silence · F2 PLAY · F5 RESET <i>– a CATCH take keeps its bars: the cut start falls on the downbeat</i></div></div>
-</div>
-
-<div class="card">
-  <h3>Siren Space</h3>
-  <div class="row"><div class="ctl">
-      <svg width="62" height="44" viewBox="0 0 62 44" aria-hidden="true"><circle cx="31" cy="22" r="20" fill="none" stroke="#1FB8C955"/><circle cx="31" cy="22" r="10" fill="none" stroke="#1FB8C933"/>
-      <circle cx="31" cy="22" r="3" fill="#6F8A96"/><circle cx="22" cy="10" r="4" fill="#9B7BF0"/><circle cx="43" cy="16" r="4" fill="#1FB8C9"/><circle cx="31" cy="15" r="3.5" fill="#F08A3C"/><circle cx="46" cy="33" r="3.5" fill="#5B8DEF"/></svg></div>
-    <div class="txt"><b>Every layer a place</b> around you: angle, distance, height – safe on speakers and headphones</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">MOVE</span></div><div class="txt">Still · orbit · sway · fly-by, in time with the bars</div></div>
-  <div class="row"><div class="ctl"><span class="okey wide">ROOM</span></div><div class="txt">Size, tone, amount <i>(0 = plain stereo)</i></div></div>
-</div>
-
-<div class="card">
-  <h3>The groove</h3>
-  <div class="song">
-    <span style="--c:#6F8A96;--w:1">INTRO</span><span style="--c:#1FB8C9;--w:2">VERSE</span><span style="--c:#E8A33C;--w:1">BUILD</span>
-    <span style="--c:#E5484D;--w:2">DROP</span><span style="--c:#9B7BF0;--w:2">BREAK</span><span style="--c:#6F8A96;--w:1">OUTRO</span>
-  </div>
-  
-  <p class="note">The top bar shows the section; layers resting in it dim.</p>
+  <h3>Handy</h3>
+  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey">ENTER</span></div><div class="txt"><b>MIDI learn</b> – a knob or pad, then your controller</div></div>
+  <div class="row"><div class="ctl"><span class="okey">SHIFT</span><span class="plus">+</span><span class="okey">F6</span></div><div class="txt">Twice: <b>delete</b> the lane</div></div>
+  <div class="row"><div class="ctl"><span class="okey">ENTER</span><span class="plus">hold</span></div><div class="txt"><b>FOCUS</b>: DATA walks the screen, ENTER takes it, RETURN ends</div></div>
+  <p class="note">Every groove keeps itself by name. In the plugin and the browser: click any key or knob.</p>
 </div>
 
 </div>
