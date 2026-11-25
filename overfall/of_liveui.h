@@ -97,7 +97,9 @@ static int in_add(void)                                  /* the next free channe
   int slot = -1; for (int i = 0; i < OF_LAYERS && slot < 0; i++) if (!PUB.role[i]) slot = i;   /* (as the audio flow picks it) */
   if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return -1; }
   u_bt = -1; u_lc = ch; live_open(); u_lc = ch;
-  live_set_mode(ch ? 1 : 0);
+  board_default(UB, &UBN); u_pedal_sel = 0;              /* a new input lane starts empty: not the board of the one before (25 Nov) */
+  if (LVC->dry) cmd_send(C_MONITOR, (uint8_t)ch, 0, 0, 0.0f);   /* (and not DRY) */
+  live_set_mode(ch ? 1 : 0);                             /* (sends the empty board) */
   PUB.role[slot] = R_INPUT;                              /* (shown at once; the audio flow says the same soon) */
   return slot;
 }

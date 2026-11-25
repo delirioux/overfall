@@ -83,6 +83,7 @@ static void ad_ok(void)
   }
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
+  u_lboard_n[slot] = 0; memset(u_lboard[slot], 0, sizeof u_lboard[slot]); tape_ui_new(slot); u_mute[slot] = 0; u_solo[slot] = 0;   /* (this flow's copies: a new lane's, not the slot's last) */
   u_sel = slot; u_song = 0;                              /* (the new lane picked – not the GROOVE, if that was) */
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* it listens to the layer you were on – and the keys stay there */
     cmd_send(C_ANSWER, (uint8_t)slot, 0, 0, (float)src);

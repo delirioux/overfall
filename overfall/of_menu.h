@@ -49,6 +49,7 @@ static void about_value(int k, char *out)
 static const char *const CREDIT_LINE[][2] = {
   { "OVERFALL", "by delirioux" },
   { "BUILT WITH", "the VIBE FM SDK by Sven Trogus (zvenson), Apache-2.0" },
+  { "SPECIAL THANKS", "zvenson, for running thefirmwarehub.com and the challenge" },
   { "PITCH TRACKING", "YIN (de Cheveigne and Kawahara, 2002)" },
   { "KEY FINDING", "the Krumhansl-Kessler key profiles" },
   { "JINGLE BELLS", "James Lord Pierpont, 1857 (public domain)" },
