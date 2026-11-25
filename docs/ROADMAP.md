@@ -265,6 +265,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   K1-K6 the groove's KEY and SCALE (all thirteen; the VIBE's list has ten), as key notes on the lane picked; SHIFT +
   RETURN locks them. Measured: F MIXOLYDIAN, K1 F, K3 A
 - [x] FOCUS (a long DATA / ENTER press) off over every list (pedals, PRESETS, SAVE, ADD, the browsers, START, MENU, NAME, the wizard, EXPORT): it walked the knobs and the list stuck; elsewhere a toast says when it goes on or off
+- [x] A sample lane to REC into (25 Nov, asked): ADD > A SAMPLE adds an empty one (the lane at once); REC on it records
+  IN 1 / IN 2 from the next bar, REC again stops on the nearest bar line: the take is its sample, a loop in tempo (1, 2,
+  4, 8 bars, the rest silent), TRIM opens to cut it, BACK: the lane. REC again: recorded anew. Measured: 2 bars at 103
+  BPM 4.66 s, 1 bar at 99 BPM 2.42 s. A card's samples: the SAMPLES page
 - [x] With the GROOVE picked nothing plays (24 Nov, asked): the pads mute (tap) and solo (hold) the lanes, the keys say
   "PICK A LANE TO PLAY IT"; a lane picked: they play it as before
 - [x] Names (24 Nov): every generated groove (GENERATE, COMPOSE, STEP BY STEP) is named once made; the number is one

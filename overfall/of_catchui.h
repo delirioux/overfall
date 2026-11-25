@@ -443,6 +443,8 @@ static int c_input_asked;
 static int c_slot = -1, c_kept;         /* the take's layer while previewed / kept */
 /* REC on a lane (24 Nov): the take goes straight into that lane (c_target; -1: a new lane), then a short review */
 static int c_target = -1, c_new_lane, c_applied;
+static uint8_t c_smp;                   /* REC on a SAMPLE lane (25 Nov): the take is its sample, not notes */
+static void lane_sample_done(void);     /* (of_samplingui.h) */
 static uint32_t c_done_take;
 static float c_live_midi = -1.0f, c_live_rms;
 
@@ -558,7 +560,7 @@ static void c_lane_leave(int undo)
 
 static void c_lane_cancel(void)
 {
-  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0;
+  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0; c_smp = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
   toast("REC CANCELLED");
 }
@@ -883,6 +885,7 @@ static void draw_catch(void)
 {
   an_work();
   int st = CT.state;
+  if (c_lane_mode && c_smp && st == CT_DONE) { lane_sample_done(); return; }   /* a SAMPLE lane: its sample, then TRIM */
   if (c_lane_mode && st == CT_DONE && A.stage == 2 && A.take == CT.take_no && c_done_take != A.take) { c_done_take = A.take; c_apply(); }   /* in the lane at once */
   if (st == CT_DONE && A.stage == 2 && A.take == CT.take_no) draw_catch_result();
   else draw_catch_rec(st);

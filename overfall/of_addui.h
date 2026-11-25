@@ -54,7 +54,7 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
   { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
-  { "A SAMPLE",        "FROM A CARD OR A STICK: LOOP, HIT, KIT, SLICES",      AK_SAMPLE, 0, 0, 0 },
+  { "A SAMPLE",        "AN EMPTY SAMPLE LANE: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
   { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
   { "INPUT",           "WHAT COMES IN, AS A LANE WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
 };
@@ -69,7 +69,7 @@ static void ad_ok(void)
 {
   const of_addrow *a = &ADDROW[ad_sel];
   if (a->kind == AK_HEAD) return;
-  if (a->kind == AK_SAMPLE) { sb_open(); u_page = PG_SAMPLES; return; }
+  if (a->kind == AK_SAMPLE) { sample_lane_add(); return; }   /* (25 Nov: a lane to REC into; a card's samples: SAMPLES) */
   if (a->kind == AK_TAKE) { lane_rec(-1); return; }   /* (records at once: REC again stops) */
   if (a->kind == AK_INPUT) { int sl = in_add(); if (sl >= 0) { u_sel = sl; u_song = 0; u_page = PG_LAYER; toast(LV.on ? "INPUT 2 ON IN 2: KNOB 1 PICKS THE JACK" : "INPUT 1 ON IN 1: KNOB 1 PICKS THE JACK"); } return; }   /* (two at most) */
   int slot = ad_free_slot();
