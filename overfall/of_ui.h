@@ -217,6 +217,7 @@ static void ui_init(void)
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
+  u_song = 1;                                            /* at start: the GROOVE lane picked (25 Nov) – the keys wait for a lane */
   daw_init();                                            /* SDK 11: the mixer as parameters */
 }
 
