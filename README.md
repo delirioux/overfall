@@ -30,7 +30,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **A start page:** a new groove, generated, step by step, or the five-minute demo
 - **Undo / redo:** 24 steps, while the band plays on
 - **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a lane
-- **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones
+- **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the lanes' mix automatable in your DAW and on a mixer controller
 - **Looks:** ten themes, and a Christmas mode with Jingle Bells at power-on
 
 ## What of the VIBE it uses

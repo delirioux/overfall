@@ -196,6 +196,7 @@ static int scale_note_ctl(int deg, int oct)
 static const uint8_t PAD_DRUM[16] = { 36, 38, 39, 42, 46, 45, 48, 37, 70, 36, 38, 42, 41, 47, 39, 70 };
 
 static const char U_PLAY_HINT[] = "PLAY STARTS THE BAND";
+static void daw_init(void);                /* (SDK 11, below) */
 static void ui_init(void)
 {
   u_playing = (uint8_t)(SET.autostart != 0);
@@ -216,6 +217,7 @@ static void ui_init(void)
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
+  daw_init();                                            /* SDK 11: the mixer as parameters */
 }
 
 static void hbar(int x, int y, int w, int h, float v, uint32_t on, uint32_t off);
@@ -266,6 +268,58 @@ static float bpm_step(float d)
 #include "of_pack.h"
 static void set_level(int li, float v) { u_level[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_LEVEL, (uint8_t)li, 0, 0, u_level[li]); }
 static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); cmd_send(C_PAN, (uint8_t)li, 0, 0, u_pan[li]); }
+
+/* SDK 11 (25 Nov): the mixer as parameters with the fixed ids – mix_1_level … mix_16_solo, mix_select – so the DAW automates
+   the lanes and a mixer controller (the host's profiles) moves them; what Overfall does itself goes back (daw_sync).
+   The ids are for ever: never renumber or rename them. */
+#define DAW_W 4
+#define DAW_N (OF_LAYERS * DAW_W + 1)
+static vibe_param daw_list[DAW_N];
+static char daw_id[DAW_N][16], daw_nm[DAW_N][20];
+static const char *daw_grp[DAW_N];
+static void daw_init(void)
+{
+  static const char *const W[DAW_W] = { "level", "pan", "mute", "solo" }, *const WN[DAW_W] = { " Level", " Pan", " Mute", " Solo" };
+  static const char *const G[DAW_W] = { "MIX \xc2\xb7 LEVEL", "MIX \xc2\xb7 PAN", "MIX \xc2\xb7 MUTE", "MIX \xc2\xb7 SOLO" };
+  static const char *const ONOFF[2] = { "OFF", "ON" };
+  static const char *const LN[OF_LAYERS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
+  for (int t = 0; t < OF_LAYERS; t++) for (int w = 0; w < DAW_W; w++) {
+    int j = t * DAW_W + w, k = 0;
+    char *s = daw_id[j], *n = daw_nm[j];
+    for (const char *q = "mix_"; *q; q++) s[k++] = *q;
+    for (const char *q = LN[t]; *q; q++) s[k++] = *q;
+    s[k++] = '_'; for (const char *q = W[w]; *q; q++) s[k++] = *q; s[k] = 0;
+    k = 0; for (const char *q = "Lane "; *q; q++) n[k++] = *q;
+    for (const char *q = LN[t]; *q; q++) n[k++] = *q;
+    for (const char *q = WN[w]; *q; q++) n[k++] = *q; n[k] = 0;
+    daw_list[j] = (vibe_param){ s, n, w == 1 ? -1.0f : 0.0f, 1.0f, w == 0 ? 0.8f : 0.0f, "", w >= 2 ? 2 : 0, w >= 2 ? ONOFF : 0 };
+    daw_grp[j] = G[w];
+  }
+  daw_list[DAW_N - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
+  daw_grp[DAW_N - 1] = "MIX \xc2\xb7 LANE";
+  vibe_params(daw_list, DAW_N);
+  vibe_param_groups(daw_grp);
+}
+static float daw_of(int j)
+{
+  if (j == DAW_N - 1) return (float)(u_sel + 1);
+  int t = j / DAW_W, w = j % DAW_W;
+  return w == 0 ? PUB.level[t] : w == 1 ? PUB.pan[t] : w == 2 ? (float)(PUB.mute[t] != 0) : (float)(PUB.solo[t] != 0);
+}
+static void daw_param(int j, float v)                    /* the DAW's automation or a mixer controller */
+{
+  if (j < 0 || j >= DAW_N) return;
+  if (j == DAW_N - 1) { int l = (int)(v + 0.5f) - 1; if (l >= 0 && l < OF_LAYERS && PUB.role[l]) { u_sel = l; u_song = 0; } return; }
+  int t = j / DAW_W, w = j % DAW_W;
+  if (w == 0) set_level(t, v);
+  else if (w == 1) set_pan(t, v);
+  else if (w == 2) { u_mute[t] = v >= 0.5f; cmd_send(C_MUTE, (uint8_t)t, u_mute[t], 0, 0.0f); }
+  else { u_solo[t] = v >= 0.5f; cmd_send(C_SOLO, (uint8_t)t, u_solo[t], 0, 0.0f); }
+}
+static void daw_sync(void)                               /* what Overfall changed itself: to the DAW (only what differs) */
+{
+  for (int j = 0; j < DAW_N; j++) { float v = daw_of(j); if (vibe_param_get(j) != v) vibe_param_set(j, v); }
+}
 static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_PUMP, (uint8_t)li, 0, 0, u_pump[li]); }
 static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
 #include "of_params.h"
@@ -573,6 +627,8 @@ static void draw_boot(uint16_t *fb)
 
 void vibe_on_event(const vibe_event *e)
 {
+  if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
+  daw_sync();                                            /* (what the last event changed: to the DAW) */
   if (u_boot) {                                          /* the boot screen: a press only ends it */
     int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
     if (press || e->type == VIBE_EV_ENCODER) { u_boot = 0; return; }
@@ -1326,6 +1382,7 @@ static void draw_frame(void);
 #endif
 void vibe_on_draw(uint16_t *fb)
 {
+  daw_sync();                                            /* SDK 11: the lanes' mix to the DAW */
   if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } u_boot = 0; }
 #ifdef OF_MKDEMO
   mk_tick();

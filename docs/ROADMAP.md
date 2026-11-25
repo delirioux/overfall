@@ -496,7 +496,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] The soft keys one pattern (25 Nov): the page's own from F1 on, the way out / onward on the right. FX board (ADD REMOVE MOVE BYPASS), STEP BY STEP (actions F1, BACK F5, NEXT/BUILD F6; METER 4/4), PRESETS list (BACK F5, KEEP F6), SAVE A SOUND (BACK F6), EXPORT (F1), TAP (/2 F2, x2 F3), IMPORT (SOURCE F2)
 - [x] Templates gone (25 Nov): no TEMPLATE on DONE, no YOUR TEMPLATE rows on STYLE, no SHIFT + F4; a saved "tmpl" file is not read
 - [x] MENU (25 Nov): NEW GROOVES and NOW PLAYING gone, THE START PAGE on top; no TEMPO / SWING in its knob row. GENERATE (start page) shows its settings first (TEMPO FROM / UP TO, KEY, MOOD, SCALES, AT START; F1 GENERATE); HAND PLAY on the GROOVE lane (TEMPO page, F2)
-- [x] House rules (SDK AGENTS.md): a fresh device plays THE DEMO at once (AT POWER-ON: THE DEMO, the default; loaded in vibe_on_init, plays without drawing); firmware.json "play_keys": false. Open: HOME tapped = the controls (vg_controls), the mixer as parameters (SDK 11)
+- [x] House rules (SDK AGENTS.md): a fresh device plays THE DEMO at once (AT POWER-ON: THE DEMO, the default; loaded in vibe_on_init, plays without drawing); firmware.json "play_keys": false. Open: HOME tapped = the controls (vg_controls)
 - [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; about 6 minutes. The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
