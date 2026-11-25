@@ -411,21 +411,39 @@ static int xi_take(void *d, uint64_t off, int n)       /* as vibe_media_read: fr
   return n;
 }
 static void demo_go(int a) { (void)a; demo_start(); }
-static void demo_start(void)
+/* THE DEMO unpacked into the import's memory (tools/mkdemo.py packed it): 1 = whole */
+static int demo_unpack(void)
 {
-  if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
-  if (gs_hold(demo_go, 0)) return;                       /* (the groove now saved first) */
   uint8_t *o = xi_mem + DEMO_AT; uint32_t n = 0, p = 0;
   while (p < DEMO_PACKED && n < DEMO_RAW) {             /* the packing: tools/mkdemo.py */
     uint32_t t = DEMO_Z[p++];
     if (t < 0x80) { for (uint32_t k = 0; k <= t && n < DEMO_RAW; k++) o[n++] = DEMO_Z[p++]; }
     else { uint32_t l = (t & 0x7F) + 3, off = DEMO_Z[p] | (uint32_t)DEMO_Z[p + 1] << 8; p += 2; if (!off || off > n) break; for (uint32_t k = 0; k < l && n < DEMO_RAW; k++, n++) o[n] = o[n - off]; }
   }
-  if (n != DEMO_RAW) { toast("THE DEMO IS DAMAGED"); return; }
+  if (n != DEMO_RAW) return 0;
   memset(&XI, 0, sizeof XI);
   XI.on = 1; XI.mem = 1; XI.stage = 0; xi_data = xi_mem; xi_cap = (uint32_t)DEMO_AT;
+  return 1;
+}
+static void demo_start(void)
+{
+  if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
+  if (gs_hold(demo_go, 0)) return;                       /* (the groove now saved first) */
+  if (!demo_unpack()) { toast("THE DEMO IS DAMAGED"); return; }
   ss_play_after = 1;
   toast("THE DEMO IS ON ITS WAY ...");
+}
+/* power-on with AT POWER-ON: THE DEMO (25 Nov): unpacked and stored in one go, in vibe_on_init – it plays whether the
+   host draws or not (the plugin with its window closed); of_session.h loads it as the last session would be */
+static int xi_sync, xi_sync_ok;
+static void xi_work(void);
+static int demo_unpack_sync(void)
+{
+  if (!demo_unpack()) return 0;
+  xi_sync = 1; xi_sync_ok = 0;
+  for (int g = 0; g < 100000 && XI.on; g++) xi_work();
+  xi_sync = 0; XI.on = 0;
+  return xi_sync_ok;
 }
 static int xi_read(void *d, uint32_t n)               /* 1 read, 0 later, -1 failed */
 {
@@ -449,7 +467,7 @@ static void xi_work(void)
                                           "sessions/9/sh", "sessions/9/th" };   /* (and what the card was said to hold: the files change now) */
         for (int k = 0; k < 6; k++) vibe_store_delete(G[k]); }
     } else if (XI.stage == 1) {                            /* an entry's name and size */
-      if (XI.i >= XI.n) { XI.on = 0; ss_load(SS_XSLOT); return; }
+      if (XI.i >= XI.n) { XI.on = 0; if (xi_sync) { xi_sync_ok = 1; return; } ss_load(SS_XSLOT); return; }
       uint8_t l; int r = xi_read(&l, 1); if (r == 0) return;
       if (r < 0 || l == 0 || l > 30) { XI.on = 0; toast("THE GROOVE FILE IS DAMAGED"); return; }
       XI.stage = 2; XI.name[0] = (char)l;

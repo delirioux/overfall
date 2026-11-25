@@ -549,17 +549,41 @@ static int gs_last(void)
   return b;
 }
 
+/* power-on with THE DEMO (25 Nov): unpacked, stored and loaded here, before the audio runs, as the last session is */
+static int demo_unpack_sync(void);   /* (of_exportui.h) */
+static void ss_demo_boot(void)
+{
+  if (!demo_unpack_sync() || !ss_read_head(SS_XSLOT)) return;
+  ss_audio_op(SS_OP_CLEAR);
+  ss_fill_pools(SS_XSLOT);
+  ss_heavy_bypass(&SSF.s);
+  ss_audio_op(SS_OP_APPLY);
+  ss_ui_from(&SSF.s);
+  for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {   /* each style's own drum kit (as PLAY THE DEMO) */
+    const of_slay *y = &STY[st].lay[j];
+    if (y->role != R_DRUMS || !y->snd) continue;
+    const char *nm = y->snd[0] == '@' ? y->alt : y->snd;
+    for (int i = 0; nm && i < N_PRESET; i++) if (!strcmp(PRESET[i].name, nm)) { cmd_send(C_DEMO_KIT, 0, (uint8_t)(st + 1), (uint8_t)i, 0.0f); break; }
+    break;
+  }
+  cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
+  a_playing = 1;                                           /* it plays at once */
+  gs_demo = 1; gs_from_x = 1; gs_user = 0; ss_cur = -1;
+  ss_resumed = 1; ss_mark = 1;
+}
+
 /* power-on (vibe_on_init, before the audio runs): the last session straight in */
 static void ss_resume(void)
 {
   int had = vibe_store_read("resume", &ss_resume_set, sizeof ss_resume_set) == (int)sizeof ss_resume_set;
   if (!had) { ss_resume_set.on = 1; ss_resume_set.slot = 0; }
   if (ss_resume_set.slot >= SS_SLOTS) ss_resume_set.slot = 0;
-  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_ASK;   /* (from before: a new groove stays one) */
+  if (vibe_store_read("power", &pw_mode, 1) != 1 || pw_mode >= PW_COUNT) pw_mode = had && !ss_resume_set.on ? PW_RANDOM : PW_DEMO;   /* (a fresh device: THE DEMO – 25 Nov) */   /* (from before: a new groove stays one) */
   /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
   uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
   if (pw_mode == PW_LAST && !host) { int g = gs_last(); if (g > 0) ss_resume_set.slot = (uint8_t)g; }   /* (the groove used last; else the old place 0) */
-  if ((pw_mode != PW_LAST && !(pw_mode == PW_ASK && host)) || !ss_read_head(ss_resume_set.slot)) return;
+  if (pw_mode == PW_DEMO && !host) { ss_demo_boot(); return; }   /* THE DEMO, at once (house rule 1) */
+  if ((pw_mode != PW_LAST && !((pw_mode == PW_ASK || pw_mode == PW_DEMO) && host)) || !ss_read_head(ss_resume_set.slot)) return;
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);

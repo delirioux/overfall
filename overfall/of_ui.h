@@ -99,12 +99,13 @@ static int u_song;                         /* the SONG lane is picked (u_sel kee
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
-enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
+enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
+static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
 static int u_sel;                         /* selected layer (slot) */
@@ -210,6 +211,7 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
+  else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_padmode = PM_MUTE; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
   static const char *const F[6] = { "ADD", "TAKE", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
