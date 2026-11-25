@@ -767,47 +767,86 @@ static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *
 }
 
 /* ================================================================================================================
- * reverb: a small stereo feedback delay network
+ * reverb (26 Nov: a hall): stereo in, a short pre-delay, four diffusers a side, then eight delay lines (30 .. 90 ms) mixed
+ * by a Hadamard matrix. Each line loses just enough per trip for one decay time (RT60) whatever its length; the highs
+ * die sooner (TONE); four lines move slowly (a lush tail, no ringing). Before: four lines of 40 .. 46 ms, mono in – a
+ * grainy, slightly metallic tail.
  * ================================================================================================================ */
-#define RV_MAX 4096
-static float rv_buf[4][RV_MAX];
-static int rv_len[4], rv_pos[4];
-static float rv_lp[4];
-static float rv_ap_buf[2][1024];
-static int rv_ap_len[2], rv_ap_pos[2];
+#define RV_N 8
+#define RV_MAX 4608                     /* the longest line at 48 kHz, and its movement */
+#define RV_PRE 3072                     /* the pre-delay: up to 64 ms */
+#define RV_AP 4
+static const float RV_MS[RV_N] = { 29.7f, 37.1f, 43.9f, 51.3f, 59.9f, 67.1f, 76.3f, 89.9f };
+static const float RV_APMS[2][RV_AP] = { { 4.77f, 3.59f, 12.73f, 9.31f }, { 5.13f, 3.21f, 11.87f, 9.93f } };
+static float rv_buf[RV_N][RV_MAX], rv_pre[2][RV_PRE], rv_ap[2][RV_AP][768];
+static int rv_len[RV_N], rv_pos, rv_pre_pos, rv_pre_len, rv_apl[2][RV_AP], rv_app[2][RV_AP];
+static float rv_lp[RV_N], rv_g[RV_N], rv_hp[2], rv_s1, rv_c1 = 1.0f, rv_s2, rv_c2 = 1.0f, rv_w1, rv_w2, rv_mod;
 
 static void reverb_init(void)
 {
-  static const float base[4] = { 1557.0f, 1617.0f, 1491.0f, 1422.0f };
-  float k = SR / 44100.0f * 1.25f;
-  for (int i = 0; i < 4; i++) { int l = (int)(base[i] * k); rv_len[i] = l < RV_MAX ? l : RV_MAX; rv_pos[i] = 0; rv_lp[i] = 0.0f; }
-  rv_ap_len[0] = (int)(225.0f * k); rv_ap_len[1] = (int)(341.0f * k);
-  for (int i = 0; i < 2; i++) { if (rv_ap_len[i] > 1024) rv_ap_len[i] = 1024; rv_ap_pos[i] = 0; }
-  memset(rv_buf, 0, sizeof rv_buf); memset(rv_ap_buf, 0, sizeof rv_ap_buf);
+  float k = SR / 1000.0f;
+  rv_mod = 0.0011f * SR; if (rv_mod > 120.0f) rv_mod = 120.0f;   /* (the movement: ±1.1 ms, slow) */
+  int lim = RV_MAX - 4 - (int)(2.0f * rv_mod);            /* (a line and its movement fit the buffer, at any rate) */
+  for (int i = 0; i < RV_N; i++) { int l = (int)(RV_MS[i] * k); rv_len[i] = l < lim ? l : lim; rv_lp[i] = 0.0f; rv_g[i] = 0.8f; }
+  for (int c = 0; c < 2; c++) for (int a = 0; a < RV_AP; a++) { int l = (int)(RV_APMS[c][a] * k); rv_apl[c][a] = l < 768 ? l : 767; rv_app[c][a] = 0; }
+  rv_pos = 0; rv_pre_pos = 0; rv_pre_len = 1; rv_hp[0] = rv_hp[1] = 0.0f;
+  rv_s1 = rv_s2 = 0.0f; rv_c1 = 1.0f; rv_c2 = 0.0f; rv_s2 = 1.0f;
+  rv_w1 = 6.2832f * 0.47f / SR; rv_w2 = 6.2832f * 0.71f / SR;
+  memset(rv_buf, 0, sizeof rv_buf); memset(rv_pre, 0, sizeof rv_pre); memset(rv_ap, 0, sizeof rv_ap);
 }
 
-static float rv_fb = 0.86f, rv_damp = 0.55f;   /* set from Siren Space's ROOM once a block */
-static inline void reverb_tick(float in, float *ol, float *or_)
+static float rv_damp = 0.55f;           /* set from Siren Space's ROOM once a block (rv_room) */
+/* ROOM SIZE: the decay (0.35 .. 5.6 s) and the pre-delay (0 .. 40 ms); TONE: how bright the tail stays */
+static void rv_room(float size, float tone)
 {
-  /* diffusion */
-  for (int a = 0; a < 2; a++) {
-    float *b = rv_ap_buf[a]; int p = rv_ap_pos[a];
-    float d = b[p], x = in + d * 0.5f;
-    b[p] = x; in = d - x * 0.5f;
-    if (++rv_ap_pos[a] >= rv_ap_len[a]) rv_ap_pos[a] = 0;
+  float rt = 0.35f * vd_exp2(size * 4.0f);
+  for (int i = 0; i < RV_N; i++) rv_g[i] = vd_exp2(-3.0f * 3.3219f * (float)rv_len[i] / (rt * SR));   /* -60 dB in rt, each line by its length */
+  int pl = (int)(size * size * 0.04f * SR); rv_pre_len = pl < 1 ? 1 : pl > RV_PRE - 1 ? RV_PRE - 1 : pl;
+  rv_damp = 0.25f + 0.6f * tone;
+}
+static inline float rv_line(int i, float d)
+{
+  float p = (float)rv_pos - d; if (p < 0.0f) p += RV_MAX;
+  int a = (int)p; float f = p - a; int b = a + 1; if (b >= RV_MAX) b = 0;
+  return rv_buf[i][a] + (rv_buf[i][b] - rv_buf[i][a]) * f;
+}
+static inline void reverb_tick(float inl, float inr, float *ol, float *or_)
+{
+  /* the pre-delay, and the lows out of what goes in (a clear room, not a boomy one) */
+  rv_pre[0][rv_pre_pos] = inl; rv_pre[1][rv_pre_pos] = inr;
+  int rp = rv_pre_pos - rv_pre_len; if (rp < 0) rp += RV_PRE;
+  if (++rv_pre_pos >= RV_PRE) rv_pre_pos = 0;
+  float in[2] = { rv_pre[0][rp], rv_pre[1][rp] };
+  for (int c = 0; c < 2; c++) {
+    rv_hp[c] += (in[c] - rv_hp[c]) * 0.016f; float x = in[c] - rv_hp[c];   /* (~120 Hz) */
+    for (int a = 0; a < RV_AP; a++) {                    /* diffusion: the onset smeared into a wash */
+      float *b = rv_ap[c][a]; int p = rv_app[c][a]; float g = a < 2 ? 0.72f : 0.62f;
+      float d = b[p], v = x + d * g;
+      b[p] = v; x = d - v * g;
+      if (++rv_app[c][a] >= rv_apl[c][a]) rv_app[c][a] = 0;
+    }
+    in[c] = x;
   }
-  float y[4];
-  for (int i = 0; i < 4; i++) y[i] = rv_buf[i][rv_pos[i]];
-  /* Hadamard mix */
-  float h0 = y[0] + y[1] + y[2] + y[3], h1 = y[0] - y[1] + y[2] - y[3];
-  float h2 = y[0] + y[1] - y[2] - y[3], h3 = y[0] - y[1] - y[2] + y[3];
-  float h[4] = { h0 * 0.5f, h1 * 0.5f, h2 * 0.5f, h3 * 0.5f };
-  for (int i = 0; i < 4; i++) {
-    rv_lp[i] += (h[i] - rv_lp[i]) * rv_damp;          /* damping: the room's tone */
-    rv_buf[i][rv_pos[i]] = in + rv_lp[i] * rv_fb + 1e-20f;   /* the room's size */
-    if (++rv_pos[i] >= rv_len[i]) rv_pos[i] = 0;
+  /* the slow movement: two quadrature oscillators, four phases each – four lines move */
+  rv_s1 += rv_w1 * rv_c1; rv_c1 -= rv_w1 * rv_s1; rv_s2 += rv_w2 * rv_c2; rv_c2 -= rv_w2 * rv_s2;
+  float y[RV_N];
+  for (int i = 0; i < RV_N; i++) {
+    float m = 0.0f;
+    if (i == 1) m = rv_s1; else if (i == 3) m = rv_c2; else if (i == 5) m = -rv_c1; else if (i == 7) m = -rv_s2;
+    y[i] = m != 0.0f ? rv_line(i, (float)rv_len[i] + rv_mod * (1.0f + m)) : rv_buf[i][(rv_pos - rv_len[i] + RV_MAX) % RV_MAX];
   }
-  *ol = y[0] + y[2]; *or_ = y[1] + y[3];
+  /* Hadamard 8 (fast), 1/sqrt(8): every line feeds every line */
+  float h[RV_N];
+  for (int i = 0; i < RV_N; i += 2) { h[i] = y[i] + y[i + 1]; h[i + 1] = y[i] - y[i + 1]; }
+  for (int i = 0; i < RV_N; i += 4) { float a0 = h[i], a1 = h[i + 1], a2 = h[i + 2], a3 = h[i + 3]; h[i] = a0 + a2; h[i + 1] = a1 + a3; h[i + 2] = a0 - a2; h[i + 3] = a1 - a3; }
+  for (int i = 0; i < 4; i++) { float a = h[i], b = h[i + 4]; h[i] = (a + b) * 0.35355f; h[i + 4] = (a - b) * 0.35355f; }
+  for (int i = 0; i < RV_N; i++) {
+    rv_lp[i] += (h[i] - rv_lp[i]) * rv_damp;             /* the highs die sooner: the room's tone */
+    rv_buf[i][rv_pos] = in[i & 1] * 0.5f + rv_lp[i] * rv_g[i] + 1e-20f;   /* (left in the even lines, right in the odd) */
+  }
+  if (++rv_pos >= RV_MAX) rv_pos = 0;
+  *ol = (y[0] - y[2] + y[4] - y[6] + y[1] * 0.3f) * 1.7f;   /* (as loud as the old one: measured, 26 Nov) */
+  *or_ = (y[1] - y[3] + y[5] - y[7] + y[0] * 0.3f) * 1.7f;
 }
 
 #endif

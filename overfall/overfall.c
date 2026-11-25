@@ -1612,7 +1612,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float xml[OF_SUB], xmr[OF_SUB], xms[OF_SUB];
     xm_render(xml, xmr, xms, m);                          /* CHRISTMAS: the jingle, beside the band */
     for (int k = 0; k < m; k++) {
-      float L = xml[k], R = xmr[k], send = xms[k], dsend = 0.0f;
+      float L = xml[k], R = xmr[k], send = xms[k], sendr = xms[k], dsend = 0.0f;   /* (the reverb's send: stereo, as Siren Space places the lane – 26 Nov) */
       float pe = pump_env * pump_env;
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
@@ -1631,7 +1631,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           float sl, sr; sp_tick(i, x, &sl, &sr);
           L += sl * gs[i] + wl * gw[i]; R += sr * gs[i] + wr * gw[i];
           if (xp_on) xp_layer(i, sl * gs[i] + wl * gw[i], sr * gs[i] + wr * gw[i]);
-          send += x * rs[i]; dsend += x * gd[i];
+          send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
           continue;
         }
         if (lv_on && i == lv_slot && lv_st) {                 /* the stereo input: left and right through the balance */
@@ -1641,14 +1641,14 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           x *= duck; xr *= duck;
           L += x * gl[i] * 1.414f; R += xr * gr[i] * 1.414f;
           if (xp_on) xp_layer(i, x * gl[i] * 1.414f, xr * gr[i] * 1.414f);
-          send += (x + xr) * 0.5f * rs[i]; dsend += (x + xr) * 0.5f * gd[i];
+          send += x * rs[i]; sendr += xr * rs[i]; dsend += (x + xr) * 0.5f * gd[i];
           continue;
         }
         if (x == 0.0f) continue;
         float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
         x *= 1.0f - pm[i] * pe;
         float sl, sr; sp_tick(i, x, &sl, &sr);
-        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i]; dsend += x * gd[i];
+        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
         if (xp_on) xp_layer(i, sl * gs[i], sr * gs[i]);
       }
       if (++en_pos >= EN_N) en_pos = 0;
@@ -1657,7 +1657,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float dlo_l, dlo_r;
       delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
       float rl, rr;
-      reverb_tick(send * 0.5f + (dlo_l + dlo_r) * 0.08f, &rl, &rr);
+      reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
@@ -1696,7 +1696,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   PUB.bpm = bpm;
   a_clock += (uint64_t)frames;
   for (int i = 0; i < OF_LAYERS; i++) { PUB.sp_az[i] = sp_az_now[i]; PUB.sp_dist[i] = sp_dist_now[i]; PUB.sp_h[i] = sp_h_now[i]; }
-  rv_fb = 0.72f + 0.22f * ROOM_SIZE; rv_damp = 0.25f + 0.6f * ROOM_TONE;
+  rv_room(ROOM_SIZE, ROOM_TONE);
   /* meters, once a block */
   float dec = vd_coef(0.30f, SR / (float)(frames > 0 ? frames : 1));
   for (int i = 0; i < OF_LAYERS; i++) { PUB.meter[i] = lpeak[i]; lpeak[i] *= dec; }
