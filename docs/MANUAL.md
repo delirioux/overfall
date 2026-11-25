@@ -7,6 +7,21 @@ Everything Overfall does, a few lines each: what it is and where to find it. The
 pages, and ◀ ▶ go page by page. On every page the four knobs under the screen turn the four values above them, and
 F1 to F6 do what is written above them. RETURN goes back.
 
+## Ways to use it
+
+There are no modes to switch between: these mix freely, even within one groove.
+
+1. **You build it yourself.** NEW EMPTY GROOVE: the composer is off, lanes you ADD start empty; fill them with EDIT on
+   the pads, SEQ, or REC from the keys and MIDI.
+2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on MUTE or SCENE to mix the band live, CHAIN
+   and NEXT to shape the song as it plays, XFADE into the next groove.
+3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts. EVOLVE (F5) keeps them
+   varying; HOLDS keeps the band as you hear it until you GENERATE again.
+4. **You play along.** A lane on the keys (HAND PLAY takes its part over), your voice or guitar as an input lane with
+   its own pedals, CATCH to turn a phrase into notes, chords or audio, FOLLOW to have the band follow you.
+5. **Where it runs.** On its own, Overfall keeps its own time. In a DAW, or on MIDI or CLK IN clock, it follows the
+   tempo and song position it is given, and the DAW can automate the mix.
+
 ---
 
 ## Starting
