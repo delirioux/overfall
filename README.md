@@ -26,6 +26,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Styles:** over twenty, from house and trance to jazz, bossa nova and nu-metal
 - **Beyond 4/4:** 3/4, 6/8, 12/8, 5/4, 7/8 and odd groupings (5/8 as 2+3 or 3+2, 8/8 as 3+3+2 or 3+2+3, 7/8 three ways), triplet and quintuplet grids
 - **Siren Space:** every lane a place around you, on speakers and headphones
+- **The mix:** a stereo hall reverb, a tempo delay, PUMP as a sidechain, a glue compressor and a limiter on the master
 - **Samples:** loops, slices, hits, kits and grain clouds from your media
 - **A start page:** a new groove, generated, step by step, or the five-minute demo
 - **Undo / redo:** 24 steps, while the band plays on

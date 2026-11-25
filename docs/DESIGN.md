@@ -89,6 +89,13 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
   head shadow, distance (level, dulled highs, reverb) and movement, with the bass kept centred. The composer moves layers
   with the music; the player can take over any layer by hand.
 - Per layer: level, mute, solo, pump, reverb and delay sends. A master section.
+- **The reverb** (26 Nov: a hall): stereo send (each lane as Siren Space places it), a pre-delay with ROOM SIZE (0-40 ms),
+  four diffusers a side, eight delay lines of 30-90 ms mixed by a Hadamard matrix, each losing just enough for one decay
+  time (RT60 0.35-5.6 s, ROOM SIZE), the highs dying sooner (ROOM TONE), four lines moving slowly; the lows out of the
+  send. Against the four-line room it replaced: 4.5x the density, a smoother tail, wider, as loud, +0.6 points CPU.
+- **The master bus:** a stereo-linked glue compressor (3:1 above -16 dBFS, 8 ms attack, 180 ms release, +6.4 dB make-up),
+  then the look-ahead limiter at -1 dBFS and a soft ceiling (below: No clipping). COMP is also a pedal, per lane or
+  input (4:1, SUSTAIN, ATTACK, LEVEL, MIX for parallel compression).
 - **Meters:** a vinyl-style stereo meter (phase scope, correlation from −1 to +1, VU for L and R) on the GROOVE's TEMPO
   tab (since 19 Nov; it was on the main screen), and a **LOAD** meter in the top bar.
 
