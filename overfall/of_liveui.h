@@ -25,7 +25,7 @@ static const uint8_t PK_OF[4] = { 3, 0, 1, 2 };
 /* a knob that chooses rather than turns (24 Nov: it moved 1 % a detent – 33 to the next): its stops, else 0 */
 static int pk_stops(int type, int k)
 {
-  if (type == PD_HARMONY && k == 0) return 2;            /* HARMONY's VOICES: 1 or 2 (25 Nov) */
+  if (type == PD_HARMONY && k == 0) return 3;            /* HARMONY's VOICES: 1, 2 or 3 (25 Nov) */
   if (k != 2) return 0;
   return type == PD_FILTER || type == PD_AUTOTUNE || type == PD_VOCODER ? 3 : type == PD_HARMONY ? 2 : 0;
 }
@@ -329,7 +329,7 @@ static void draw_live(void)
       int q = PK_OF[k];
       K[k] = PEDAL_KNOB[p->type][q];
       if (pk_stops(p->type, q)) {                         /* (a choice: its name) */
-        const char *s = p->type == PD_HARMONY && q == 0 ? (p->p[0] > 0.5f ? "2 VOICES" : "1 VOICE")
+        const char *s = p->type == PD_HARMONY && q == 0 ? (p->p[0] < 0.33f ? "1 VOICE" : p->p[0] < 0.66f ? "2 VOICES" : "3 VOICES")
                       : p->type == PD_FILTER ? (p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS")
                       : p->type == PD_HARMONY ? (p->p[2] > 0.5f ? "BELOW" : "ABOVE")
                       : (p->p[2] < 0.33f ? "-1 OCT" : p->p[2] > 0.66f ? "+1 OCT" : "0");

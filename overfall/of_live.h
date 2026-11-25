@@ -73,12 +73,12 @@ typedef struct {
   float vy_ring_[VY_RING]; int vy_pos_, vy_d_, vy_dc_, vy_hop_; float vy_acc_;
   float vy_x_[VY_W + VY_T], vy_dd_[VY_T + 2];
   float vy_midi_, vy_target_, vy_ratio_;
-  of_shift ps_[2][3];
+  of_shift ps_[2][4];                   /* (0 AUTOTUNE, 1-3 HARMONY's voices) */
   vd_svf vc_m_[VC_B], vc_c_[VC_B][2];
   float vc_env_[VC_B], vc_ph_[4];
   float cr_hold_[2], cr_ph_[2];
   float st_hold_; int st_n_;            /* STRETCH's BITS (an audio layer's board) */
-  float hm_mid_, hm_r1_, hm_r2_; uint8_t hm_up_;   /* HARMONY: its two intervals, worked out once per pitch heard */
+  float hm_mid_, hm_r1_, hm_r2_, hm_r3_; uint8_t hm_up_;   /* HARMONY: its intervals (a third, a fifth, the octave), worked out once per pitch heard */
   float vc_dt_[4], vc_rel_;             /* VOCODER: the carrier's four notes and its release, once a block (pb_scan) */
   float pk_[BOARD_N][4]; vd_svf_c pkc_[BOARD_N];   /* each pedal's numbers that follow its knobs only: once a block (pb_scan) */
 } of_pbs;
@@ -119,6 +119,7 @@ static of_pbs *P = &pbs[0];
 #define hm_mid (P->hm_mid_)
 #define hm_r1 (P->hm_r1_)
 #define hm_r2 (P->hm_r2_)
+#define hm_r3 (P->hm_r3_)
 #define hm_up (P->hm_up_)
 #define vc_dt (P->vc_dt_)
 #define vc_rl (P->vc_rel_)
@@ -367,11 +368,14 @@ static inline float pedal_tick(const of_pedal *pd, int i, float x, int s)
         int third = (sc[(deg + 2) % 7] - sc[deg] + 12) % 12, fifth = (sc[(deg + 4) % 7] - sc[deg] + 12) % 12;
         hm_r1 = vd_exp2((base + third - vy_midi) / 12.0f);
         hm_r2 = vd_exp2((base + fifth - (up ? 12.0f : 0.0f) - vy_midi) / 12.0f);
+        hm_r3 = vd_exp2((base + (up ? -12.0f : 12.0f) - vy_midi) / 12.0f);   /* (the third voice: the octave – below with LOWER) */
         hm_mid = vy_midi; hm_up = up;
       }
+      int nv = p[0] < 0.33f ? 1 : p[0] < 0.66f ? 2 : 3;   /* VOICES: 1, 2 or 3 (25 Nov) */
       h = shift_tick(&ps[s][1], x, hm_r1, win);
-      if (p[0] > 0.5f) h += shift_tick(&ps[s][2], x, hm_r2, win) * 0.8f;
-    } else { shift_tick(&ps[s][1], x, 1.0f, win); shift_tick(&ps[s][2], x, 1.0f, win); }
+      if (nv >= 2) h += shift_tick(&ps[s][2], x, hm_r2, win) * 0.8f; else shift_tick(&ps[s][2], x, 1.0f, win);
+      if (nv >= 3) h += shift_tick(&ps[s][3], x, hm_r3, win) * 0.7f; else shift_tick(&ps[s][3], x, 1.0f, win);
+    } else { shift_tick(&ps[s][1], x, 1.0f, win); shift_tick(&ps[s][2], x, 1.0f, win); shift_tick(&ps[s][3], x, 1.0f, win); }
     y = x + h * p[1];
     break; }
   case PD_VOCODER: {
