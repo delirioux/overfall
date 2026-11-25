@@ -109,7 +109,7 @@ static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
 static int u_sel;                         /* selected layer (slot) */
-static int u_help;                        /* HOME: 0 off, 2 every scope, 3 the mixer (1, the controls, is gone) */
+static int u_help;                        /* HOME: 0 off, 1 the controls (25 Nov, SDK house rule 5), 2 every scope, 3 the mixer */
 static int ch_from_menu;                  /* CHORDS opened from the menu: RETURN goes back there */
 static int u_rec_from_seq;                /* REC's page opened from SEQ: RETURN goes back there */
 static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: RETURN goes back there */
@@ -732,9 +732,9 @@ void vibe_on_event(const vibe_event *e)
       if (!e->down) held[k] = 0;
       vibe_on_event(&n);
       return; } }
-  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the scopes, the mixer */
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the controls, the scopes, the mixer */
     if (u_page != PG_MAIN) { go_home(); return; }
-    u_help = u_help == 0 ? 2 : u_help == 2 ? 3 : 0;
+    u_help = (u_help + 1) % 4;
     return;
   }
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;   /* TRIM: A and B are the cut */
@@ -810,7 +810,7 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
-  if (u_help == 2 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
+  if ((u_help == 2 || u_help == 1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
   /* the same on every page: the layer with < > (a lane's pages: the pages; TAPE: TAPE / STRETCH), tempo on A, swing on B */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) {   /* SHIFT + < UNDO, SHIFT + > REDO */
     ud_ask(e->id == VB_RIGHT);
@@ -1520,6 +1520,21 @@ static void draw_frame(void)
   if (u_page != PG_MENU) m_edit = 0;   /* the band plays: the hint has done its work */
   vg_clear(BG);
   ul_sync();
+  if (u_help == 1) {                                     /* HOME on the lanes: what the controls do (SDK house rule 5) – the main ones; RETURN or HOME on */
+    static const char *const ROWS[] = {
+      "KEYS", "PLAY THE LANE",      "PADS", "PLAY / MUTE",
+      "DATA", "PICK A LANE",        "DATA PUSH", "ITS PAGES",
+      "LEFT / RIGHT", "PAGES",      "KNOB 1", "VOLUME",
+      "A / B", "TEMPO / SWING",     "F1", "ADD A LANE",
+      "F2", "NEXT PART",            "F3", "LIVE",
+      "F4", "GENERATE",             "F5", "EVOLVE",
+      "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
+      "REC", "RECORD",              "PLAY / STOP", "THE BAND",
+      "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
+      "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER" };
+    vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
+    return;
+  }
   if (u_help == 2) { draw_scopes_all(); draw_stepline(21); return; }
   if (u_help == 3) { draw_mixer(); draw_stepline(21); return; }
   if (u_page != PG_MAIN) {
