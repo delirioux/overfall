@@ -477,7 +477,7 @@ static void drum_on(int layer, int note, float vel)
     float dec = (type == D_CHH ? p->hat_decay : p->hat_decay * 7.0f) * (k == HK_DARK ? 1.3f : 1.0f);
     d->c1 = vd_coef(dec, SR); d->f0 = tune;
     if (k == HK_METAL) { vd_svf_set(&d->fc, 8500.0f + 3000.0f * p->hat_tone, 1.0f, SR); d->gain = 1.6f; }
-    else if (k == HK_ACOUSTIC) { vd_svf_set(&d->fc, 9000.0f + 3000.0f * p->hat_tone, 0.6f, SR); d->gain = 0.24f; }
+    else if (k == HK_ACOUSTIC) { vd_svf_set(&d->fc, 5000.0f + 4000.0f * p->hat_tone, 0.7f, SR); d->gain = 0.31f; }   /* (25 Nov: 9-12 kHz was nearly gone in a mix – 5-9 kHz, a hat's body) */
     else if (k == HK_DARK) { vd_svf_set(&d->fc, 3500.0f + 2500.0f * p->hat_tone, 0.9f, SR); d->gain = 0.26f; }
     else { vd_svf_set(&d->fc, 6500.0f + 4000.0f * p->hat_tone, 0.7f, SR); d->gain = 0.22f; }
     break; }
@@ -599,7 +599,7 @@ static float drum_tick(of_dvoice *d, const dr_patch *p)
       float x = 0.0f; for (int i = 0; i < 6; i++) x += dr_fr(d->t * MF[i] * d->f0) < 0.5f ? 1.0f : -1.0f;
       n = vd_noise_next(&d->nz);
       vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n * 0.8f + x * (0.35f / 6.0f));
-      out = (o.hp * 0.8f + o.bp * 0.3f) * d->e1;
+      out = (o.hp * 0.8f + o.bp * 0.5f) * d->e1;
     } else {
       n = vd_noise_next(&d->nz);
       vd_svf_out o = vd_svf_tick(&d->flt, &d->fc, n);
