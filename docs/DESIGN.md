@@ -164,12 +164,18 @@ sections), then SOUND, SEQ, SAMPLES, CATCH, LIVE and FEEL with more room and the
 
 ## The logo
 
-Two currents colliding: the machine's in teal from the left, the player's in foam from the right, rising together and
-breaking into a crest. `overfall/icon.png` (960 × 540, no text) is the tile in the VIBE's menu and the card on the hub;
-the wordmark (OVER in foam, FALL in teal, set in Inter) is for the README, the hub page and the web face. Sources in
-`docs/logo/`.
+(25 Nov, new) Currents in a circle: foam, teal and one orange wave through the middle – the overfall where they meet.
+The wordmark: "over" in foam, "fall" in teal, with VIBE FM in an orange block and "live mixing groovebox". Colours:
+background #080D13, foam #EAF2F2, teal #1FB8CC, orange #FF5A1F. In `docs/logo/`:
 
-![Wordmark](logo/wordmark.png)
+- `logo.svg` – the emblem and the wordmark (the README, the hub page, the web face)
+- `header.png` – the same for the GitHub Pages header (2400 × 920)
+- `github-logo.png` – the emblem alone, square (512 × 512): GitHub's avatar
+- `bootscreen.svg` – black and white, 256 × 64, for a small mono screen
+
+`overfall/icon.png` (960 × 540, made from `logo.svg`) is the tile in the VIBE's menu and the card on the hub.
+
+![Overfall](logo/header.png)
 
 ## The session format (frozen for 1.0)
 

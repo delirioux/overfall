@@ -487,6 +487,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   on triplets by themselves
 - [ ] Manual and cheat sheet complete
 - [x] Logo and `icon.png` (16:9)
+- [x] The new logo (25 Nov): `docs/logo/` – logo.svg, header.png, github-logo.png, bootscreen.svg; `icon.png` made from it
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)

@@ -1,6 +1,6 @@
 # Overfall
 
-![Overfall](docs/logo/wordmark.png)
+![Overfall](docs/logo/header.png)
 
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
