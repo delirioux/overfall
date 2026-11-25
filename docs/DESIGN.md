@@ -179,7 +179,7 @@ background #080D13, foam #EAF2F2, teal #1FB8CC, orange #FF5A1F. In `docs/logo/`:
 
 ## The session format (frozen for 1.0)
 
-From 0.5 on, what Overfall keeps – a session slot, a `.overfall` song file, patterns, your sounds, your templates – has
+From 0.5 on, what Overfall keeps – a session slot, a `.overfall` song file, patterns, your sounds – has
 a fixed layout (format 100). The sizes are checked at build time (`_Static_assert` at the end of `overfall.c`) and
 must not change: a new setting takes its bytes from a `spare[]` (in a layer, in the session, in a template, in a
 kit) or from a patch's `room`, and a zero there means "as before", so an older file loads as it was. If the layout
