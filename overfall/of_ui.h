@@ -540,8 +540,24 @@ static void generate(void)
   toast("GENERATED: A NEW PART");
 }
 
+/* THE BOOT SCREEN: docs/logo/bootscreen.svg at start-up, 2 s – any press skips it */
+static uint8_t u_boot = 1;
+static void draw_boot(uint16_t *fb)
+{
+  for (int i = 0; i < 480 * 320; i++) fb[i] = 0;
+  int x0 = (480 - BOOT_W) / 2, y0 = (320 - BOOT_H) / 2;
+  for (int y = 0; y < BOOT_H; y++) for (int x = 0; x < BOOT_W; x++) {
+    int k = y * BOOT_W + x, g = (BOOT_IMG[k >> 1] >> ((k & 1) ? 0 : 4)) & 15;
+    if (g) fb[(y0 + y) * 480 + x0 + x] = (uint16_t)(((g * 31 / 15) << 11) | ((g * 63 / 15) << 5) | (g * 31 / 15));
+  }
+}
+
 void vibe_on_event(const vibe_event *e)
 {
+  if (u_boot) {                                          /* the boot screen: a press only ends it */
+    int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
+    if (press || e->type == VIBE_EV_ENCODER) { u_boot = 0; return; }
+  }
   u_sync();
   /* a touch of yours (not PLAY, STOP, the way round – HOME, MENU, RETURN, < >, DATA): a loaded demo or song file is yours now */
   if ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_PLAY && e->id != VB_STOP && e->id != VB_HOME && e->id != VB_MENU && e->id != VB_RETURN
@@ -1289,6 +1305,7 @@ static void draw_frame(void);
 #endif
 void vibe_on_draw(uint16_t *fb)
 {
+  if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } u_boot = 0; }
 #ifdef OF_MKDEMO
   mk_tick();
 #endif

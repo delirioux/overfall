@@ -1743,6 +1743,7 @@ void vibe_on_init(float sample_rate)
   ui_init();
 }
 
+#include "of_boot.h"
 #include "of_ui.h"
 /* the 1.0 session format, frozen: these sizes must not change (a new setting takes bytes from a spare[]) */
 _Static_assert(sizeof(of_patch) == 128, "of_patch: frozen at 128 bytes");
