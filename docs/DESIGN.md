@@ -171,9 +171,9 @@ background #080D13, foam #EAF2F2, teal #1FB8CC, orange #FF5A1F. In `docs/logo/`:
 - `logo.svg` – the emblem and the wordmark (the README, the hub page, the web face)
 - `header.png` – the same for the GitHub Pages header (2400 × 920)
 - `github-logo.png` – the emblem alone, square (512 × 512): GitHub's avatar
-- `bootscreen.svg` – black and white, 256 × 64, for a small mono screen
+- `bootscreen.svg` – black and white, 256 × 64: the boot screen
 
-`overfall/icon.png` (960 × 540, made from `logo.svg`) is the tile in the VIBE's menu and the card on the hub.
+`overfall/icon.png` (960 × 540, made from `logo.svg`) is the tile in the VIBE's menu and the card on the hub. `overfall/overfall.ico` is made from `github-logo.png`, the cheat sheet carries the emblem, and the boot screen shows for 2 s at start-up (`tools/mkboot.py` turns `bootscreen.svg` into `overfall/of_boot.h`; any press skips it).
 
 ![Overfall](logo/header.png)
 
