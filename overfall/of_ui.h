@@ -378,16 +378,15 @@ static void layer_note(int note, int down, float vel)
  * SHIFT + pad 3 (the pads stay LIVE's from any page after) */
 enum { LK_DF, LK_SHOT, LK_STAB, LK_CUT, LK_FADE };
 typedef struct { const char *name, *sub; uint8_t kind, arg; } of_lvpad;
+/* 25 Nov: one map, no banks – four rows, one kind each: FILLS, DROPS, MOVES, STUTTER (SCENES: the pads' SCENE mode) */
 static const of_lvpad LV_PAD[2][16] = {
-  { { "ROLL", "FILL", LK_DF, DF_FROLL }, { "TOMS", "FILL", LK_DF, DF_FTOMS }, { "KICKS", "FILL", LK_DF, DF_FKICKS }, { "OPEN HAT", "FILL", LK_DF, DF_FOHAT },
-    { "BUILD", "2 BARS", LK_DF, DF_BUILD2 }, { "BUILD", "4 BARS", LK_DF, DF_BUILD4 }, { "FILL", "RANDOM", LK_DF, DF_FILL }, { "CRASH", "ONE-SHOT", LK_SHOT, 49 },
-    { "KICK", "OUT / IN", LK_CUT, 1 }, { "SNARE", "CLAP: OUT / IN", LK_CUT, 2 }, { "HATS", "OUT / IN", LK_CUT, 4 }, { "PERC", "OUT / IN", LK_CUT, 8 },
-    { "KICK", "ONE-SHOT", LK_SHOT, 36 }, { "SNARE", "ONE-SHOT", LK_SHOT, 38 }, { "CLAP", "ONE-SHOT", LK_SHOT, 39 }, { "STAB", "THE BAND", LK_STAB, 0 } },
-  { { "DROP", "DRUMS", LK_DF, DF_DDRUMS }, { "DROP", "BASS", LK_DF, DF_DBASS }, { "DROP", "BOTH", LK_DF, DF_DBOTH }, { "DROP", "THE BAND", LK_DF, DF_DALL },
-    { "RISER", "4 BARS", LK_DF, DF_RISER }, { "SWEEP", "1 BAR DOWN", LK_DF, DF_SWEEP }, { "TAPE", "HOLD", LK_DF, DF_TAPE }, { "FADE", "EVERYTHING", LK_FADE, 4 },
-    { "1/4", "HOLD", LK_DF, DF_REP4 }, { "1/8", "HOLD", LK_DF, DF_REP8 }, { "1/16", "HOLD", LK_DF, DF_REP16 }, { "1/32", "HOLD", LK_DF, DF_REP32 },
-    { "FADE", "THE LANE", LK_FADE, 0 }, { "FADE", "BASS", LK_FADE, 1 }, { "FADE", "HARMONY", LK_FADE, 2 }, { "FADE", "MELODY", LK_FADE, 3 } } };
-static const uint32_t LV_COL[3][4] = { { 0xC9822E, 0xD9A441, 0xC0444A, 0xB59A3A }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 }, { 0x5B8CFF, 0x5B8CFF, 0x5B8CFF, 0x5B8CFF } };
+  { { "ROLL", "FILL", LK_DF, DF_FROLL }, { "TOMS", "FILL", LK_DF, DF_FTOMS }, { "KICKS", "FILL", LK_DF, DF_FKICKS }, { "CRASH", "ONE-SHOT", LK_SHOT, 49 },
+    { "DRUMS", "DROP", LK_DF, DF_DDRUMS }, { "BASS", "DROP", LK_DF, DF_DBASS }, { "DRUMS + BASS", "DROP", LK_DF, DF_DBOTH }, { "THE BAND", "DROP", LK_DF, DF_DALL },
+    { "RISER", "4 BARS", LK_DF, DF_RISER }, { "BUILD", "4 BARS", LK_DF, DF_BUILD4 }, { "SWEEP", "1 BAR DOWN", LK_DF, DF_SWEEP }, { "TAPE STOP", "HOLD", LK_DF, DF_TAPE },
+    { "1/4", "STUTTER", LK_DF, DF_REP4 }, { "1/8", "STUTTER", LK_DF, DF_REP8 }, { "1/16", "STUTTER", LK_DF, DF_REP16 }, { "1/32", "STUTTER", LK_DF, DF_REP32 } },
+  { { 0 } } };
+static const char *const LV_ROW[4] = { "FILLS", "DROPS", "MOVES", "STUTTER" };
+static const uint32_t LV_COL[3][4] = { { 0xD9A441, 0xC0444A, 0x8E6BD6, 0x3FA6A0 }, { 0xC0444A, 0x6C63D9, 0x3FA6A0, 0x8E6BD6 }, { 0x5B8CFF, 0x5B8CFF, 0x5B8CFF, 0x5B8CFF } };
 static int lv_bank, lv_fade = 3, lv_build = 70, lv_row;  /* the bank: DRUMS, BAND, SCENES; FADE: CUT, 1 BEAT, 2 BEATS, 1 BAR, 2 BARS; BUILD: how hard, %;
                                                             the row K1-K4 play (DATA picks it – a device without pads, 24 Nov) */
 static uint8_t df_held[16];
@@ -500,7 +499,7 @@ static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
   if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
-  if (u_page == PG_PERF) { lv_bank += d; if (lv_bank < 0) lv_bank = 0; if (lv_bank > 2) lv_bank = 2; return; }   /* LIVE: DRUMS < BAND < SCENES */
+  if (u_page == PG_PERF) return;                          /* LIVE: one map (25 Nov) */
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
