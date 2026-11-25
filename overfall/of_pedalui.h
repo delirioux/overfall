@@ -230,7 +230,7 @@ static void draw_pedal_page(void)
     int l = pd_top + r, y = y0 + 12 + r * rh, sel = l == pd_sel, on = PUB.role[l] != 0;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
-    int n = 3; for (const char *p = on ? ROLE_NAME[PUB.role[l] % R_COUNT] : "-"; *p; p++) b[n++] = *p; b[n] = 0;
+    int n = 3; for (const char *p = on ? lane_rname(l) : "-"; *p; p++) b[n++] = *p; b[n] = 0;
     vg_text(b, 24, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : on ? TEXT2 : FAINT, VG_LEFT);
     if (l == pd_lane()) vg_circle(16, y + 10, 3, WARN);
     pd_name(1, l, b); vg_text(b, 190, y + 3, VG_SMALL, sel ? TEAL : on ? FOAM : FAINT, VG_LEFT);

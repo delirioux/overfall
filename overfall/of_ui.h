@@ -952,7 +952,7 @@ void vibe_on_event(const vibe_event *e)
           static char msg[40]; int n = 0;
           const char *a = "SHIFT + F6 AGAIN: DELETE "; while (*a) msg[n++] = *a++;
           msg[n++] = (char)('0' + (l + 1) / 10); msg[n++] = (char)('0' + (l + 1) % 10); msg[n++] = ' ';
-          for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p; p++) msg[n++] = *p;
+          for (const char *p = lane_rname(l); *p; p++) msg[n++] = *p;
           msg[n] = 0;
           toast(msg); armed = vibe_frames(); armed_for = l;
         }
@@ -1253,7 +1253,7 @@ static void draw_lane(int y, int li, int step)
   if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
   vg_text(t, 12, y + 6, VG_MED, kb ? 0x070D12 : TEAL, VG_LEFT);
   /* what it is: the role, the instrument under it */
-  vg_text(ROLE_NAME[role], 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(lane_rname(li), 36, y + 1, OF_SEL(VG_BIG, 1), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   of_text_fit(lane_sound(li), 36, y + 35, VG_BOLD, TEXT2, VG_LEFT, 150);
   /* what it plays: this bar */
   const int X0 = 188, SW = 10, Y0 = y + 5, H = 48;
@@ -1331,7 +1331,7 @@ static void draw_row(int y, int li, int sel, int step)
   if (kb) vg_round(10, y + 5, 24, 22, 4, WARN);
   vg_text(num, 12, y + 6, OF_SEL(VG_MED, sel), kb ? 0x070D12 : sel ? TEAL : FAINT, VG_LEFT);
   int sits_out = role < R_TAKE && !(PUB.arr & (1u << role));   /* resting in this section of the song */
-  vg_text(ROLE_NAME[role], 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
+  vg_text(lane_rname(li), 36, y + 3, OF_SEL(VG_BIG, sel), (mute || sits_out) ? FAINT : FOAM, VG_LEFT);
   if (PUB.hand[li]) {                                    /* HAND PLAY: yours for so many bars */
     char hb[12] = "HAND "; vg_itoa(PUB.hand[li], hb + 5);
     vg_text(hb, 140, y + 7, VG_BOLD, WARN, VG_LEFT);

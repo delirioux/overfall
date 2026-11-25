@@ -105,7 +105,7 @@ static void draw_space(void)
     vg_text(b, tx, 31, VG_SMALL, TEXT2, VG_LEFT); }
   int l = u_sel;
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
-  { int n = 3; for (const char *p = ROLE_NAME[PUB.role[l] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }
+  { int n = 3; for (const char *p = lane_rname(l); *p; p++) b[n++] = *p; b[n] = 0; }
   vg_text(b, 468, 31, VG_BOLD, TEAL, VG_RIGHT);
 
   /* from above */

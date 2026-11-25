@@ -949,7 +949,7 @@ static void draw_samples(void)
     } else if (LD.state != LD_IDLE) {
       vg_text("LOADING", 360, 112, VG_SMALL, DIM, VG_CENTER);
       if (LD.cap) hbar(270, 132, 180, 4, (float)LD.out / LD.cap, TEAL, LINE);
-    } else vg_text(sb_imp ? "ENTER: AN AUDIO LANE" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
+    } else vg_text(sb_imp ? "ENTER: A SAMPLE LANE" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
     if (sb_imp) goto keys;                               /* (IMPORT: no LOAD AS, no preview) */
     /* how it would load */
     buf[0] = 0;

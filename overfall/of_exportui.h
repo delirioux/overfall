@@ -199,7 +199,7 @@ static void xu_open_work(void)
     if (s == XP_MIX) { const char *q = "MIX"; int k = 0; while (*q) tail[k++] = *q++; tail[k] = 0; }
     else if (s == XP_FX) { const char *q = "FX"; int k = 0; while (*q) tail[k++] = *q++; tail[k] = 0; }
     else { int k = 0; tail[k++] = (char)('0' + (s + 1) / 10); tail[k++] = (char)('0' + (s + 1) % 10); tail[k++] = '_';
-           for (const char *q = ROLE_NAME[PUB.role[s] % R_COUNT]; *q && k < 30; q++) tail[k++] = *q; tail[k] = 0; }
+           for (const char *q = lane_rname(s); *q && k < 30; q++) tail[k++] = *q; tail[k] = 0; }
     xu_name(nm, tail, ".wav");
     int h = vibe_media_create(nm, path, sizeof path);
     if (h == VIBE_MEDIA_PENDING) return;

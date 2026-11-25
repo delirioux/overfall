@@ -84,7 +84,7 @@ static const char *sec_what(int h)
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
-  case M_XIMP: return "A WAV FROM THE MEDIA AS AN AUDIO LANE";
+  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE LANE";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }

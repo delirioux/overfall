@@ -111,7 +111,7 @@ static void resample_work(void)
   VIBE_ACQUIRE();
   memcpy(&sm_pool[sm_top], rs_buf, len * sizeof(int16_t));
   char nm[24] = { 0 };
-  const char *k = RS.layer < OF_LAYERS ? ROLE_NAME[PUB.role[RS.layer] % R_COUNT] : "MIX";
+  const char *k = RS.layer < OF_LAYERS ? lane_rname(RS.layer) : "MIX";
   int n = 0; while (*k && n < 8) nm[n++] = *k++; nm[n] = 0;
   name_tail(nm, PUB.root, PUB.scale == S_AEOLIAN, RS.bpm);
   int idx = sm_publish_new(len, RS.rate, nm, fnv(nm) ^ RS.take);

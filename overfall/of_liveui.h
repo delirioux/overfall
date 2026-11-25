@@ -25,6 +25,7 @@ static const uint8_t PK_OF[4] = { 3, 0, 1, 2 };
 /* a knob that chooses rather than turns (24 Nov: it moved 1 % a detent – 33 to the next): its stops, else 0 */
 static int pk_stops(int type, int k)
 {
+  if (type == PD_HARMONY && k == 0) return 2;            /* HARMONY's VOICES: 1 or 2 (25 Nov) */
   if (k != 2) return 0;
   return type == PD_FILTER || type == PD_AUTOTUNE || type == PD_VOCODER ? 3 : type == PD_HARMONY ? 2 : 0;
 }
@@ -270,7 +271,7 @@ static void draw_live(void)
   if (lb) {
     int tx = 12 + vg_text("PEDALS", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
     buf[0] = (char)('0' + (u_bt + 1) / 10); buf[1] = (char)('0' + (u_bt + 1) % 10); buf[2] = ' '; buf[3] = 0;
-    { int n = 3; for (const char *q = ROLE_NAME[PUB.role[u_bt] % R_COUNT]; *q; q++) buf[n++] = *q; buf[n] = 0; }
+    { int n = 3; for (const char *q = lane_rname(u_bt); *q; q++) buf[n++] = *q; buf[n] = 0; }
     tx += vg_text(buf, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
     of_text_fit(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   } else {
@@ -328,7 +329,8 @@ static void draw_live(void)
       int q = PK_OF[k];
       K[k] = PEDAL_KNOB[p->type][q];
       if (pk_stops(p->type, q)) {                         /* (a choice: its name) */
-        const char *s = p->type == PD_FILTER ? (p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS")
+        const char *s = p->type == PD_HARMONY && q == 0 ? (p->p[0] > 0.5f ? "2 VOICES" : "1 VOICE")
+                      : p->type == PD_FILTER ? (p->p[2] < 0.33f ? "LOW-PASS" : p->p[2] < 0.66f ? "BAND-PASS" : "HIGH-PASS")
                       : p->type == PD_HARMONY ? (p->p[2] > 0.5f ? "BELOW" : "ABOVE")
                       : (p->p[2] < 0.33f ? "-1 OCT" : p->p[2] > 0.66f ? "+1 OCT" : "0");
         int n = 0; while (*s) v[k][n++] = *s++; v[k][n] = 0; }

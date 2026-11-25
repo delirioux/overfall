@@ -94,7 +94,7 @@ static void ad_ok(void)
     for (const char *q = "LANE "; *q; q++) t[n++] = *q;
     t[n++] = (char)('0' + (slot + 1) / 10); t[n++] = (char)('0' + (slot + 1) % 10);
     for (const char *q = " ANSWERS "; *q; q++) t[n++] = *q;
-    for (const char *q = ROLE_NAME[PUB.role[src] % R_COUNT]; *q; q++) t[n++] = *q;
+    for (const char *q = lane_rname(src); *q; q++) t[n++] = *q;
     t[n] = 0;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }

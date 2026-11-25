@@ -224,7 +224,7 @@ static void draw_ltabs(void)
   vg_rect(0, 26, right, 22, BG);
   char b[24];
   b[0] = (char)('0' + (l + 1) / 10); b[1] = (char)('0' + (l + 1) % 10); b[2] = ' '; b[3] = 0;
-  { int k = 3; for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
+  { int k = 3; for (const char *q = lane_rname(l); *q && k < 20; q++) b[k++] = *q; b[k] = 0; }
   if (u_song) { const char *q = "GROOVE"; int k = 0; while (*q) b[k++] = *q++; b[k] = 0; }
   int x = 8 + vg_text(b, 8, 30, VG_SMALL, u_song ? SONG_COL : ROLE_COLOUR[PUB.role[l] % R_COUNT], VG_LEFT) + 12;
   char s[24]; lt_name(l, t[c], s);

@@ -118,7 +118,7 @@ static void draw_hand(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     if (!PUB.role[i] || !PUB.hand[i]) continue;
     char b[24]; int n = 0;
-    for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && n < 10; q++) b[n++] = *q;
+    for (const char *q = lane_rname(i); *q && n < 10; q++) b[n++] = *q;
     b[n++] = ' '; vg_itoa(PUB.hand[i], b + n);
     if (x > 400) break;
     x += vg_text(b, x, 257, VG_BOLD, ROLE_COLOUR[PUB.role[i] % R_COUNT], VG_LEFT) + 14;

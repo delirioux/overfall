@@ -64,7 +64,7 @@ static void draw_perf(void)
     } else {
       const of_lvpad *d = &LV_PAD[b][p];
       name = d->name; sub = d->sub;
-      if (d->kind == LK_FADE && d->arg == 0 && !u_song && PUB.role[u_sel]) sub = ROLE_NAME[PUB.role[u_sel] % R_COUNT];   /* (THE LANE: which) */
+      if (d->kind == LK_FADE && d->arg == 0 && !u_song && PUB.role[u_sel]) sub = lane_rname(u_sel);   /* (THE LANE: which) */
     }
     vg_text(name, x + 57, y + 6, VG_BOLD, h ? BG : FOAM, VG_CENTER);
     of_text_fit(sub, x + 57, y + 25, VG_SMALL, h ? BG : DIM, VG_CENTER, 108);
@@ -74,7 +74,7 @@ static void draw_perf(void)
   { const char *q = LV_FADE_NAME[lv_fade % 5]; int n = 0; while (*q) kv[0][n++] = *q++; kv[0][n] = 0; }
   vg_itoa(lv_build, kv[1]); { int n = (int)strlen(kv[1]); kv[1][n++] = ' '; kv[1][n++] = '%'; kv[1][n] = 0; }
   if (!u_song && PUB.role[u_sel]) { kv[2][0] = (char)('0' + (u_sel + 1) / 10); kv[2][1] = (char)('0' + (u_sel + 1) % 10); kv[2][2] = ' ';
-    int n = 3; for (const char *q = ROLE_NAME[PUB.role[u_sel] % R_COUNT]; *q && n < 15; q++) kv[2][n++] = *q; kv[2][n] = 0; }
+    int n = 3; for (const char *q = lane_rname(u_sel); *q && n < 15; q++) kv[2][n++] = *q; kv[2][n] = 0; }
   else { kv[2][0] = '-'; kv[2][1] = 0; }
   kv[3][0] = 0;
   const char *K[4] = { "FADE", "BUILD", "THE LANE", "" }, *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };

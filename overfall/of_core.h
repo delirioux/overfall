@@ -548,6 +548,13 @@ typedef struct {
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
+/* a lane's kind on screen (25 Nov): a loop from a sample or an imported WAV is a SAMPLE lane, a take stays AUDIO */
+static const char *lane_rname(int l)
+{
+  int r = PUB.role[l % OF_LAYERS] % R_COUNT;
+  if (r == R_AUDIO && PUB.smp[l % OF_LAYERS] != 255 && PUB.engine[l % OF_LAYERS] != E_GRAIN) return "SAMPLE";
+  return ROLE_NAME[r];
+}
 
 /* the layer page: the watched layer as the audio flow has it (seqlock: odd while it writes), its sound and spectrum */
 static of_layer WL;

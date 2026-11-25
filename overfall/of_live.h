@@ -14,7 +14,7 @@ static const char *const PEDAL_NAME[PD_COUNT] = { "FILTER", "DRIVE", "FUZZ", "CH
 static const char *const PEDAL_KNOB[PD_COUNT][4] = {
   { "FREQ", "RES", "MODE", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" }, { "GAIN", "TONE", "LEVEL", "MIX" },
   { "RATE", "DEPTH", "SPREAD", "MIX" }, { "RATE", "FDBK", "DEPTH", "MIX" }, { "WOW", "SAT", "FLUTTER", "MIX" },
-  { "SPEED", "AMT", "OCTAVE", "MIX" }, { "VOX", "LEVEL", "LOWER", "MIX" }, { "TONE", "REL", "OCTAVE", "MIX" },
+  { "SPEED", "AMT", "OCTAVE", "MIX" }, { "VOICES", "LEVEL", "LOWER", "MIX" }, { "TONE", "REL", "OCTAVE", "MIX" },
   { "BITS", "RATE", "DRIVE", "MIX" },
 };
 static const float PEDAL_DEF[PD_COUNT][4] = {

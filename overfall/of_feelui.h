@@ -130,7 +130,7 @@ static void draw_feel(void)
   char b[24];
   vg_text("FEEL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   b[0] = (char)('0' + (u_sel + 1) / 10); b[1] = (char)('0' + (u_sel + 1) % 10); b[2] = ' '; b[3] = 0;
-  { int n = 3; for (const char *p = ROLE_NAME[PUB.role[u_sel] % R_COUNT]; *p; p++) b[n++] = *p; b[n] = 0; }
+  { int n = 3; for (const char *p = lane_rname(u_sel); *p; p++) b[n++] = *p; b[n] = 0; }
   if (fl_band()) { const char *p = "THE BAND"; int n = 0; while (*p) b[n++] = *p++; b[n] = 0; }
   int tx = 12 + vg_text_width("FEEL", VG_BOLD) + 8;
   tx += vg_text(b, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
@@ -142,7 +142,7 @@ static void draw_feel(void)
   for (int t = 0; t < 8 && first + t < n; t++) {
     int l = list[first + t], x = 4 + t * 59, sel = l == u_sel;
     vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2);
-    of_text_fit(ROLE_NAME[PUB.role[l] % R_COUNT], x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
+    of_text_fit(lane_rname(l), x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
   /* the seven sliders */
   for (int f = 0; f < FEEL_N; f++) {

@@ -142,6 +142,11 @@ static void wz_build(void)
   u_sel = 0;
   toast("A NEW GROOVE");
   cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS;   /* (EVOLVE off: it stays as you hear it, F5 lets it vary) */
+  if (!wz_keep_pats) {                                   /* STEP BY STEP (25 Nov): always a whole song – the style's form on an ARC, intro to outro */
+    int sf = t.style < ST_COUNT ? STY[t.style].form : FORM_AUTO;
+    cmd_send(C_ARC, 0, 0, 0, (float)(sf == FORM_LOOP ? FORM_AUTO : sf)); PUB.composer = CM_EVOLVES;
+    toast("A WHOLE SONG, INTRO TO OUTRO: ITS ARC ON THE GROOVE LANE");
+  }
   u_gname_pend = 0;
   go_home();
   nm_open_after(t.style);                                /* its name now, the style's proposed (24 Nov: it was asked before the style) */

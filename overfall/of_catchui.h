@@ -712,7 +712,7 @@ static void c_lane_title(char *o)                       /* "01 BASS" / "NEW LANE
   int n = 0;
   if (c_target < 0) { for (const char *q = "NEW LANE"; *q; q++) o[n++] = *q; o[n] = 0; return; }
   o[n++] = (char)('0' + (c_target + 1) / 10); o[n++] = (char)('0' + (c_target + 1) % 10); o[n++] = ' ';
-  for (const char *q = ROLE_NAME[PUB.role[c_target]]; *q && n < 20; q++) o[n++] = *q; o[n] = 0;
+  for (const char *q = lane_rname(c_target); *q && n < 20; q++) o[n++] = *q; o[n] = 0;
 }
 static void draw_catch_rec(int st)
 {

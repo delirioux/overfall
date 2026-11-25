@@ -166,7 +166,7 @@ static void draw_browse(void)
     case 0: on = br_mood >= 0; v = on ? MOOD_NAME[br_mood] : "ANY"; break;
     case 1: on = br_fam >= 0; v = on ? FAM_NAME[br_fam] : "ANY"; break;
     case 2: on = br_style >= 0; v = on ? STYLE_NAME[br_style] : "ANY"; break;
-    default: on = !br_any_part; v = on ? ROLE_NAME[PUB.role[l] % R_COUNT] : "ANY PART"; break;
+    default: on = !br_any_part; v = on ? lane_rname(l) : "ANY PART"; break;
     }
     vg_round(x, 48, 114, 38, 4, on ? TEAL_D : PANEL2);
     vg_text(FN[k], x + 6, 49, VG_SMALL, on ? TEAL : DIM, VG_LEFT);

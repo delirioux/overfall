@@ -316,7 +316,7 @@ static void draw_seq(void)
       static char s1[24], s3[16], f1[16], f2[16];
       if (UL.ans_src == 255) md_cpy(s1, "WHAT YOU PLAY"); else if (UL.ans_src == l) md_cpy(s1, "ITSELF"); else {
         int n = 0; s1[n++] = 'L'; s1[n++] = (char)('0' + (UL.ans_src + 1) / 10); s1[n++] = (char)('0' + (UL.ans_src + 1) % 10); s1[n++] = ' ';
-        md_cpy(s1 + n, ROLE_NAME[PUB.role[UL.ans_src % OF_LAYERS] % R_COUNT]); }
+        md_cpy(s1 + n, lane_rname(UL.ans_src % OF_LAYERS)); }
       static const char *const MN[AM2_COUNT] = { "ECHO", "REVERSE", "CONTINUE", "CANON" };
       int sh = UL.ans_shift; md_cpy(s3, sh == 0 ? "AS PLAYED" : sh == 2 ? "A THIRD UP" : sh == 4 ? "A FIFTH UP" : sh == 5 ? "A SIXTH UP" : sh == 7 ? "AN OCTAVE UP" : sh == -2 ? "A THIRD DOWN" : "AN OCTAVE DOWN");
       md_cpy(f1, UL.ans_mode == AM2_CANON || UL.ans_when ? "BEHIND" : "IN TURN");

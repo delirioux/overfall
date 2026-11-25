@@ -31,7 +31,7 @@ static void lp_title(const char *page, int l)
   vg_text(page, 12, 31, VG_BOLD, FOAM, VG_LEFT);
   int x = 14 + vg_text_width(page, VG_BOLD) + 10;
   b[n++] = (char)('0' + (l + 1) / 10); b[n++] = (char)('0' + (l + 1) % 10); b[n++] = ' ';
-  for (const char *q = ROLE_NAME[PUB.role[l] % R_COUNT]; *q; q++) b[n++] = *q;
+  for (const char *q = lane_rname(l); *q; q++) b[n++] = *q;
   b[n++] = ' '; b[n++] = ' ';
   const char *snd = PUB.role[l] == R_AUDIO ? "AUDIO" : PUB.role[l] == R_INPUT ? "LIVE INPUT" : PUB.engine[l] == E_SAMPLE ? (PUB.kit[l] < KIT_MAX ? kit_name[PUB.kit[l]] : PUB.smp[l] < SM_MAX ? sm_name[PUB.smp[l]] : "SAMPLE")
                   : snd_ok(PUB.preset[l]) ? snd_name(PUB.preset[l]) : ENGINE_NAME[PUB.engine[l] % E_COUNT];
@@ -1225,7 +1225,7 @@ static void draw_scopes_all(void)
     int sel = i == u_sel;
     vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 4, sel ? SELBG : PANEL2);
     char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
-    { int k = 3; for (const char *q = ROLE_NAME[PUB.role[i] % R_COUNT]; *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
+    { int k = 3; for (const char *q = lane_rname(i); *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
     uint32_t col = PUB.mute[i] ? FAINT : ROLE_COLOUR[PUB.role[i] % R_COUNT];
     vg_text(b, cx + 8, cy + 6, ch >= 90 ? VG_BOLD : VG_SMALL, col, VG_LEFT);
     if (PUB.mute[i]) vg_text("M", cx + cw - 10, cy + 6, VG_BOLD, WARN, VG_RIGHT);
@@ -1290,7 +1290,7 @@ static void mx_lane(int i, int x, int w, int focus)
   int cx = x + w / 2;
   char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = 0;
   vg_text(b, cx, 32, VG_SMALL, sel ? FOAM : DIM, VG_CENTER);
-  { const char *nm = ROLE_NAME[PUB.role[i] % R_COUNT]; char r[12]; int k = 0;
+  { const char *nm = lane_rname(i); char r[12]; int k = 0;
     int maxc = w >= 48 ? 8 : 3; while (nm[k] && k < maxc) { r[k] = nm[k]; k++; } r[k] = 0;
     vg_text(r, cx, 47, focus ? VG_BOLD : VG_SMALL, PUB.mute[i] ? FAINT : col, VG_CENTER); }
   /* the fader, its scale (focus), the meter beside it */

@@ -66,7 +66,7 @@ static void ml_describe(const of_learn *m, char *o)
   n = ml_num(o, n, m->cc);
   n = ml_cat(o, n, "  ");
   o[n++] = (char)('0' + (m->layer + 1) / 10); o[n++] = (char)('0' + (m->layer + 1) % 10); o[n++] = ' '; o[n] = 0;
-  n = ml_cat(o, n, PUB.role[m->layer] ? ROLE_NAME[PUB.role[m->layer] % R_COUNT] : "(EMPTY)");
+  n = ml_cat(o, n, PUB.role[m->layer] ? lane_rname(m->layer) : "(EMPTY)");
   o[n++] = ' '; o[n] = 0;
   const of_par *p = m->param == MLP_PAR ? par_of(m->pid) : 0;
   ml_cat(o, n, p ? p->name : MLP_NAME[m->param]);
