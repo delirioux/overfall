@@ -653,7 +653,8 @@ void vibe_on_event(const vibe_event *e)
     if (u_help) u_help = 0;
     else if (u_from_start && (u_page == PG_MENU || u_page == PG_WIZ)) { u_from_start = 0; m_edit = 0; m_sec = -1; u_page = PG_START; }   /* (came from the start page: back there) */
     else if (u_page == PG_CLKIN && md_sel == MD_PPQ && u_ret_from_midi) { u_ret_from_midi = 0; u_page = PG_MIDI; }
-    else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_HAND || u_page == PG_CREDITS) u_page = PG_MENU;
+    else if (u_page == PG_MIDI || u_page == PG_PEDAL || u_page == PG_CLKIN || u_page == PG_CREDITS) u_page = PG_MENU;
+    else if (u_page == PG_HAND) u_page = PG_SONGSET;    /* (HAND PLAY: on the GROOVE lane now, its TEMPO page) */
     else if (u_page == PG_BROWSE) br_back(0);
     else if (u_page == PG_WIZ) u_page = PG_MENU;
     else if (u_page == PG_EXPORT) u_page = PG_MENU;
@@ -666,6 +667,7 @@ void vibe_on_event(const vibe_event *e)
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
     else if (u_page == PG_SAMPLES) { if (!sb_up()) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = sb_songs && u_from_start ? PG_START : sb_songs ? PG_MENU : PG_MAIN; if (sb_songs) u_from_start = 0; sb_songs = 0; } else sf_sel = 0; }
     else if (u_page == PG_CHORDS) u_page = ch_from_menu ? PG_MENU : PG_MAIN;
+    else if (u_page == PG_START && sp_gen) sp_gen = 0;         /* (GENERATE's settings: back to the list) */
     else if (u_page == PG_START) go_home();                     /* the start page: as it is */
     else if (u_page == PG_MENU && m_sec >= 0) { m_hsel = m_sec; m_sec = -1; }   /* a section: back to the list */
     else if (u_page == PG_MENU || u_page == PG_SONG || u_page == PG_TLINE || u_page == PG_ADD || u_page == PG_PERF || (u_page == PG_LIVE && u_bt < 0)) u_page = PG_MAIN;

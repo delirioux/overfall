@@ -494,7 +494,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] HATS TYPE ACOUSTIC was barely there: its filter sat at 9-12 kHz (−34 dB). Now 5-9 kHz and as loud as NOISE (−29.9 dB, measured)
 - [x] The cheat sheet: a short overview (start, the lanes, the keys, pads, MENU, handy) in the new logo's colours – the details stay in the README
 - [x] The soft keys one pattern (25 Nov): the page's own from F1 on, the way out / onward on the right. FX board (ADD REMOVE MOVE BYPASS), STEP BY STEP (actions F1, BACK F5, NEXT/BUILD F6; METER 4/4), PRESETS list (BACK F5, KEEP F6), SAVE A SOUND (BACK F6), EXPORT (F1), TAP (/2 F2, x2 F3), IMPORT (SOURCE F2)
-- [x] Templates gone (25 Nov): no TEMPLATE on DONE, no YOUR TEMPLATE rows on STYLE, no SHIFT + F4; a saved "tmpl" file is not read – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
+- [x] Templates gone (25 Nov): no TEMPLATE on DONE, no YOUR TEMPLATE rows on STYLE, no SHIFT + F4; a saved "tmpl" file is not read
+- [x] MENU (25 Nov): NEW GROOVES and NOW PLAYING gone, THE START PAGE on top; no TEMPO / SWING in its knob row. GENERATE (start page) shows its settings first (TEMPO FROM / UP TO, KEY, MOOD, SCALES, AT START; F1 GENERATE); HAND PLAY on the GROOVE lane (TEMPO page, F2) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)

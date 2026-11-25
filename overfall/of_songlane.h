@@ -167,6 +167,7 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
+  if (ss_tab == SS_TEMPO && e->id == VB_F2) { u_page = PG_HAND; return 1; }   /* HAND PLAY (25 Nov, from MENU > NOW PLAYING) */
   if (ss_tab == SS_TAP) {
     if (e->id == VB_F1 || e->id == VB_DATA_PUSH || e->id == VB_ENTER) { tap_now(); return 1; }
     if (e->id == VB_F2 || e->id == VB_F3) {             /* /2, x2: tapped the half or the double (F2, F3 – 25 Nov) */
@@ -263,7 +264,7 @@ static void draw_songset(void)
     wz_knob(2, "TIME SIG", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
     wz_knob(3, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);   /* the band a semitone up / down */
     wz_kw = 120;
-    static const char *const F[6] = { "NAME", 0, 0, 0, 0, 0 };
+    static const char *const F[6] = { "NAME", "HAND PLAY", 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_TAP) {                        /* TAP: the tempo big, the taps as dots, what to press */
     char b[8]; vg_itoa((int)(PUB.bpm + 0.5f), b);

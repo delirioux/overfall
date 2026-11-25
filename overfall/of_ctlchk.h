@@ -51,8 +51,8 @@ static void ck_open(int p)
   case 18: ck_btn(VB_DATA_PUSH); ck_btn(VB_F5); break;
   case 19: ck_btn(VB_DATA_PUSH); ck_btn(VB_F6); break;
   case 20: u_page = PG_MENU; break;
-  case 21: u_page = PG_MENU; m_sec = M_H_START; break;
-  case 22: u_page = PG_MENU; m_sec = M_H_NOW; break;
+  case 21: u_page = PG_START; break;
+  case 22: u_page = PG_MENU; m_sec = M_H_CONN; break;
   case 23: u_page = PG_MENU; m_sec = M_H_SES; break;
   case 24: u_page = PG_MENU; m_sec = M_H_CONN; break;
   case 25: u_page = PG_MENU; m_sec = M_H_SYS; break;

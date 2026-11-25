@@ -10,12 +10,12 @@
 
 enum { MI_HEAD, MI_VALUE, MI_ACTION, MI_INFO, MI_TEXT };
 static void wz_open(void);   /* NEW SONG (of_wizui.h) */
-enum { M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_LEARN, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_XWAV, M_XIMP, M_CREDITS, M_COUNT };
+enum { M_XSTART, M_H_START, M_STARTPG, M_NEWSONG, M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SFORM, M_SCALES, M_AUTOSTART, M_NEW, M_EMPTY, M_DEMO, M_H_NOW, M_COMPOSER, M_TEMPO, M_SWING, M_FORM, M_SECTION, M_KEYCHG, M_CHORDS, M_HAND, M_REC, M_H_SES, M_SAVE, M_LOAD, M_EXPORT, M_IMPORT, M_H_CONN, M_MIDI, M_LEARN, M_CLKIN, M_PEDAL, M_PHONES, M_CUE, M_LIBRARY, M_H_SYS, M_THEME, M_WHEEL, M_TOAST, M_XMAS, M_JINGLE, M_RESUME, M_XWAV, M_XIMP, M_CREDITS, M_COUNT };
 static const uint8_t MENU_KIND[M_COUNT] = {
-  MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_HEAD, MI_HEAD,
+  MI_HEAD, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_HEAD, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "EXPORT", "IMPORT", "ABOUT",
+  "THE START PAGE", "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "EXPORT", "IMPORT", "ABOUT",
 };
 /* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
 enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
@@ -55,7 +55,7 @@ static const char *const CREDIT_LINE[][2] = {
   { "FREE SOFTWARE", "GPL-3.0-only: the source is yours to read" },
 };
 
-static int m_sel = M_TMIN, m_top;
+static int m_sel = M_MIDI, m_top;
 static int sp_sel, sp_from_menu;          /* (of_startui.h) the start page's choice; opened from the MENU */
 static int m_save_slot = 1, m_load_slot = 1, m_confirm = -1;   /* the slots in the frame; m_confirm: the row waiting for a second ENTER */
 
@@ -68,7 +68,7 @@ static void settings_save(void)
 }
 
 /* gone since 22 Nov (GENERATE and EVOLVE on HOME; a groove is a loop, a song your patterns): never shown, never picked */
-static int m_gone(int i) { return i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD || i == M_H_SES || i == M_EXPORT || i == M_IMPORT; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
+static int m_gone(int i) { return (i >= M_H_START && i <= M_REC) || i == M_COMPOSER || i == M_FORM || i == M_SECTION || i == M_KEYCHG || i == M_SFORM || i == M_SAVE || i == M_LOAD || i == M_H_SES || i == M_EXPORT || i == M_IMPORT; }   /* (SAVE TO / LOAD: every groove keeps itself now, LOAD A GROOVE lists them) */
 static int menu_selectable(int i) { return MENU_KIND[i] != MI_HEAD && !m_gone(i); }
 
 /* the menu is a page of sections (m_sec < 0), each section a page of its own (m_sec = its heading's row) */
@@ -77,6 +77,7 @@ static int sec_end(int h) { int i = h + 1; while (i < M_COUNT && MENU_KIND[i] !=
 static const char *sec_what(int h)
 {
   switch (h) {
+  case M_XSTART: return "NEW, GENERATE, STEP BY STEP, COMPOSE, LOAD";
   case M_H_START: return "STEP BY STEP, AN EMPTY ONE, ROLLED WITH THE NEW: SETTINGS, THE DEMO";
   case M_H_NOW: return "TEMPO, SWING, CHORDS, HAND PLAY, REC";
   case M_H_SES: return "SAVE, LOAD, EXPORT, GROOVE FILES";
@@ -91,6 +92,7 @@ static const char *sec_what(int h)
 static void sec_open(int h)
 {
   if (h == M_CREDITS) { u_page = PG_CREDITS; return; }
+  if (h == M_XSTART) { sp_from_menu = 1; sp_sel = 0; u_page = PG_START; return; }   /* THE START PAGE (25 Nov: NEW GROOVES, NOW PLAYING gone) */
   if (h == M_XIMP) { sb_open_import(); u_page = PG_SAMPLES; return; }   /* IMPORT: a WAV from the media as an audio lane */
   if (h == M_XWAV) { u_page = PG_EXPORT; xu_wav(); return; }   /* EXPORT: one push, no choices (of_exportui.h) */
   m_sec = h; m_sel = h + 1; m_top = h; m_confirm = -1;
@@ -432,9 +434,9 @@ static void draw_menu(void)
   menu_value(m_sel, a);
   { int n = 0; while (a[n] && n < 18) n++; a[n] = 0; }       /* (what fits the frame below) */
   vg_itoa((int)(PUB.bpm + 0.5f), b);
-  const char *K[4] = { MENU_LABEL[m_sel], "TEMPO (A)", "SWING (B)", "" };
-  char sw[16]; menu_value(M_SWING, sw);
-  const char *Vv[4] = { a, b, sw, "" };
+  (void)b;
+  const char *K[4] = { MENU_LABEL[m_sel], "", "", "" };   /* (25 Nov: no TEMPO / SWING here – A and B are on HOME and the GROOVE lane) */
+  const char *Vv[4] = { a, "", "", "" };
   vg_rect(0, 254, 480, 26, BG);
   vg_rect(0, 238, 480, 42, PANEL);
   for (int i = 0; i < 3; i++) {

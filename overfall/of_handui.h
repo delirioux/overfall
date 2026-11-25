@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the HAND PLAY page (MENU > HAND PLAY): what the band does when you play a layer yourself, on the keys, the
+ * Overfall – the HAND PLAY page (GROOVE lane > F2 HAND PLAY): what the band does when you play a layer yourself, on the keys, the
  * pads or from MIDI. The control flow is HS's one writer (the audio flow reads it, overfall.c); saved as "hand".
  */
 #ifndef OF_HANDUI_H
