@@ -762,6 +762,7 @@ static int sf_rows(int *r)
   return n;
 }
 static void demo_start(void);
+static int ss_cur;                      /* (of_session.h: the groove playing's place) */
 static int songfile_event(const vibe_event *e)
 {
   static int r[SB_MAX + SS_SLOTS + 1]; int n = sf_rows(r);
@@ -773,6 +774,7 @@ static int songfile_event(const vibe_event *e)
   static int del_armed = -99;
   if (e->id == VB_F2 && r[sf_sel % n] < -1) {             /* DELETE a groove: pushed twice */
     int i = r[sf_sel % n];
+    if (-2 - i == ss_cur) { toast("CAN'T DELETE CURRENT GROOVE"); return 1; }   /* (it plays on, and AUTOSAVE would bring it back – 26 Nov) */
     if (del_armed != i) { del_armed = i; toast("F2 AGAIN: DELETE THIS GROOVE"); return 1; }
     del_armed = -99; gs_delete(-2 - i); toast("DELETED"); return 1;
   }
