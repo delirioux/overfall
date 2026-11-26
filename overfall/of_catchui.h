@@ -443,7 +443,8 @@ static int c_input_asked;
 static int c_slot = -1, c_kept;         /* the take's layer while previewed / kept */
 /* REC on a lane (24 Nov): the take goes straight into that lane (c_target; -1: a new lane), then a short review */
 static int c_target = -1, c_new_lane, c_applied;
-static int c_stretch;                   /* STRETCH (26 Nov): a take shorter than the pattern, drawn out over all of it */
+static int c_stretch;
+static int c_fit;                       /* FIT BAND done on this take (UNDO takes it back too) */                   /* STRETCH (26 Nov): a take shorter than the pattern, drawn out over all of it */
 static uint8_t c_smp;                   /* REC on a SAMPLE lane (25 Nov): the take is its sample, not notes */
 static void lane_sample_done(void);     /* (of_samplingui.h) */
 static uint32_t c_done_take;
@@ -589,7 +590,7 @@ static void c_lane_arm(void)
   /* one pattern long, on the click (26 Nov): it stops by itself at the pattern's end – REC sooner stops it sooner.
      (a SAMPLE lane: as long as you like, no click – a mic would hear it) */
   { int pl = PUB.pt_len ? PUB.pt_len : OF_BARS; c_bars = c_smp ? 16 : pl > 16 ? 16 : pl; }
-  c_band = 1; c_click = !c_smp; c_applied = 0; c_stretch = 0;
+  c_band = 1; c_click = !c_smp; c_applied = 0; c_stretch = 0; c_fit = 0;
   c_lane_mode = 1;
   c_arm();
   u_page = PG_CATCH;
@@ -597,6 +598,8 @@ static void c_lane_arm(void)
 /* leaving the review: the lane keeps the take */
 static void c_lane_leave(int undo)
 {
+  if (undo && c_fit) cmd_send(C_UNDO, 0, 0, 0, 0.0f);    /* (FIT BAND: the key, the chords and the band back) */
+  c_fit = 0;
   if (undo) c_undo();
   c_odn = 0;
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0;
@@ -626,6 +629,18 @@ static int c_make_audio(void)
   return 1;
 }
 
+/* FIT BAND (26 Nov): the take's key, its chords where it was played (or stretched), the composer's lanes made again */
+static void c_fit_band(void)
+{
+  int L = c_take_bars(), rot = CT.bar0 % L;
+  cmd_send(C_SEED_PROG, 1, 200, (uint8_t)A.root, (float)A.scale);
+  for (int p = 0; p < L; p++) {
+    int pos = ((p - rot) % L + L) % L, tb = c_stretch && A.bars < L ? pos * A.bars / L : pos;
+    if (tb < A.bars) cmd_send(C_SEED_PROG, 1, (uint8_t)p, A.chord[tb % OF_MAXBARS], 0.0f);
+  }
+  cmd_send(C_SEED_PROG, 1, 201, (uint8_t)c_target, (float)L);
+  c_fit = 1;
+}
 static void c_seed(void)
 {
   cmd_send(C_SEED_KEY, 0, (uint8_t)A.root, (uint8_t)A.scale, 0.0f);
@@ -688,6 +703,7 @@ static int catch_event(const vibe_event *e)
         c_od_keep(); c_new_lane = 0; c_lane_arm(); toast("OVERDUB: PLAY OVER IT, NEW NOTES ARE ADDED");
       }
       return 1;
+    case VB_F4: if (result && !u_shift) { if (!A.nn) { toast("NOTHING CLEAR TO FIT TO"); return 1; } c_fit_band(); toast("THE BAND FITS THE TAKE: ITS KEY AND CHORDS"); } return 1;
     case VB_F5: if (result) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); } return 1;
     case VB_F6:
       if (busy) c_lane_cancel();
@@ -959,7 +975,7 @@ static void draw_catch_result(void)
   c_encoders(K, Vv);
   static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
-  static const char *const FL[6] = { "OKAY", "STRETCH", "OVERDUB", "", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
+  static const char *const FL[6] = { "OKAY", "STRETCH", "OVERDUB", "FIT BAND", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
   if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, c_stretch && !u_shift ? 1 : -1);
   else c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }

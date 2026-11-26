@@ -1354,9 +1354,19 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session();
     break; }
   case C_SEED_KEY: S.h.root = (uint8_t)(m->a % 12); S.h.scale = (uint8_t)(m->b % S_COUNT); break;
-  case C_SEED_PROG: if (m->a < OF_BARS) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; } break;
-  case C_RESEED:
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE) gen_layer(i);
+  case C_SEED_PROG:                                      /* a < OF_MAXBARS: a bar's chord (b); FIT BAND (26 Nov), all one UNDO step:
+                                                            200 the key (b root, f scale, the progression f's bars long), 201 the band again */
+    if (m->a < OF_MAXBARS && (m->a < OF_BARS || m->layer == 1)) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; if (m->layer == 1) S.h.user = 1; }
+    else if (m->a == 200) { S.h.root = (uint8_t)(m->b % 12); S.root0 = S.h.root; S.h.scale = (uint8_t)((int)m->f % S_COUNT); }
+    else if (m->a == 201) {
+      int L = (int)m->f; if (L == 4 || L == 8 || L == 16) S.h.plen = (uint8_t)L;
+      for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp == LC_AUTO && i != m->b) gen_layer(i);
+      band_fit_all();
+      publish_session();
+    }
+    break;
+  case C_RESEED:                                         /* (the composer's lanes: yours – written, REC'd – stay) */
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp == LC_AUTO) gen_layer(i);
     band_fit_all();
     publish_session();
     break;

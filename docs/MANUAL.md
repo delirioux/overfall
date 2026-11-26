@@ -124,7 +124,9 @@ The top lane is the groove itself. Its pages:
   you sang or played becomes notes, chords or audio – then fix the key, the octave and the grid. A line shows where
   the lane is playing. STRETCH (F2) draws a take shorter than the pattern out over the whole pattern (SNAP still
   works on it). OVERDUB (F3) plays the lane and records over it: new notes are added, what was there stays (dim on the
-  screen); UNDO takes the overdub back. Keep it (OKAY), RETRY or UNDO.
+  screen); UNDO takes the overdub back. FIT BAND (F4) makes the band follow the take: its key (KEY, knob 1, can be
+  corrected first) and the chord of every bar where you played it; the composer's lanes are made again on them, your
+  own lanes stay. UNDO takes that back too. Keep it (OKAY), RETRY or UNDO.
 - **FOLLOW:** the band listens to an input and follows it: what you play over four bars becomes the key and the
   chords of the next four.
 - **The pedal input:** a footswitch and an expression pedal, set per lane in MENU › CONNECTIONS › PEDAL (the
