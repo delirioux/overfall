@@ -78,14 +78,14 @@ static void lane_rec(int l)
   if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { if (u_page == PG_CATCH) return; cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); return; }
   if (l >= 0 && PUB.role[l] == R_INPUT) { c_input = in_pub(l)->mode == 1 ? 1 : 0; l = -1; }
   else if (l >= 0 && PUB.smp[l] < SM_MAX && PUB.engine[l] != E_GRAIN) {   /* a SAMPLE lane (a loop too): the take is its sample (25 Nov) */
-    c_target = l; c_new_lane = 0; c_lane_arm(); c_smp = 1; return;
+    c_target = l; c_new_lane = 0; c_smp = 1; c_lane_arm(); return;
   }
   else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO LANE: REC ON HOME MAKES A NEW LANE"); return; }
   else if (l >= 0 && (!PUB.role[l] || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || (PUB.engine[l] == E_SAMPLE && PUB.kit[l] < KIT_MAX))) {
     toast("DRUMS: REC INTO A LANE THAT PLAYS NOTES"); return;
   }
   if (l < 0) { int fr = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) fr = 1; if (!fr) { toast("ALL 16 LANES ARE IN USE"); return; } }
-  c_target = l; c_new_lane = l < 0;
+  c_target = l; c_new_lane = l < 0; c_smp = 0;
   c_lane_arm();
 }
 

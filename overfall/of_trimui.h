@@ -176,7 +176,7 @@ static void draw_trim(void)
 
 /* ---- the SAMPLE page (26 Nov): a sample lane's own page, in place of LAYER – the sample always in view.
  *   A, B (knobs 3, 4)  where the cut will go – CUT (F4) makes it the sample and zooms onto it
- *   F1 REC (starts and stops)  F2 PLAY  F3 REVERSE  F4 CUT  F5 UNDO (the last CUT or REVERSE)  F6 SOUND (the deeper page)
+ *   F1 REC (starts and stops)  F2 PLAY  F3 REVERSE  F4 CUT  F5 UNDO (the last CUT or REVERSE)  F6 OKAY (HOME; SOUND is K1)
  *   knob 1 VOLUME, knob 2 THRESHOLD (what AUTO CUT, after REC, takes for silence)
  * After REC it comes back here, the silence already cut off. The whole recording stays until the groove is saved. */
 static struct { int l, smp, autocut; uint32_t v0, v1, ma, mb; int nu; struct { uint32_t a, b, v0, v1; int rev; } u[8]; } SPG = { -1, -1, 0 };
@@ -257,7 +257,7 @@ static int spg_event(const vibe_event *e)
     SPG.v0 = SPG.u[SPG.nu].v0; SPG.v1 = SPG.u[SPG.nu].v1; SPG.ma = TR.a; SPG.mb = TR.b; spg_dirty = 1;
     if (SPG.u[SPG.nu].rev != spg_rev(l)) spg_set_rev(l, SPG.u[SPG.nu].rev);
     toast("UNDONE"); return 1;
-  case VB_F6: lpage_key(VB_K1); return 1;               /* SOUND: TAPE or TRACKER, the deeper page */
+  case VB_F6: cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); go_home(); toast("THE SAMPLE IS IN THE LANE"); return 1;   /* OKAY (SOUND: K1) */
   default: return 0;
   }
 }
@@ -291,6 +291,10 @@ static void draw_spg(void)
     vg_rect(xa, Y0, 2, H, FOAM); vg_rect(xb - 2, Y0, 2, H, FOAM);
     vg_text("A", xa + 4, Y0 + 2, VG_BOLD, FOAM, VG_LEFT); vg_text("B", xb - 4, Y0 + 2, VG_BOLD, FOAM, VG_RIGHT);
     if (rev) vg_text("REVERSED", X0 + TR_W - 4, Y0 + H - 16, VG_SMALL, TEAL, VG_RIGHT);
+    if (PV.on && PV.smp == TR.smp) {                     /* PLAY: where it is (26 Nov) */
+      int64_t at = (int64_t)TR.a + (int64_t)PV.pos;
+      if (at >= (int64_t)SPG.v0 && at < (int64_t)SPG.v1) { int x = X0 + (int)((at - SPG.v0) * TR_W / (int64_t)w); if (rev) x = X0 + X0 + TR_W - x; vg_rect(x, Y0, 2, H, HOT); }
+    }
   }
   /* its name and its length, on the title line */
   { const char *nm = sm_name[TR.smp % SM_MAX]; while (*nm && n < 20) t[n++] = *nm++; t[n++] = ' '; t[n++] = ' '; tr_time(t + n, TR.b - TR.a); }
@@ -304,7 +308,7 @@ static void draw_spg(void)
   const char *K[4] = { "VOLUME", "THRESHOLD", "START (A)", "END (B)" };
   const char *V[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, V, 0xF);
-  const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "SOUND" };
+  const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "OKAY" };
   fkeys(F, 0);
 }
 #endif

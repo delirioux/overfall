@@ -443,6 +443,7 @@ static int c_input_asked;
 static int c_slot = -1, c_kept;         /* the take's layer while previewed / kept */
 /* REC on a lane (24 Nov): the take goes straight into that lane (c_target; -1: a new lane), then a short review */
 static int c_target = -1, c_new_lane, c_applied;
+static int c_stretch;                   /* STRETCH (26 Nov): a take shorter than the pattern, drawn out over all of it */
 static uint8_t c_smp;                   /* REC on a SAMPLE lane (25 Nov): the take is its sample, not notes */
 static void lane_sample_done(void);     /* (of_samplingui.h) */
 static uint32_t c_done_take;
@@ -474,7 +475,17 @@ static void c_kill_preview(void)
 }
 
 /* the lane's length for the take: its bars, to the next of 1, 2, 4, 8, 16 (24 Nov: 1 and 2 too) */
-static int c_take_bars(void) { int b = A.bars; return b <= 1 ? 1 : b <= 2 ? 2 : b <= 4 ? 4 : b <= 8 ? 8 : 16; }
+static int c_take_bars(void) { int b = c_lane_mode ? c_bars : A.bars; return b <= 1 ? 1 : b <= 2 ? 2 : b <= 4 ? 4 : b <= 8 ? 8 : 16; }
+/* a note of the take as the lane gets it: STRETCH drawn out to the pattern, and (rot) turned to where it was played –
+   a lane plays from the pattern's bar 1, the take began on the bar it began on (26 Nov) */
+static void c_note_at(const ct_note *n, int rot, int *step, int *len)
+{
+  int bars = c_take_bars(), spb = rt_spb(A.grid), tot = bars * spb;
+  float f = c_stretch && A.bars < bars ? (float)bars / (float)A.bars : 1.0f;
+  int s = (int)(n->step * f + 0.5f), ln = (int)(n->len * f + 0.5f); if (ln < 1) ln = 1;
+  if (rot) s += (CT.bar0 % bars) * spb;
+  *step = tot > 0 ? s % tot : s; *len = ln;
+}
 /* SNAP: 1/8, 1/8T, 1/16, QUINT, 1/16T (coarse to fine) – the grids that fit the METER and the take's bars */
 static int c_snap_ok(int g)
 {
@@ -502,8 +513,9 @@ static int c_make_layer(void)
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
     if (note < 0 || note > 127) continue;
-    int lq = n->len * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
-    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(n->step * 256 + n->vel));
+    int st, ln; c_note_at(n, 1, &st, &ln);
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(st * 256 + n->vel));
   }
   c_slot = slot; c_kept = 0;
   return 1;
@@ -516,8 +528,9 @@ static void c_send_notes(int slot)
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
     if (note < 0 || note > 127) continue;
-    int lq = n->len * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
-    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(n->step * 256 + n->vel));
+    int st, ln; c_note_at(n, 1, &st, &ln);
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(st * 256 + n->vel));
   }
 }
 static void c_apply(void)
@@ -543,7 +556,10 @@ static void c_undo(void)
 static void c_lane_arm(void)
 {
   c_kill_preview(); c_open();
-  c_bars = 16; c_band = 1; c_click = 0; c_applied = 0;
+  /* one pattern long, on the click (26 Nov): it stops by itself at the pattern's end – REC sooner stops it sooner.
+     (a SAMPLE lane: as long as you like, no click – a mic would hear it) */
+  { int pl = PUB.pt_len ? PUB.pt_len : OF_BARS; c_bars = c_smp ? 16 : pl > 16 ? 16 : pl; }
+  c_band = 1; c_click = !c_smp; c_applied = 0; c_stretch = 0;
   c_lane_mode = 1;
   c_arm();
   u_page = PG_CATCH;
@@ -626,7 +642,15 @@ static int catch_event(const vibe_event *e)
       else if (result && e->id == VB_F1) c_lane_leave(0);
       else if (result || st == CT_IDLE) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); }
       return 1;
-    case VB_F2: if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO LANE"); page_main(); } } return 1;
+    case VB_F2:
+      if (result && !u_shift) {
+        if (!A.nn) return 1;
+        if (A.bars >= c_take_bars()) { toast("IT FILLS THE PATTERN ALREADY"); return 1; }
+        c_stretch = !c_stretch; c_apply();
+        toast(c_stretch ? "STRETCHED OVER THE WHOLE PATTERN" : "AS PLAYED AGAIN");
+        return 1;
+      }
+      if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO LANE"); page_main(); } } return 1;
     case VB_F3: if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); } return 1;
     case VB_F5: if (result) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); } return 1;
     case VB_F6:
@@ -719,8 +743,9 @@ static void draw_catch_rec(int st)
   char buf[24], b2[24], b3[16], tl[24];
   int bars = st == CT_REC || st == CT_DONE ? CT.bars : c_bars;
   if (c_lane_mode) {                                     /* (as long as it takes: the bars so far, in 4, 8, 16) */
-    int k = st == CT_REC ? CT.bars_done + 1 : st == CT_DONE ? CT.bars_done : 4;
-    bars = k <= 4 ? 4 : k <= 8 ? 8 : 16;
+    bars = c_smp ? (st == CT_REC ? CT.bars_done + 1 : CT.bars_done) : c_bars;   /* (one pattern) */
+    bars = bars <= 4 ? 4 : bars <= 8 ? 8 : 16;
+    if (!c_smp) bars = c_bars;
     c_lane_title(tl);
   } else { tl[0] = 'C'; tl[1] = 'A'; tl[2] = 'T'; tl[3] = 'C'; tl[4] = 'H'; tl[5] = 0; }
   /* title */
@@ -732,7 +757,7 @@ static void draw_catch_rec(int st)
   if (st == CT_REC) {
     vg_text("BAR", c_lane_mode ? 222 : 160, 31, VG_BOLD, FOAM, VG_LEFT);
     vg_itoa(CT.bars_done + 1 > bars ? bars : CT.bars_done + 1, buf); int n = (int)strlen(buf); buf[n++] = ' '; buf[n++] = '/'; buf[n++] = ' '; vg_itoa(bars, buf + n);
-    if (c_lane_mode) { vg_itoa(CT.bars_done + 1, buf); { int n = (int)strlen(buf); buf[n] = 0; } }
+    if (c_lane_mode && c_smp) vg_itoa(CT.bars_done + 1, buf);
     vg_text(buf, c_lane_mode ? 258 : 188, 31, VG_BOLD, FOAM, VG_LEFT);
   }
   if (!c_lane_mode) vg_text(c_band ? "BAND ON" : "BAND OFF", 250, 31, VG_SMALL, DIM, VG_LEFT);
@@ -826,11 +851,12 @@ static void draw_catch_result(void)
   vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = A.bars == 1 ? " BAR" : " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 31, VG_SMALL, DIM, VG_RIGHT);
 
-  int x0 = 36, y0 = 70, w = 436, h = 160, bars = A.bars;
+  int x0 = 36, y0 = 70, w = 436, h = 160, bars = c_lane_mode ? c_take_bars() : A.bars;
+  float tbw = c_stretch || !c_lane_mode ? (float)w / A.bars : (float)w / bars;   /* (a bar of the take, wide) */
   /* chord lane */
   const int8_t *sc = SCALE[A.scale];
-  for (int b = 0; b < bars; b++) {
-    int bx = x0 + w * b / bars, bw = w / bars;
+  for (int b = 0; b < A.bars; b++) {
+    int bx = x0 + (int)(tbw * b), bw = (int)tbw;
     vg_round(bx + 1, 50, bw - 2, 16, 3, PANEL2);
     int dg = A.chord[b], r = sc[dg], t = sc[(dg + 2) % 7], f = sc[(dg + 4) % 7];
     int third = (t - r + 12) % 12, fifth = (f - r + 12) % 12;
@@ -858,13 +884,18 @@ static void draw_catch_result(void)
   int total = bars * rt_spb(A.grid);
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
-    int nn = n->note + 12 * A.oct;
-    int nx = x0 + w * n->step / total + 1, nw = w * n->len / total - 2; if (nw < 2) nw = 2;
+    int nn = n->note + 12 * A.oct, st = n->step, ln = n->len;
+    if (c_lane_mode) c_note_at(n, 0, &st, &ln);
+    int nx = x0 + w * st / total + 1, nw = w * ln / total - 2; if (nw < 2) nw = 2;
     int ny = y0 + h - (int)((nn - lo + 1) * rh) + 1;
     vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, i == A.sel ? FOAM : TEAL);
     if (i == A.sel) vg_frame(nx - 2, ny - 2, nw + 4, (int)rh + 2, 1, FOAM);
   }
   if (!A.nn) vg_text("NOTHING CLEAR: RETRY, A LITTLE LOUDER", 254, y0 + 70, VG_SMALL, DIM, VG_CENTER);
+  if (c_lane_mode && c_applied && PUB.step >= 0) {      /* where the lane is playing (26 Nov) */
+    int L = bars * g_bl, p = ((PUB.step - (CT.bar0 % bars) * g_bl) % L + L) % L;
+    vg_rect(x0 + (int)((int64_t)w * p / L), y0, 2, h, FOAM);
+  }
 
   int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) k1[n++] = *p; k1[n++] = ' ';
   for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) k1[n++] = *p; k1[n] = 0;
@@ -876,8 +907,8 @@ static void draw_catch_result(void)
   c_encoders(K, Vv);
   static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
-  static const char *const FL[6] = { "DONE", "", "", "", "RETRY", "UNDO" }, *const FLS[6] = { "DONE", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
-  if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, -1);
+  static const char *const FL[6] = { "OKAY", "STRETCH", "", "", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
+  if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, c_stretch && !u_shift ? 1 : -1);
   else c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }
 

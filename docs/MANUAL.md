@@ -118,9 +118,12 @@ The top lane is the groove itself. Its pages:
   SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
   MIX is always knob 1. Every lane has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
-- **CATCH / REC:** REC on HOME records a phrase from the input into a new lane, REC on a lane into that lane; REC
-  again stops on the bar. What you sang or played becomes notes, chords or audio – then fix the key, the octave and
-  the grid, and keep it (DONE), RETRY or UNDO.
+- **CATCH / REC:** REC on HOME records a phrase from the input into a new lane, REC on a lane into that lane. The
+  click always plays while you record (RETRY too). A take is one pattern long: it stops by itself at the pattern's
+  end, or on the nearest bar when you press REC again, and the notes land where you played them in the pattern. What
+  you sang or played becomes notes, chords or audio – then fix the key, the octave and the grid. A line shows where
+  the lane is playing. STRETCH (F2) draws a take shorter than the pattern out over the whole pattern (SNAP still
+  works on it). Keep it (OKAY), RETRY or UNDO.
 - **FOLLOW:** the band listens to an input and follows it: what you play over four bars becomes the key and the
   chords of the next four.
 - **The pedal input:** a footswitch and an expression pedal, set per lane in MENU › CONNECTIONS › PEDAL (the
@@ -138,7 +141,7 @@ The top lane is the groove itself. Its pages:
   REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in
   on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around, UNDO (F5) takes back the last CUT or
-  REVERSE, SOUND (F6) opens TRACKER. Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is. Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
 - **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.
