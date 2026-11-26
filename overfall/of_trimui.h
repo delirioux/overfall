@@ -55,15 +55,15 @@ static void tr_apply(void)
   }
 }
 
-static void trim_open(int l)
+static int trim_load(int l)                       /* TR read for lane l (0: nothing to cut) */
 {
   int smp = PUB.smp[l];
   memset(&TR, 0, sizeof TR);
   TR.l = l; TR.back = u_page;
   if (PUB.role[l] == R_AUDIO && smp >= SM_MAX) {           /* a CATCH take */
-    if (ul_for != l) { toast("ONE MOMENT: THE LAYER IS BEING READ"); return; }
+    if (ul_for != l) { toast("ONE MOMENT: THE LAYER IS BEING READ"); return 0; }
     const of_au *a = &AU[UL.au % AU_SLOTS];
-    if (!a->used || a->copied <= (uint32_t)a->lat + 64) { toast("NOTHING RECORDED TO TRIM"); return; }
+    if (!a->used || a->copied <= (uint32_t)a->lat + 64) { toast("NOTHING RECORDED TO TRIM"); return 0; }
     TR.kind = 1; TR.p = au_pool[UL.au % AU_SLOTS] + a->lat; TR.n = a->copied - (uint32_t)a->lat; TR.rate = a->rate;
     uint32_t ts, te; memcpy(&ts, UL.trim, 4); memcpy(&te, UL.trim + 4, 4);
     TR.a = ts < TR.n ? ts : 0; TR.b = te && te <= TR.n && te > TR.a ? te : TR.n;
@@ -71,8 +71,16 @@ static void trim_open(int l)
     if (!tr_known[smp]) { tr_full_off[smp] = SMP[smp].off; tr_full_len[smp] = SMP[smp].len; tr_full_ls[smp] = SMP[smp].ls; tr_full_le[smp] = SMP[smp].le; tr_known[smp] = 1; }
     TR.kind = 0; TR.smp = smp; TR.p = sm_pool + tr_full_off[smp]; TR.n = tr_full_len[smp]; TR.rate = SMP[smp].rate;
     TR.a = SMP[smp].off - tr_full_off[smp]; TR.b = TR.a + SMP[smp].len;
-  } else { toast(PUB.kit[l] < KIT_MAX ? "A KIT: ITS SAMPLES ARE CUT ALREADY" : "NOTHING RECORDED TO TRIM"); return; }
+  } else { toast(PUB.kit[l] < KIT_MAX ? "A KIT: ITS SAMPLES ARE CUT ALREADY" : "NOTHING RECORDED TO TRIM"); return 0; }
   if (TR.rate <= 0.0f) TR.rate = SR;
+  return 1;
+}
+static int spg_lane(int l);
+static void spg_show(int l);
+static void trim_open(int l)
+{
+  if (spg_lane(l)) { spg_show(l); return; }             /* a SAMPLE lane: its own page does the cutting (26 Nov) */
+  if (!trim_load(l)) return;
   tr_outline();
   u_page = PG_TRIM;
 }
@@ -165,4 +173,138 @@ static void draw_trim(void)
   fkeys(F, 0);
 }
 
+
+/* ---- the SAMPLE page (26 Nov): a sample lane's own page, in place of LAYER – the sample always in view.
+ *   A, B (knobs 3, 4)  where the cut will go – CUT (F4) makes it the sample and zooms onto it
+ *   F1 REC (starts and stops)  F2 PLAY  F3 REVERSE  F4 CUT  F5 UNDO (the last CUT or REVERSE)  F6 SOUND (the deeper page)
+ *   knob 1 VOLUME, knob 2 THRESHOLD (what AUTO CUT, after REC, takes for silence)
+ * After REC it comes back here, the silence already cut off. The whole recording stays until the groove is saved. */
+static struct { int l, smp, autocut; uint32_t v0, v1, ma, mb; int nu; struct { uint32_t a, b, v0, v1; int rev; } u[8]; } SPG = { -1, -1, 0 };
+static int spg_dirty = 1;
+static int spg_lane(int l)
+{
+  return l >= 0 && l < OF_LAYERS && PUB.role[l] && PUB.smp[l] < SM_MAX && (int)PUB.smp[l] < (int)sm_n
+      && PUB.engine[l] != E_GRAIN && !(PUB.kit[l] < KIT_MAX) && PUB.role[l] != R_INPUT;
+}
+static int spg_rev(int l) { return PUB.role[l] == R_AUDIO ? u_tp[l].rev : u_am[l].rev; }
+static void spg_set_rev(int l, int r)
+{
+  if (PUB.role[l] == R_AUDIO) { u_tp[l].rev = r; tp_send(l, 3, (float)r); } else { u_am[l].rev = r; am_send(l, 6, (float)r); }
+}
+static int spg_empty(void) { if (TR.n > 960) return 0; for (uint32_t i = 0; i < TR.n; i++) if (TR.p[i]) return 0; return 1; }
+static void spg_load(int l)
+{
+  if (SPG.l == l && SPG.smp == PUB.smp[l] && TR.kind == 0 && TR.smp == PUB.smp[l]) return;
+  if (!trim_load(l)) { SPG.l = -1; return; }
+  int ac = SPG.autocut && SPG.l == -2;
+  SPG.l = l; SPG.smp = PUB.smp[l]; SPG.nu = 0;
+  if (ac) { tr_auto(); SPG.autocut = 0; }               /* (just recorded: the silence off both ends) */
+  SPG.v0 = TR.a; SPG.v1 = TR.b; SPG.ma = TR.a; SPG.mb = TR.b; spg_dirty = 1;
+}
+static void spg_show(int l) { if (l >= 0 && l < OF_LAYERS) { u_sel = l; u_song = 0; } u_page = PG_LAYER; if (SPG.l != -2) SPG.l = -1; }
+static void spg_after_rec(int l) { SPG.l = -2; SPG.autocut = 1; spg_show(l); }
+static void spg_outline(void)
+{
+  uint32_t w = SPG.v1 > SPG.v0 ? SPG.v1 - SPG.v0 : 1;
+  for (int x = 0; x < TR_W; x++) {
+    uint32_t i0 = SPG.v0 + (uint32_t)((uint64_t)w * x / TR_W), i1 = SPG.v0 + (uint32_t)((uint64_t)w * (x + 1) / TR_W);
+    if (i1 <= i0) i1 = i0 + 1;
+    int lo = 0, hi = 0; uint32_t stp = (i1 - i0) > 256 ? (i1 - i0) / 256 : 1;
+    for (uint32_t i = i0; i < i1 && i < TR.n; i += stp) { int v = TR.p[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    TR.pk[x][0] = (int16_t)lo; TR.pk[x][1] = (int16_t)hi;
+  }
+  spg_dirty = 0;
+}
+static void spg_push(int l)
+{
+  if (SPG.nu == 8) { for (int i = 0; i < 7; i++) SPG.u[i] = SPG.u[i + 1]; SPG.nu = 7; }
+  SPG.u[SPG.nu].a = TR.a; SPG.u[SPG.nu].b = TR.b; SPG.u[SPG.nu].v0 = SPG.v0; SPG.u[SPG.nu].v1 = SPG.v1; SPG.u[SPG.nu].rev = spg_rev(l); SPG.nu++;
+}
+static void spg_marker(int which, float v)
+{
+  int d = v > 0 ? 1 : v < 0 ? -1 : 0; if (!d) return;
+  int acc = u_accel(v); if (acc < 0) acc = -acc;
+  int64_t stp = u_shift ? (int64_t)(TR.rate * 0.001f) : (int64_t)((SPG.v1 - SPG.v0) / TR_W) * acc; if (stp < 1) stp = 1;
+  int64_t x = (int64_t)(which ? SPG.mb : SPG.ma) + d * stp;
+  if (which) { if (x < (int64_t)SPG.ma + 64) x = SPG.ma + 64; if (x > (int64_t)SPG.v1) x = SPG.v1; SPG.mb = (uint32_t)x; }
+  else { if (x < (int64_t)SPG.v0) x = SPG.v0; if (x > (int64_t)SPG.mb - 64) x = (int64_t)SPG.mb - 64; SPG.ma = (uint32_t)x; }
+}
+static int spg_event(const vibe_event *e)
+{
+  int l = u_sel;
+  spg_load(l); if (SPG.l != l) return 0;
+  if (e->type == VIBE_EV_ENCODER) {
+    float t = e->value;
+    if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
+    if (e->id == VE_2) { tr_db += t > 0 ? 1 : t < 0 ? -1 : 0; if (tr_db < -72) tr_db = -72; if (tr_db > -6) tr_db = -6; return 1; }
+    if (e->id == VE_3 || e->id == VE_A) { spg_marker(0, t); return 1; }
+    if (e->id == VE_4 || e->id == VE_B) { spg_marker(1, t); return 1; }
+    return 0;
+  }
+  if (e->type != VIBE_EV_BUTTON || !e->down || u_shift) return 0;
+  switch (e->id) {
+  case VB_F1: lane_rec(l); return 1;
+  case VB_F2: cmd_send(C_PREVIEW, (uint8_t)TR.smp, (uint8_t)TR.smp, 200, 1.0f); return 1;
+  case VB_F3: spg_push(l); spg_set_rev(l, !spg_rev(l)); toast(spg_rev(l) ? "REVERSED: FROM ITS END TO ITS START" : "FORWARD AGAIN"); return 1;
+  case VB_F4:
+    if (SPG.ma == TR.a && SPG.mb == TR.b) { toast("MOVE A AND B (KNOBS 3, 4) FIRST, THEN CUT"); return 1; }
+    spg_push(l); TR.a = SPG.ma; TR.b = SPG.mb; tr_apply();
+    SPG.v0 = TR.a; SPG.v1 = TR.b; spg_dirty = 1;          /* (zoomed onto it) */
+    toast("CUT: THIS IS THE SAMPLE NOW"); return 1;
+  case VB_F5:
+    if (!SPG.nu) { toast("NOTHING TO UNDO"); return 1; }
+    SPG.nu--; TR.a = SPG.u[SPG.nu].a; TR.b = SPG.u[SPG.nu].b; tr_apply();
+    SPG.v0 = SPG.u[SPG.nu].v0; SPG.v1 = SPG.u[SPG.nu].v1; SPG.ma = TR.a; SPG.mb = TR.b; spg_dirty = 1;
+    if (SPG.u[SPG.nu].rev != spg_rev(l)) spg_set_rev(l, SPG.u[SPG.nu].rev);
+    toast("UNDONE"); return 1;
+  case VB_F6: lpage_key(VB_K1); return 1;               /* SOUND: TAPE or TRACKER, the deeper page */
+  default: return 0;
+  }
+}
+static void draw_spg(void)
+{
+  int l = u_sel;
+  spg_load(l);
+  char t[48]; int n = 0;
+  if (SPG.l != l) { lp_title("SAMPLE", l); vg_text("READING...", 240, 140, VG_MED, DIM, VG_CENTER); return; }
+  lp_title("SAMPLE", l);
+  if (spg_dirty) spg_outline();
+  const int X0 = 10, Y0 = 54, H = 140, mid = Y0 + H / 2;
+  vg_rect(X0, Y0, TR_W, H, WELL);
+  if (spg_empty()) {
+    vg_text("EMPTY", 240, Y0 + 40, VG_BIG, DIM, VG_CENTER);
+    vg_text("BOTH START AND STOP WITH REC", 240, Y0 + 80, VG_MED, TEXT2, VG_CENTER);
+  } else {
+    uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT], w = SPG.v1 > SPG.v0 ? SPG.v1 - SPG.v0 : 1;
+    int rev = spg_rev(l);
+    int xa = X0 + (int)((uint64_t)(SPG.ma - SPG.v0) * TR_W / w), xb = X0 + (int)((uint64_t)(SPG.mb - SPG.v0) * TR_W / w);
+    int sa = X0 + (int)(((int64_t)TR.a - (int64_t)SPG.v0) * TR_W / (int64_t)w), sb = X0 + (int)(((int64_t)TR.b - (int64_t)SPG.v0) * TR_W / (int64_t)w);
+    for (int x = 0; x < TR_W; x++) {
+      int src = rev ? TR_W - 1 - x : x;                  /* (reversed: drawn as it plays) */
+      int lo = TR.pk[src][0] * (H / 2 - 2) / 32768, hi = TR.pk[src][1] * (H / 2 - 2) / 32768;
+      int xx = X0 + x, in = xx >= sa && xx < sb;
+      vg_rect(xx, mid - hi, 1, hi - lo + 1, in ? col : LINE);
+    }
+    if (rev) { int t2 = xa; xa = X0 + X0 + TR_W - xb; xb = X0 + X0 + TR_W - t2; }
+    vg_rect_a(X0, Y0, xa - X0, H, BG, 0.5f);
+    vg_rect_a(xb, Y0, X0 + TR_W - xb, H, BG, 0.5f);
+    vg_rect(xa, Y0, 2, H, FOAM); vg_rect(xb - 2, Y0, 2, H, FOAM);
+    vg_text("A", xa + 4, Y0 + 2, VG_BOLD, FOAM, VG_LEFT); vg_text("B", xb - 4, Y0 + 2, VG_BOLD, FOAM, VG_RIGHT);
+    if (rev) vg_text("REVERSED", X0 + TR_W - 4, Y0 + H - 16, VG_SMALL, TEAL, VG_RIGHT);
+  }
+  /* its name and its length, on the title line */
+  { const char *nm = sm_name[TR.smp % SM_MAX]; while (*nm && n < 20) t[n++] = *nm++; t[n++] = ' '; t[n++] = ' '; tr_time(t + n, TR.b - TR.a); }
+  t[n + (int)strlen(t + n)] = 0;
+  vg_text(t, 240, Y0 + H + 6, VG_SMALL, TEXT2, VG_CENTER);
+  static char kv[4][16];
+  if (u_level[l] <= 0.001f) { kv[0][0] = '-'; kv[0][1] = 'I'; kv[0][2] = 'N'; kv[0][3] = 'F'; kv[0][4] = 0; }
+  else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, kv[0]); int m = (int)strlen(kv[0]); kv[0][m] = ' '; kv[0][m + 1] = 'd'; kv[0][m + 2] = 'B'; kv[0][m + 3] = 0; }
+  vg_itoa(tr_db, kv[1]); { int m = (int)strlen(kv[1]); kv[1][m++] = ' '; kv[1][m++] = 'D'; kv[1][m++] = 'B'; kv[1][m] = 0; }
+  tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb);
+  const char *K[4] = { "VOLUME", "THRESHOLD", "START (A)", "END (B)" };
+  const char *V[4] = { kv[0], kv[1], kv[2], kv[3] };
+  knobs4(K, V, 0xF);
+  const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "SOUND" };
+  fkeys(F, 0);
+}
 #endif

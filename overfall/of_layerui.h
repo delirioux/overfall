@@ -297,9 +297,13 @@ static void draw_spec_box(int x, int y, int w, int h, uint32_t col)
 }
 
 /* ---- page 1 ---------------------------------------------------------------------------------------------------- */
+static int spg_lane(int l);
+static int spg_event(const vibe_event *e);
+static void draw_spg(void);
 static int layer_event(const vibe_event *e)
 {
   int l = u_sel;
+  if (spg_lane(l) && spg_event(e)) return 1;            /* a sample lane: the SAMPLE page (of_trimui.h) */
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : t < 0 ? -1 : 0;
     if (e->id == VE_DATA) return 0;                     /* (the layer, as on the main page) */
@@ -332,6 +336,7 @@ static int layer_event(const vibe_event *e)
 static void draw_layer(void)
 {
   int l = u_sel;
+  if (spg_lane(l)) { draw_spg(); return; }
   lp_title("LAYER", l);
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
   if (!PUB.role[l]) { vg_text("AN EMPTY SLOT", 240, 130, VG_BOLD, FAINT, VG_CENTER); return; }

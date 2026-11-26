@@ -187,6 +187,7 @@ static void sample_lane_add(void)
   u_page = PG_LAYER;
   toast("A SAMPLE LANE: REC RECORDS INTO IT");
 }
+static void spg_after_rec(int l);                        /* (of_trimui.h) */
 static void lane_sample_done(void)
 {
   int l = c_target;
@@ -207,9 +208,8 @@ static void lane_sample_done(void)
   sample_into(l, idx, AS_LOOP, bc, PUB.bpm);
   wr_save(idx);
   PUB.smp[l] = (uint8_t)idx;                             /* (ahead of the audio flow: TRIM reads it now) */
-  u_page = PG_LAYER;                                     /* (TRIM's BACK: the lane's page) */
-  trim_open(l);                                          /* the cut at once */
-  toast("RECORDED: CUT IT HERE (A, B)");
+  spg_after_rec(l);                                      /* (the SAMPLE page: silence cut off, A and B ready) */
+  toast("RECORDED: SET A AND B, THEN CUT");
 }
 
 /* IMPORT (MENU, 25 Nov): a WAV from the media as a new audio lane – as a REC take: a loop of 1, 2, 4 or 8 bars, then TRIM */
