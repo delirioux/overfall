@@ -970,7 +970,7 @@ static void draw_samples(void)
     vg_text(sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", 310, 194, VG_SMALL, TEAL, VG_LEFT);
   } else {
     vg_text(sb_path[0] ? "A FOLDER: ENTER OPENS IT" : "A SOURCE: ENTER OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
-    of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "WAV FILES ONLY; NONE ARE NEEDED", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
+    of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
     if (sb_imp) vg_text("IT BECOMES A NEW LANE", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }
 
