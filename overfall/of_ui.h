@@ -1564,8 +1564,12 @@ static void draw_padmode(void)
   }
 }
 
+static float u_flash[OF_LAYERS];         /* each lane's flash: 1 on a note, fading (~0.15 s) */
 static void update_leds(void)
 {
+  { static uint8_t seen[OF_LAYERS]; static uint64_t at; uint64_t now = vibe_frames();
+    float k = vd_exp2(-(float)(now - at) / (SR * 0.05f)); at = now;   /* (by the time gone, whatever the frame rate) */
+    for (int p = 0; p < OF_LAYERS; p++) { u_flash[p] *= k; uint8_t h = PUB.hits[p]; if (h != seen[p]) { seen[p] = h; u_flash[p] = 1.0f; } } }
   if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_EDIT && !u_shift) { edit_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
@@ -1579,7 +1583,7 @@ static void update_leds(void)
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT];
         if (u_solo[p]) lv = (vibe_frames() / (uint64_t)(SR * 0.4f)) & 1 ? 1.0f : 0.6f;   /* soloed: pulses */
         else if (u_mute[p] || any) lv = 0.1f;            /* muted, or out for another's solo: dim */
-        else lv = 0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f); }   /* plays: with its level */
+        else lv = 0.3f + 0.7f * u_flash[p]; }            /* plays: a flash on every note, fading */
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
     else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }

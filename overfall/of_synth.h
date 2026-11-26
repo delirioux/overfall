@@ -351,6 +351,7 @@ static float pump_env;                 /* PUMP: 1 at a kick, falls straight to 0
 static void voice_on(int layer, int note, float vel, int32_t gate_samples, int held)
 {
   of_layer *ly = &S.L[layer];
+  if (layer < OF_LAYERS) PUB.hits[layer]++;              /* (a note: its pad flashes) */
   if ((ly->role == R_DRUMS || ly->patch.engine == E_DRUM) && drum_type(note) == D_KICK) pump_env = 1.0f;   /* PUMP: any kick – the drum synth's or a sample kit's */
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
   if (ly->patch.engine == E_PHYS && pm_nature(ly->patch.p.pm.type)) {   /* nature: one voice a layer, the next note takes it over */

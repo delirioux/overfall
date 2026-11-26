@@ -498,6 +498,7 @@ typedef struct {
   volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
   volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
   volatile float rev[OF_LAYERS], dly[OF_LAYERS];   /* the sends (26 Nov: for the DAW) */
+  volatile uint8_t hits[OF_LAYERS];     /* counts each lane's notes as they start (the pads flash on them, 26 Nov) */
   volatile uint8_t root, scale, chord_deg, next_deg, seventh, mvol;
   volatile uint8_t chord_bar, next_bar, hx[OF_MAXBARS], hq[OF_MAXBARS], hcolour;   /* the chords' colour, for the screen */
   volatile int32_t step;                 /* 0..OF_CYCLE-1, -1 stopped */
