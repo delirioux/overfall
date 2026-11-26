@@ -103,8 +103,8 @@ The top lane is the groove itself. Its pages:
 - **Pads:** they play the selected lane. With GROOVE selected they mute (tap) and solo (hold) the lanes; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page. Holding SHIFT lights the pads in the patterns'
-  colours – by their TEMPO: grey SAME, indigo slow (to 90), lime medium (to 120), magenta fast – the same colours
-  as on PATTERNS and CHAIN.
+  colours: one colour per TEMPO, so every pattern at the same tempo has the same colour (grey: SAME; the tempos used,
+  slowest first: indigo, lime, magenta, ice, coral, gold) – the same colours as on PATTERNS and CHAIN.
 - **HAND PLAY:** playing a lane yourself takes its part over for a while; the band goes on around you.
 - **LIVE (F3):** one map of pads – FILLS (roll, toms, kicks, a crash), DROPS (drums, bass, both, the band: a tap is a
   bar, a double tap holds it, a tap again ends it at once), MOVES (riser, build-up, filter sweep, tape stop) and

@@ -96,14 +96,22 @@ static void scene_pad(int pad, int down)
   pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
 }
 
-/* a pattern's colour (26 Nov), by its TEMPO – none of the lanes' colours: SAME steel, slow indigo, medium lime, fast magenta.
+/* a pattern's colour (26 Nov): one colour per TEMPO – every pattern at the same tempo the same colour, none of the lanes'
+   colours. SAME steel; the tempos used, slowest first: indigo, lime, magenta, ice, coral, gold (then round again).
    The pads (SHIFT held, PATTERNS, CHAIN) and the screen's PATTERNS and CHAIN the same */
 static uint32_t pt_col(int k)
 {
+  static const uint32_t TC[6] = { 0x5040FF, 0xB6F22E, 0xFF3CD2, 0xBFE9FF, 0xFF8A80, 0xC9A227 };
   k %= PT_N;
   if (!(PT[k]._r & PT_TEMPO)) return 0x8796A0;
-  float b = PT[k].h.bpm;
-  return b <= 90.0f ? 0x5040FF : b <= 120.0f ? 0xB6F22E : 0xFF3CD2;
+  int b = (int)(PT[k].h.bpm + 0.5f), rank = 0, seen[PT_N], ns = 0;
+  for (int q = 0; q < PT_N; q++) if (PT[q].used && (PT[q]._r & PT_TEMPO)) {   /* the other tempos below this one, each once */
+    int v = (int)(PT[q].h.bpm + 0.5f), dup = 0;
+    if (v >= b) continue;
+    for (int i = 0; i < ns; i++) if (seen[i] == v) dup = 1;
+    if (!dup) { seen[ns++] = v; rank++; }
+  }
+  return TC[rank % 6];
 }
 static void pt_leds(void)
 {
