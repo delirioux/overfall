@@ -1564,8 +1564,17 @@ static void draw_padmode(void)
 }
 
 static float u_flash[OF_LAYERS];         /* each lane's flash: 1 on a note, fading (~0.15 s) */
+static int c_input, c_target; static uint8_t c_smp;   /* (of_catchui.h: the input REC takes, the lane it records into) */
+/* a SAMPLE lane picked (or recording): its line open – you hear what you play before and during REC (26 Nov) */
+static void mon_sync(void)
+{
+  int l = c_smp && c_target >= 0 ? c_target : (!u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel] && PUB.smp[u_sel] < SM_MAX && PUB.engine[u_sel] != E_GRAIN ? u_sel : -1);
+  static int was = -2, was_in = -1;
+  if (l != was || c_input != was_in) { was = l; was_in = c_input; cmd_send(C_MONITOR, 0, (uint8_t)(l < 0 ? 255 : l), 2, (float)c_input); }
+}
 static void update_leds(void)
 {
+  mon_sync();
   { static uint8_t seen[OF_LAYERS]; static uint64_t at; uint64_t now = vibe_frames();
     float k = vd_exp2(-(float)(now - at) / (SR * 0.05f)); at = now;   /* (by the time gone, whatever the frame rate) */
     for (int p = 0; p < OF_LAYERS; p++) { u_flash[p] *= k; uint8_t h = PUB.hits[p]; if (h != seen[p]) { seen[p] = h; u_flash[p] = 1.0f; } } }

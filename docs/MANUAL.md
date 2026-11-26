@@ -129,7 +129,9 @@ The top lane is the groove itself. Its pages:
 ## Samples and audio
 
 - **IMPORT** (MENU): a WAV from your media as a new lane, then TRIM.
-- **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it. A loop follows the tempo; a hit plays as
+- **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it. While a sample lane is picked its input
+  is open: you hear what you play before and during REC, through the lane (its level, mute and place). With a mic on
+  speakers, use headphones or keep it down. A loop follows the tempo; a hit plays as
   it is; one sample across the keys plays as a bass, chords, a pad, a lead.
 - **TRIM:** cut a sample or a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.

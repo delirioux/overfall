@@ -37,6 +37,7 @@ typedef struct { uint8_t layer, note, vel; int32_t delay, gate; } of_pending;
 #define PEND_PUMP 254                     /* (layer) not a note: a muted kick's pump */
 #define PEND_N 512
 static of_pending pend[PEND_N];
+static int8_t a_mon_lane = -1; static uint8_t a_mon_in;   /* a SAMPLE lane picked: its input heard through it, before and during REC (26 Nov) */
 static int pend_n;
 
 static uint8_t a_playing = 1;          /* the audio flow's own transport state */
@@ -1004,7 +1005,9 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break;
-  case C_MONITOR: { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
+  case C_MONITOR:
+    if (m->b == 2) { a_mon_lane = m->a < OF_LAYERS ? (int8_t)m->a : -1; a_mon_in = (uint8_t)(m->f > 0.5f); break; }   /* (b 2: a sample lane's open line) */
+    { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
   case C_FOLLOW: if (m->layer == 1) { LV2.follow = m->a; if (m->a) LV.follow = 0; } else { LV.follow = m->a; if (m->a) LV2.follow = 0; } fw_reset(); break;   /* (layer: the channel; one follows at most) */
   case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:
@@ -1474,6 +1477,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
     if (lv_on) live_tick(in, in2, s0, m, lbuf[lv_slot]);
     if (LV2.on && S.L[LV2.slot].role == R_INPUT && !(lv_on && LV2.slot == lv_slot)) live2_tick(in, in2, s0, m, lbuf[LV2.slot]);   /* LIVE 2 */
+    if (a_mon_lane >= 0 && S.L[a_mon_lane].role && !lv_on && !(LV2.on && S.L[LV2.slot].role == R_INPUT)) {   /* the open line (an input lane
+                                                            already lets you hear the input: not twice) – through the lane: its level, mute, place */
+      const float *src = a_mon_in ? in2 : in;
+      if (src) for (int k = 0; k < m; k++) lbuf[a_mon_lane][k] += src[s0 + k];
+    }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
       if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, lbuf[i], m, rp, sps); }
