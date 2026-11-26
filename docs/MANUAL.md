@@ -111,7 +111,8 @@ The top lane is the groove itself. Its pages:
 ## Inputs: you in the band
 
 - **INPUT lanes:** ADD › INPUT puts IN 1 or IN 2 in the mixer as a lane (two at most, or IN 1 + 2 in stereo), with
-  TYPE for LINE, MIC or HI-Z (a guitar).
+  TYPE for LINE, MIC or HI-Z (a guitar). The FEEDBACK guard watches it too: when the speakers start to howl into the
+  mic, the lane goes down 20 dB for a moment (FEEDBACK on the screen).
 - **Pedals:** sixteen, up to ten on a board, each kind once, in the order you set – FILTER, DRIVE, FUZZ, CHORUS,
   FLANGER, TAPE, CRUSH; for a voice AUTOTUNE (to the key or chromatic), HARMONY (one to three voices on the chords) and
   VOCODER (your voice shaping the band's chords); for a guitar AMP (CLEAN, CRUNCH, LEAD: a valve amp and its speaker),
