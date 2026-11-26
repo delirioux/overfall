@@ -463,7 +463,8 @@ static void c_open(void)
 static void c_arm(void)
 {
   float g = vd_exp2(c_gain_db / 6.0206f);
-  cmd_send(C_CT_ARM, 0, (uint8_t)c_bars, (uint8_t)(c_band | (c_input << 1) | (c_click << 2)), g);
+  int cnt = c_lane_mode && !c_smp;                      /* a TAKE: 1 2 3 4 first, also with the band running (26 Nov) */
+  cmd_send(C_CT_ARM, 0, (uint8_t)c_bars, (uint8_t)(c_band | (c_input << 1) | (c_click << 2) | (cnt << 3)), g);
   A.stage = 0;
   u_playing = 1;
 }
@@ -808,6 +809,12 @@ static void draw_catch_rec(int st)
     vg_text(buf, x0 + w * b / bars + 4, y0 + 2, VG_SMALL, cur ? TEAL : (st == CT_REC && b < CT.bars_done ? DIM : FAINT), VG_LEFT);
   }
   if (st == CT_IDLE || st == CT_WAIT || st == CT_COUNT) {
+    if (st == CT_COUNT && PUB.step >= 0) {               /* the count-in, big: 1 2 3 4 */
+      int bt = 0; for (int s = 0; s <= PUB.step % g_bl; s++) bt += mt_beat(s);   /* (the METER's beats: the clicks) */
+      char cb[4]; vg_itoa(bt < 1 ? 1 : bt, cb);
+      vg_text(cb, 240, 96, VG_BIG, WARN, VG_CENTER);
+      vg_text("RECORDING STARTS ON THE NEXT 1", 240, 150, VG_SMALL, DIM, VG_CENTER);
+    }
     if (st == CT_IDLE) {
       vg_text("SING OR PLAY", 240, 104, VG_BIG, FOAM, VG_CENTER);   /* (what to do, big; how it goes is on the cheat sheet) */
       vg_text("REC", 240, 150, VG_BOLD, HOT, VG_CENTER);

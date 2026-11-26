@@ -1106,7 +1106,7 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.swing = vd_clamp(m->f, 0.0f, 1.0f);
     break;
   case C_CT_ARM:
-    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing); ct_click = (m->b >> 2) & 1;
+    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing && !((m->b >> 3) & 1)); ct_click = (m->b >> 2) & 1;   /* (bit 3: a count-in bar always – a TAKE, 26 Nov) */
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
     break;
   case C_CT_STOP: ct_stop(); if (!a_playing) ct_stop_now(); break;   /* (nothing playing: no bar line to wait for) */
