@@ -274,10 +274,29 @@ static void set_pan(int li, float v)   { u_pan[li] = vd_clamp(v, -1.0f, 1.0f); c
    the lanes and a mixer controller (the host's profiles) moves them; what Overfall does itself goes back (daw_sync).
    The ids are for ever: never renumber or rename them. */
 #define DAW_W 4
-#define DAW_N (OF_LAYERS * DAW_W + 1)
+#define DAW_MIX (OF_LAYERS * DAW_W + 1)  /* mix_1_level .. mix_16_solo, mix_select: the first 65, as they were */
+/* 26 Nov: every lane's place in Siren Space, its sends, PUMP and ENERGY; the room, the master, swing, the LIVE fade,
+   EVOLVE and the pattern that plays next – 249 of the SDK's 256. Appended: the first 65 keep their places and ids. */
+#define DAW_LW 11
+#define DAW_G 8
+#define DAW_N (DAW_MIX + OF_LAYERS * DAW_LW + DAW_G)
 static vibe_param daw_list[DAW_N];
-static char daw_id[DAW_N][16], daw_nm[DAW_N][20];
+static char daw_id[DAW_N][20], daw_nm[DAW_N][24];
 static const char *daw_grp[DAW_N];
+static void sp_set(int l, int what, float v);
+static void set_pump(int li, float v);
+static void set_energy(int li, float v);
+static int lv_fade;
+static void daw_name(int j, const char *pre, const char *ln, const char *post, const char *npost)   /* id pre+N+post, name "Lane N"+npost */
+{
+  char *s = daw_id[j], *n = daw_nm[j]; int k = 0;
+  for (const char *q = pre; *q; q++) s[k++] = *q;
+  for (const char *q = ln; *q; q++) s[k++] = *q;
+  for (const char *q = post; *q; q++) s[k++] = *q; s[k] = 0;
+  k = 0; for (const char *q = "Lane "; *q; q++) n[k++] = *q;
+  for (const char *q = ln; *q; q++) n[k++] = *q;
+  for (const char *q = npost; *q; q++) n[k++] = *q; n[k] = 0;
+}
 static void daw_init(void)
 {
   static const char *const W[DAW_W] = { "level", "pan", "mute", "solo" }, *const WN[DAW_W] = { " Level", " Pan", " Mute", " Solo" };
@@ -285,37 +304,138 @@ static void daw_init(void)
   static const char *const ONOFF[2] = { "OFF", "ON" };
   static const char *const LN[OF_LAYERS] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
   for (int t = 0; t < OF_LAYERS; t++) for (int w = 0; w < DAW_W; w++) {
-    int j = t * DAW_W + w, k = 0;
-    char *s = daw_id[j], *n = daw_nm[j];
-    for (const char *q = "mix_"; *q; q++) s[k++] = *q;
-    for (const char *q = LN[t]; *q; q++) s[k++] = *q;
-    s[k++] = '_'; for (const char *q = W[w]; *q; q++) s[k++] = *q; s[k] = 0;
-    k = 0; for (const char *q = "Lane "; *q; q++) n[k++] = *q;
-    for (const char *q = LN[t]; *q; q++) n[k++] = *q;
-    for (const char *q = WN[w]; *q; q++) n[k++] = *q; n[k] = 0;
-    daw_list[j] = (vibe_param){ s, n, w == 1 ? -1.0f : 0.0f, 1.0f, w == 0 ? 0.8f : 0.0f, "", w >= 2 ? 2 : 0, w >= 2 ? ONOFF : 0 };
+    int j = t * DAW_W + w;
+    char post[8] = "_"; { int k = 1; for (const char *q = W[w]; *q; q++) post[k++] = *q; post[k] = 0; }
+    daw_name(j, "mix_", LN[t], post, WN[w]);
+    daw_list[j] = (vibe_param){ daw_id[j], daw_nm[j], w == 1 ? -1.0f : 0.0f, 1.0f, w == 0 ? 0.8f : 0.0f, "", w >= 2 ? 2 : 0, w >= 2 ? ONOFF : 0 };
     daw_grp[j] = G[w];
   }
-  daw_list[DAW_N - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
-  daw_grp[DAW_N - 1] = "MIX \xc2\xb7 LANE";
+  daw_list[DAW_MIX - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
+  daw_grp[DAW_MIX - 1] = "MIX \xc2\xb7 LANE";
+  /* the lanes' place, sends, pump, energy */
+  static const char *const LP[DAW_LW] = { "space_", "space_", "space_", "space_", "space_", "space_", "space_", "send_", "send_", "lane_", "lane_" };
+  static const char *const LS[DAW_LW] = { "_angle", "_distance", "_height", "_width", "_move", "_speed", "_depth", "_reverb", "_delay", "_pump", "_energy" };
+  static const char *const LNM[DAW_LW] = { " Angle", " Distance", " Height", " Width", " Move", " Speed", " Depth", " Reverb", " Delay", " Pump", " Energy" };
+  static const char *const LG[DAW_LW] = { "SPACE \xc2\xb7 ANGLE", "SPACE \xc2\xb7 DISTANCE", "SPACE \xc2\xb7 HEIGHT", "SPACE \xc2\xb7 WIDTH",
+    "SPACE \xc2\xb7 MOVE", "SPACE \xc2\xb7 SPEED", "SPACE \xc2\xb7 DEPTH", "SENDS \xc2\xb7 REVERB", "SENDS \xc2\xb7 DELAY", "LANE \xc2\xb7 PUMP", "LANE \xc2\xb7 ENERGY" };
+  static const char *SPN[8];
+  for (int r = 0; r < 8; r++) SPN[r] = SP_BNAME[SP_ORDER[r]];   /* (SPEED slow to fast) */
+  for (int t = 0; t < OF_LAYERS; t++) for (int w = 0; w < DAW_LW; w++) {
+    int j = DAW_MIX + t * DAW_LW + w;
+    daw_name(j, LP[w], LN[t], LS[w], LNM[w]);
+    vibe_param p = { daw_id[j], daw_nm[j], 0.0f, 1.0f, 0.0f, "", 0, 0 };
+    switch (w) {
+    case 0: p.min = -180.0f; p.max = 180.0f; p.unit = "\xc2\xb0"; break;
+    case 1: p.def = 0.15f; break;
+    case 2: p.min = -1.0f; break;
+    case 4: p.max = (float)(MV_COUNT - 1); p.steps = MV_COUNT; p.choices = MOVE_NAME; break;
+    case 5: p.max = 7.0f; p.def = 1.0f; p.steps = 8; p.choices = SPN; break;
+    case 6: p.def = 0.5f; break;
+    case 7: p.def = 0.15f; break;
+    case 8: p.def = 0.1f; break;
+    case 10: p.def = 0.5f; break;
+    default: break;
+    }
+    daw_list[j] = p; daw_grp[j] = LG[w];
+  }
+  /* the whole groove */
+  static const char *const FADES[5] = { "CUT", "1 BEAT", "2 BEATS", "1 BAR", "2 BARS" };
+  int g = DAW_MIX + OF_LAYERS * DAW_LW;
+  daw_list[g + 0] = (vibe_param){ "master", "Master", -100.0f, 0.0f, 0.0f, "dB", 0, 0 };
+  daw_list[g + 1] = (vibe_param){ "room_size", "Room Size", 0.0f, 1.0f, 0.64f, "", 0, 0 };
+  daw_list[g + 2] = (vibe_param){ "room_tone", "Room Tone", 0.0f, 1.0f, 0.5f, "", 0, 0 };
+  daw_list[g + 3] = (vibe_param){ "room_amount", "Room Amount", 0.0f, 1.0f, 0.8f, "", 0, 0 };
+  daw_list[g + 4] = (vibe_param){ "swing", "Swing", 0.0f, 1.0f, 0.0f, "", 0, 0 };
+  daw_list[g + 5] = (vibe_param){ "live_fade", "Live Fade", 0.0f, 4.0f, 3.0f, "", 5, FADES };
+  daw_list[g + 6] = (vibe_param){ "evolve", "Evolve", 0.0f, 1.0f, 0.0f, "", 2, ONOFF };
+  daw_list[g + 7] = (vibe_param){ "pattern", "Pattern", 1.0f, (float)PT_N, 1.0f, "", PT_N, LN };
+  for (int k = 0; k < DAW_G; k++) daw_grp[g + k] = k == 0 ? "GROOVE \xc2\xb7 MASTER" : k <= 3 ? "GROOVE \xc2\xb7 ROOM" : "GROOVE";
   vibe_params(daw_list, DAW_N);
   vibe_param_groups(daw_grp);
 }
 static float daw_of(int j)
 {
-  if (j == DAW_N - 1) return (float)(u_sel + 1);
-  int t = j / DAW_W, w = j % DAW_W;
-  return w == 0 ? PUB.level[t] : w == 1 ? PUB.pan[t] : w == 2 ? (float)(PUB.mute[t] != 0) : (float)(PUB.solo[t] != 0);
+  if (j == DAW_MIX - 1) return (float)(u_sel + 1);
+  if (j < DAW_MIX) {
+    int t = j / DAW_W, w = j % DAW_W;
+    return w == 0 ? PUB.level[t] : w == 1 ? PUB.pan[t] : w == 2 ? (float)(PUB.mute[t] != 0) : (float)(PUB.solo[t] != 0);
+  }
+  int k = j - DAW_MIX;
+  if (k < OF_LAYERS * DAW_LW) {
+    int t = k / DAW_LW, w = k % DAW_LW;
+    switch (w) {
+    case 0: return PUB.spb_az[t];
+    case 1: return PUB.spb_dist[t];
+    case 2: return PUB.spb_h[t];
+    case 3: return PUB.width[t];
+    case 4: return (float)(PUB.spb_move[t] % MV_COUNT);
+    case 5: { int r = 0; for (int q = 0; q < 8; q++) if (SP_ORDER[q] == PUB.spb_bars[t] % 8) r = q; return (float)r; }
+    case 6: return PUB.spb_depth[t];
+    case 7: return PUB.rev[t];
+    case 8: return PUB.dly[t];
+    case 9: return PUB.pump[t];
+    default: return PUB.energy[t];
+    }
+  }
+  switch (k - OF_LAYERS * DAW_LW) {
+  case 0: return -0.5f * (float)PUB.mvol;
+  case 1: return ROOM_SIZE;
+  case 2: return ROOM_TONE;
+  case 3: return SP_AMT;
+  case 4: return PUB.swing;
+  case 5: return (float)lv_fade;
+  case 6: return (float)(PUB.composer == CM_EVOLVES);
+  default: return (float)((PUB.pt_cue >= 0 ? PUB.pt_cue : PUB.pt_cur >= 0 ? PUB.pt_cur : 0) + 1);   /* (cued: the one coming) */
+  }
 }
 static void daw_param(int j, float v)                    /* the DAW's automation or a mixer controller */
 {
   if (j < 0 || j >= DAW_N) return;
-  if (j == DAW_N - 1) { int l = (int)(v + 0.5f) - 1; if (l >= 0 && l < OF_LAYERS && PUB.role[l]) { u_sel = l; u_song = 0; } return; }
-  int t = j / DAW_W, w = j % DAW_W;
-  if (w == 0) set_level(t, v);
-  else if (w == 1) set_pan(t, v);
-  else if (w == 2) { u_mute[t] = v >= 0.5f; cmd_send(C_MUTE, (uint8_t)t, u_mute[t], 0, 0.0f); }
-  else { u_solo[t] = v >= 0.5f; cmd_send(C_SOLO, (uint8_t)t, u_solo[t], 0, 0.0f); }
+  if (j == DAW_MIX - 1) { int l = (int)(v + 0.5f) - 1; if (l >= 0 && l < OF_LAYERS && PUB.role[l]) { u_sel = l; u_song = 0; } return; }
+  if (j < DAW_MIX) {
+    int t = j / DAW_W, w = j % DAW_W;
+    if (w == 0) set_level(t, v);
+    else if (w == 1) set_pan(t, v);
+    else if (w == 2) { u_mute[t] = v >= 0.5f; cmd_send(C_MUTE, (uint8_t)t, u_mute[t], 0, 0.0f); }
+    else { u_solo[t] = v >= 0.5f; cmd_send(C_SOLO, (uint8_t)t, u_solo[t], 0, 0.0f); }
+    return;
+  }
+  int k = j - DAW_MIX;
+  if (k < OF_LAYERS * DAW_LW) {
+    int t = k / DAW_LW, w = k % DAW_LW;
+    /* (each also written to PUB at once, so daw_sync doesn't send the old value back before the audio flow has it) */
+    switch (w) {
+    case 0: PUB.spb_az[t] = vd_clamp(v, -180.0f, 180.0f); sp_set(t, 0, PUB.spb_az[t]); break;
+    case 1: PUB.spb_dist[t] = vd_clamp(v, 0.0f, 1.0f); sp_set(t, 1, PUB.spb_dist[t]); break;
+    case 2: PUB.spb_h[t] = vd_clamp(v, -1.0f, 1.0f); sp_set(t, 2, PUB.spb_h[t]); break;
+    case 3: PUB.width[t] = vd_clamp(v, 0.0f, 1.0f); sp_set(t, 6, PUB.width[t]); break;
+    case 4: { int m = (int)(v + 0.5f); if (m < 0) m = 0; if (m >= MV_COUNT) m = MV_COUNT - 1; PUB.spb_move[t] = (uint8_t)m; sp_set(t, 3, (float)m); break; }
+    case 5: { int r = (int)(v + 0.5f); if (r < 0) r = 0; if (r > 7) r = 7; PUB.spb_bars[t] = SP_ORDER[r]; sp_set(t, 4, (float)SP_ORDER[r]); break; }
+    case 6: PUB.spb_depth[t] = vd_clamp(v, 0.0f, 1.0f); sp_set(t, 5, PUB.spb_depth[t]); break;
+    case 7: PUB.rev[t] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)t, 0, 0, PUB.rev[t]); break;
+    case 8: PUB.dly[t] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)t, 1, 0, PUB.dly[t]); break;
+    case 9: set_pump(t, v); PUB.pump[t] = u_pump[t]; break;
+    default: set_energy(t, v); PUB.energy[t] = u_energy[t]; break;
+    }
+    return;
+  }
+  switch (k - OF_LAYERS * DAW_LW) {
+  case 0: { int m = (int)(-v * 2.0f + 0.5f); if (m < 0) m = 0; if (m > 200) m = 200; PUB.mvol = (uint8_t)m; cmd_send(C_MASTER, 0, (uint8_t)m, 0, 0.0f); break; }
+  case 1: ROOM_SIZE = vd_clamp(v, 0.0f, 1.0f); break;   /* (the room isn't saved from the DAW: the DAW keeps its automation) */
+  case 2: ROOM_TONE = vd_clamp(v, 0.0f, 1.0f); break;
+  case 3: SP_AMT = vd_clamp(v, 0.0f, 1.0f); break;
+  case 4: PUB.swing = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, PUB.swing); break;
+  case 5: { int f = (int)(v + 0.5f); lv_fade = f < 0 ? 0 : f > 4 ? 4 : f; break; }
+  case 6: { int on = v >= 0.5f;
+    if (on == (PUB.composer == CM_EVOLVES)) break;
+    if (on && PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f);   /* (as F5: EVOLVE leaves the chain) */
+    PUB.composer = on ? CM_EVOLVES : CM_HOLDS; cmd_send(C_COMPOSER, 0, PUB.composer, 0, 0.0f); break; }
+  default: { int p = (int)(v + 0.5f) - 1; if (p < 0 || p >= PT_N) break;
+    int now = PUB.pt_cue >= 0 ? PUB.pt_cue : PUB.pt_cur;
+    int used; { VIBE_ACQUIRE(); used = PT[p].used != 0; }
+    if (p != now && used) { PUB.pt_cue = (int8_t)p; cmd_send(C_PAT, 0, PO_CUE, (uint8_t)p, 0.0f); }   /* (from the next bar) */
+    break; }
+  }
 }
 static void daw_sync(void)                               /* what Overfall changed itself: to the DAW (only what differs) */
 {

@@ -79,7 +79,7 @@ static void publish_session(void)
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
     PUB.spb_move[i] = ly->sp_move; PUB.spb_bars[i] = ly->sp_bars; PUB.width[i] = ly->width;
-    PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
+    PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY]; PUB.rev[i] = ly->rev; PUB.dly[i] = ly->dly;
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
     PUB.feel[i][f] = S.L[i].feel[f];
@@ -794,7 +794,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_AT: a_at[li] = vd_clamp(m->f, 0.0f, 1.0f);
     if (midi_out_on(li)) vibe_midi_send((uint8_t)(0xD0 | (MS.lay_ch[li] & 15)), (uint8_t)(a_at[li] * 127.0f), 0);
     break;
-  case C_SEND: if (m->a == 0) ly->rev = vd_clamp(m->f, 0.0f, 1.0f); else ly->dly = vd_clamp(m->f, 0.0f, 1.0f); break;
+  case C_SEND: if (m->a == 0) { ly->rev = vd_clamp(m->f, 0.0f, 1.0f); PUB.rev[li] = ly->rev; } else { ly->dly = vd_clamp(m->f, 0.0f, 1.0f); PUB.dly[li] = ly->dly; } break;
   case C_CTL_RESET:                                      /* CC 121: the controllers back, the bend range kept */
     a_bend[li] = 0.0f; a_mod[li] = 0.0f; a_at[li] = 0.0f; ly->expr_cut = 0.0f;
     if (ly->sustain) { ly->sustain = 0; for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && V[i].sus) { V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); } }

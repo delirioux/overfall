@@ -160,8 +160,10 @@ The top lane is the groove itself. Its pages:
 - **MIDI, CLOCK & CV:** clock in and out, notes and CC out per lane, thru, notes in (by channel, all lanes, or a few
   sounds on one keyboard), CV and gate.
 - **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.
-- **In a DAW (VIBE FM VST):** the DAW leads the tempo and the song position; every lane's level, pan, mute and solo is
-  a parameter it can automate, and the main controls too.
+- **In a DAW (VIBE FM VST):** the DAW leads the tempo and the song position. 249 parameters it can automate: per lane
+  level, pan, mute, solo, its place in Siren Space (angle, distance, height, width, move, speed, depth), the reverb and
+  delay sends, PUMP and ENERGY; for the groove the master, the room (size, tone, amount), swing, the LIVE fade, EVOLVE,
+  and PATTERN – which pattern plays from the next bar, so the song's order can be written in the DAW.
 - **The stage:** in the plugin and the browser, a second big picture (1280 × 720) for playing live from a computer –
   a mixing desk, the song's form, the chords, the tempo. Click any key or knob.
 
