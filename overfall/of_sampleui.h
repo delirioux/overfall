@@ -883,9 +883,12 @@ static void draw_samples(void)
     for (; *f && strlen(buf) < 60; f++) { if (*f == '/') sb_cat(buf, " / "); else { int n = (int)strlen(buf); buf[n] = (char)(*f >= 'a' && *f <= 'z' ? *f - 32 : *f); buf[n + 1] = 0; } }
   } else sb_cat(buf, "SOURCES");
   while (vg_text_width(buf, VG_SMALL) > 250) { int n = (int)strlen(buf); for (int i = 0; i < n; i++) buf[i] = buf[i + 1]; buf[0] = '.'; }
-  vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
-  buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
-  vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  int pw = vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
+  if (sb_imp) of_text_fit("A SAMPLE (.WAV) BECOMES A LANE", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
+  else {
+    buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
+    vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  }
 
   /* the list */
   vg_rect(0, 46, 236, 188, PANEL);
@@ -967,7 +970,8 @@ static void draw_samples(void)
     vg_text(sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", 310, 194, VG_SMALL, TEAL, VG_LEFT);
   } else {
     vg_text(sb_path[0] ? "A FOLDER: ENTER OPENS IT" : "A SOURCE: ENTER OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
-    vg_text("WAV FILES ONLY; NONE ARE NEEDED", 360, 130, VG_SMALL, FAINT, VG_CENTER);
+    of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "WAV FILES ONLY; NONE ARE NEEDED", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
+    if (sb_imp) vg_text("IT BECOMES A NEW LANE", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }
 
 keys:
