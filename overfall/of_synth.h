@@ -365,7 +365,7 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     }
   }
   /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
-  int mono = ly->voices == 2 || (ly->voices != 1 && (ly->role == R_BASS || ly->role == R_LEAD || ly->role == R_TAKE));   /* VOICES */
+  int mono = ly->voices == 2 || (ly->voices != 1 && (ly->role == R_BASS || ly->role == R_LEAD));   /* VOICES (a TAKE plays as it is written: overdubbed notes sound together, 26 Nov) */
   if (ly->tie && !mono && !held) for (int i = 0; i < OF_VOICES; i++) {   /* TIE (26 Nov): the next chord shares this note – it sounds on */
     of_voice *v = &V[i];
     if (!v->active || v->layer != layer || v->note != note || !v->amp.stage) continue;
