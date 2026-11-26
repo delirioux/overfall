@@ -323,7 +323,7 @@ static void menu_value(int i, char *out)
   case M_THEME: { const char *s = THEMES[u_theme].name; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_RESUME: { const char *s = PW_NAME[pw_mode % PW_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (WITH PRIVATE CUE)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (NEEDS PRIVATE CUE)";   /* (HEADPHONES above: PRIVATE CUE, or it does nothing) */ int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LEARN: { const char *s = "ENTER: THEN A KNOB OR KEY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
