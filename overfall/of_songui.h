@@ -158,6 +158,12 @@ static int song_event(const vibe_event *e)
         i += d; if (i < 0) i = 0; if (i > 4) i = 4;
         cmd_send(C_PAT, 0, PO_LEN, (uint8_t)u_psel, (float)PT_LENS[i]);
       }
+      if (e->id == VE_3 && pt_used(u_psel)) {           /* its TEMPO: SAME (the tempo goes on as it is), or its own */
+        int on, b; { VIBE_ACQUIRE(); on = (PT[u_psel]._r & PT_TEMPO) != 0; b = (int)(PT[u_psel].h.bpm + 0.5f); }
+        if (!on) b = d > 0 ? (int)(PUB.bpm + 0.5f) : 0;   /* (from SAME: the tempo now) */
+        else { b += d * (u_shift ? 10 : 1); if (b < 40) b = 0; if (b > 300) b = 300; }
+        cmd_send(C_PAT, 0, PO_TEMPO, (uint8_t)u_psel, (float)b);
+      }
       return 1;
     }
     if (e->id == VE_1) { u_slot += d; if (u_slot >= n) u_slot = n - 1; if (u_slot < 0) u_slot = 0; return 1; }
@@ -234,10 +240,12 @@ static void draw_song(void)
         vg_rect(x + 4, y + 36, (106 * (PUB.pt_bar * g_bl + st + 1)) / (len * g_bl), 2, FOAM);
       }
     }
-    static char k1[8], k2[8]; const char *K[4] = { "PATTERN", "BARS", "", "" }, *Vv[4] = { k1, "-", "", "" };
+    static char k1[8], k2[8], k3[8]; const char *K[4] = { "PATTERN", "BARS", "TEMPO", "" }, *Vv[4] = { k1, "-", "-", "" };
     k1[0] = 'P'; two(k1 + 1, u_psel + 1);
-    if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2; }
-    knobs4(K, Vv, 0x3);
+    if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2;
+      if (PT[u_psel]._r & PT_TEMPO) vg_itoa((int)(PT[u_psel].h.bpm + 0.5f), k3); else { k3[0] = 'S'; k3[1] = 'A'; k3[2] = 'M'; k3[3] = 'E'; k3[4] = 0; }
+      Vv[2] = k3; }
+    knobs4(K, Vv, 0x7);
     static const char *const F[6] = { "SAVE", "CLEAR", "", "", "", "" };
     fkeys(F, u_pt_arm && vibe_frames() < u_pt_arm ? 1 : 0);
     return;

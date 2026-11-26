@@ -29,6 +29,7 @@ static uint8_t sg_slot, sg_rep, sg_start;
 static int32_t pt_off;                   /* the cycle's step the pattern's bar 1 began on */
 static uint8_t pt_stop_now;              /* the song is over: the sequencer stops the band */
 static double a_pos_now(void);           /* (overfall.c) */        /* the tempo the last pattern was made at: another one's brings its own */
+#define PT_TEMPO 0x20                    /* (_r) TEMPO (26 Nov): the pattern sets its own tempo (h.bpm) when it comes in */
 #define PT_GLIDE 0x40                    /* (_r) SEGUE's way out: the tempo glides to the next slot's */
 static uint8_t pt_mt_new;                /* a pattern with another METER came in: the bar count starts again there */
 static float pt_glide_from;              /* the tempo it glides from: as it was when the way out began */
@@ -99,10 +100,12 @@ static void pt_capture(int k, int bars)
     ly->sustain = 0; ly->expr_cut = 0.0f; ly->cue = 0; ly->pb = 0;
     if (ly->role && ly->role != R_INPUT && ly->bars > longest) longest = ly->bars;
   }
+  uint8_t tk = p->used ? (uint8_t)(p->_r & PT_TEMPO) : 0; float tb = p->h.bpm;   /* (its own TEMPO stays, saved again or not) */
   p->h = S.h; p->h.meter1 = (uint8_t)(S.meter % MT_COUNT + 1);   /* (its METER: the song may change it) */
   { int st = S.h.plen == 2 * OF_BARS && S.h.prog[0] == S.h.prog[1] && S.h.prog[2] == S.h.prog[3] ? 2 : 1;   /* the chords' colour, kept */
     for (int i = 0; i < 4; i++) { S.ptc[k][i] = S.hx[i * st]; S.ptc[k][4 + i] = S.hq[i * st]; }
     p->_r = (uint8_t)st; }                               /* (saved by hand: yours, no longer the composer's) */
+  if (tk) { p->_r |= PT_TEMPO; p->h.bpm = tb; }
   int t = sec_type();
   p->sect = (uint8_t)(t < 0 ? 255 : t);
   if (!bars) bars = pt_cur == k && pt_mode != PT_FREE ? pt_bars_of(k) : longest;
@@ -151,11 +154,11 @@ static void pt_stick(void)
   pt_sound_sync();
   if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return;
   of_pat *p = &PT[pt_cur];
-  uint8_t r = p->_r & (0x80 | PT_GLIDE), sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS]; float bpm0 = p->h.bpm;
+  uint8_t r = p->_r & (0x80 | PT_GLIDE | PT_TEMPO), sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS]; float bpm0 = p->h.bpm;
   for (int i = 0; i < OF_LAYERS; i++) { mu[i] = p->L[i].mute; so[i] = p->L[i].solo; }
   pt_capture(pt_cur, pt_bars_of(pt_cur));
   p->_r |= r; p->sect = sect;
-  if (r & PT_GLIDE) p->h.bpm = bpm0;                       /* (a glide's tempo is the way it went, not where it got) */
+  if (r & (PT_GLIDE | PT_TEMPO)) p->h.bpm = bpm0;                       /* (a glide's tempo is the way it went, not where it got) */
   if (pt_mode == PT_SONG) for (int i = 0; i < OF_LAYERS; i++) { p->L[i].mute = mu[i]; p->L[i].solo = so[i]; }
 }
 
@@ -211,6 +214,7 @@ static void pt_apply(int k)
   }
   float bpm = S.h.bpm;
   if (p->h.comp && S.h.comp && p->h.comp != S.h.comp && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* another composition's: its own tempo */
+  if ((p->_r & PT_TEMPO) && p->h.bpm >= 40.0f) bpm = p->h.bpm;   /* its own TEMPO, set on PATTERNS (else the tempo goes on as it is) */
   S.h = p->h; S.h.bpm = bpm;
   if (p->h.style1 && p->h.style1 - 1 < ST_COUNT && p->h.style1 - 1 != S.style) {   /* a part of another style (THE DEMO): its style's
                                                             ways for what is written in it now – GENERATE, NEW CHORDS (25 Nov: the jazz part's bass got NU-METAL's riff) */
@@ -401,6 +405,12 @@ static int pt_cmd(int op, int b, float f, int playing)
     }
     break; }
   case PO_SLOT_PAT: if (b < SG.n) SG.s[b].pat = (uint8_t)((int)f % PT_N); break;
+  case PO_TEMPO:                                          /* b: the pattern, f: its TEMPO (0: SAME – the tempo goes on) */
+    if (b < PT_N && PT[b].used) {
+      if (f < 40.0f) PT[b]._r &= (uint8_t)~PT_TEMPO; else { PT[b]._r |= PT_TEMPO; PT[b].h.bpm = f > 300.0f ? 300.0f : f; }
+      if (pt_mode != PT_FREE && pt_cur == b && f >= 40.0f) S.h.bpm = PT[b].h.bpm;   /* (playing it: heard now) */
+    }
+    break;
   case PO_SLOT_REPS: if (b < SG.n) { int r = (int)f; SG.s[b].reps = (uint8_t)(r < 1 ? 1 : r > 64 ? 64 : r); } break;
   case PO_INSERT:
     if (SG.n >= SG_N) break;

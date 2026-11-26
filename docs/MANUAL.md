@@ -67,7 +67,9 @@ The top lane is the groove itself. Its pages:
 - **NEW:** new chords or a new groove from here.
 - **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
 - **PATTERNS and CHAIN:** a pattern is a snapshot of the whole band; 16 of them, one per pad. CHAIN plays them in
-  order, each as often as you set – that is the song.
+  order, each as often as you set – that is the song. TEMPO (knob 3 on PATTERNS) gives a pattern its own tempo: the
+  chain switches to it when that pattern comes in (SHIFT: in tens). SAME, the default, leaves the tempo as it is – so
+  you can still push it live.
 - **NEXT (F2 with GROOVE picked):** keep the part you are in and go on to the next one (COPY, VARY, BUILD, BREAK or
   NEW CHORDS), stored in the next free pad – a long groove part by part.
 - **TIMELINE:** the whole groove in one line, a row per lane.
