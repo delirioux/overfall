@@ -53,7 +53,10 @@ static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
     else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
     q = src * 2.0 + in; edge = in; piece = 2.0;
   }
-  if (ly->tp_rev) q = L - q;
+  if (ly->tp_rev) {                                       /* a sample: its own length turned round, from the downbeat (26 Nov) */
+    double Ls = ly->smp_src && !ly->tp_chop ? (double)r->avail / r->rsps : L; if (Ls > L) Ls = L;
+    q = Ls - q; if (q < 0.0) return 0.0f;
+  }
   if (q < 0.0) q = 0.0;
   q += r->L0;
   float fi = r->lat + (float)r->ts + (float)q * r->rsps;
@@ -203,13 +206,16 @@ static void pv_start(int smp, float ratio, float gain)
 {
   if (smp >= (int)sm_n || smp < 0) { PV.on = 0; return; }
   VIBE_ACQUIRE();
-  PV.smp = (uint8_t)smp; PV.pos = 0.0; PV.step = SMP[smp].rate / SR * ratio; PV.gain = gain; PV.on = 1;
+  PV.smp = (uint8_t)smp; PV.step = SMP[smp].rate / SR * ratio; PV.gain = gain;
+  PV.pos = ratio < 0.0f && SMP[smp].len > 2 ? SMP[smp].len - 2 : 0.0;   /* (a ratio below 0: backwards, from its end) */
+  PV.on = 1;
 }
 
 static inline float pv_tick(void)
 {
   if (!PV.on) return 0.0f;
   const of_smp *s = &SMP[PV.smp];
+  if (PV.pos < 0.0) { PV.on = 0; return 0.0f; }
   uint32_t i = (uint32_t)PV.pos;
   if (i + 1 >= s->len) { PV.on = 0; return 0.0f; }
   const int16_t *d = &sm_pool[s->off];

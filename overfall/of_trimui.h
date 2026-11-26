@@ -237,14 +237,15 @@ static int spg_event(const vibe_event *e)
     float t = e->value;
     if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
     if (e->id == VE_2) { tr_db += t > 0 ? 1 : t < 0 ? -1 : 0; if (tr_db < -72) tr_db = -72; if (tr_db > -6) tr_db = -6; return 1; }
-    if (e->id == VE_3 || e->id == VE_A) { spg_marker(0, t); return 1; }
-    if (e->id == VE_4 || e->id == VE_B) { spg_marker(1, t); return 1; }
+    int rv = spg_rev(l);                                 /* (reversed: drawn mirrored – A is still the left one, where it starts) */
+    if (e->id == VE_3 || e->id == VE_A) { spg_marker(rv, rv ? -t : t); return 1; }
+    if (e->id == VE_4 || e->id == VE_B) { spg_marker(!rv, rv ? -t : t); return 1; }
     return 0;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down || u_shift) return 0;
   switch (e->id) {
   case VB_F1: lane_rec(l); return 1;
-  case VB_F2: cmd_send(C_PREVIEW, (uint8_t)TR.smp, (uint8_t)TR.smp, 200, 1.0f); return 1;
+  case VB_F2: cmd_send(C_PREVIEW, (uint8_t)TR.smp, (uint8_t)TR.smp, 200, spg_rev(l) ? -1.0f : 1.0f); return 1;   /* (as it plays: reversed too) */
   case VB_F3: spg_push(l); spg_set_rev(l, !spg_rev(l)); toast(spg_rev(l) ? "REVERSED: FROM ITS END TO ITS START" : "FORWARD AGAIN"); return 1;
   case VB_F4:
     if (SPG.ma == TR.a && SPG.mb == TR.b) { toast("MOVE A AND B (KNOBS 3, 4) FIRST, THEN CUT"); return 1; }
@@ -282,7 +283,7 @@ static void draw_spg(void)
     for (int x = 0; x < TR_W; x++) {
       int src = rev ? TR_W - 1 - x : x;                  /* (reversed: drawn as it plays) */
       int lo = TR.pk[src][0] * (H / 2 - 2) / 32768, hi = TR.pk[src][1] * (H / 2 - 2) / 32768;
-      int xx = X0 + x, in = xx >= sa && xx < sb;
+      int xx = X0 + x, in = X0 + src >= sa && X0 + src < sb;
       vg_rect(xx, mid - hi, 1, hi - lo + 1, in ? col : LINE);
     }
     if (rev) { int t2 = xa; xa = X0 + X0 + TR_W - xb; xb = X0 + X0 + TR_W - t2; }
@@ -304,7 +305,8 @@ static void draw_spg(void)
   if (u_level[l] <= 0.001f) { kv[0][0] = '-'; kv[0][1] = 'I'; kv[0][2] = 'N'; kv[0][3] = 'F'; kv[0][4] = 0; }
   else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, kv[0]); int m = (int)strlen(kv[0]); kv[0][m] = ' '; kv[0][m + 1] = 'd'; kv[0][m + 2] = 'B'; kv[0][m + 3] = 0; }
   vg_itoa(tr_db, kv[1]); { int m = (int)strlen(kv[1]); kv[1][m++] = ' '; kv[1][m++] = 'D'; kv[1][m++] = 'B'; kv[1][m] = 0; }
-  tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb);
+  if (spg_rev(l)) { tr_time(kv[2], TR.n - SPG.mb); tr_time(kv[3], TR.n - SPG.ma); }   /* (from the end: where it starts now) */
+  else { tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb); }
   const char *K[4] = { "VOLUME", "THRESHOLD", "START (A)", "END (B)" };
   const char *V[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, V, 0xF);

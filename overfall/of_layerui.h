@@ -85,7 +85,7 @@ static void lane_rec(int l)
     toast("DRUMS: REC INTO A LANE THAT PLAYS NOTES"); return;
   }
   if (l < 0) { int fr = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) fr = 1; if (!fr) { toast("ALL 16 LANES ARE IN USE"); return; } }
-  c_target = l; c_new_lane = l < 0; c_smp = 0;
+  c_target = l; c_new_lane = l < 0; c_smp = 0; c_odn = 0;
   c_lane_arm();
 }
 

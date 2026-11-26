@@ -41,12 +41,25 @@ static int8_t a_mon_lane = -1; static uint8_t a_mon_in;   /* a SAMPLE lane picke
 /* FEEDBACK (26 Nov): a howl is one pure tone that holds its pitch; a voice, a guitar, a chord have overtones or several
    notes. Every 20 ms a spectrum of the open line (a quarter of the rate, 1024 points: 12 Hz apart, up to 6 kHz): when almost all of it (90 %) sits in one peak, loud
    enough (above -30 dBFS) and on the same pitch for 0.5 s, the line goes down 20 dB in 50 ms and comes back over 2 s
-   once it is gone. (A whistle or a sine held as still is taken for one: then you hear yourself less for a moment.)
+   once it is gone. A howl's pitch also holds dead still – a whistle, a voice wobble by a few Hz – so the pitch is
+   followed finely (by the phase from one look to the next, to a tenth of a Hz) and must not move more than 1.5 Hz
+   for those 0.5 s (26 Nov: a whistle was taken for a howl). An electronic sine held as still still is.
    The recording is never touched – only what you hear. */
 #define FB_N 1024
 #define FB_D 4                          /* (the line averaged 4 by 4: notes a few Hz apart are told apart) */
+#define FB_H 240                        /* a look every 240 of those (20 ms at 48 kHz) */
+static float fb_pr[FB_N / 2], fb_pi[FB_N / 2], fb_fmin, fb_fmax; static int fb_prev, fb_hc;
+static float fb_ang(float y, float x)                    /* atan2, to about 0.005 rad */
+{
+  float ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, a;
+  if (ax < 1e-20f && ay < 1e-20f) return 0.0f;
+  if (ax >= ay) { float z = ay / ax; a = z * (0.9998660f + z * z * (-0.3302995f + z * z * (0.1801410f + z * z * (-0.0851330f + z * z * 0.0208351f)))); }
+  else { float z = ax / ay; a = 1.5707963f - z * (0.9998660f + z * z * (-0.3302995f + z * z * (0.1801410f + z * z * (-0.0851330f + z * z * 0.0208351f)))); }
+  if (x < 0) a = 3.1415927f - a;
+  return y < 0 ? -a : a;
+}
 static float fb_buf[FB_N], fb_re[FB_N], fb_im[FB_N], fb_cs[FB_N / 2], fb_sn[FB_N / 2], fb_win[FB_N], fb_g = 1.0f;
-static int fb_w, fb_cnt, fb_hold, fb_calm, fb_bin = -1, fb_ok, fb_d; static float fb_acc;
+static int fb_w, fb_hold, fb_calm, fb_bin = -1, fb_ok, fb_d; static float fb_acc;
 static void fb_init(void)
 {
   for (int i = 0; i < FB_N / 2; i++) { fb_cs[i] = vd_sin((float)i / FB_N + 0.25f); fb_sn[i] = -vd_sin((float)i / FB_N); }
@@ -72,16 +85,28 @@ static void fb_look(void)
     for (int b = pk - 2; b <= pk + 2; b++) if (b >= 2 && b < FB_N / 2) near += (double)fb_re[b] * fb_re[b] + (double)fb_im[b] * fb_im[b];
     pure = all > 0.0 && near > all * 0.9;
   }
-  if (pure && fb_bin >= 0 && (pk - fb_bin <= 1 && fb_bin - pk <= 1)) fb_hold++; else fb_hold = pure ? 1 : 0;
+  float fr = (float)pk;                                  /* the peak's pitch, in bins, from the phase it moved by */
+  if (pure && fb_prev) {
+    float zr = fb_re[pk] * fb_pr[pk] + fb_im[pk] * fb_pi[pk], zi = fb_im[pk] * fb_pr[pk] - fb_re[pk] * fb_pi[pk];
+    float d = fb_ang(zi, zr) - 6.2831853f * (float)((pk * FB_H) % FB_N) / FB_N;
+    while (d > 3.1415927f) d -= 6.2831853f; while (d < -3.1415927f) d += 6.2831853f;
+    fr = pk + d * FB_N / (6.2831853f * FB_H);
+  }
+  const float still = 1.5f * FB_N * FB_D / SR;           /* (1.5 Hz, in bins) */
+  if (pure && fb_bin >= 0 && (pk - fb_bin <= 1 && fb_bin - pk <= 1)) {
+    fb_hold++; if (fr < fb_fmin) fb_fmin = fr; if (fr > fb_fmax) fb_fmax = fr;
+    if (fb_fmax - fb_fmin > still) { fb_hold = 1; fb_fmin = fb_fmax = fr; }   /* (it moved: a player, not a howl) */
+  } else { fb_hold = pure ? 1 : 0; fb_fmin = fb_fmax = fr; }
   fb_bin = pure ? pk : -1;
+  if (pure) for (int b = 0; b < FB_N / 2; b++) { fb_pr[b] = fb_re[b]; fb_pi[b] = fb_im[b]; }
+  fb_prev = pure;
   if (fb_hold >= 25) { PUB.fb_cut++; fb_calm = 100; fb_hold = 0; }   /* (0.5 s on one pitch: a howl; down for at least 2 s) */
   else if (fb_calm > 0) fb_calm--;
 }
 static inline float fb_tick(float x)
 {
   fb_acc += x;
-  if (++fb_d >= FB_D) { fb_buf[fb_w] = fb_acc * (1.0f / FB_D); fb_acc = 0.0f; fb_d = 0; if (++fb_w >= FB_N) fb_w = 0; }
-  if (++fb_cnt >= (int)(SR * 0.02f)) { fb_cnt = 0; fb_look(); }
+  if (++fb_d >= FB_D) { fb_buf[fb_w] = fb_acc * (1.0f / FB_D); fb_acc = 0.0f; fb_d = 0; if (++fb_w >= FB_N) fb_w = 0; if (++fb_hc >= FB_H) { fb_hc = 0; fb_look(); } }
   float tg = fb_calm > 0 ? 0.1f : 1.0f;
   fb_g += (tg - fb_g) * (tg < fb_g ? 3.0f / (0.05f * SR) : 1.0f / (2.0f * SR));
   return x * fb_g;

@@ -522,20 +522,49 @@ static int c_make_layer(void)
 }
 
 /* the take's notes into a lane: its part replaced (the first time kept for UNDO), or a new lane made */
+/* OVERDUB (26 Nov): the takes so far, as the lane has them (its steps at c_od_spb a bar); the next take adds to them */
+static struct { uint16_t step, len; uint8_t note, vel; } c_od[CT_NOTES];
+static int c_odn, c_od_spb;
+static int c_od_has(int note, int st, int tol)          /* a note there already (in the take's grid) */
+{
+  int spb = rt_spb(A.grid);
+  for (int i = 0; i < c_odn; i++) if (c_od[i].note == note) { int s = c_od[i].step * spb / c_od_spb, d = s - st; if (d <= tol && d >= -tol) return 1; }
+  return 0;
+}
+static void c_od_keep(void)                             /* the lane's notes now (this take and the ones before) kept */
+{
+  int spb = rt_spb(A.grid);
+  if (c_odn && c_od_spb != spb) for (int i = 0; i < c_odn; i++) { c_od[i].step = (uint16_t)(c_od[i].step * spb / c_od_spb); c_od[i].len = (uint16_t)(c_od[i].len * spb / c_od_spb ? c_od[i].len * spb / c_od_spb : 1); }
+  c_od_spb = spb;
+  for (int i = 0; i < A.nn && c_odn < CT_NOTES; i++) {
+    int note = A.note[i].note + 12 * A.oct, st, ln; if (note < 0 || note > 127) continue;
+    c_note_at(&A.note[i], 1, &st, &ln);
+    if (c_od_has(note, st, 0)) continue;
+    c_od[c_odn].step = (uint16_t)st; c_od[c_odn].len = (uint16_t)ln; c_od[c_odn].note = (uint8_t)note; c_od[c_odn].vel = A.note[i].vel; c_odn++;
+  }
+}
 static void c_send_notes(int slot)
 {
+  int spb = rt_spb(A.grid), tot = c_take_bars() * spb;
+  for (int i = 0; i < c_odn; i++) {                      /* (OVERDUB: what was there stays) */
+    int st = c_od[i].step * spb / c_od_spb, ln = c_od[i].len * spb / c_od_spb; if (ln < 1) ln = 1;
+    if (tot > 0) st %= tot;
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, c_od[i].note, (uint8_t)lq, (float)(st * 256 + c_od[i].vel));
+  }
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
     if (note < 0 || note > 127) continue;
     int st, ln; c_note_at(n, 1, &st, &ln);
+    if (c_odn && c_od_has(note, st, 1)) continue;        /* (there already) */
     int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
     cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(st * 256 + n->vel));
   }
 }
 static void c_apply(void)
 {
-  if (!A.nn) return;                                    /* (nothing clear: the lane stays as it was) */
+  if (!A.nn && !c_odn) return;                          /* (nothing clear: the lane stays as it was) */
   if (c_target < 0) {                                   /* a new lane: made once, then written over like any lane */
     if (!c_make_layer()) return;
     c_target = c_slot; c_slot = -1; c_kept = 1; c_applied = 1; u_sel = c_target;
@@ -568,6 +597,7 @@ static void c_lane_arm(void)
 static void c_lane_leave(int undo)
 {
   if (undo) c_undo();
+  c_odn = 0;
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0;
   c_lane_mode = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
@@ -576,7 +606,7 @@ static void c_lane_leave(int undo)
 
 static void c_lane_cancel(void)
 {
-  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0; c_smp = 0;
+  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0; c_smp = 0; c_odn = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
   toast("REC CANCELLED");
 }
@@ -651,7 +681,12 @@ static int catch_event(const vibe_event *e)
         return 1;
       }
       if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO LANE"); page_main(); } } return 1;
-    case VB_F3: if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); } return 1;
+    case VB_F3:
+      if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); return 1; }
+      if (result && c_target >= 0 && c_applied) {         /* OVERDUB: keep what is in the lane, play over it, add what is new */
+        c_od_keep(); c_new_lane = 0; c_lane_arm(); toast("OVERDUB: PLAY OVER IT, NEW NOTES ARE ADDED");
+      }
+      return 1;
     case VB_F5: if (result) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); } return 1;
     case VB_F6:
       if (busy) c_lane_cancel();
@@ -870,7 +905,8 @@ static void draw_catch_result(void)
   /* the range of the notes */
   int lo = 127, hi = 0;
   for (int i = 0; i < A.nn; i++) { int nn = A.note[i].note + 12 * A.oct; if (nn < lo) lo = nn; if (nn > hi) hi = nn; }
-  if (!A.nn) { lo = 60; hi = 72; }
+  if (c_lane_mode) for (int i = 0; i < c_odn; i++) { if (c_od[i].note < lo) lo = c_od[i].note; if (c_od[i].note > hi) hi = c_od[i].note; }
+  if (!A.nn && !(c_lane_mode && c_odn)) { lo = 60; hi = 72; }
   lo -= 2; hi += 2; if (hi - lo < 12) { int c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   float rh = (float)h / (hi - lo + 1);
   for (int nn = lo; nn <= hi; nn++) {
@@ -882,6 +918,15 @@ static void draw_catch_result(void)
   }
   for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
   int total = bars * rt_spb(A.grid);
+  if (c_lane_mode && c_odn) {                           /* OVERDUB: what was there, dim, under the new take */
+    int spb = rt_spb(A.grid), rot = (CT.bar0 % bars) * spb;
+    for (int i = 0; i < c_odn; i++) {
+      int st = ((c_od[i].step * spb / c_od_spb - rot) % total + total) % total, ln = c_od[i].len * spb / c_od_spb; if (ln < 1) ln = 1;
+      int nx = x0 + w * st / total + 1, nw = w * ln / total - 2; if (nw < 2) nw = 2;
+      int ny = y0 + h - (int)((c_od[i].note - lo + 1) * rh) + 1;
+      vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, FAINT);
+    }
+  }
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int nn = n->note + 12 * A.oct, st = n->step, ln = n->len;
@@ -907,7 +952,7 @@ static void draw_catch_result(void)
   c_encoders(K, Vv);
   static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
-  static const char *const FL[6] = { "OKAY", "STRETCH", "", "", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
+  static const char *const FL[6] = { "OKAY", "STRETCH", "OVERDUB", "", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
   if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, c_stretch && !u_shift ? 1 : -1);
   else c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }

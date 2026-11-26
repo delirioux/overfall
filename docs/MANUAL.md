@@ -123,7 +123,8 @@ The top lane is the groove itself. Its pages:
   end, or on the nearest bar when you press REC again, and the notes land where you played them in the pattern. What
   you sang or played becomes notes, chords or audio – then fix the key, the octave and the grid. A line shows where
   the lane is playing. STRETCH (F2) draws a take shorter than the pattern out over the whole pattern (SNAP still
-  works on it). Keep it (OKAY), RETRY or UNDO.
+  works on it). OVERDUB (F3) plays the lane and records over it: new notes are added, what was there stays (dim on the
+  screen); UNDO takes the overdub back. Keep it (OKAY), RETRY or UNDO.
 - **FOLLOW:** the band listens to an input and follows it: what you play over four bars becomes the key and the
   chords of the next four.
 - **The pedal input:** a footswitch and an expression pedal, set per lane in MENU › CONNECTIONS › PEDAL (the
@@ -135,12 +136,13 @@ The top lane is the groove itself. Its pages:
 - **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it. While a sample lane is picked its input
   is open: you hear what you play before and during REC, through the lane (its level, mute and place). With a mic on
   speakers, use headphones or keep it down: when it starts to howl (feedback), Overfall turns the line down by itself
-  for a moment (FEEDBACK on the screen) – what you record is never touched. A loop follows the tempo; a hit plays as
+  for a moment (FEEDBACK on the screen) – what you record is never touched. A howl holds its pitch dead still; a
+  whistle or a voice moves a little, so they are left alone. A loop follows the tempo; a hit plays as
   it is; one sample across the keys plays as a bass, chords, a pad, a lead.
 - **SAMPLE page:** a sample lane's own page (in place of LAYER), the sample always in view. Empty, it says so:
   REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in
-  on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around, UNDO (F5) takes back the last CUT or
+  on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around (PLAY and the lane play it backwards, from the downbeat; A stays the left marker), UNDO (F5) takes back the last CUT or
   REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is. Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
