@@ -203,8 +203,7 @@ static void ui_init(void)
   /* the keys start on a layer with notes: the first keyed one */
   { static const uint8_t PREF[] = { R_CHORDS, R_PLUCK, R_LEAD, R_PAD, R_BASS };
     for (int k = 0, done = 0; k < 5 && !done; k++) for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] == PREF[k]) { u_sel = i; done = 1; break; } }
-  if (u_playing) u_padmode = PM_MUTE;
-  else { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
+  if (!u_playing) { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
   if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
   else if (pw_mode == PW_CLEAN) by_hand();               /* (the empty groove, as the start page's) */
@@ -212,7 +211,7 @@ static void ui_init(void)
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_padmode = PM_MUTE; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
+  else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
   static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: NEXT on GROOVE, else none – 25 Nov) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
@@ -890,7 +889,7 @@ void vibe_on_event(const vibe_event *e)
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
     cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
     if (!u_playing) toast("PAUSED: PLAY GOES ON, STOP AGAIN: BACK TO THE START");
-    { static int first = 1; if (first && u_playing && u_padmode == PM_PLAY && PUB.style1 != 254 && !u_answers()) u_padmode = PM_MUTE; first = 0; }   /* once the band runs, the pads mix it (MANUAL: they stay yours to play) */
+    /* (26 Nov: the pads no longer turn to MUTE when the band runs – the GROOVE picked mixes, a lane picked plays it) */
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_REC) {
@@ -1048,7 +1047,7 @@ void vibe_on_event(const vibe_event *e)
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
-    case VB_F3: u_page = PG_PERF; u_padmode = PM_DROP; break;   /* LIVE: fills, builds, drops, fades (the pads with it) */
+    case VB_F3: u_page = PG_PERF; break;                 /* LIVE: fills, builds, drops, fades (its page gives the pads its map; the mode stays) */
     case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
