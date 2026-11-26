@@ -93,7 +93,6 @@ enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
 /* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
  * the same on the screen */
-static const uint32_t PM_COL[PMODE_N] = { 0x3DDC84, 0xF2A33A, 0xFF4F5E, 0x5B8CFF, 0xE8F0F2 };
 enum { PG_MAIN, PG_CATCH, PG_MENU, PG_LIVE, PG_SAMPLES, PG_MIDI, PG_PEDAL, PG_FEEL, PG_TAPE, PG_TRACKER, PG_SPACE, PG_LAYER, PG_SOUND, PG_ARP, PG_SONG, PG_CLKIN, PG_HAND, PG_SEQ, PG_REC, PG_ADD, PG_CREDITS, PG_CHORDS, PG_LFO, PG_BROWSE, PG_WIZ, PG_EXPORT, PG_START, PG_SONGSET, PG_TRIM, PG_TLINE, PG_MIX, PG_NAME, PG_PERF, PG_EDIT };   /* (PERF: the LIVE page – PG_LIVE is the pedals') */
 static int u_song;                         /* the SONG lane is picked (u_sel keeps the layer the keys play) */
 static int u_page = PG_MAIN;
@@ -639,25 +638,10 @@ static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l]
 
 static void pad_event(int pad, int down, float vel)
 {
-  /* SHIFT held: the top row picks the pad mode */
-  if (u_shift && pad < PMODE_N) {
-    if (down) {
-      u_padmode = pad;
-      if (pad == PM_PLAY) toast("PLAY: THE PADS PLAY THE SELECTED LANE");
-      if (pad == PM_MUTE) toast("MUTE: TAP MUTES A LANE, HOLD SOLOS IT");
-      if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
-      if (pad == PM_SCENE) toast("PATTERN: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
-      if (pad == PM_DROP) { u_page = PG_PERF; toast("LIVE: FILLS, BUILDS, DROPS, FADES (F1 / F2)"); }   /* (the page with it) */
-    }
-    return;
-  }
-  if (u_padmode == PM_SCENE) { scene_pad(pad, down); return; }
-  if (u_padmode == PM_SELECT) {                         /* SELECT: the lane on this pad, as ◀ ▶ would pick it */
-    if (down && pad < OF_LAYERS && PUB.role[pad]) { u_sel = pad; u_song = 0; }
-    return;
-  }
-  if (u_padmode == PM_DROP || u_page == PG_PERF) { df_pad(pad, down, vel); return; }   /* LIVE (its page: always) */
-  if (u_padmode == PM_MUTE || (u_padmode == PM_PLAY && u_song)) {   /* (the GROOVE picked: the pads mute and solo – 24 Nov) */
+  /* no pad modes (26 Nov): the page says what the pads do – the LIVE page the LIVE map, PATTERNS the patterns (of_songui.h),
+     the GROOVE picked mute and solo, a lane picked plays it. SHIFT + a pad saves the band as that pattern (vibe_on_event). */
+  if (u_page == PG_PERF) { df_pad(pad, down, vel); return; }
+  if (u_song) {
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
     uint64_t held = vibe_frames() - u_pad_down[pad];
@@ -665,7 +649,7 @@ static void pad_event(int pad, int down, float vel)
     else { u_mute[pad] = !u_mute[pad]; cmd_send(C_MUTE, (uint8_t)pad, u_mute[pad], 0, 0.0f); }
     return;
   }
-  if (u_padmode == PM_PLAY) {
+  {
     int note;
     if (down) {
       int kt = PUB.engine[u_sel] == E_SAMPLE ? PUB.kit[u_sel] : 255, kk = -1;
@@ -838,6 +822,10 @@ void vibe_on_event(const vibe_event *e)
   if (u_boot) {                                          /* the boot screen: a press only ends it */
     int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
     if (press || e->type == VIBE_EV_ENCODER) { boot_done(); return; }
+  }
+  if (e->type == VIBE_EV_PAD && u_shift && e->id < 16 && !(u_page == PG_SONG && u_sg_view == 1)) {   /* SHIFT + a pad: the band now saved as that pattern (26 Nov) */
+    if (e->down) pt_save(e->id);
+    return;
   }
   if (u_page == PG_EDIT && edit_event(e)) return;       /* EDIT: the pads are the steps (of_editui.h) */
   u_sync();
@@ -1552,15 +1540,8 @@ static void draw_softkeys(void)
 
 static void draw_padmode(void)
 {
-  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "LIVE", "PATTERN", "SELECT" };
-  vg_rect(4, 30, HW, LANE_H, BG);                        /* (the whole GROOVE lane: nothing half seen under it – 26 Nov) */
-  vg_text("SHIFT + PADS 1-5: WHAT THE PADS DO", 8, 31, VG_SMALL, DIM, VG_LEFT);
-  for (int i = 0; i < PMODE_N; i++) {
-    int x = 6 + i * 94, on = i == u_padmode, y = 30 + LANE_H - 30;
-    vg_round(x, y, 91, 24, 4, on ? PM_COL[i] : PANEL2);
-    vg_rect(x, y + 22, 91, 2, PM_COL[i]);
-    of_text_fit(M[i], x + 46, y + 3, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER, 84);
-  }
+  vg_rect(4, 30, HW, 24, BG);                            /* (one line: the pads lit as the patterns) */
+  vg_text("SHIFT + PAD: THE BAND SAVED AS THAT PATTERN", 8, 31, VG_SMALL, DIM, VG_LEFT);
 }
 
 static float u_flash[OF_LAYERS];         /* each lane's flash: 1 on a note, fading (~0.15 s) */
@@ -1582,20 +1563,18 @@ static void update_leds(void)
   if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_EDIT && !u_shift) { edit_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
-  if ((u_page == PG_SONG || u_padmode == PM_SCENE) && !(u_shift && u_page != PG_SONG)) { pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if (u_page == PG_SONG || u_shift) {                    /* (SHIFT held: the patterns – where SHIFT + a pad saves) */ pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
-    if (u_shift) { if (p < PMODE_N) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
-    else if (u_padmode == PM_MUTE || (u_padmode == PM_PLAY && u_song)) {   /* (as pad_event: the GROOVE picked, the pads mute) */   /* (the GROOVE picked: the pads mute and solo,
+    if (u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
+    else if (u_song) {   /* (as pad_event: the GROOVE picked, the pads mute) */   /* (the GROOVE picked: the pads mute and solo,
                                                             so they show it – each lane's own colour; 26 Nov) */
       int any = 0; for (int q = 0; q < OF_LAYERS; q++) any |= PUB.role[q] && u_solo[q];
       if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT];
         if (u_solo[p]) lv = (vibe_frames() / (uint64_t)(SR * 0.4f)) & 1 ? 1.0f : 0.6f;   /* soloed: pulses */
         else if (u_mute[p] || any) lv = 0.1f;            /* muted, or out for another's solo: dim */
         else lv = 0.3f + 0.7f * u_flash[p]; }            /* plays: a flash on every note, fading */
-    } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
-    else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
-    else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
+    } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f);

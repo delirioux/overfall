@@ -96,16 +96,25 @@ static void scene_pad(int pad, int down)
   pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
 }
 
+/* a pattern's colour (26 Nov), by its TEMPO – none of the lanes' colours: SAME steel, slow indigo, medium lime, fast magenta.
+   The pads (SHIFT held, PATTERNS, CHAIN) and the screen's PATTERNS and CHAIN the same */
+static uint32_t pt_col(int k)
+{
+  k %= PT_N;
+  if (!(PT[k]._r & PT_TEMPO)) return 0x8796A0;
+  float b = PT[k].h.bpm;
+  return b <= 90.0f ? 0x5040FF : b <= 120.0f ? 0xB6F22E : 0xFF3CD2;
+}
 static void pt_leds(void)
 {
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
     if (PUB.pt_cue == p) { c = WARN; lv = (vibe_frames() / (uint64_t)(SR * 0.15f)) & 1 ? 1.0f : 0.25f; }
-    else if (PUB.pt_cur == p && PUB.pt_mode != PT_FREE) { c = TEAL; lv = 1.0f; }
+    else if (PUB.pt_cur == p && PUB.pt_mode != PT_FREE) { VIBE_ACQUIRE(); c = pt_col(p); lv = 1.0f; }
     else if (pt_used(p)) {
       int slot_pat = -1;
       if (u_page == PG_SONG && u_slot < sg_n()) { VIBE_ACQUIRE(); slot_pat = SG.s[u_slot].pat; }
-      c = slot_pat == p ? FOAM : TEAL; lv = slot_pat == p ? 0.6f : 0.25f;
+      { VIBE_ACQUIRE(); c = pt_col(p); } lv = slot_pat == p ? 0.6f : 0.25f;
     }
     vibe_led_pad(p, c, lv);
   }
@@ -229,6 +238,7 @@ static void draw_song(void)
       if (k == u_psel) { vg_rect(x, y, 114, 2, FOAM); vg_rect(x, y + 40, 114, 2, FOAM); vg_rect(x, y, 2, 42, FOAM); vg_rect(x + 112, y, 2, 42, FOAM); }
       if (k == cue && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1)) { vg_rect(x, y, 114, 3, WARN); vg_rect(x, y + 39, 114, 3, WARN); }
       if (u_pt_arm && vibe_frames() < u_pt_arm && ((vibe_frames() / (uint64_t)(SR * 0.3f)) & 1)) { vg_rect(x, y, 114, 3, TEAL); vg_rect(x, y + 39, 114, 3, TEAL); vg_rect(x, y, 3, 42, TEAL); vg_rect(x + 111, y, 3, 42, TEAL); }   /* (SAVE: every pad a place for it) */
+      if (p->used) vg_rect(x, y + 4, 4, 34, pt_col(k));    /* (its colour, as its pad) */
       two(b, k + 1);
       vg_text(b, x + 8, y + 4, VG_BOLD, p->used ? (playing ? FOAM : TEXT2) : FAINT, VG_LEFT);
       if (!p->used) continue;
@@ -277,6 +287,7 @@ static void draw_song(void)
       if (now) vg_tri(14, y + 3, 14, y + 15, 22, y + 9, TEAL);
       two(b, s + 1); vg_text(b, 30, y + 1, VG_SMALL, s == u_slot ? TEAL : DIM, VG_LEFT);
       b[0] = 'P'; two(b + 1, pk + 1);
+      if (ok) vg_round(60, y + 2, 6, 16, 2, pt_col(pk)); /* (its colour, as its pad) */
       vg_text(b, 70, y, VG_BOLD, !ok ? HOT : now ? FOAM : TEXT2, VG_LEFT);
       vg_text(!ok ? "EMPTY" : PT[pk].sect < SC_COUNT ? SECT_NAME[PT[pk].sect] : "LOOP", 130, y + 1, VG_BOLD, !ok ? HOT : DIM, VG_LEFT);
       int k = 0;
