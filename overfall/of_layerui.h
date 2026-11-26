@@ -1365,7 +1365,7 @@ static int mixer_event(const vibe_event *e)
 {
   int l = u_sel;
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH)) return 1;   /* (no push: DATA picks the lane, knobs 1-4 its VOL, PUMP, ENERGY, WIDTH) */
-  if (e->type == VIBE_EV_BUTTON && (e->id == VB_K1 || e->id == VB_K2)) {   /* K1 MUTE, K2 SOLO the lane picked (24 Nov: the pads' MUTE mode, for a device without pads) */
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_K1 || e->id == VB_K2)) {   /* K1 MUTE, K2 SOLO the lane picked (for a device without pads) */
     if (e->down && PUB.role[l]) {
       if (e->id == VB_K1) { u_mute[l] = !u_mute[l]; cmd_send(C_MUTE, (uint8_t)l, u_mute[l], 0, 0.0f); toast(u_mute[l] ? "MUTED" : "UNMUTED"); }
       else { u_solo[l] = !u_solo[l]; cmd_send(C_SOLO, (uint8_t)l, u_solo[l], 0, 0.0f); toast(u_solo[l] ? "SOLO" : "SOLO OFF"); }

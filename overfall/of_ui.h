@@ -89,7 +89,7 @@ static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_
 #define vg_round of_round
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
-enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };
+enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };   /* (the pad modes, gone 26 Nov: u_padmode stays PLAY) */
 /* SHIFT held: only the pads with a job light, each in its own colour – PLAY green (go, play it yourself), MUTE amber
  * (switch with care), DROP / FILL red (the big moments), SCENE blue (the song's patterns), SELECT white (pad n: lane n);
  * the same on the screen */
@@ -492,8 +492,7 @@ static void layer_note(int note, int down, float vel)
 
 /* LIVE (23 Nov; was DROP / FILL): one page for what you do live – two banks of 16 pads, top row first. DRUMS: the fills
  * picked (and one at random), the build-ups, the drum parts out, one-shots. BAND: the drops, the riser, the sweep, the
- * tape stop, the beat repeats, the fades (the lane picked, BASS, HARMONY, MELODY, everything). The page: HOME F3, or
- * SHIFT + pad 3 (the pads stay LIVE's from any page after) */
+ * tape stop, the beat repeats, the fades (the lane picked, BASS, HARMONY, MELODY, everything). The page: HOME F3 */
 enum { LK_DF, LK_SHOT, LK_STAB, LK_CUT, LK_FADE };
 typedef struct { const char *name, *sub; uint8_t kind, arg; } of_lvpad;
 /* 25 Nov: one map, no banks – four rows, one kind each: FILLS, DROPS, MOVES, STUTTER (SCENES: the pads' SCENE mode) */

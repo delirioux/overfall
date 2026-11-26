@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – DROP / FILL (SHIFT + pad 3, then the pads), the audio flow's part. The pads:
+ * Overfall – DROP / FILL (the LIVE page's pads), the audio flow's part. The pads:
  *   FILL         a fill on the drums, another one every press (a snare roll, toms, a kick stutter, an open hat, a gap,
  *                a 32nd roll, a tom roll), soft ones in the soft styles; the next bar's 1 sometimes with a crash
  *   DROP DRUMS / DROP BASS / DROP BOTH / DROP BAND (all but the pads and textures)

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the SONG page (F6) and the SCENE pad mode: patterns caught from the band and chained into a song.
+ * Overfall – the SONG page (F6): patterns caught from the band and chained into a song (SHIFT + a pad saves one, any page).
  * The audio flow's part is of_pattern.h; the files are of_session.h's.
  *
  * SONG: the 16 patterns on the left (one per pad), the song's slots on the right. Knob 4 (or DATA inside the tab)
@@ -10,7 +10,7 @@
  * pattern (SHIFT + pad: save over it). F1 INSERT, F2 DELETE (SHIFT + F2 twice: clear the pattern), F3 LOOP, F4 PLAY / STOP SONG,
  * F5 FREE (the composer writes again), F6 KEEP (the band into the next empty pattern, in the sequence, and you're in
  * it) / NEXT (inside a pattern: a copy of it after its slot, to change). What you change in a pattern sticks to it.
- * SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over.
+ * The pads in colour by TEMPO (pt_col): on PATTERNS, on CHAIN, and anywhere with SHIFT held.
  */
 #ifndef OF_SONGUI_H
 #define OF_SONGUI_H

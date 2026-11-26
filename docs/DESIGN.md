@@ -151,7 +151,7 @@ sections on the pads.
 
 PLAY KEYS (SDK 28, Overfall's own): SHIFT + K1-K6 play the first six steps of the groove's key and scale on the lane picked; SHIFT + RETURN locks them.
 
-The pad modes, SHIFT held, with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
+The former pad modes (gone 26 Nov), with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
 
 ![Pads](mockups/pads.png)
 

@@ -6,7 +6,7 @@
  * board, SEQ. < > page through them (held: the first / the last); the header says which page, n / N; knobs 1-4 the
  * values; the F keys the page's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX,
  * SEQ. DATA pages too, always: a page's bars, slots and cursor are on its knobs.
- * Another lane on the same tab: the pads in SELECT (SHIFT + pad 5).
+ * Another lane on the same tab: ◀ ▶ or DATA.
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
 #ifndef OF_TABS_H

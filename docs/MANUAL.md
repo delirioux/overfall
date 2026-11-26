@@ -13,7 +13,7 @@ There are no modes to switch between: these mix freely, even within one groove.
 
 1. **You build it yourself.** NEW EMPTY GROOVE: the composer is off, lanes you ADD start empty; fill them with EDIT on
    the pads, SEQ, or REC from the keys and MIDI.
-2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on MUTE or PATTERN to mix the band live, CHAIN
+2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on GROOVE (mute, solo) and PATTERNS to mix the band live, CHAIN
    and NEXT to shape the song as it plays, XFADE into the next groove.
 3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts. EVOLVE (F5) keeps them
    varying; HOLDS keeps the band as you hear it until you GENERATE again.
