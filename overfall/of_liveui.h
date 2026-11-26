@@ -421,7 +421,7 @@ static void draw_live(void)
     vg_text(K[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(Vv[i], x + 10, FOAM);
   }
-  const char *FL[6] = { "ADD", "REMOVE", "MOVE", "BYPASS", "", "" };   /* (every board the same: a lane's, an input lane's; from the left) */
+  const char *FL[6] = { "ADD", "REMOVE", u_shift ? "MOVE <" : "MOVE >", "BYPASS", "", "" };   /* (every board the same: a lane's, an input lane's; from the left; SHIFT: MOVE left) */
   if (UBN && UB[u_pedal_sel].type == PD_AUTOTUNE) FL[4] = UB[u_pedal_sel].mode ? "CHROMA" : "SCALE";   /* (what it snaps to) */
   if (UBN && UB[u_pedal_sel].type == PD_WAH) FL[4] = UB[u_pedal_sel].mode ? "PEDAL" : "AUTO";   /* (what moves it) */
   if (!lb && LM >= 0) FL[5] = "TUNER";
