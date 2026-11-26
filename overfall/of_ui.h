@@ -1573,8 +1573,13 @@ static void update_leds(void)
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
     if (u_shift) { if (p < PMODE_N) { c = PM_COL[p]; lv = p == u_padmode ? 1.0f : 0.3f; } }   /* (the other pads dark: nothing to do there) */
-    else if (u_padmode == PM_MUTE) {
-      if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = u_mute[p] ? 0.12f : (0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f)); }
+    else if (u_padmode == PM_MUTE || (u_padmode == PM_PLAY && u_song)) {   /* (as pad_event: the GROOVE picked, the pads mute) */   /* (the GROOVE picked: the pads mute and solo,
+                                                            so they show it – each lane's own colour; 26 Nov) */
+      int any = 0; for (int q = 0; q < OF_LAYERS; q++) any |= PUB.role[q] && u_solo[q];
+      if (PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT];
+        if (u_solo[p]) lv = (vibe_frames() / (uint64_t)(SR * 0.4f)) & 1 ? 1.0f : 0.6f;   /* soloed: pulses */
+        else if (u_mute[p] || any) lv = 0.1f;            /* muted, or out for another's solo: dim */
+        else lv = 0.45f + 0.55f * vd_clamp(PUB.meter[p] * 2.0f, 0.0f, 1.0f); }   /* plays: with its level */
     } else if (u_padmode == PM_PLAY) { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
     else if (u_padmode == PM_DROP || u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }
     else if (u_padmode == PM_SELECT) { if (p < OF_LAYERS && PUB.role[p]) { c = ROLE_COLOUR[PUB.role[p] % R_COUNT]; lv = p == u_sel && !u_song ? 1.0f : 0.25f; } }
