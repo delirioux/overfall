@@ -647,7 +647,7 @@ static void pad_event(int pad, int down, float vel)
       if (pad == PM_PLAY) toast("PLAY: THE PADS PLAY THE SELECTED LANE");
       if (pad == PM_MUTE) toast("MUTE: TAP MUTES A LANE, HOLD SOLOS IT");
       if (pad == PM_SELECT) toast("SELECT: PAD n PICKS LANE n (SHIFT + PAD 1: PLAY IT)");
-      if (pad == PM_SCENE) toast("SCENE: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
+      if (pad == PM_SCENE) toast("PATTERN: A SAVED PAD PLAYS, AN EMPTY ONE SAVES");
       if (pad == PM_DROP) { u_page = PG_PERF; toast("LIVE: FILLS, BUILDS, DROPS, FADES (F1 / F2)"); }   /* (the page with it) */
     }
     return;
@@ -1553,13 +1553,14 @@ static void draw_softkeys(void)
 
 static void draw_padmode(void)
 {
-  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "LIVE", "SCENE", "SELECT" };
-  vg_rect(4, 30, HW, 30, BG);
+  static const char *const M[PMODE_N] = { "PLAY", "MUTE", "LIVE", "PATTERN", "SELECT" };
+  vg_rect(4, 30, HW, LANE_H, BG);                        /* (the whole GROOVE lane: nothing half seen under it – 26 Nov) */
+  vg_text("SHIFT + PADS 1-5: WHAT THE PADS DO", 8, 31, VG_SMALL, DIM, VG_LEFT);
   for (int i = 0; i < PMODE_N; i++) {
-    int x = 6 + i * 94, on = i == u_padmode;
-    vg_round(x, 32, 91, 22, 4, on ? PM_COL[i] : PANEL2);
-    vg_rect(x, 52, 91, 2, PM_COL[i]);
-    of_text_fit(M[i], x + 32, 35, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER, 62);
+    int x = 6 + i * 94, on = i == u_padmode, y = 30 + LANE_H - 30;
+    vg_round(x, y, 91, 24, 4, on ? PM_COL[i] : PANEL2);
+    vg_rect(x, y + 22, 91, 2, PM_COL[i]);
+    of_text_fit(M[i], x + 46, y + 3, VG_BOLD, on ? 0x070D12 : DIM, VG_CENTER, 84);
   }
 }
 

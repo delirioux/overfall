@@ -13,7 +13,7 @@ There are no modes to switch between: these mix freely, even within one groove.
 
 1. **You build it yourself.** NEW EMPTY GROOVE: the composer is off, lanes you ADD start empty; fill them with EDIT on
    the pads, SEQ, or REC from the keys and MIDI.
-2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on MUTE or SCENE to mix the band live, CHAIN
+2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on MUTE or PATTERN to mix the band live, CHAIN
    and NEXT to shape the song as it plays, XFADE into the next groove.
 3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts. EVOLVE (F5) keeps them
    varying; HOLDS keeps the band as you hear it until you GENERATE again.
@@ -98,8 +98,9 @@ The top lane is the groove itself. Its pages:
 ## Playing
 
 - **Keys:** play the picked lane, in its scale.
-- **Pads** (SHIFT + pads 1-5 pick the mode): PLAY, MUTE (tap mutes, hold solos), DROP / FILL, SCENE (an empty pad
-  saves the band now, a saved one plays it from the next bar), SELECT.
+- **Pads** (SHIFT + pads 1-5 pick the mode): PLAY, MUTE (tap mutes, hold solos), LIVE (the LIVE map), PATTERN (the
+  patterns from any page: an empty pad saves the band now, a saved one plays it from the next bar, held saves over),
+  SELECT (pad n picks lane n).
 - **HAND PLAY:** playing a lane yourself takes its part over for a while; the band goes on around you.
 - **LIVE (F3):** one map of pads – FILLS (roll, toms, kicks, a crash), DROPS (drums, bass, both, the band: a tap is a
   bar, a double tap holds it, a tap again ends it at once), MOVES (riser, build-up, filter sweep, tape stop) and
