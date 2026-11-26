@@ -148,19 +148,22 @@ static void draw_space(void)
     vg_text("AMOUNT 0 = PLAIN PANNING", 312, 200, VG_SMALL, FAINT, VG_LEFT);
   } else {
     char va[12], vd2[12], vh[12], vs[12], vp[12], vw[12];
-    float az = PUB.spb_az[l];
+    int mv = PUB.spb_move[l] % MV_COUNT != MV_STILL;      /* moving: where it is now (the knobs set the centre of it; 26 Nov) */
+    float az = mv ? PUB.sp_az[l] : PUB.spb_az[l];
+    while (az > 180.0f) az -= 360.0f; while (az < -180.0f) az += 360.0f;   /* (an orbit goes round) */
     if (az > -0.5f && az < 0.5f) { va[0] = 'C'; va[1] = 0; }
     else { int n = 0; float aa = az; const char *side = aa < 0 ? "L " : "R "; if (aa < 0) aa = -aa;
       while (*side) va[n++] = *side++; vg_itoa((int)(aa + 0.5f), va + n); n = (int)strlen(va); if (aa > 90.0f) { const char *bk = " BACK"; while (*bk) va[n++] = *bk++; } va[n] = 0; }
-    vg_itoa((int)(PUB.spb_dist[l] * 100.0f + 0.5f), vd2); { int n = (int)strlen(vd2); vd2[n++] = ' '; vd2[n++] = '%'; vd2[n] = 0; }
-    { float h = PUB.spb_h[l]; int n = 0; if (h > 0.005f) vh[n++] = '+'; vg_itoa((int)(h * 100.0f), vh + n); n = (int)strlen(vh); vh[n++] = ' '; vh[n++] = '%'; vh[n] = 0; }
+    vg_itoa((int)((mv ? PUB.sp_dist[l] : PUB.spb_dist[l]) * 100.0f + 0.5f), vd2); { int n = (int)strlen(vd2); vd2[n++] = ' '; vd2[n++] = '%'; vd2[n] = 0; }
+    { float h = mv ? PUB.sp_h[l] : PUB.spb_h[l]; int n = 0; if (h > 0.005f) vh[n++] = '+'; vg_itoa((int)(h * 100.0f), vh + n); n = (int)strlen(vh); vh[n++] = ' '; vh[n++] = '%'; vh[n] = 0; }
     vg_itoa(SP_BARS[PUB.spb_bars[l] % 5], vs); { int n = (int)strlen(vs); const char *q = PUB.spb_bars[l] ? " BARS" : " BAR"; while (*q) vs[n++] = *q++; vs[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f + 0.5f), vp); { int n = (int)strlen(vp); vp[n++] = ' '; vp[n++] = '%'; vp[n] = 0; }
     vg_itoa((int)(u_width_get(l) * 100.0f + 0.5f), vw); { int n = (int)strlen(vw); vw[n++] = ' '; vw[n++] = '%'; vw[n] = 0; }
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
     ROWV("ANGLE", va); ROWV("DISTANCE", vd2); ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
     ROWV("SPEED", vs); ROWV("DEPTH", vp);
-    vg_text("PADS = FLOOR PLAN", 312, 212, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("PADS = FLOOR PLAN", 312, 196, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("SHIFT: SPEED, DEPTH", 312, 213, VG_SMALL, mv ? TEXT2 : FAINT, VG_LEFT);
   }
   #undef ROWV
   /* knobs, keys */
