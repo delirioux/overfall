@@ -138,7 +138,7 @@ The top lane is the groove itself. Its pages:
 
 - **Siren Space:** every lane has a place and a movement around you – on speakers and on headphones alike. The SPACE
   page shows it from above; the pads are a floor plan. HEIGHT: from above brighter and with more room, from below
-  darker with the floor's warmth (best heard on headphones). SHIFT + knobs 1, 2 set a movement's SPEED and DEPTH.
+  darker with the floor's warmth (best heard on headphones). SHIFT + knobs 1, 2 set a movement's SPEED (a turn in 16 bars to 1/8 bar) and DEPTH.
   ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
 - **The reverb:** a stereo hall – each lane goes in where Siren Space puts it, with a short pre-delay in a big room.
 - **The delay:** in time with the tempo, a send per lane.

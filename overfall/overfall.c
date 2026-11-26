@@ -694,7 +694,7 @@ static void apply_cmd(const of_cmdmsg *m)
     case 1: ly->sp_dist = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 2: ly->sp_h = vd_clamp(m->f, -1.0f, 1.0f); break;
     case 3: ly->sp_move = (uint8_t)((int)m->f % MV_COUNT); break;
-    case 4: ly->sp_bars = (uint8_t)vd_clamp(m->f, 0.0f, 4.0f); break;
+    case 4: ly->sp_bars = (uint8_t)vd_clamp(m->f, 0.0f, 7.0f); break;
     case 5: ly->sp_depth = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 6: ly->width = vd_clamp(m->f, 0.0f, 1.0f); break;
     default: break;

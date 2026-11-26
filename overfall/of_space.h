@@ -15,7 +15,11 @@
 
 enum { MV_STILL, MV_ORBIT, MV_SWAY, MV_FLYBY, MV_COUNT };
 static const char *const MOVE_NAME[MV_COUNT] = { "STILL", "ORBIT", "SWAY", "FLY-BY" };
-static const uint8_t SP_BARS[5] = { 1, 2, 4, 8, 16 };
+/* a movement's speed: a turn in so many bars. The numbers are saved: 0-4 as they were, 26 Nov added 5-7 (1/2, 1/4, 1/8:
+   fast enough for a rotating speaker); the knob goes through them slow to fast (SP_ORDER) */
+static const float SP_BARS[8] = { 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 0.5f, 0.25f, 0.125f };
+static const char *const SP_BNAME[8] = { "1 BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS", "1/2 BAR", "1/4 BAR", "1/8 BAR" };
+static const uint8_t SP_ORDER[8] = { 4, 3, 2, 1, 0, 5, 6, 7 };   /* 16 bars .. 1/8 bar */
 
 #define SP_D 48                         /* the low band's delay line: 0.3 ms at up to 96 kHz with room */
 static float sp_db[OF_LAYERS][SP_D];
@@ -42,7 +46,7 @@ static void sp_where(int i, const of_layer *ly, double pos, float *az, float *di
 {
   *az = ly->sp_az; *dist = ly->sp_dist; *h = ly->sp_h;
   if (ly->sp_move == MV_STILL) return;
-  double per = SP_BARS[ly->sp_bars % 5] * (double)g_bl;
+  double per = SP_BARS[ly->sp_bars % 8] * (double)g_bl;
   double ph = pos / per + i * 0.137;
   ph -= (double)(int64_t)ph;
   float p = (float)ph, dep = 0.2f + 0.8f * ly->sp_depth;

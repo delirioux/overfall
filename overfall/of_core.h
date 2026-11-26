@@ -234,7 +234,7 @@ typedef struct {
   uint8_t am_retrig;             /* 0 off, 1 every 16th, 2 every 32nd */
   /* Siren Space (of_space.h) */
   float sp_az, sp_dist, sp_h;    /* degrees (-180..180, 0 front), 0 close .. 1 far, -1 below .. +1 above */
-  uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars */
+  uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars, or 1/2, 1/4, 1/8 bar (of_space.h SP_BARS) */
   float sp_depth;                /* how far it sways / flies */
   uint8_t board_n;
   of_pedal_cfg board[OF_PEDALS]; /* its own pedalboard (FX, K5) */

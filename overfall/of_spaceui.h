@@ -56,7 +56,8 @@ static int space_event(const vibe_event *e)
     }
     if (!PUB.role[l]) return 1;
     if (u_shift) {
-      if (e->id == VE_1 && d) { int b = PUB.spb_bars[l] + d; if (b < 0) b = 0; if (b > 4) b = 4; sp_set(l, 4, (float)b); }
+      if (e->id == VE_1 && d) { int r = 0; for (int q = 0; q < 8; q++) if (SP_ORDER[q] == PUB.spb_bars[l] % 8) r = q;   /* (right: faster) */
+        r += d; if (r < 0) r = 0; if (r > 7) r = 7; sp_set(l, 4, (float)SP_ORDER[r]); }
       else if (e->id == VE_2) sp_set(l, 5, PUB.spb_depth[l] + t * 0.01f);
       else return 0;
       return 1;
@@ -156,7 +157,7 @@ static void draw_space(void)
       while (*side) va[n++] = *side++; vg_itoa((int)(aa + 0.5f), va + n); n = (int)strlen(va); if (aa > 90.0f) { const char *bk = " BACK"; while (*bk) va[n++] = *bk++; } va[n] = 0; }
     vg_itoa((int)((mv ? PUB.sp_dist[l] : PUB.spb_dist[l]) * 100.0f + 0.5f), vd2); { int n = (int)strlen(vd2); vd2[n++] = ' '; vd2[n++] = '%'; vd2[n] = 0; }
     { float h = mv ? PUB.sp_h[l] : PUB.spb_h[l]; int n = 0; if (h > 0.005f) vh[n++] = '+'; vg_itoa((int)(h * 100.0f), vh + n); n = (int)strlen(vh); vh[n++] = ' '; vh[n++] = '%'; vh[n] = 0; }
-    vg_itoa(SP_BARS[PUB.spb_bars[l] % 5], vs); { int n = (int)strlen(vs); const char *q = PUB.spb_bars[l] ? " BARS" : " BAR"; while (*q) vs[n++] = *q++; vs[n] = 0; }
+    { int n = 0; for (const char *q = SP_BNAME[PUB.spb_bars[l] % 8]; *q; q++) vs[n++] = *q; vs[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f + 0.5f), vp); { int n = (int)strlen(vp); vp[n++] = ' '; vp[n++] = '%'; vp[n] = 0; }
     vg_itoa((int)(u_width_get(l) * 100.0f + 0.5f), vw); { int n = (int)strlen(vw); vw[n++] = ' '; vw[n++] = '%'; vw[n] = 0; }
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
@@ -174,7 +175,7 @@ static void draw_space(void)
     vg_itoa((int)(ROOM_SIZE * 100), k1); vg_itoa((int)(ROOM_TONE * 100), k2); vg_itoa((int)(SP_AMT * 100), k3); k4[0] = 0;
   } else if (u_shift) {
     K[0] = "SPEED"; K[1] = "DEPTH"; K[2] = ""; K[3] = "";
-    vg_itoa(SP_BARS[PUB.spb_bars[l] % 5], k1); { int n = (int)strlen(k1); const char *q = " BARS"; while (*q) k1[n++] = *q++; k1[n] = 0; }
+    { int n = 0; for (const char *q = SP_BNAME[PUB.spb_bars[l] % 8]; *q; q++) k1[n++] = *q; k1[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f), k2); k3[0] = k4[0] = 0;
   } else {
     K[0] = "ANGLE"; K[1] = "DISTANCE"; K[2] = "HEIGHT"; K[3] = "WIDTH";
