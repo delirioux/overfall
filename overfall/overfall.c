@@ -561,6 +561,7 @@ static void apply_cmd(const of_cmdmsg *m)
       ARP[li].hn = 0; ARP[li].pn = 0;
     }
     if (off == (int)offsetof(of_layer, board_n) || off >= (int)offsetof(of_layer, board)) { }
+    if (off == (int)offsetof(of_layer, tie)) ly->tie_set = 1;   /* (TIE set by you: GENERATE leaves it) */
     break; }
   case C_WATCH: wl_layer = (int8_t)(m->a < OF_LAYERS ? m->a : -1); break;
   case C_VAR:                                            /* VARIATION: other notes from the same sound, from the next bar */

@@ -48,7 +48,7 @@ There are no modes to switch between: these mix freely, even within one groove.
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
 - **The band listens:** each lane is fitted to the others – the bass to the kick, the chords out of the melody's way.
 - **Held notes:** a pad often holds the notes two chords share and only moves the ones that change, as a string
-  section or an organist would (the composer's choice per pad, more often in calm styles; GENERATE chooses again).
+  section or an organist would (TIE: the composer's choice per pad, more often in calm styles; yours on ENV).
 - **ANSWER:** a lane that listens to another lane, or to what you play, and plays back: an echo, a reply, a canon.
 - **Sound engines:** analog, FM, drums, PHYS (strings, bars, bells, flutes, nature: rain, a waterfall, droplets,
   thunder), WAVE (wavetables), GRAIN (clouds of a sample), REELTAPE (the 1960s tape keyboard) and samples.
@@ -82,7 +82,8 @@ The top lane is the groove itself. Its pages:
 - **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
   own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio lane SOUND is TAPE,
   on a sample lane TRACKER.
-- **ENV (K2):** the envelopes.
+- **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
+  again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
 - **LFO (K3):** two LFOs per lane, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
 - **ARP and GATE (K4):** the arpeggiator on the chords and held keys; the trance gate.
 - **FX (K5):** the lane's own pedalboard (see Pedals).

@@ -274,7 +274,8 @@ typedef struct {
                                     place, so no padding moves) – read with memcpy (ly_glide) */
   uint8_t tie;                   /* TIE (26 Nov): 1 = a note the next chord shares sounds on, not struck again (pads: the composer's
                                     choice); 0 = every chord struck whole, as before */
-  uint8_t spare[34];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t tie_set;               /* 1 = TIE chosen once (by the composer or by you): GENERATE keeps it */
+  uint8_t spare[33];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return g == g && g > 0.0f && g < 4.0f ? g : 0.0f; }
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */

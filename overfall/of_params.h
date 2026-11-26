@@ -41,6 +41,7 @@ static const of_prow PR_AN[] = {
   { "FILTER",     { FV("CUTOFF", patch.p.an.cutoff, UN_HZ, 40.0f, 18000.0f), FV("RES", patch.p.an.res, UN_PCT, 0.0f, 1.0f), FV("DRIVE", patch.p.an.drive, UN_PCT, 0.0f, 1.0f), FV("ENV > CUT", patch.p.an.env_amt, UN_OCT, 0.0f, 6.0f) } },
   { "FILTER ENV", { FV("ATTACK", patch.p.an.fa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.an.fd, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.an.fs, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.an.fr, UN_S, 0.01f, 6.0f) } },
   { "AMP ENV",    { FV("ATTACK", patch.p.an.aa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.an.ad, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.an.as, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.an.ar, UN_S, 0.01f, 6.0f) } },
+  { "NOTES",      { EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR, NOPAR, NOPAR } },   /* (TIE, 26 Nov: appended – the rows before keep their numbers) */
 };
 static const of_prow PR_FM[] = {
   { "ALGO",       { EN("ALGO", patch.p.fm.algo, PT_U8, 0, 3, ALGO_N), FV("FEEDBACK", patch.p.fm.feedback, UN_PCT, 0.0f, 1.0f), FV("VEL > BRIGHT", patch.p.fm.vel_bright, UN_PCT, 0.0f, 1.0f), EN("VOICES", voices, PT_U8, 0, 2, VOICES_N) } },
@@ -48,7 +49,7 @@ static const of_prow PR_FM[] = {
   { "LEVELS",     { FV("OP 1", patch.p.fm.level[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.level[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.level[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.level[3], UN_PCT, 0.0f, 1.0f) } },
   { "DECAYS",     { FV("OP 1", patch.p.fm.decay[0], UN_S, 0.01f, 8.0f), FV("OP 2", patch.p.fm.decay[1], UN_S, 0.01f, 8.0f), FV("OP 3", patch.p.fm.decay[2], UN_S, 0.01f, 8.0f), FV("OP 4", patch.p.fm.decay[3], UN_S, 0.01f, 8.0f) } },
   { "SUSTAINS",   { FV("OP 1", patch.p.fm.sustain[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.sustain[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.sustain[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.sustain[3], UN_PCT, 0.0f, 1.0f) } },
-  { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f), NOPAR } },   /* (GLIDE: the lane's, 25 Nov) */
+  { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N) } },   /* (GLIDE: the lane's, 25 Nov; TIE 26 Nov) */
 };
 static const of_prow PR_DR[] = {
   { "KIT",        { TONE, FV("TUNE", patch.p.dr.tune, UN_ST, -12.0f, 12.0f), FV("DRIVE", patch.p.dr.drive, UN_PCT, 0.0f, 1.0f), NOPAR } },
@@ -59,23 +60,25 @@ static const of_prow PR_DR[] = {
 static const of_prow PR_PM[] = {
   { "TONE",       { TONE, EN("MODEL", patch.p.pm.type, PT_U8, 0, PM_COUNT - 1, PMT_N), FV("BRIGHT", patch.p.pm.bright, UN_PCT, 0.0f, 1.0f), FV("BODY", patch.p.pm.body, UN_PCT, 0.0f, 1.0f) } },
   { "TOUCH",      { FV("HARD", patch.p.pm.hard, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.pm.detune, UN_P, 0.0f, 10.0f), FV("VIBRATO", patch.p.pm.vib, UN_PCT, 0.0f, 1.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f) } },
-  { "ENVELOPE",   { FV("RING", patch.p.pm.decay, UN_S, 0.05f, 12.0f), FV("RELEASE", patch.p.pm.release, UN_S, 0.01f, 6.0f), NOPAR, NOPAR } },
+  { "ENVELOPE",   { FV("RING", patch.p.pm.decay, UN_S, 0.05f, 12.0f), FV("RELEASE", patch.p.pm.release, UN_S, 0.01f, 6.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR } },
 };
 static const of_prow PR_WT[] = {
   { "TONE",       { TONE, EN("TABLE", patch.p.wt.table, PT_U8, 0, 7, WT_NAME), FV("POSITION", patch.p.wt.pos, UN_PCT, 0.0f, 1.0f), FV("DETUNE", patch.p.wt.detune, UN_CT, 0.0f, 50.0f) } },
   { "MOTION",     { FV("ENV > POS", patch.p.wt.pos_env, UN_BI, -1.0f, 1.0f), FV("ITS TIME", patch.p.wt.pos_decay, UN_S, 0.01f, 8.0f), FV("LFO RATE", patch.p.wt.lfo_rate, UN_HZ, 0.05f, 12.0f), FV("LFO > POS", patch.p.wt.lfo_pos, UN_PCT, 0.0f, 1.0f) } },
   { "FILTER",     { FV("CUTOFF", patch.p.wt.cutoff, UN_HZ, 40.0f, 18000.0f), FV("RES", patch.p.wt.res, UN_PCT, 0.0f, 1.0f), FV("ENV > CUT", patch.p.wt.env_amt, UN_OCT, 0.0f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f) } },
   { "AMP ENV",    { FV("ATTACK", patch.p.wt.aa, UN_S, 0.001f, 4.0f), FV("DECAY", patch.p.wt.ad, UN_S, 0.01f, 4.0f), FV("SUSTAIN", patch.p.wt.as, UN_PCT, 0.0f, 1.0f), FV("RELEASE", patch.p.wt.ar, UN_S, 0.01f, 6.0f) } },
+  { "NOTES",      { EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR, NOPAR, NOPAR } },   /* (TIE, 26 Nov: appended – the rows before keep their numbers) */
 };
 static const of_prow PR_GR[] = {
   { "TONE",       { TONE, EN("SOURCE", patch.p.gr.src, PT_U8, 0, 2, GSRC_N), FV("GRAIN", patch.p.gr.size, UN_S, 0.01f, 0.5f), FV("DENSITY", patch.p.gr.density, UN_NUM, 2.0f, 200.0f) } },
   { "CLOUD",      { FV("SPRAY", patch.p.gr.spray, UN_PCT, 0.0f, 1.0f), FV("POSITION", patch.p.gr.pos, UN_PCT, 0.0f, 1.0f), FV("SCAN", patch.p.gr.scan, UN_HZ, 0.0f, 2.0f), FV("DETUNE", patch.p.gr.detune, UN_CT, 0.0f, 100.0f) } },
-  { "AMP",        { FV("ATTACK", patch.p.gr.aa, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.gr.ar, UN_S, 0.01f, 8.0f), NOPAR, NOPAR } },
+  { "AMP",        { FV("ATTACK", patch.p.gr.aa, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.gr.ar, UN_S, 0.01f, 8.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR } },
 };
 static const char *const ME_VEL[2] = { "OFF", "ON" };
 static const of_prow PR_ME[] = {
   { "TAPE",       { EN("TAPE", patch.p.me.tape, PT_U8, 0, ME_N - 1, ME_NAME), FV("TONE", patch.p.me.tone, UN_PCT, 0.0f, 1.0f), FV("WOBBLE", patch.p.me.wobble, UN_PCT, 0.0f, 1.0f), FV("AGE", patch.p.me.age, UN_PCT, 0.0f, 1.0f) } },
   { "AMP",        { FV("ATTACK", patch.p.me.attack, UN_S, 0.004f, 2.0f), FV("TAPE END", patch.p.me.length, UN_S, 0.0f, 12.0f), FV("RELEASE", patch.p.me.release, UN_S, 0.01f, 4.0f), EN("VELOCITY", patch.p.me.vel, PT_U8, 0, 1, ME_VEL) } },
+  { "NOTES",      { EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR, NOPAR, NOPAR } },   /* (TIE, 26 Nov: appended – the rows before keep their numbers) */
 };
 static const of_prow PR_ARP[] = {
   { "ARP",        { EN("MODE", arp_mode, PT_U8, 0, AM_COUNT - 1, AM_NAME), EN("RATE", arp_rate, PT_U8, 0, AR_COUNT - 1, AR_NAME), NU("OCTAVES", arp_oct, PT_U8, 1, 4), FV("LENGTH", arp_len, UN_PCT, 0.1f, 1.0f) } },
