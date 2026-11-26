@@ -90,7 +90,7 @@ The top lane is the groove itself. Its pages:
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace).
 - **EDIT (F2 with a lane picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
   and length; copy, shift and clear bars.
-- **SPACE:** where the lane is in Siren Space (see The mix).
+- **SPACE:** where the lane is in Siren Space (see The mix). A DATA push shows only this lane, or all of them again.
 - **FEEL:** eight sliders per lane – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, MOOD, COMPLEX, HUMANIZE.
 - **SOUNDS (F6 on LAYER):** every sound in one list, found by mood, kind, style and part; each plays as you pass it.
 - **Delete a lane:** SHIFT + F6, twice.

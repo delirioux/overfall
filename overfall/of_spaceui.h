@@ -34,6 +34,7 @@ static void space_pad(int pad)
   sp_set(u_sel, 0, a); sp_set(u_sel, 1, d);
 }
 
+static int sp_only;                     /* DATA push (26 Nov): only this lane in the room, or all of them */
 static int space_event(const vibe_event *e)
 {
   int l = u_sel;
@@ -70,6 +71,7 @@ static int space_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if ((e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { sp_only = !sp_only; toast(sp_only ? "ONLY THIS LANE" : "ALL LANES"); return 1; }
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;
@@ -119,7 +121,7 @@ static void draw_space(void)
   vg_text("L", 14, cy - 6, VG_SMALL, DIM, VG_LEFT); vg_text("R", 246, cy - 6, VG_SMALL, DIM, VG_RIGHT);
   vg_circle(cx, cy, 7, 0x6F8A96); vg_circle(cx, cy, 4, PANEL2);                 /* the listener */
   for (int pass = 0; pass < 2; pass++) for (int i = 0; i < OF_LAYERS; i++) {
-    if (!PUB.role[i] || (pass == 1) != (i == l)) continue;
+    if (!PUB.role[i] || (pass == 1) != (i == l) || (sp_only && i != l)) continue;
     float az = PUB.sp_az[i], d = PUB.sp_dist[i];
     float rr = 14.0f + d * (R - 16);
     int x = cx + (int)(vd_sin(az / 360.0f) * rr), y = cy - (int)(vd_sin(az / 360.0f + 0.25f) * rr);
@@ -129,11 +131,12 @@ static void draw_space(void)
     char nb[4]; vg_itoa(i + 1, nb);
     vg_text(nb, x, y - 6, VG_SMALL, BG, VG_CENTER);
   }
+  vg_text(sp_only ? "PUSH: ALL" : "PUSH: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
   /* the height */
   vg_rect(262, 48, 36, 186, PANEL);
   vg_text("UP", 280, 50, VG_SMALL, DIM, VG_CENTER); vg_text("DOWN", 280, 218, VG_SMALL, DIM, VG_CENTER);
   vg_rect(279, 66, 2, 148, LINE);
-  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i]) {
+  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (!sp_only || i == l)) {
     int y = 140 - (int)(PUB.sp_h[i] * 70.0f);
     vg_rect(i == l ? 268 : 274, y, i == l ? 24 : 12, i == l ? 3 : 2, i == l ? FOAM : ROLE_COLOUR[PUB.role[i] % R_COUNT]);
   }
