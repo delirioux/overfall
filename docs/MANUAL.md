@@ -47,6 +47,8 @@ There are no modes to switch between: these mix freely, even within one groove.
 - **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band and nu-metal. A style
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
 - **The band listens:** each lane is fitted to the others – the bass to the kick, the chords out of the melody's way.
+- **Held notes:** a pad often holds the notes two chords share and only moves the ones that change, as a string
+  section or an organist would (the composer's choice per pad, more often in calm styles; GENERATE chooses again).
 - **ANSWER:** a lane that listens to another lane, or to what you play, and plays back: an echo, a reply, a canon.
 - **Sound engines:** analog, FM, drums, PHYS (strings, bars, bells, flutes, nature: rain, a waterfall, droplets,
   thunder), WAVE (wavetables), GRAIN (clouds of a sample), REELTAPE (the 1960s tape keyboard) and samples.

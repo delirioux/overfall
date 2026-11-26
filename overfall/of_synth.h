@@ -365,6 +365,14 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
   }
   /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
   int mono = ly->voices == 2 || (ly->voices != 1 && (ly->role == R_BASS || ly->role == R_LEAD || ly->role == R_TAKE));   /* VOICES */
+  if (ly->tie && !mono && !held) for (int i = 0; i < OF_VOICES; i++) {   /* TIE (26 Nov): the next chord shares this note – it sounds on */
+    of_voice *v = &V[i];
+    if (!v->active || v->layer != layer || v->note != note || !v->amp.stage) continue;
+    if (v->amp.stage == 3 && v->amp.level < 0.02f) continue;   /* (long gone: struck again) */
+    v->gate = gate_samples; v->age = ++voice_clock;
+    if (v->amp.stage == 3) { v->amp.stage = 2; if (v->fenv.stage == 3) v->fenv.stage = 2; }   /* (just let go: back to its sustain, no new attack) */
+    return;
+  }
   int best = -1;
   if (mono) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == layer) { best = i; break; }
   if (best < 0) for (int i = 0; i < OF_VOICES; i++) if (!V[i].active) { best = i; break; }

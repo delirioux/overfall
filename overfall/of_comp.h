@@ -1488,6 +1488,7 @@ static void gen_layer_w(int li)
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
   if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO || ly->comp == LC_ANSWER) return;   /* (ANSWERS: what it heard) */
+  if (ly->role == R_PAD) ly->tie = (uint8_t)((ly->seed >> 9) % 100 < (amb() ? 90u : 60u));   /* TIE: a pad often holds the notes chords share */
   if (gr_classic(ly)) { gen_layer16(li); return; }
   if (fr_make(rt, &f)) { fg_layer(li, &f); return; }
   gr_begin(ly);
