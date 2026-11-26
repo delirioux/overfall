@@ -76,7 +76,7 @@ static void lane_rec(int l)
 {
   int st = CT.state;
   if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { if (u_page == PG_CATCH) return; cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); return; }
-  if (l >= 0 && PUB.role[l] == R_INPUT) { c_input = in_pub(l)->mode == 1 ? 1 : 0; l = -1; }
+  if (l >= 0 && PUB.role[l] == R_INPUT) { toast("USE REC ON SAMPLE OR TAKE LANES: ALREADY LIVE"); return; }   /* (26 Nov: no take from here) */
   else if (l >= 0 && PUB.smp[l] < SM_MAX && PUB.engine[l] != E_GRAIN) {   /* a SAMPLE lane (a loop too): the take is its sample (25 Nov) */
     c_target = l; c_new_lane = 0; c_smp = 1; c_lane_arm(); return;
   }
