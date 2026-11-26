@@ -38,6 +38,54 @@ typedef struct { uint8_t layer, note, vel; int32_t delay, gate; } of_pending;
 #define PEND_N 512
 static of_pending pend[PEND_N];
 static int8_t a_mon_lane = -1; static uint8_t a_mon_in;   /* a SAMPLE lane picked: its input heard through it, before and during REC (26 Nov) */
+/* FEEDBACK (26 Nov): a howl is one pure tone that holds its pitch; a voice, a guitar, a chord have overtones or several
+   notes. Every 20 ms a spectrum of the open line (a quarter of the rate, 1024 points: 12 Hz apart, up to 6 kHz): when almost all of it (90 %) sits in one peak, loud
+   enough (above -30 dBFS) and on the same pitch for 0.5 s, the line goes down 20 dB in 50 ms and comes back over 2 s
+   once it is gone. (A whistle or a sine held as still is taken for one: then you hear yourself less for a moment.)
+   The recording is never touched – only what you hear. */
+#define FB_N 1024
+#define FB_D 4                          /* (the line averaged 4 by 4: notes a few Hz apart are told apart) */
+static float fb_buf[FB_N], fb_re[FB_N], fb_im[FB_N], fb_cs[FB_N / 2], fb_sn[FB_N / 2], fb_win[FB_N], fb_g = 1.0f;
+static int fb_w, fb_cnt, fb_hold, fb_calm, fb_bin = -1, fb_ok, fb_d; static float fb_acc;
+static void fb_init(void)
+{
+  for (int i = 0; i < FB_N / 2; i++) { fb_cs[i] = vd_sin((float)i / FB_N + 0.25f); fb_sn[i] = -vd_sin((float)i / FB_N); }
+  for (int i = 0; i < FB_N; i++) fb_win[i] = 0.5f - 0.5f * vd_sin((float)i / FB_N + 0.25f);
+  fb_ok = 1;
+}
+static void fb_look(void)
+{
+  if (!fb_ok) fb_init();
+  double tot = 0.0;
+  for (int i = 0; i < FB_N; i++) { float x = fb_buf[(fb_w + i) % FB_N]; fb_re[i] = x * fb_win[i]; fb_im[i] = 0.0f; tot += (double)x * x; }
+  int pure = 0, pk = -1;
+  if (tot / FB_N > 0.001) {                              /* (-30 dBFS RMS) */
+    for (int i = 1, j = 0; i < FB_N; i++) { int bit = FB_N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { float t = fb_re[i]; fb_re[i] = fb_re[j]; fb_re[j] = t; } }
+    for (int len = 2; len <= FB_N; len <<= 1) for (int i = 0; i < FB_N; i += len) for (int k = 0; k < len / 2; k++) {
+      int t = k * (FB_N / len); float wr = fb_cs[t], wi = fb_sn[t];
+      float xr = fb_re[i + k + len / 2] * wr - fb_im[i + k + len / 2] * wi, xi = fb_re[i + k + len / 2] * wi + fb_im[i + k + len / 2] * wr;
+      fb_re[i + k + len / 2] = fb_re[i + k] - xr; fb_im[i + k + len / 2] = fb_im[i + k] - xi; fb_re[i + k] += xr; fb_im[i + k] += xi;
+    }
+    double all = 0.0, best = 0.0;
+    for (int b = 2; b < FB_N / 2; b++) { double p = (double)fb_re[b] * fb_re[b] + (double)fb_im[b] * fb_im[b]; all += p; if (p > best) { best = p; pk = b; } }
+    double near = 0.0;
+    for (int b = pk - 2; b <= pk + 2; b++) if (b >= 2 && b < FB_N / 2) near += (double)fb_re[b] * fb_re[b] + (double)fb_im[b] * fb_im[b];
+    pure = all > 0.0 && near > all * 0.9;
+  }
+  if (pure && fb_bin >= 0 && (pk - fb_bin <= 1 && fb_bin - pk <= 1)) fb_hold++; else fb_hold = pure ? 1 : 0;
+  fb_bin = pure ? pk : -1;
+  if (fb_hold >= 25) { PUB.fb_cut++; fb_calm = 100; fb_hold = 0; }   /* (0.5 s on one pitch: a howl; down for at least 2 s) */
+  else if (fb_calm > 0) fb_calm--;
+}
+static inline float fb_tick(float x)
+{
+  fb_acc += x;
+  if (++fb_d >= FB_D) { fb_buf[fb_w] = fb_acc * (1.0f / FB_D); fb_acc = 0.0f; fb_d = 0; if (++fb_w >= FB_N) fb_w = 0; }
+  if (++fb_cnt >= (int)(SR * 0.02f)) { fb_cnt = 0; fb_look(); }
+  float tg = fb_calm > 0 ? 0.1f : 1.0f;
+  fb_g += (tg - fb_g) * (tg < fb_g ? 3.0f / (0.05f * SR) : 1.0f / (2.0f * SR));
+  return x * fb_g;
+}
 static int pend_n;
 
 static uint8_t a_playing = 1;          /* the audio flow's own transport state */
@@ -1480,7 +1528,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     if (a_mon_lane >= 0 && S.L[a_mon_lane].role && !lv_on && !(LV2.on && S.L[LV2.slot].role == R_INPUT)) {   /* the open line (an input lane
                                                             already lets you hear the input: not twice) – through the lane: its level, mute, place */
       const float *src = a_mon_in ? in2 : in;
-      if (src) for (int k = 0; k < m; k++) lbuf[a_mon_lane][k] += src[s0 + k];
+      if (src) for (int k = 0; k < m; k++) lbuf[a_mon_lane][k] += fb_tick(src[s0 + k]);   /* (the FEEDBACK guard on it) */
     }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
