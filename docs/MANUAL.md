@@ -4,7 +4,8 @@ Everything Overfall does, a few lines each: what it is and where to find it. The
 (`overfall/cheatsheet.html`); why things are built the way they are is in `DESIGN.md`.
 
 **How to move around.** HOME brings you back to the lanes from anywhere. DATA picks a lane; a DATA push opens its
-pages, and ◀ ▶ go page by page. On every page the four knobs under the screen turn the four values above them, and
+pages. On a lane's pages, turning DATA, a DATA push and ◀ ▶ all go page by page (a push after the last page: HOME);
+what a page switches itself – an LFO or ARP on, a SEQ step, a sample played – is ENTER. On every page the four knobs under the screen turn the four values above them, and
 F1 to F6 do what is written above them. RETURN goes back.
 
 ## Ways to use it
@@ -92,7 +93,7 @@ The top lane is the groove itself. Its pages:
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace).
 - **EDIT (F2 with a lane picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
   and length; copy, shift and clear bars.
-- **SPACE:** where the lane is in Siren Space (see The mix). A DATA push shows only this lane, or all of them again.
+- **SPACE:** where the lane is in Siren Space (see The mix). ENTER shows only this lane, or all of them again.
 - **FEEL:** eight sliders per lane – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, MOOD, COMPLEX, HUMANIZE.
 - **SOUNDS (F6 on LAYER):** every sound in one list, found by mood, kind, style and part; each plays as you pass it.
 - **Delete a lane:** SHIFT + F6, twice.

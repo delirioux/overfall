@@ -85,7 +85,7 @@ static int seq_event(const vibe_event *e)
   if (!PUB.role[l]) return 0;
   int bars = sq_bars(l);
   if (sq_bar >= bars) sq_bar = bars - 1;
-  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH || e->id == VB_ENTER))) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
+  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id == VB_ENTER)) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
     int pid = e->type == VIBE_EV_PAD ? e->id : sq_cur;
     if (!e->down || pid >= 16) return 1;
     if (e->type == VIBE_EV_PAD) sq_cur = pid;
@@ -335,7 +335,7 @@ static void draw_seq(void)
     fkeys(F, 0);
     return;
   }
-  const char *K[4] = { "STEP (PUSH: SET)", "NOTE", "LENGTH", "VELOCITY" };
+  const char *K[4] = { "STEP (ENTER: SET)", "NOTE", "LENGTH", "VELOCITY" };
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   int rec = PUB.rec_state && PUB.rec_layer == l;

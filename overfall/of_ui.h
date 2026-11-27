@@ -986,6 +986,12 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_CATCH && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && catch_event(e)) return;
   if (u_page == PG_CREDITS && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && credits_event(e)) return;
   if (u_page == PG_PERF && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && perf_event(e)) return;
+  /* one rule for the DATA push on a lane's pages (27 Nov): the page's own (ARP on, a SEQ step, SPACE's lanes...) – else
+     the next page, after the last HOME, as turning DATA would page (LAYER and SOUND did it, LFO, FX, FEEL, MIX... did nothing) */
+  if (lt_page(u_page) && lt_ok(u_sel) && e->type == VIBE_EV_BUTTON && e->id == VB_DATA_PUSH && !u_shift) {
+    if (e->down) { lt_tab t[LT_MAX]; int n = lt_build(u_sel, t), c = lt_cur(u_sel, t, n) + 1; if (c >= n) go_home(); else lt_go(u_sel, t[c]); }
+    return;
+  }
   /* what a page did not take is not HOME's: its F keys, ENTER, DATA and knobs work on HOME only (the keys, the pads and
      OCT stay everywhere) – else an F key on CREDITS opened LIVE, a knob there changed the picked lane's sound unseen */
   if (u_page != PG_MAIN && ((e->type == VIBE_EV_BUTTON && e->id != VB_OCT_DOWN && e->id != VB_OCT_UP) || e->type == VIBE_EV_ENCODER)) return;

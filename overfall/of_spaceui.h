@@ -71,11 +71,11 @@ static int space_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if ((e->id == VB_DATA_PUSH || e->id == VB_ENTER) && !u_shift) { sp_only = !sp_only; toast(sp_only ? "ONLY THIS LANE" : "ALL LANES"); return 1; }
+  if (e->id == VB_ENTER && !u_shift) { sp_only = !sp_only; toast(sp_only ? "ONLY THIS LANE" : "ALL LANES"); return 1; }
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } /* fall through: the place back in the middle */
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages – 27 Nov) */
   case VB_F3: sp_set(l, 0, 0.0f); sp_set(l, 1, 0.2f); sp_set(l, 2, 0.0f); sp_set(l, 3, 0.0f); toast("IN THE MIDDLE, STILL"); return 1;
   case VB_F4:
     if (!sp_clip_has || u_shift) { sp_clip[0] = PUB.spb_az[l]; sp_clip[1] = PUB.spb_dist[l]; sp_clip[2] = PUB.spb_h[l]; sp_clip[3] = PUB.spb_move[l]; sp_clip[4] = PUB.spb_bars[l]; sp_clip[5] = PUB.spb_depth[l]; sp_clip_has = 1; toast("PLACE COPIED"); }
@@ -131,7 +131,7 @@ static void draw_space(void)
     char nb[4]; vg_itoa(i + 1, nb);
     vg_text(nb, x, y - 6, VG_SMALL, BG, VG_CENTER);
   }
-  vg_text(sp_only ? "PUSH: ALL" : "PUSH: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
+  vg_text(sp_only ? "ENTER: ALL" : "ENTER: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
   /* the height */
   vg_rect(262, 48, 36, 186, PANEL);
   vg_text("UP", 280, 50, VG_SMALL, DIM, VG_CENTER); vg_text("DOWN", 280, 218, VG_SMALL, DIM, VG_CENTER);

@@ -306,8 +306,7 @@ static int live_event(const vibe_event *e)
     of_pedal t = UB[to]; UB[to] = UB[u_pedal_sel]; UB[u_pedal_sel] = t;
     u_pedal_sel = to; board_send();
     return 1; }
-  case VB_DATA_PUSH:                                    /* the selected pedal on or off, as F6 */
-  case VB_F6:
+  case VB_F6:                                           /* the selected pedal on or off (a push pages – 27 Nov) */
     if (!UBN) return 1;
     UB[u_pedal_sel].on = !UB[u_pedal_sel].on;
     ub_param(u_pedal_sel, 10, UB[u_pedal_sel].on ? 1.0f : 0.0f);

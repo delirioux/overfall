@@ -654,11 +654,9 @@ static int sound_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH:                                     /* the next page; after the last: home (or LAYER) */
+  case VB_DATA_PUSH:                                     /* (the next page: the one rule in vibe_on_event, 27 Nov) */
     if (u_shift) { cue_toggle(); return 1; }
-    if (pg_row < n - 1) { pg_row++; return 1; }
-    if (u_push_home) go_home(); else u_page = PG_LAYER;
-    return 1;
+    return 0;
   case VB_F6:
     if (!u_shift) { u_page = PG_LAYER; return 1; }
     if (snd_ok(PUB.preset[l])) {                         /* SHIFT + F6: the page as the sound had it */
@@ -1148,7 +1146,8 @@ static int arp_event(const vibe_event *e)
     par_set(&pp, l, (float)GT_PAT[pi]);
     if (ul_for == l && !UL.gt_on) par_set(&gon, l, 1.0f);
     toast(GT_PAT_NAME[pi]); arp_row = 1; return 1; }
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
+  case VB_ENTER: if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }
