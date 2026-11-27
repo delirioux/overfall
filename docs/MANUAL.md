@@ -41,7 +41,8 @@ There are no modes to switch between: these mix freely, even within one groove.
 
 - **Lanes:** up to 16, each one instrument: drums, percussion, bass, chords, pad, lead, pluck, SFX, a sample, an audio
   take or an input. F1 ADD a lane picks a kind (BASS, STRING BED, ARPEGGIO, RAIN …) and it starts playing along.
-- **GENERATE (F4):** the picked lane's part written new, on the chords there are. While a chain plays, the chain goes
+- **GENERATE (F4):** the picked lane's part written new, on the chords there are. A drum lane gets its own kick
+  figure, backbeat, hats, a percussion voice and fill each time, all within the groove's style. While a chain plays, the chain goes
   on and the new part stays in the part it was made in. On the GROOVE lane: new chords and every part new (a new
   groove from here: the chain stops).
 - **EVOLVE (F5):** the band keeps varying as it plays, a little every few bars. In a chain it stops the chain and
