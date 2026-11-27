@@ -98,10 +98,10 @@ static int u_song;                         /* the SONG lane is picked (u_sel kee
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
-enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COUNT };   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
+enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COMPOSE, PW_COUNT };   /* (COMPOSE: 27 Nov – all the start page's) */   /* (new ones at the end: a stored choice stays) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
-static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice) */
+static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice); 2: COMPOSE A GROOVE's */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
 static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
@@ -207,6 +207,7 @@ static void ui_init(void)
   if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
   else if (pw_mode == PW_CLEAN) by_hand();               /* (the empty groove, as the start page's) */
   else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
+  else if (pw_mode == PW_COMPOSE && !ss_resumed && !u_playing) u_roll_play = 2;
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
@@ -876,7 +877,10 @@ void vibe_on_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {
     if (u_page == PG_START) u_page = PG_MAIN;          /* PLAY on the start page: as it is */
-    if (u_roll_play && e->id == VB_PLAY && !u_playing) new_groove();   /* power-on's random groove: rolled when you press */
+    if (u_roll_play && e->id == VB_PLAY && !u_playing) {   /* power-on's random groove: rolled when you press (COMPOSE: from intro to outro) */
+      new_groove();
+      if (u_roll_play == 2) { cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; }
+    }
     u_roll_play = 0;
     if (e->id == VB_STOP && !u_playing) {               /* STOP when stopped: back to the top */
       cmd_send(C_PLAY, 0, 2, 0, 0.0f); toast("BACK TO THE START");

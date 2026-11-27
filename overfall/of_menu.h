@@ -121,7 +121,10 @@ static void menu_change(int i, float t)
     break;
   case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
   case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < -1) v = -1;   /* (-1: THE DEMO, always there, first) */ if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
-  case M_RESUME: pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); if (pw_mode == PW_CLEAN) pw_mode = (uint8_t)((pw_mode + d + PW_COUNT) % PW_COUNT); pw_save(); break;   /* (START CLEAN: the empty groove, as PLAY FREELY's) */
+  case M_RESUME: {                                       /* (27 Nov: the start page's choices in its order, then THE LAST SESSION, THE DEMO) */
+    static const uint8_t O[] = { PW_ASK, PW_HAND, PW_GIG, PW_RANDOM, PW_COMPOSE, PW_NEWSONG, PW_LAST, PW_DEMO };
+    const int n = (int)sizeof O; int k = 0; for (int i = 0; i < n; i++) if (O[i] == pw_mode) k = i;
+    k = (k + d % n + n) % n; pw_mode = O[k]; pw_save(); break; }   /* (START CLEAN: the empty groove, as PLAY FREELY's) */
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;
   case M_XMAS: xmas_set(!u_xmas); break;
   case M_WHEEL: u_wflip = !u_wflip; vibe_store_write("wheel", &u_wflip, 1); break;
