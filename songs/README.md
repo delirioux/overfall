@@ -14,7 +14,7 @@ minutes, then round again. It plays at once on a fresh device (AT POWER-ON: THE 
 | 6 | TECH HOUSE | F phrygian | 126 | 7/8 | a little DRIVE on the bass, a little CRUSH on the percussion |
 | – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
 | 7 | FRENCH DISCO | Bb dorian | 118 | 4/4 | the filtered loop: the chords' filter breathing over 4 bars, PUMP |
-| 8 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
+| 8 | LO-FI | G dorian | 86 | 4/4 | the keys on worn TAPE, the drone slowly round you – half the DRUM & BASS tempo after it |
 | 9 | DRUM & BASS | F# minor | 172 | 4/4 | high energy before the finale: the pad pumping, a SYNC LEAD flying by, the chords on E PIANO, a little DRIVE on the bass |
 | 10 | 80S POP | C major → D major | 118 | 4/4 | once in C, then a KEY CHANGE a tone up |
 | 11 | The way out: NU-METAL | D minor | 100 | 4/4 | its own band, the scratches fewer and further back |

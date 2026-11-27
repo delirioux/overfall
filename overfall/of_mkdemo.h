@@ -10,7 +10,7 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB, MX_DISCO, MX_METAL };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB, MX_DISCO, MX_METAL, MX_LOFI };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
   { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 2, MX_COSMIC },    /* 0 C#, the opening (25 Nov: the best part): 5/4, FLANGER */
@@ -20,7 +20,7 @@ static const mk_part MK[] = {
   { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 4 E,  ARP, CHORUS */
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 5 F,  7/8, DRIVE, CRUSH */
   { ST_DISCO,    10, S_DORIAN,     MT_44, 118, -1, -1.0f,  8, 2, MX_DISCO },     /* 6 Bb, FRENCH DISCO: the filtered loop, pumping (27 Nov: for JAZZ) */
-  { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 7 G,  6/8, TAPE */
+  { ST_LOFI,      7, S_DORIAN,     MT_44,  86, -1, -1.0f,  8, 2, MX_LOFI },      /* 7 G,  LO-FI (27 Nov: for BOSSA NOVA) – 86, half the DRUM & BASS after it */
   { ST_DNB,       6, S_AEOLIAN,    MT_44, 172, -1, -1.0f,  8, 2, MX_DNB },       /* 8 F#, DRUM & BASS (25 Nov, for the ballad): high energy before the finale, a SYNC LEAD on top */
   { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  80s pop, then a tone up (its own pad) */
   { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_METAL },     /* 10 D, the way out: NU-METAL (27 Nov: fewer scratches) */
@@ -151,6 +151,10 @@ static void mk_dress(int d)
     if (pd >= 0) set_pump(pd, 0.7f);
     mk_space(ld, MV_FLYBY, 2, 0.5f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
     mk_pedal(bs, 0, PD_DRIVE, 0.25f, 0.5f, 0.5f, 0.4f);
+    break;
+  case MX_LOFI:                                            /* the keys on worn TAPE, the drone slowly round you */
+    mk_pedal(ch >= 0 ? ch : ld, 0, PD_TAPE, 0.35f, 0.5f, 0.4f, 1.0f);
+    mk_space(mk_lane(R_TEXTURE), MV_ORBIT, 8, 0.5f, 0.6f);
     break;
   case MX_DISCO:                                           /* the filtered loop: the chords' filter breathing over 4 bars, pumping */
     mk_lfo_sound(ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);
