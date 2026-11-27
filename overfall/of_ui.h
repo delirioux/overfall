@@ -1332,7 +1332,7 @@ static void ui_groove_clean(void)
   u_sel = 0; u_song = 0; u_top = 0; u_peek = -1;
   if (u_padmode == PM_MUTE) u_padmode = PM_PLAY;
   c_lane_mode = 0; A.stage = 0; c_kill_preview();
-  u_bsk = -1; u_ipop_l = -1; tp_n = 0; sg_from = -1;
+  u_bsk = -1; u_ipop_l = -1; tp_n = 0;
 }
 
 /* B on the GROOVE (24 Nov): through the song a section at a time – the sequence's slot before or after, from the next

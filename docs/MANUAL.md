@@ -74,7 +74,11 @@ The top lane is the groove itself. Its pages:
 - **NEXT (F2 with GROOVE picked):** keep the part you are in and go on to the next one (COPY, VARY, BUILD, BREAK or
   NEW CHORDS), stored in the next free pad – a long groove part by part.
 - **TIMELINE:** the whole groove in one line, a row per lane.
-- **XFADE:** from one groove into the next, the tempo gliding along.
+- **XFADE:** into another saved groove, as a band changes songs. Knob 1 picks the groove, knob 2 the length (2, 4 or 8
+  bars), F1 starts it: from the next bar this groove keeps its drums and bass, the rest fades out and the tempo glides
+  to the new one's. On the bar after, the new groove takes over without a stop – its drums and bass at once, the rest
+  fading in – and from then on you are in it; this one is saved and gone. Its samples and takes join as soon as they
+  are loaded, its patterns and chain after the switch. Stopped, F1 simply loads it.
 - **Time signatures:** 4/4, 3/4, 6/8, 12/8, 5/4, 7/8 and odd groupings (5/8 as 2+3 or 3+2, 8/8 as 3+3+2 or 3+2+3,
   7/8 three ways); triplet and quintuplet grids per lane.
 - **Key change:** the last chorus a step up.

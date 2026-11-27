@@ -126,6 +126,21 @@ static double a_pos;                    /* position in steps within the cycle, 0
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static double a_org;                    /* a host's position: steps before the last METER change (its bar 1 counted from there) */
 static double a_pos_now(void) { return a_pos; }
+/* XFADE (27 Nov): into a loaded groove, as a band changes songs. OUT: from the next bar line, over gx_bars, everything but
+ * the drums, the percussion and the bass fades out and the tempo glides to the next groove's; on the bar line after, the
+ * groove waiting in SSF takes over without a stop – IN: its drums and bass at once, the rest fading in over as many bars.
+ * Its samples and takes load after the switch: those lanes wait (gx_pool) until the control flow says they are in. */
+static int gx_state, gx_bars, gx_go; static uint8_t gx_pool; static double gx_t0; static float gx_b0, gx_b1;
+static int gx_band(const of_layer *ly) { return ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS; }
+static int gx_needs_pool(const of_layer *ly) { return ly->role == R_AUDIO || ly->engine == E_SAMPLE || ly->engine == E_GRAIN; }
+static float gx_p(void) { double p = (a_pos - gx_t0) / (double)(gx_bars * g_bl); return p < 0.0 ? 0.0f : p > 1.0 ? 1.0f : (float)p; }
+static float gx_gain(const of_layer *ly)
+{
+  if (gx_pool && gx_needs_pool(ly)) return 0.0f;
+  if (!gx_state || gx_band(ly)) return 1.0f;
+  float p = gx_p();
+  return gx_state == 1 ? vd_sin(0.25f * (1.0f - p)) : vd_sin(0.25f * p);   /* (equal power, a quarter turn) */
+}
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
@@ -587,6 +602,16 @@ static void ss_audio_op(int op)
   a_pos = 0.0; a_next = 0; a_started = 0; a_paused = 0;
   ud_init();                                             /* (a loaded session: the steps before it are another's) */
   publish_session(); publish_bar(0);
+}
+
+static void gx_swap(void)
+{
+  pt_reset(1);                                           /* (the old groove's patterns go: the new one's come after) */
+  ss_audio_op(SS_OP_APPLY);
+  a_playing = 1; a_pos = 0.0; a_next = 0;
+  gx_go = 0; gx_pool = 1; gx_t0 = 0.0; gx_state = 2;
+  S.h.bpm = gx_b1 >= 40.0f ? gx_b1 : S.h.bpm;
+  PUB.gx_sw = (uint8_t)(PUB.gx_sw + 1); PUB.gx_state = 2;
 }
 
 #include "of_export.h"
@@ -1103,6 +1128,17 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
+    if (m->a == 255) { gx_pool = 0; break; }
+    if (m->a == 254 || !a_playing) {                    /* (stopped: a plain switch, still stopped) */
+      int was = a_playing; gx_b1 = m->f; gx_swap();
+      if (!was) { a_playing = 0; gx_state = 0; PUB.gx_state = 0; }
+      break;
+    }
+    gx_bars = m->a == 2 || m->a == 8 ? m->a : 4; gx_b0 = S.h.bpm; gx_b1 = m->f;
+    gx_t0 = (double)((int64_t)((a_pos + g_bl - 0.001) / g_bl) * g_bl);   /* (from the next bar line) */
+    gx_state = 1; gx_go = 0; PUB.gx_state = 1;
+    break;
   case C_TEMPO: S.h.bpm = (float)(int)(vd_clamp(m->f, 40.0f, 240.0f) + 0.5f); break;
   case C_SWING:
     for (int i = 0; i < OF_LAYERS; i++) {
@@ -1408,6 +1444,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float b0 = pt_glide_from, b1 = PT[SG.s[(sg_slot + 1) % SG.n].pat % PT_N].h.bpm;
     if (b0 >= 40.0f && b1 >= 40.0f) S.h.bpm = b0 + (b1 - b0) * seg_p;
   }
+  if (gx_state == 1 && a_playing && gx_b0 >= 40.0f && gx_b1 >= 40.0f) S.h.bpm = gx_b0 + (gx_b1 - gx_b0) * gx_p();   /* XFADE: the tempo glides */
+  if (gx_state == 2 && gx_p() >= 1.0f) { gx_state = 0; PUB.gx_state = 0; }   /* (in: done) */
   S.h.bpm = (float)(int)(S.h.bpm + 0.5f);                /* the band's tempo: whole BPM only (a file, a pattern, a glide) */
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
   xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
@@ -1449,6 +1487,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   for (int s0 = 0; s0 < frames; s0 += OF_SUB) {
     int m = frames - s0 < OF_SUB ? frames - s0 : OF_SUB;
 
+    if (gx_go) { gx_swap(); running = a_playing; }      /* XFADE: the new groove from here, bar 1 */
     double sub_pos = a_pos; int sub_run = running;
     int xp_on = XP.state == XP_REC;
     /* the sequencer: every step boundary inside this sub-block */
@@ -1456,11 +1495,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       double end = a_pos + m / (double)sps;
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
+        if (step % g_bl == 0 && gx_state == 1 && (double)a_next >= gx_t0 + gx_bars * g_bl - 0.001) { gx_go = 1; break; }   /* XFADE: out done – the switch, before this bar */
         if (step % g_bl == 0) {                              /* patterns: the song moves on at the bar line */
           if (pt_bar_line(step)) {
             a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session();   /* (another pattern: REC ends) */
             if (pt_mt_new) {                                   /* another METER: its bar 1 here, the cycle counted from here */
-              double sh = (double)a_next; a_pos -= sh; end -= sh; a_org += sh; a_next = 0; pt_off = 0; step = 0; pt_mt_new = 0;
+              double sh = (double)a_next; a_pos -= sh; end -= sh; a_org += sh; a_next = 0; gx_t0 -= sh; pt_off = 0; step = 0; pt_mt_new = 0;
             }
           }
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
@@ -1514,7 +1554,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         a_next++;
       }
       a_pos = end;
-      if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; }
+      if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; gx_t0 -= OF_CYCLE; }   /* (XFADE's start moves with it) */
       { double rp = a_pos - pt_off; if (rp < 0) rp += OF_CYCLE; PUB.step = (int32_t)rp; }   /* the pattern's own step */
     } else PUB.step = -1;
 
@@ -1692,7 +1732,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) * gx_gain(ly) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;

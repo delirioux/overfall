@@ -9,7 +9,7 @@
 #ifndef OF_SESSION_H
 #define OF_SESSION_H
 
-enum { SS_IDLE, SS_SAVE_WAIT, SS_LOAD_CLEAR };
+enum { SS_IDLE, SS_SAVE_WAIT, SS_LOAD_CLEAR, SS_GX };   /* (SS_GX: an XFADE into a loaded groove runs – SSF holds it) */
 static int ss_state, ss_slot;
 static uint8_t ss_seq;
 static uint32_t ss_want;                /* the PUB.sess_ack that ends the wait */
@@ -491,10 +491,38 @@ static int gs_hold(void (*f)(int), int a)
   return 1;
 }
 
+/* XFADE (27 Nov): into the groove in place `slot` – this one saved first; the new one's head read now (its tempo, its
+   lanes), its samples, takes and patterns after the switch (gx_done) */
+static int gx_bars = 4; static uint8_t gx_seen;
+static void gx_begin(int slot)
+{
+  if (ss_state != SS_IDLE) return;
+  if (gs_hold(gx_begin, slot)) return;
+  if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
+  ss_heavy_bypass_l(SSF.s.L);
+  ss_slot = slot; ss_state = SS_GX; gx_seen = PUB.gx_sw;
+  cmd_send(C_GX, 0, (uint8_t)gx_bars, 0, SSF.s.h.bpm);
+  toast(u_playing ? "XFADE: OUT, THEN THE NEXT GROOVE ON THE BAR" : "THE NEXT GROOVE IS IN: PRESS PLAY");
+}
+static void gx_done(void)
+{
+  int playing = u_playing;
+  ss_fill_pools(ss_slot);                                  /* (its samples, takes, patterns: the old groove's gone already) */
+  ss_ui_from(&SSF.s);
+  u_playing = playing;
+  cmd_send(C_GX, 0, 255, 0, 0.0f);                         /* (its sample lanes may sound now) */
+  ss_state = SS_IDLE;
+  ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
+  ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);
+  gs_from_x = 0; gs_user = 0; gs_demo = 0;
+  ss_mark = 1; ss_auto_at = vibe_frames();
+}
+
 /* every frame: the audio flow's answers */
 static void ss_work(void)
 {
   if (ss_state == SS_IDLE) return;
+  if (ss_state == SS_GX) { if (PUB.gx_sw != gx_seen) { VIBE_ACQUIRE(); gx_done(); } return; }   /* (an XFADE: as long as it takes) */
   if (PUB.sess_ack != ss_want) {
     if (vibe_frames() - ss_since > (uint64_t)(SR * 2.0f)) { ss_state = SS_IDLE; if (!ss_quiet) toast("THE AUDIO IS NOT RUNNING: TRY AGAIN"); ss_quiet = 0; }
     return;

@@ -432,6 +432,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   bass on the kick 4-8 of ~25 → 12-20, lead clashes ~40 % → 0 (but over a 16th arp, which fills every place).
 - **TIME SIGNATURE, and KEY on TEMPO** (22 Nov): METER is called TIME SIGNATURE (TIME SIG over its knob); the TEMPO
   page's knob 4 is KEY: the whole band a semitone up or down, every note (your own lanes too), the chords with it.
+- **XFADE into a loaded groove** (27 Nov): no longer two compositions in one chain – F1 fades this groove out to its
+  drums and bass (the tempo gliding) and on the bar line the saved groove picked takes over, playing on; its samples,
+  takes and patterns load after the switch (those lanes wait). Two whole grooves never sit in memory at once.
 - **SEGUE is XFADE** (22 Nov): the GROOVE's page that crossfades two grooves (the tempo gliding along) is named as DJs
   know it.
 - **The band suggests, you keep** (22 Nov, replaces the composer modes): three things – lanes, your patterns on the pads,
