@@ -10,14 +10,14 @@ minutes, then round again. It plays at once on a fresh device (AT POWER-ON: THE 
 | 2 | Jarre's way (COSMIC SYNTH) | A minor | 116 | 4/4 | the sequencer running (SEQ SQUARE, ARP up 1/16, 2 octaves, flying by), the STRING MACHINE slowly phasing, the bass sequence's filter sweeping, a SYNC LEAD, the RHYTHM BOX |
 | 3 | DOWNTEMPO | D dorian | 88 | 4/4 | its own smooth band; the pad slowly ORBITs, an LFO gently opens it |
 | 4 | HOUSE | A dorian | 124 | 4/4 | PUMP on chords, pad and bass, the filter breathing, a FILTER pedal, a SOFT LEAD melody on top |
-| 5 | TRANCE | E minor | 138 | 4/4 | ARP (up, 1/16, 2 octaves), CHORUS on the pad, PUMP |
+| 5 | TRANCE | E minor | 138 | 4/4 | the PLUCK on ARP (up, 1/16, 2 octaves), a BRIGHT LEAD over it, CHORUS on the pad, PUMP |
 | 6 | TECH HOUSE | F phrygian | 126 | 7/8 | a little DRIVE on the bass, a little CRUSH on the percussion |
 | – | XFADE | | 126 → 110 | 7/8 → 3/4 | |
-| 7 | JAZZ waltz | Bb dorian | 110 | 3/4 | swing, CHORDS at 13THS on the GOSPEL ORGAN, the lead SWAYs |
+| 7 | FRENCH DISCO | Bb dorian | 118 | 4/4 | the filtered loop: the chords' filter breathing over 4 bars, PUMP |
 | 8 | BOSSA NOVA | G major | 120 | 6/8 | TAPE on the chords, the percussion SWAYs |
-| 9 | DRUM & BASS | F# minor | 172 | 4/4 | high energy before the finale: the pad pumping, a SYNC LEAD flying by, a little DRIVE on the bass |
+| 9 | DRUM & BASS | F# minor | 172 | 4/4 | high energy before the finale: the pad pumping, a SYNC LEAD flying by, the chords on E PIANO, a little DRIVE on the bass |
 | 10 | 80S POP | C major → D major | 118 | 4/4 | once in C, then a KEY CHANGE a tone up |
-| 11 | The way out: NU-METAL | D minor | 100 | 4/4 | its own band |
+| 11 | The way out: NU-METAL | D minor | 100 | 4/4 | its own band, the scratches fewer and further back |
 
 No pack needed. It is built into the firmware as well (packed: 716 KB in about 34 KB): PLAY THE DEMO, first in LOAD A
 GROOVE. After changing the song here, run `python3 tools/mkdemo.py` (it writes `overfall/of_demo.h`) and build.

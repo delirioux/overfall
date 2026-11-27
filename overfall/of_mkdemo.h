@@ -10,7 +10,7 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB, MX_DISCO, MX_METAL };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
   { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 2, MX_COSMIC },    /* 0 C#, the opening (25 Nov: the best part): 5/4, FLANGER */
@@ -19,11 +19,11 @@ static const mk_part MK[] = {
   { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 3 A,  PUMP, the filter breathing, a melody on top */
   { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 4 E,  ARP, CHORUS */
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 5 F,  7/8, DRIVE, CRUSH */
-  { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 6 Bb, a waltz in 13THS */
+  { ST_DISCO,    10, S_DORIAN,     MT_44, 118, -1, -1.0f,  8, 2, MX_DISCO },     /* 6 Bb, FRENCH DISCO: the filtered loop, pumping (27 Nov: for JAZZ) */
   { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 7 G,  6/8, TAPE */
   { ST_DNB,       6, S_AEOLIAN,    MT_44, 172, -1, -1.0f,  8, 2, MX_DNB },       /* 8 F#, DRUM & BASS (25 Nov, for the ballad): high energy before the finale, a SYNC LEAD on top */
   { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  80s pop, then a tone up (its own pad) */
-  { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_NONE },      /* 10 D, the way out: NU-METAL */
+  { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_METAL },     /* 10 D, the way out: NU-METAL (27 Nov: fewer scratches) */
 };
 #define MK_N ((int)(sizeof MK / sizeof MK[0]))
 /* the song: the parts' pads in order (MK_N: the finale a tone up), then SEGUEs out of these parts */
@@ -99,12 +99,13 @@ static void mk_dress(int d)
     mk_pedal(pd, 0, PD_FILTER, 0.55f, 0.45f, 0.0f, 1.0f);
     mk_space(ld, MV_SWAY, 2, 0.35f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);   /* the melody, a little wide */
     break;
-  case MX_TRANCE:
-    mk_arp(ch >= 0 ? ch : ld, 0, 3, 2);                                                /* UP, 1/16, 2 octaves */
+  case MX_TRANCE: {                                       /* (27 Nov: the arp on the pluck, a plain bright lead over it – the arped SYNC lead was too odd) */
+    int pl = mk_lane(R_PLUCK);
+    mk_snd(pl, "PLUCK"); mk_arp(pl >= 0 ? pl : ch, 0, 3, 2);   /* UP, 1/16, 2 octaves */
+    mk_snd(ld, "BRIGHT LEAD"); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
     mk_pedal(pd, 0, PD_CHORUS, 0.25f, 0.7f, 0.9f, 0.6f);
     if (pd >= 0) set_pump(pd, 0.6f);
-    mk_lfo_sound(ld, 0, "CUTOFF", "TONE", LFS_SINE, 5, 0.4f);
-    break;
+    break; }
   case MX_TECH:
     mk_pedal(bs, 0, PD_DRIVE, 0.30f, 0.5f, 0.55f, 0.6f);   /* (softer, 23 Nov) */
     mk_pedal(pc, 0, PD_CRUSH, 0.20f, 0.45f, 0.3f, 0.4f);
@@ -146,10 +147,20 @@ static void mk_dress(int d)
     mk_pedal(pd, 0, PD_CHORUS, 0.15f, 0.6f, 0.7f, 0.45f);
     break; }
   case MX_DNB:                                             /* the pad pumping, the lead wide and flying */
+    mk_snd(ch, "E PIANO");                                 /* (27 Nov: liquid keys – COLD KEYS DIGI was too odd) */
     if (pd >= 0) set_pump(pd, 0.7f);
     mk_space(ld, MV_FLYBY, 2, 0.5f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
     mk_pedal(bs, 0, PD_DRIVE, 0.25f, 0.5f, 0.5f, 0.4f);
     break;
+  case MX_DISCO:                                           /* the filtered loop: the chords' filter breathing over 4 bars, pumping */
+    mk_lfo_sound(ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);
+    if (ch >= 0) set_pump(ch, 0.55f);
+    if (pd >= 0) set_pump(pd, 0.6f);
+    break;
+  case MX_METAL: {                                         /* fewer scratches: the DJ thinner, a little back */
+    int tx = mk_lane(R_TEXTURE);
+    if (tx >= 0) { cmd_send(C_FEEL, (uint8_t)tx, F_DENSITY, 0, 0.15f); cmd_send(C_LEVEL, (uint8_t)tx, 0, 0, 0.6f); }
+    break; }
   case MX_POP:
     if (pd >= 0) set_pump(pd, 0.4f);
     mk_pedal(ld, 0, PD_CHORUS, 0.3f, 0.5f, 0.8f, 0.4f);
@@ -258,7 +269,7 @@ static void mk_tick(void)
     mk_step = 1; wait = 1.0f;
   } else if (mk_step == 1) {                              /* dressed */
     mk_dress(MK[mk_part_i].dress);
-    mk_step = 2;
+    mk_step = 2; if (MK[mk_part_i].dress == MX_METAL) wait = 3.0f;   /* (a feel lands on the next bar line) */
   } else if (mk_step == 2) {                              /* caught on its pad */
     cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)mk_pad(mk_part_i), (float)MK[mk_part_i].bars);
     if (MK[mk_part_i].dress == MX_POP) mk_step = 10;
