@@ -519,16 +519,16 @@ static void drum_on(int layer, int note, float vel)
     d->kind = (uint8_t)muted;
     d->f0 = (type == D_CONGAHI ? 330.0f : 220.0f) * tune;
     d->c1 = vd_coef(muted ? 0.045f : type == D_CONGAHI ? 0.17f : 0.24f, SR); d->c2 = vd_coef(muted ? 0.012f : 0.006f, SR); d->cp = vd_coef(0.012f, SR);
-    vd_svf_set(&d->fc, muted ? 2200.0f : 1500.0f, 1.0f, SR); d->gain = 0.4f;   /* (measured: under the kick, as a tom in a fill) */
+    vd_svf_set(&d->fc, muted ? 2200.0f : 1500.0f, 1.0f, SR); d->gain = 0.5f;   /* (measured: under the kick, as a tom in a fill; 27 Nov +2 dB) */
     break;
   case D_COWBELL:                                        /* two squares a fifth-ish apart through a band (the drum machine's) */
-    d->f0 = tune; d->c1 = vd_coef(0.035f, SR); d->c2 = vd_coef(0.22f, SR); vd_svf_set(&d->fc, 2600.0f, 1.8f, SR); d->gain = 0.55f;
+    d->f0 = tune; d->c1 = vd_coef(0.035f, SR); d->c2 = vd_coef(0.22f, SR); vd_svf_set(&d->fc, 2600.0f, 1.8f, SR); d->gain = 0.65f;   /* (27 Nov: +1.5 dB) */
     break;
   case D_TAMB:                                           /* jingles: bright noise in little shakes, metal over it */
-    d->f0 = tune; d->c1 = vd_coef(0.15f, SR); vd_svf_set(&d->fc, 7500.0f, 0.8f, SR); d->gain = 0.3f;
+    d->f0 = tune; d->c1 = vd_coef(0.15f, SR); vd_svf_set(&d->fc, 7500.0f, 0.8f, SR); d->gain = 0.75f;   /* (27 Nov: +8 dB – its peaks 8 dB under the other percussion's) */
     break;
   case D_CLAVE:                                          /* two hardwood sticks: one high ring, very short */
-    d->f0 = 2500.0f * tune; d->c1 = vd_coef(0.05f, SR); d->c2 = vd_coef(0.002f, SR); vd_svf_set(&d->fc, 2500.0f, 4.0f, SR); d->gain = 0.38f;
+    d->f0 = 2500.0f * tune; d->c1 = vd_coef(0.05f, SR); d->c2 = vd_coef(0.002f, SR); vd_svf_set(&d->fc, 2500.0f, 4.0f, SR); d->gain = 0.72f;   /* (27 Nov: +5.5 dB) */
     break;
   case D_TOMMID:
     d->f0 = 122.0f * tune; d->c1 = vd_coef(0.30f, SR); d->cp = vd_coef(0.08f, SR); d->c2 = vd_coef(0.01f, SR);
