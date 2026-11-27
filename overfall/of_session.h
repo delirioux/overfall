@@ -399,6 +399,7 @@ static int ss_read_head(int slot)
 }
 
 static int gs_hold(void (*f)(int), int a);
+static void demo_msg(void);              /* (of_ui.h: THE DEMO's big message) */
 static void ss_load(int slot)
 {
   if (ss_state != SS_IDLE) return;
@@ -557,7 +558,7 @@ static void ss_work(void)
     gs_demo = ss_slot == SS_XSLOT && ss_play_after;     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
-      if (ss_play_after) { ss_play_after = 0; toast("THE DEMO"); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); } }
+      if (ss_play_after) { ss_play_after = 0; demo_msg(); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */
       else toast("THE GROOVE IS IN: PRESS PLAY");
     }
     else toast("LOADED");
@@ -595,7 +596,7 @@ static void ss_demo_boot(void)
     break;
   }
   cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
-  a_playing = 1;                                           /* it plays at once */
+  a_cin = 5; a_cin_s = 0.0;                                /* it plays at once – after four clicks (27 Nov) */
   gs_demo = 1; gs_from_x = 1; gs_user = 0; ss_cur = -1;
   ss_resumed = 1; ss_mark = 1;
 }

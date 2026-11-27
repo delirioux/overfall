@@ -126,6 +126,7 @@ static double a_pos;                    /* position in steps within the cycle, 0
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static double a_org;                    /* a host's position: steps before the last METER change (its bar 1 counted from there) */
 static double a_pos_now(void) { return a_pos; }
+static int a_cin; static double a_cin_s;  /* THE DEMO's count-in (27 Nov): 5..2 the clicks to come, 1 the beat before the band; samples to the next */
 /* XFADE (27 Nov): into a loaded groove, as a band changes songs. OUT: from the next bar line, over gx_bars, everything but
  * the drums, the percussion and the bass fades out and the tempo glides to the next groove's; on the bar line after, the
  * groove waiting in SSF takes over without a stop – IN: its drums and bass at once, the rest fading in over as many bars.
@@ -963,6 +964,8 @@ static void apply_cmd(const of_cmdmsg *m)
         if (!a_playing) { a_pos = 0.0; a_next = 0; pt_locate_at(0, 0); a_paused = 1; publish_session(); } }
       else if (a_playing) { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
       pt_publish();
+    } else if (m->a == 3) {                              /* (3: four clicks, then from the top – THE DEMO) */
+      if (!a_playing) { a_cin = 5; a_cin_s = 0.0; }
     } else {
       int was = a_playing;
       a_playing = m->a;
@@ -1488,6 +1491,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     int m = frames - s0 < OF_SUB ? frames - s0 : OF_SUB;
 
     if (gx_go) { gx_swap(); running = a_playing; }      /* XFADE: the new groove from here, bar 1 */
+    if (a_cin && !a_playing) {                            /* the count-in: a click a beat (a_cin 5..2), a beat after the 4th the band from the top */
+      a_cin_s -= m;
+      if (a_cin_s <= 0.0) {
+        if (a_cin > 1) { clk_env = 1.0f; clk_f = a_cin == 5 ? 1568.0f : 1047.0f; clk_ph = 0.0f; a_cin_s += 60.0 / (S.h.bpm >= 40.0f ? S.h.bpm : 100.0f) * SR; a_cin--; }
+        else { a_cin = 0; a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); running = 1; }
+      }
+    }
     double sub_pos = a_pos; int sub_run = running;
     int xp_on = XP.state == XP_REC;
     /* the sequencer: every step boundary inside this sub-block */

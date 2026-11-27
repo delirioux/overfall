@@ -31,7 +31,8 @@ There are no modes to switch between: these mix freely, even within one groove.
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro). A new groove is named last, on a keyboard on the screen.
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
-  at power-on; MENU › SYSTEM › AT POWER-ON switches that to the start page or the last groove.
+  at power-on (four clicks first, then the band); MENU › SYSTEM › AT POWER-ON switches that to the start page or the
+  last groove – the screen says so as the demo starts.
 - **Grooves keep themselves:** every groove is saved by its name and comes back as you left it. AUTOSAVE keeps the
   latest state every 45 seconds.
 - **Undo / redo:** SHIFT + ◀ ▶, 24 steps back, while the band plays on.
