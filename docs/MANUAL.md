@@ -167,7 +167,9 @@ The top lane is the groove itself. Its pages:
   on SAMPLE: the second bank – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
   DATA** to set that effect (heard at once, SHIFT: in bigger steps): the speed (×0.5 to ×0.53, say), how long, where
   FREEZE holds, the bars, the bits, the stutter's length, the tape stop's time, the scratch's rate, the grains' size,
-  the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. Saved with the lane. GENERATE leaves a sample
+  the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. Saved with the lane. The same
+  settings in a list: **MENU › SAMPLE PADS** (the sample lane picked, else the first): push into a value, turn DATA –
+  or knob 1. GENERATE leaves a sample
   lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
   pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
