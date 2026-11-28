@@ -588,8 +588,8 @@ static void c_lane_arm(void)
 {
   c_kill_preview(); c_open();
   /* one pattern long, on the click (26 Nov): it stops by itself at the pattern's end – REC sooner stops it sooner.
-     (a SAMPLE lane: as long as you like, no click – a mic would hear it) */
-  { int pl = PUB.pt_len ? PUB.pt_len : OF_BARS; c_bars = c_smp ? 16 : pl > 16 ? 16 : pl; }
+     (a SAMPLE lane: up to 8 bars – the longest loop it keeps – no click: a mic would hear it) */
+  { int pl = PUB.pt_len ? PUB.pt_len : OF_BARS; c_bars = c_smp ? 8 : pl > 16 ? 16 : pl; }
   c_band = 1; c_click = !c_smp; c_applied = 0; c_stretch = 0; c_fit = 0;
   c_lane_mode = 1;
   c_arm();

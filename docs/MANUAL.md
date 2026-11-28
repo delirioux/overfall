@@ -150,7 +150,8 @@ The top lane is the groove itself. Its pages:
 ## Samples and audio
 
 - **IMPORT** (MENU): a WAV from your media as a new lane, then TRIM.
-- **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it. While a sample lane is picked its input
+- **Sample lanes:** ADD › A SAMPLE gives an empty one; REC records into it, up to 8 bars (it stops by itself; REC
+  sooner stops it sooner) – a limitation, to keep memory free. While a sample lane is picked its input
   is open: you hear what you play before and during REC, through the lane (its level, mute and place). With a mic on
   speakers, use headphones or keep it down: when it starts to howl (feedback), Overfall turns the line down by itself
   for a moment (FEEDBACK on the screen) – what you record is never touched. A howl holds its pitch dead still; a
