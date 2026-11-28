@@ -962,6 +962,7 @@ void vibe_on_event(const vibe_event *e)
     if (n) u_sel = list[at];
     return;
   }
+  if (e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B) && u_page == PG_LAYER && !u_song && spg_lane(u_sel) && spg_event(e)) return;   /* (28 Nov: the SAMPLE page's A and B are its cut – they went to TEMPO and SWING) */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_song) { b_skip(e->value); return; }   /* the GROOVE picked: B skips through the song */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
