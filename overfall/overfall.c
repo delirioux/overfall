@@ -1141,6 +1141,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_SPHAND: ly->byhand = m->a ? 1 : 0; break;     /* PLAYS: LOOP (0) or BY HAND (1) */
   case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
   case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
   case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
@@ -1584,6 +1585,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     /* pending notes whose time has come */
     for (int i = 0; i < pend_n; ) {
       if (pend[i].delay < m && pend[i].layer == PEND_PUMP) { pump_env = 1.0f; pend[i] = pend[--pend_n]; continue; }   /* a muted kick: the pump alone */
+      if (pend[i].delay < m && S.L[pend[i].layer % OF_LAYERS].byhand) { pend[i] = pend[--pend_n]; continue; }   /* (BY HAND: not its steps) */
       if (pend[i].delay < m) {
         voice_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, 0);
         if (!S.L[pend[i].layer].mute) midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);

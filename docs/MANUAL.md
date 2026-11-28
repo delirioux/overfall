@@ -165,7 +165,8 @@ The top lane is the groove itself. Its pages:
   long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
   BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. ENTER
   on SAMPLE: the second bank – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. GENERATE leaves a sample
-  lane alone (no notes to write for it). On HOME the lane shows its sample's wave, as it is cut (and turned round). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
+  pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
 - **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.

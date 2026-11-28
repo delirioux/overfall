@@ -236,6 +236,11 @@ static int spg_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value;
     if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
+    if (e->id == VE_2 && !u_shift) {                    /* PLAYS: LOOP, or BY HAND – the keys and pads only (28 Nov) */
+      int on = t > 0; if (on == (int)UL.byhand && ul_for == l) return 1;
+      cmd_send(C_SPHAND, (uint8_t)l, (uint8_t)on, 0, 0.0f); UL.byhand = (uint8_t)on;
+      toast(on ? "BY HAND: ONLY THE KEYS AND PADS PLAY IT" : "LOOP: IT PLAYS WITH THE PATTERN"); return 1;
+    }
     if (e->id == VE_2) { tr_db += t > 0 ? 1 : t < 0 ? -1 : 0; if (tr_db < -72) tr_db = -72; if (tr_db > -6) tr_db = -6; return 1; }
     int rv = spg_rev(l);                                 /* (reversed: drawn mirrored – A is still the left one, where it starts) */
     if (e->id == VE_3 || e->id == VE_A) { spg_marker(rv, rv ? -t : t); return 1; }
@@ -302,15 +307,15 @@ static void draw_spg(void)
   { const char *nm = sm_name[TR.smp % SM_MAX]; while (*nm && n < 20) t[n++] = *nm++; t[n++] = ' '; t[n++] = ' '; tr_time(t + n, TR.b - TR.a); }
   t[n + (int)strlen(t + n)] = 0;
   vg_text(t, 12, Y0 + H + 6, VG_SMALL, TEXT2, VG_LEFT);
-  vg_text(spg_bank ? "PADS: ROBOT RADIO OCTAVE CHOP FORMANT (ENTER)" : "PADS: SPEED STRETCH REVERSE GLITCH (ENTER)", 468, Y0 + H + 6, VG_SMALL, DIM, VG_RIGHT);
+  of_text_fit(spg_bank ? "PADS 2: ROBOT RADIO OCTAVE CHOP FORMANT" : "PADS 1: SPEED STRETCH REVERSE GLITCH", 468, Y0 + H + 6, VG_SMALL, DIM, VG_RIGHT, 250);
   static char kv[4][16];
   if (u_level[l] <= 0.001f) { kv[0][0] = '-'; kv[0][1] = 'I'; kv[0][2] = 'N'; kv[0][3] = 'F'; kv[0][4] = 0; }
   else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, kv[0]); int m = (int)strlen(kv[0]); kv[0][m] = ' '; kv[0][m + 1] = 'd'; kv[0][m + 2] = 'B'; kv[0][m + 3] = 0; }
   vg_itoa(tr_db, kv[1]); { int m = (int)strlen(kv[1]); kv[1][m++] = ' '; kv[1][m++] = 'D'; kv[1][m++] = 'B'; kv[1][m] = 0; }
   if (spg_rev(l)) { tr_time(kv[2], TR.n - SPG.mb); tr_time(kv[3], TR.n - SPG.ma); }   /* (from the end: where it starts now) */
   else { tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb); }
-  const char *K[4] = { "VOLUME", "THRESHOLD", "START (A)", "END (B)" };
-  const char *V[4] = { kv[0], kv[1], kv[2], kv[3] };
+  const char *K[4] = { "VOLUME", u_shift ? "THRESHOLD" : "PLAYS", "START (A)", "END (B)" };
+  const char *V[4] = { kv[0], u_shift ? kv[1] : (ul_for == l && UL.byhand ? "BY HAND" : "LOOP"), kv[2], kv[3] };
   knobs4(K, V, 0xF);
   const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "OKAY" };
   fkeys(F, 0);
