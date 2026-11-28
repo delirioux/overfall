@@ -1141,6 +1141,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_SXP: if (m->a < 22) { ly->sxp[m->a] = (int8_t)m->f; spv_set(m->layer, m->a); } break;   /* a pad effect's setting */
   case C_SPHAND: ly->byhand = m->a ? 1 : 0; break;     /* PLAYS: LOOP (0) or BY HAND (1) */
   case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
   case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */

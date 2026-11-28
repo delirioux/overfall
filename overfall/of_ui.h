@@ -460,7 +460,8 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_sequi.h"
 static void ud_ask(int fwd);              /* (of_session.h) */
 static void layer_note(int note, int down, float vel);   /* (below) */
-static uint8_t spg_bank;                /* the SAMPLE pads' bank: 0 the sixteen, 1 ROBOT ... FORMANT (ENTER on SAMPLE – 28 Nov) */
+static uint8_t spg_bank;
+static int spx_held = -1;               /* the sample pad held: DATA turns its effect's setting */                /* the SAMPLE pads' bank: 0 the sixteen, 1 ROBOT ... FORMANT (ENTER on SAMPLE – 28 Nov) */
 #include "of_editui.h"
 #include "of_trimui.h"
 #include "of_menu.h"
@@ -649,6 +650,7 @@ static void pad_event(int pad, int down, float vel)
   if (!u_song && spg_lane(u_sel)) {                       /* a sample lane (28 Nov): an effect a pad, ENTER on SAMPLE the second bank */
     int fx = spg_bank ? SX_ROBOT + pad : pad;
     if (fx >= SX_N) return;
+    if (down) spx_held = fx; else if (spx_held == fx) spx_held = -1;   /* (held: DATA sets it – 29 Nov) */
     cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, down ? vd_clamp(vel, 0.3f, 1.0f) : -1.0f);
     if (down) toast(SX_NAME[fx]);
     return;
@@ -973,6 +975,13 @@ void vibe_on_event(const vibe_event *e)
     if (at < 0) at = 0;
     if (at >= n) at = n - 1;
     if (n) u_sel = list[at];
+    return;
+  }
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && spx_held >= 0 && !u_song && spg_lane(u_sel)) {   /* a sample pad held + DATA: its setting */
+    int l = u_sel, d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    int v = S.L[l].sxp[spx_held] + d * (u_shift ? 8 : 1); if (v < -120) v = -120; if (v > 120) v = 120;
+    cmd_send(C_SXP, (uint8_t)l, (uint8_t)spx_held, 0, (float)v);
+    { static char t[48]; int n = 0; const char *q = SX_NAME[spx_held]; while (*q && n < 24) t[n++] = *q++; t[n++] = ':'; t[n++] = ' '; sx_text(spx_held, v, t + n); toast(t); }
     return;
   }
   if (e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B) && u_page == PG_LAYER && !u_song && spg_lane(u_sel) && spg_event(e)) return;   /* (28 Nov: the SAMPLE page's A and B are its cut – they went to TEMPO and SWING) */
