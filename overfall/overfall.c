@@ -1141,7 +1141,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
-  case C_SXP: if (m->a < 22) { ly->sxp[m->a] = (int8_t)m->f; spv_set(m->layer, m->a); } break;   /* a pad effect's setting */
+  case C_SXP: if (m->a < 22) { SXP[m->a] = (int8_t)m->f; spv_set(m->a); } break;   /* a pad effect's setting (all sample lanes) */
   case C_SPHAND: ly->byhand = m->a ? 1 : 0; break;     /* PLAYS: LOOP (0) or BY HAND (1) */
   case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
   case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
@@ -1893,12 +1893,13 @@ static void pd_load(void);
 static void ss_resume(void);
 static void st_init(void);                                /* (of_stage.h) */
 static void theme_load(void);                             /* (of_ui.h) */
+static void sxp_load(void);                               /* (of_ui.h: SAMPLE PADS) */
 static void xmas_init(void);                              /* (of_xmasui.h) */
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
-  theme_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  theme_load(); sxp_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
   vibe_play_keys(0);                                     /* PLAY KEYS: Overfall's own – the groove's key and scale, all thirteen (of_ui.h) */
   vf_shift_walk(1);                                      /* SHIFT + DATA walks it too (an MPK mini's knob) */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */

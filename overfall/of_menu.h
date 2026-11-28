@@ -101,17 +101,9 @@ static void sec_open(int h)
   while (m_sel < M_COUNT - 1 && MENU_KIND[m_sel] != MI_HEAD && m_gone(m_sel)) m_sel++;   /* (a gone row first: the next one) */
 }
 
-/* SAMPLE PADS (29 Nov): the settings of the sample lane picked, else the first one there is */
-static int m_sxlane(void) { if (!u_song && spg_lane(u_sel)) return u_sel; for (int l = 0; l < OF_LAYERS; l++) if (spg_lane(l)) return l; return -1; }
 static void menu_change(int i, float t)
 {
-  if (i >= M_SX0 && i <= M_SX21) {
-    int l = m_sxlane(), fx = i - M_SX0, d = t > 0 ? 1 : t < 0 ? -1 : 0;
-    if (l < 0) { toast("NO SAMPLE LANE YET: ADD ONE, REC INTO IT"); return; }
-    int v = S.L[l].sxp[fx] + d; if (v < -120) v = -120; if (v > 120) v = 120;
-    cmd_send(C_SXP, (uint8_t)l, (uint8_t)fx, 0, (float)v); S.L[l].sxp[fx] = (int8_t)v;   /* (shown at once) */
-    return;
-  }
+  if (i >= M_SX0 && i <= M_SX21) { sxp_set(i - M_SX0, u_sxp[i - M_SX0] + (t > 0 ? 1 : t < 0 ? -1 : 0)); return; }   /* SAMPLE PADS: all sample lanes */
   int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
   if (!d) return;
   switch (i) {
@@ -287,7 +279,7 @@ static int menu_event(const vibe_event *e)
 
 static void menu_value(int i, char *out)
 {
-  if (i >= M_SX0 && i <= M_SX21) { int l = m_sxlane(); if (l < 0) { out[0] = '-'; out[1] = 0; } else sx_text(i - M_SX0, S.L[l].sxp[i - M_SX0], out); return; }
+  if (i >= M_SX0 && i <= M_SX21) { sx_text(i - M_SX0, u_sxp[i - M_SX0], out); return; }
   char b[16];
   out[0] = 0;
   switch (i) {

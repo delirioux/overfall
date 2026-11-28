@@ -48,6 +48,16 @@ static int u_theme;                       /* kept on the device ("theme") */
 static uint8_t u_theme_set;              /* a theme was picked (else CHRISTMAS, while it is on, is the look) */
 static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
 static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
+/* SAMPLE PADS (29 Nov): the pads' effects' settings, one set for all sample lanes – the device's, as THEME */
+static int8_t u_sxp[22];
+static void sxp_load(void) { if (vibe_store_read("sxpads", u_sxp, sizeof u_sxp) != (int)sizeof u_sxp) memset(u_sxp, 0, sizeof u_sxp);
+  for (int i = 0; i < 22; i++) if (u_sxp[i]) cmd_send(C_SXP, 0, (uint8_t)i, 0, (float)u_sxp[i]); }
+static void sxp_set(int fx, int v)
+{
+  if (fx < 0 || fx >= 22) return;
+  if (v < -120) v = -120; if (v > 120) v = 120;
+  u_sxp[fx] = (int8_t)v; cmd_send(C_SXP, 0, (uint8_t)fx, 0, (float)v); vibe_store_write("sxpads", u_sxp, sizeof u_sxp);
+}
 /* THEONE: any colour drawn – the theme's own, a lane's, a pad's, the bells' – turned into a green: its hue spread over
    yellow-green .. blue-green (so colours that differed still differ), its brightness kept; greens stay as they are */
 static uint32_t th_col(uint32_t c)
@@ -978,9 +988,8 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && spx_held >= 0 && !u_song && spg_lane(u_sel)) {   /* a sample pad held + DATA: its setting */
-    int l = u_sel, d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
-    int v = S.L[l].sxp[spx_held] + d * (u_shift ? 8 : 1); if (v < -120) v = -120; if (v > 120) v = 120;
-    cmd_send(C_SXP, (uint8_t)l, (uint8_t)spx_held, 0, (float)v);
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    sxp_set(spx_held, u_sxp[spx_held] + d * (u_shift ? 8 : 1)); int v = u_sxp[spx_held];
     { static char t[48]; int n = 0; const char *q = SX_NAME[spx_held]; while (*q && n < 24) t[n++] = *q++; t[n++] = ':'; t[n++] = ' '; sx_text(spx_held, v, t + n); toast(t); }
     return;
   }

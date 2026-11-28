@@ -20,7 +20,9 @@ static const char *const SX_NAME[SX_N] = { "SPEED x0.5", "SPEED x0.75", "SPEED x
   "STRETCH: TWICE AS LONG", "FREEZE", "STRETCH TO THE BAR", "REVERSE", "REVERSE + CRUSH", "REVERSE + STRETCH", "PING-PONG",
   "STUTTER 1/16", "TAPE STOP", "SCRATCH", "GRAIN CLOUD", "ROBOT", "RADIO", "OCTAVE", "CHOP", "FORMANT: BIGGER", "FORMANT: SMALLER" };
 
-/* each effect's one setting (29 Nov): S.L[].sxp[fx], steps from its default – 0 is the default */
+/* each effect's one setting (29 Nov): one set for every sample lane, the device's (MENU › SAMPLE PADS) – steps from
+   its default, 0 the default. SXP the audio flow's, sent by C_SXP; the control flow keeps u_sxp and the file "sxpads" */
+static int8_t SXP[22];
 static float sx_ratio(int st) { return vd_exp2(st / 48.0f); }    /* (a step: 1/48 octave, 1.45 %) */
 static const uint8_t SX_BARS[4] = { 1, 2, 4, 8 }, SX_STUT[4] = { 32, 16, 8, 4 }, SX_PIECES[3] = { 4, 8, 16 };
 static int sx_ix(int def, int st, int n) { int i = def + st; return i < 0 ? 0 : i >= n ? n - 1 : i; }
@@ -101,7 +103,7 @@ static void spv_on(int lane, int fx, int note, float vel)
   memset(v, 0, sizeof *v);
   v->on = 1; v->held = 1; v->fx = (uint8_t)fx; v->lane = (uint8_t)lane; v->note = (uint8_t)note; v->smp = (uint8_t)smp; v->vel = vel; v->rng = seed | 1u;
   uint32_t len = SMP[smp].len; float base = SMP[smp].rate / SR;
-  v->p = fx < SX_N ? sx_val(fx, S.L[lane % OF_LAYERS].sxp[fx]) : 1.0f;
+  v->p = fx < SX_N ? sx_val(fx, SXP[fx]) : 1.0f;
   v->gl = fx == SX_CLOUD ? (uint32_t)vd_clamp(v->p, 256.0f, 16384.0f) : SPG_G;
   v->rate = base;
   switch (fx) {
@@ -117,10 +119,10 @@ static void spv_on(int lane, int fx, int note, float vel)
   if (fx == SX_FREEZE) v->pos = 0.0;
   v->gt[1] = v->gl / 2; v->gp[0] = v->gp[1] = v->pos;
 }
-static void spv_set(int lane, int fx)                    /* its setting changed: heard at once on what is sounding */
+static void spv_set(int fx)                              /* its setting changed: heard at once on what is sounding */
 {
-  for (int i = 0; i < SPV_N; i++) { of_spv *v = &SPV[i]; if (!v->on || v->lane != lane || v->fx != fx) continue;
-    v->p = sx_val(fx, S.L[lane % OF_LAYERS].sxp[fx]); float base = SMP[v->smp % SM_MAX].rate / SR;
+  for (int i = 0; i < SPV_N; i++) { of_spv *v = &SPV[i]; if (!v->on || v->fx != fx) continue;
+    v->p = sx_val(fx, SXP[fx]); float base = SMP[v->smp % SM_MAX].rate / SR;
     if (fx <= SX_X2) v->rate = base * v->p;
     else if (fx == SX_PINGPONG) v->rate = (v->rate < 0 ? -base : base) * v->p;
     if (fx == SX_CLOUD) v->gl = (uint32_t)vd_clamp(v->p, 256.0f, 16384.0f); }
