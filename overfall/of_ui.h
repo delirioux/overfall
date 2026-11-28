@@ -658,7 +658,8 @@ static void pad_event(int pad, int down, float vel)
       else if (kk == SM_SLICE) note = 36 + pad;                                 /* a sliced loop: pad n, slice n */
       else {                                                                  /* a melody: OCT- / OCT+ move the pads as the keys (not drums) */
         int row = 3 - pad / 4, col = pad % 4, o = (PUB.role[u_sel] == R_BASS ? 2 : 4) + vibe_keys_octave_get() - 1;
-        note = scale_note_ctl(row * 4 + col, o < 0 ? 0 : o > 7 ? 7 : o);
+        o = o < 0 ? 0 : o > 7 ? 7 : o;
+        note = PUB.free ? 12 * (o + 1) + PUB.root % 12 + row * 4 + col : scale_note_ctl(row * 4 + col, o);   /* (FREE: all twelve) */
       }
       u_pad_note[pad] = note;
     } else note = u_pad_note[pad];

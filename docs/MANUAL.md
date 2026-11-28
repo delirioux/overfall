@@ -64,7 +64,9 @@ The top lane is the groove itself. Its pages:
 
 - **TEMPO:** tempo, swing, time signature; F1 NAME, F2 HAND PLAY (what the band does while you play a lane yourself).
 - **TAP:** tap the tempo.
-- **KEY:** the key and the scale.
+- **KEY:** the key and the scale. **FREE** (F1, on in a new empty groove): no chord progression – every bar the key's
+  own chord, CHORDS can't be edited – the pads play all twelve notes and EDIT › NOTE moves in semitones. F1 again:
+  chords back (GENERATE on GROOVE writes new ones).
 - **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
   with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
 - **NEW:** new chords or a new groove from here.

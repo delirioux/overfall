@@ -107,6 +107,11 @@ static void ch_pick(int bar, int item)                   /* a degree, or a root 
 
 static int chords_event(const vibe_event *e)
 {
+  if (PUB.free && ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_DATA_PUSH && e->id != VB_LEFT && e->id != VB_RIGHT && e->id != VB_HOME && e->id != VB_RETURN && e->id != VB_SHIFT)
+                   || (e->type == VIBE_EV_ENCODER && e->id != VE_DATA) || e->type == VIBE_EV_PAD)) {   /* FREE (28 Nov): nothing to edit */
+    if (e->type != VIBE_EV_ENCODER || e->value) toast("FREE: NO CHORDS – KEY F1 TURNS FREE OFF");
+    return 1;
+  }
   int L = PUB.plen == 8 || PUB.plen == 16 ? PUB.plen : 4;
   if (ch_bar >= L) ch_bar = L - 1;
   if (e->type == VIBE_EV_PAD) {
@@ -170,6 +175,12 @@ static int chords_event(const vibe_event *e)
 
 static void draw_chords(void)
 {
+  if (PUB.free) {
+    vg_text("FREE", 240, 90, VG_BIG, WARN, VG_CENTER);
+    vg_text("NO CHORD PROGRESSION: EVERY BAR THE KEY'S CHORD", 240, 130, VG_SMALL, TEXT2, VG_CENTER);
+    vg_text("KEY PAGE, F1: FREE OFF – THEN THE CHORDS CAN BE EDITED", 240, 152, VG_SMALL, DIM, VG_CENTER);
+    return;
+  }
   int L = PUB.plen == 8 || PUB.plen == 16 ? PUB.plen : 4;
   if (ch_bar >= L) ch_bar = L - 1;
   int tx = 12 + vg_text("CHORDS", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;

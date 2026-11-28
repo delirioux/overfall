@@ -180,6 +180,7 @@ static void empty_groove(void)
   VIBE_RELEASE();
   uint64_t f = vibe_frames();
   cmd_send(C_TMPL, 0, (uint8_t)(f >> 3), (uint8_t)(f >> 11), 0.0f);
+  cmd_send(C_FREE, 0, 1, 0, 0.0f);                       /* (28 Nov: an empty groove is FREE – KEY's F1 turns it off) */
   u_sel = 0; u_song = 1;                                 /* the GROOVE lane picked */
   go_home();
 }

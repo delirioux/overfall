@@ -139,6 +139,7 @@ static int songset_event(const vibe_event *e)
     if (ss_tab == SS_FORM && e->id == VE_2) {             /* SCALE: every note to the new scale's same step */
       int p = scale_pos(PUB.scale) + d; if (p < 0) p = 0; if (p >= S_COUNT) p = S_COUNT - 1;
       int s = SCALE_ORDER[p]; if (s != PUB.scale) { cmd_send(C_SCALE, 0, (uint8_t)s, 0, 0.0f); PUB.scale = (uint8_t)s; } return 1; }
+    if (ss_tab == SS_FORM && (e->id == VE_3 || e->id == VE_4) && PUB.free) { toast("FREE: NO CHORDS – F1 TURNS FREE OFF"); return 1; }
     if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
@@ -161,6 +162,11 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (ss_tab == SS_FORM && e->id == VB_F1) {              /* FREE (28 Nov): no chord progression, the pads in all twelve notes */
+    int on = !PUB.free; cmd_send(C_FREE, 0, (uint8_t)on, 0, 0.0f); PUB.free = (uint8_t)on;
+    toast(on ? "FREE: ONE CHORD, ALL TWELVE NOTES ON THE PADS" : "CHORDS AGAIN: GENERATE ON GROOVE WRITES NEW ONES");
+    return 1;
+  }
   if (ss_tab == SS_SEGUE && e->id == VB_F1) {             /* XFADE into the groove picked (27 Nov) */
     if (ss_state == SS_GX) { toast("AN XFADE IS RUNNING"); return 1; }
     int L[GS_MAX + 2], n = gx_list(L), ok = 0; for (int i = 0; i < n; i++) if (L[i] == gx_pick) ok = 1;
@@ -310,7 +316,8 @@ static void draw_songset(void)
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {                       /* KEY: the key, its scale, and the chords GENERATE writes – how colourful, how far */
-    { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
+    if (PUB.free) vg_text("FREE: NO CHORD PROGRESSION, ALL TWELVE NOTES", 240, 58, VG_SMALL, WARN, VG_CENTER);
+    else { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
       static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" }, *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
       for (int dg = 0; dg < 7; dg++) {
         int th = (sc[(dg + 2) % 7] - sc[dg] + 12) % 12, fi = (sc[(dg + 4) % 7] - sc[dg] + 12) % 12, cx = 34 + dg * 68;
@@ -322,10 +329,11 @@ static void draw_songset(void)
     wz_kw = 120;
     wz_knob(0, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);
     wz_knob(1, "SCALE", SCALE_NAME[PUB.scale % S_COUNT], scale_pos(PUB.scale) / (float)(S_COUNT - 1), 0);
-    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
-    static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
-    fkeys(F, 0);
+    if (PUB.free) { wz_knob(2, "CHORD COLOUR", "-", 0.0f, 0); wz_knob(3, "CHORDS", "-", 0.0f, 0); }
+    else { wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
+           wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0); }
+    static const char *const F[6] = { "FREE", 0, 0, 0, 0, 0 };
+    fkeys(F, PUB.free ? 1 : 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();
   } else {

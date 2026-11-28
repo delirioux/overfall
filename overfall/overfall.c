@@ -126,6 +126,13 @@ static double a_pos;                    /* position in steps within the cycle, 0
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static double a_org;                    /* a host's position: steps before the last METER change (its bar 1 counted from there) */
 static double a_pos_now(void) { return a_pos; }
+/* FREE (28 Nov): no progression – every bar the key's own chord, whatever writes the chords (EVOLVE, a pattern, GENERATE) */
+static void free_hold(void)
+{
+  PUB.free = S.free;
+  if (!S.free) return;
+  for (int k = 0; k < OF_MAXBARS; k++) { S.h.prog[k] = 0; S.hx[k] = 0; S.hq[k] = 0; }
+}
 static int a_cin; static double a_cin_s;  /* THE DEMO's count-in (27 Nov): 5..2 the clicks to come, 1 the beat before the band; samples to the next */
 /* XFADE (27 Nov): into a loaded groove, as a band changes songs. OUT: from the next bar line, over gx_bars, everything but
  * the drums, the percussion and the bass fades out and the tempo glides to the next groove's; on the bar line after, the
@@ -233,6 +240,7 @@ static void publish_bar(int gbar)
       for (int k = 0; k < 7; k++) bar_sc[k] = (int8_t)(((sc_note(k, 0) - S.h.root) % 12 + 12) % 12);
       for (int v = 0; v < 4; v++) bar_chord[v] = (uint8_t)sc_note(d + 2 * v, 3);
       cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
+    PUB.free = S.free;
     for (int k = 0; k < OF_MAXBARS; k++) { PUB.prog[k] = S.h.prog[k]; PUB.hx[k] = S.hx[k]; PUB.hq[k] = S.hq[k]; }
     PUB.plen = (uint8_t)L; PUB.puser = S.h.user; }
 }
@@ -1017,6 +1025,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
+    S.free = 0;                                          /* (an empty groove turns FREE on after) */
     if (m->f < 0.5f) groove_clean();                     /* nothing of the old groove (saved first; f 1: the demo's maker) – 24 Nov: a NEW SONG kept its patterns, and
                                                             TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
@@ -1131,6 +1140,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
   case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
     if (m->a == 255) { gx_pool = 0; break; }
     if (m->a == 254 || !a_playing) {                    /* (stopped: a plain switch, still stopped) */
@@ -1506,6 +1516,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
         if (step % g_bl == 0 && gx_state == 1 && (double)a_next >= gx_t0 + gx_bars * g_bl - 0.001) { gx_go = 1; break; }   /* XFADE: out done – the switch, before this bar */
+        if (step % g_bl == 0 && S.free) free_hold();      /* (FREE: the one chord, every bar) */
         if (step % g_bl == 0) {                              /* patterns: the song moves on at the bar line */
           if (pt_bar_line(step)) {
             a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session();   /* (another pattern: REC ends) */
