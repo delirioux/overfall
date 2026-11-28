@@ -1392,6 +1392,28 @@ static void master_db(char *a)                           /* the master volume as
   vg_ftoa(-0.5f * PUB.mvol, 1, a); int n = (int)strlen(a); a[n] = ' '; a[n + 1] = 'd'; a[n + 2] = 'B'; a[n + 3] = 0;
 }
 #define HW 472                                           /* HOME's lanes: the whole width */
+/* a sample lane's wave, small (28 Nov): worked out once a cut, drawn as it plays (reversed: turned round); 0: silence */
+static int spg_thumb(int li, int x0, int y0, int w, int h, uint32_t col)
+{
+  static struct { uint32_t off, len; uint8_t smp; int8_t lo[160], hi[160]; } th[OF_LAYERS];
+  int sm = PUB.smp[li]; const of_smp *s = &SMP[sm]; const int W = 160;
+  if (th[li].off != s->off || th[li].len != s->len || th[li].smp != sm) {
+    th[li].off = s->off; th[li].len = s->len; th[li].smp = (uint8_t)sm;
+    for (int x = 0; x < W; x++) {
+      uint32_t a = (uint32_t)((uint64_t)s->len * x / W), b = (uint32_t)((uint64_t)s->len * (x + 1) / W), st = b - a > 64 ? (b - a) / 64 : 1;
+      int lo = 0, hi = 0; for (uint32_t i = a; i < b && i < s->len; i += st) { int v = sm_pool[s->off + i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      th[li].lo[x] = (int8_t)(lo / 258); th[li].hi[x] = (int8_t)(hi / 258);
+    }
+  }
+  int rev = PUB.role[li] == R_AUDIO ? u_tp[li].rev : u_am[li].rev, some = 0;
+  for (int x = 0; x < w; x++) {
+    int src = x * W / w; if (rev) src = W - 1 - src;
+    int lo = th[li].lo[src] * (h / 2 - 1) / 127, hi = th[li].hi[src] * (h / 2 - 1) / 127;
+    if (hi > lo) some = 1;
+    vg_rect(x0 + x, y0 + h / 2 - hi, 1, hi - lo + 1, col);
+  }
+  return some;
+}
 static void draw_lane(int y, int li, int step)
 {
   int role = PUB.role[li], mute = u_mute[li], solo = u_solo[li];
@@ -1417,24 +1439,8 @@ static void draw_lane(int y, int li, int step)
   uint32_t on = mute ? FAINT : rc, now = FOAM;
   int drums = role == R_DRUMS || role == R_PERC, last_note = -1, last_n = 0, any = 0;
   if (spg_lane(li) && PUB.smp[li] < sm_n) {             /* a sample lane (28 Nov): its sample's wave, as it is cut (reversed: as it plays) */
-    static struct { uint32_t off, len; uint8_t smp; int8_t lo[16 * 10], hi[16 * 10]; } th[OF_LAYERS];
-    int sm = PUB.smp[li]; const of_smp *s = &SMP[sm]; const int W = 16 * SW - 2;
-    if (th[li].off != s->off || th[li].len != s->len || th[li].smp != sm) {   /* (worked out once a cut) */
-      th[li].off = s->off; th[li].len = s->len; th[li].smp = (uint8_t)sm;
-      for (int x = 0; x < W; x++) {
-        uint32_t a = (uint32_t)((uint64_t)s->len * x / W), b = (uint32_t)((uint64_t)s->len * (x + 1) / W), st = b - a > 64 ? (b - a) / 64 : 1;
-        int lo = 0, hi = 0; for (uint32_t i = a; i < b && i < s->len; i += st) { int v = sm_pool[s->off + i]; if (v < lo) lo = v; if (v > hi) hi = v; }
-        th[li].lo[x] = (int8_t)(lo / 258); th[li].hi[x] = (int8_t)(hi / 258);
-      }
-    }
-    int rev = PUB.role[li] == R_AUDIO ? u_tp[li].rev : u_am[li].rev, empty = 1;
-    for (int x = 0; x < W; x++) {
-      int src = rev ? W - 1 - x : x, lo = th[li].lo[src] * (H / 2 - 2) / 127, hi = th[li].hi[src] * (H / 2 - 2) / 127;
-      if (hi > lo) empty = 0;
-      vg_rect(X0 + x, Y0 + H / 2 - hi, 1, hi - lo + 1, on);
-    }
-    if (empty) vg_text("EMPTY: REC", X0 + 8 * SW, Y0 + H / 2 - 7, VG_SMALL, FAINT, VG_CENTER);
-    any = !empty;
+    any = spg_thumb(li, X0, Y0, 16 * SW - 2, H, on);
+    if (!any) vg_text("EMPTY: REC", X0 + 8 * SW, Y0 + H / 2 - 7, VG_SMALL, FAINT, VG_CENTER);
   } else if (sits_out) {                                       /* resting in this section: nothing plays, so nothing is drawn */
     for (int x = X0; x < X0 + 16 * SW - 4; x += 8) vg_rect(x, Y0 + H / 2, 4, 1, FAINT);   /* a dotted line: silence */
   } else if (ul_for == li && role < R_TAKE && !UL.rate && g_bl == OF_STEPS) {   /* (another grid: the steps that play, below) */
@@ -1516,6 +1522,9 @@ static void draw_row(int y, int li, int sel, int step)
     for (int s = 0; s < 16; s++) if (((mask >> s) & 1) && !lane_plays(li, role, b * OF_STEPS + s)) mask &= (uint16_t)~(1u << s); }
   int cur = step < 0 ? -1 : (step % g_bl) * OF_STEPS / g_bl;
   if (sits_out) { for (int x = 232; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, FAINT); }   /* resting in this section: not empty, waiting */
+  else if (spg_lane(li) && PUB.smp[li] < sm_n) {         /* a sample lane: its wave, small (28 Nov – the steps showed notes it has not) */
+    if (!spg_thumb(li, 232, y + 4, 158, 21, mute ? FAINT : TEAL)) for (int x = 232; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, LINE);
+  }
   else for (int s = 0; s < 16; s++) {
     int hit = (mask >> s) & 1;
     uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
