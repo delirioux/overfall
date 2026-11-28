@@ -244,6 +244,7 @@ static int spg_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down || u_shift) return 0;
   switch (e->id) {
+  case VB_ENTER: spg_bank = !spg_bank; toast(spg_bank ? "PADS: ROBOT, RADIO, OCTAVE, CHOP, FORMANT" : "PADS: SPEED, STRETCH, REVERSE, GLITCH"); return 1;
   case VB_F1: lane_rec(l); return 1;
   case VB_F2: cmd_send(C_PREVIEW, (uint8_t)TR.smp, (uint8_t)TR.smp, 200, spg_rev(l) ? -1.0f : 1.0f); return 1;   /* (as it plays: reversed too) */
   case VB_F3: spg_push(l); spg_set_rev(l, !spg_rev(l)); toast(spg_rev(l) ? "REVERSED: FROM ITS END TO ITS START" : "FORWARD AGAIN"); return 1;
@@ -300,7 +301,8 @@ static void draw_spg(void)
   /* its name and its length, on the title line */
   { const char *nm = sm_name[TR.smp % SM_MAX]; while (*nm && n < 20) t[n++] = *nm++; t[n++] = ' '; t[n++] = ' '; tr_time(t + n, TR.b - TR.a); }
   t[n + (int)strlen(t + n)] = 0;
-  vg_text(t, 240, Y0 + H + 6, VG_SMALL, TEXT2, VG_CENTER);
+  vg_text(t, 12, Y0 + H + 6, VG_SMALL, TEXT2, VG_LEFT);
+  vg_text(spg_bank ? "PADS: ROBOT RADIO OCTAVE CHOP FORMANT (ENTER)" : "PADS: SPEED STRETCH REVERSE GLITCH (ENTER)", 468, Y0 + H + 6, VG_SMALL, DIM, VG_RIGHT);
   static char kv[4][16];
   if (u_level[l] <= 0.001f) { kv[0][0] = '-'; kv[0][1] = 'I'; kv[0][2] = 'N'; kv[0][3] = 'F'; kv[0][4] = 0; }
   else { vg_ftoa(of_db(u_level[l] * u_level[l] * 1.4f), 1, kv[0]); int m = (int)strlen(kv[0]); kv[0][m] = ' '; kv[0][m + 1] = 'd'; kv[0][m + 2] = 'B'; kv[0][m + 3] = 0; }

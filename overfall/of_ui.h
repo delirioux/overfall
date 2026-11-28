@@ -460,6 +460,7 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_sequi.h"
 static void ud_ask(int fwd);              /* (of_session.h) */
 static void layer_note(int note, int down, float vel);   /* (below) */
+static uint8_t spg_bank;                /* the SAMPLE pads' bank: 0 the sixteen, 1 ROBOT ... FORMANT (ENTER on SAMPLE – 28 Nov) */
 #include "of_editui.h"
 #include "of_trimui.h"
 #include "of_menu.h"
@@ -483,6 +484,10 @@ static void layer_note(int note, int down, float vel)
   if (!PUB.role[u_sel]) return;
   if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
     static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A LANE TO PLAY IT"); }
+    return;
+  }
+  if (spg_lane(u_sel)) {                                 /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
+    cmd_send(C_SPAD, (uint8_t)u_sel, SX_KEY, (uint8_t)note, down ? vd_clamp(vel, 0.1f, 1.0f) : -1.0f);
     return;
   }
   if (down) sq_heard(u_sel, note);
@@ -641,6 +646,13 @@ static void pad_event(int pad, int down, float vel)
   /* no pad modes (26 Nov): the page says what the pads do – the LIVE page the LIVE map, PATTERNS the patterns (of_songui.h),
      the GROOVE picked mute and solo, a lane picked plays it. SHIFT + a pad saves the band as that pattern (vibe_on_event). */
   if (u_page == PG_PERF) { df_pad(pad, down, vel); return; }
+  if (!u_song && spg_lane(u_sel)) {                       /* a sample lane (28 Nov): an effect a pad, ENTER on SAMPLE the second bank */
+    int fx = spg_bank ? SX_ROBOT + pad : pad;
+    if (fx >= SX_N) return;
+    cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, down ? vd_clamp(vel, 0.3f, 1.0f) : -1.0f);
+    if (down) toast(SX_NAME[fx]);
+    return;
+  }
   if (u_song) {
     if (!PUB.role[pad]) return;
     if (down) { u_pad_down[pad] = vibe_frames(); return; }
@@ -684,6 +696,7 @@ static void stage_event(const vibe_event *e);   /* (of_stage.h) */
  * GROOVE lane, new chords and every part new. An empty groove's first GENERATE wakes the composer (holding: it waits) */
 static void generate(void)
 {
+  if (!u_song && spg_lane(u_sel)) { toast("A SAMPLE: PLAY IT ON THE KEYS AND PADS"); return; }   /* (28 Nov: no notes to write for it) */
   int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) any = 1;
   if (!any) { toast("ADD A LANE FIRST (F1), THEN GENERATE"); return; }
   if (PUB.composer == CM_OFF) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }
@@ -1594,6 +1607,9 @@ static void update_leds(void)
         if (u_solo[p]) lv = (vibe_frames() / (uint64_t)(SR * 0.4f)) & 1 ? 1.0f : 0.6f;   /* soloed: pulses */
         else if (u_mute[p] || any) lv = 0.1f;            /* muted, or out for another's solo: dim */
         else lv = 0.3f + 0.7f * u_flash[p]; }            /* plays: a flash on every note, fading */
+    } else if (spg_lane(u_sel)) {                        /* a sample lane: its effects, a colour a row (bank 2: its six) */
+      static const uint32_t RC[4] = { 0x4FC3F7, 0xB388FF, 0xFF8A65, 0xFFD54F };
+      if (!spg_bank) { c = RC[p / 4]; lv = 0.4f; } else if (p < SX_N - SX_ROBOT) { c = 0x80CBC4; lv = 0.45f; }
     } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
     vibe_led_pad(p, c, lv);
   }

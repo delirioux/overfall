@@ -160,7 +160,12 @@ The top lane is the groove itself. Its pages:
   REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in
   on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around (PLAY and the lane play it backwards, from the downbeat; A stays the left marker), UNDO (F5) takes back the last CUT or
-  REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is. Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is.
+  **By hand:** the keys play the sample in semitones (middle C as it was recorded); the pads an effect each, held as
+  long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
+  BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. ENTER
+  on SAMPLE: the second bank – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. GENERATE leaves a sample
+  lane alone (no notes to write for it). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
 - **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.

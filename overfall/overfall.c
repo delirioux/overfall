@@ -414,6 +414,7 @@ static void hand_bar_line(int bar)
 
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
 #include "of_dropfill.h"
+#include "of_spad.h"
 #include "of_answer.h"
 #include "of_xmas.h"
 
@@ -1140,6 +1141,7 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
   case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
   case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
     if (m->a == 255) { gx_pool = 0; break; }
@@ -1626,6 +1628,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     /* the voices, into their layers */
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
+    spv_mix(lbuf, m);                                     /* a sample by hand: the pads' effects, the keys (of_spad.h) */
     if (lv_on) {
       live_tick(in, in2, s0, m, lbuf[lv_slot]);
       const float *src = LV.mode == 1 ? in2 : in;           /* FEEDBACK on the INPUT too (26 Nov): heard on the jack, the lane turned down */
