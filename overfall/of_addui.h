@@ -55,7 +55,7 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
   { "A SAMPLE",        "AN EMPTY SAMPLE LANE: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
-  { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
+  { "A TAKE",          "SING OR PLAY: AUDIO INTO NOTES",       AK_TAKE, 0, 0, 0 },
   { "INPUT",           "WHAT COMES IN, AS A LANE WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
