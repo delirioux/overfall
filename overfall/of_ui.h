@@ -1627,10 +1627,18 @@ static void draw_padmode(void)
 
 static float u_flash[OF_LAYERS];         /* each lane's flash: 1 on a note, fading (~0.15 s) */
 static int c_input, c_target; static uint8_t c_smp;   /* (of_catchui.h: the input REC takes, the lane it records into) */
-/* a SAMPLE lane picked (or recording): its line open – you hear what you play before and during REC (26 Nov) */
+/* a SAMPLE lane recording, or picked while still empty: its line open – you hear what you play before and during REC
+   (26 Nov). Once it holds a sample the line is shut: it is a recorded sample now (29 Nov) */
 static void mon_sync(void)
 {
-  int l = c_smp && c_target >= 0 ? c_target : (!u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel] && PUB.smp[u_sel] < SM_MAX && PUB.engine[u_sel] != E_GRAIN ? u_sel : -1);
+  int rec = CT.state == CT_WAIT || CT.state == CT_COUNT || CT.state == CT_REC;
+  int pk = !u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel] && PUB.smp[u_sel] < SM_MAX && PUB.engine[u_sel] != E_GRAIN ? u_sel : -1;
+  if (pk >= 0) {                                         /* (it has its sample: empty is at most 960 samples of silence, as the SAMPLE page has it) */
+    int sm = PUB.smp[pk], empty = sm < (int)sm_n && SMP[sm].len <= 960;
+    if (empty) for (uint32_t i = 0; i < SMP[sm].len; i++) if (sm_pool[SMP[sm].off + i]) { empty = 0; break; }
+    if (!empty) pk = -1;
+  }
+  int l = c_smp && c_target >= 0 && rec ? c_target : pk;
   static int was = -2, was_in = -1; static uint8_t fb_seen;
   if (PUB.fb_cut != fb_seen) { fb_seen = PUB.fb_cut; toast("FEEDBACK: THE LINE TURNED DOWN (HEADPHONES, OR LESS LOUD)"); }
   if (l != was || c_input != was_in) { was = l; was_in = c_input; cmd_send(C_MONITOR, 0, (uint8_t)(l < 0 ? 255 : l), 2, (float)c_input); }
