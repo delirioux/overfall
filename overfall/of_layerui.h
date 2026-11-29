@@ -95,7 +95,7 @@ static uint64_t u_ipop_until;
 static int ipop_on(int l) { return u_ipop_l == l && vibe_frames() < u_ipop_until; }
 static void instr_step(int l, int d)
 {
-  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
+  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LANE: ITS SOUND IS ITS SAMPLE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
   int role = PUB.role[l], cur = ipop_on(l) ? u_ipop_c : PUB.preset[l];   /* (turning fast: on from the one picked, not the one heard) */
   if (role == R_PERC && (PUB.engine[l] != E_SAMPLE)) {    /* PERC: the instrument in the kit (24 Nov; the kit: SOUNDS) */
     int k = ipop_on(l) ? u_ipop_c : PUB.pk[l]; if (k < 1 || k >= PK_COUNT) k = PK_SHAKER;
@@ -189,7 +189,7 @@ static int lpage_key(int id)
   int n, env;
   switch (id) {
   case VB_K1: case VB_K2:
-    if (PUB.role[l] == R_AUDIO) { u_tp_view = id == VB_K2; u_page = PG_TAPE; return 1; }
+    if (PUB.role[l] == R_AUDIO) { u_page = PG_LAYER; return 1; }   /* its sound is its sample: the SAMPLE page */
     if (PUB.engine[l] == E_SAMPLE) { u_page = PG_TRACKER; return 1; }
     if (PUB.role[l] == R_INPUT) { toast("AN INPUT HAS NO SOUND OF ITS OWN: ITS PEDALS ARE FX"); return 1; }
     ptab(PUB.engine[l], &n, &env);
@@ -199,7 +199,7 @@ static int lpage_key(int id)
   case VB_K4: if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) arp_row = 1; u_page = PG_ARP; return 1;
   case VB_K5: open_fx(); return 1;
   case VB_K6:
-    if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES: TAPE IS K1"); return 1; }
+    if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES"); return 1; }
     u_page = PG_SEQ; sq_tab_reset(); return 1;
   default: return 0;
   }
@@ -328,7 +328,8 @@ static int layer_event(const vibe_event *e)
   case VB_F4: u_page = PG_SPACE; sp_room = 0; return 1;
   case VB_F5: if (PUB.role[l] == R_INPUT) { in_dry(l); return 1; } u_page = PG_FEEL; return 1;
   case VB_F6: if (PUB.role[l] == R_INPUT) return 1; br_open(); return 1;                      /* SOUNDS: every sound, by mood, kind and style */
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (PUB.role[l] == R_INPUT) open_fx(); else lpage_key(VB_K1); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (PUB.role[l] == R_AUDIO) return 0;   /* (its SOUND is this page: the next one) */
+    if (PUB.role[l] == R_INPUT) open_fx(); else lpage_key(VB_K1); return 1;
   default: return 0;
   }
 }
@@ -1205,7 +1206,7 @@ static void open_fx(void)
   if (!PUB.role[l]) return;
   if (PUB.role[l] == R_INPUT) { u_bt = -1; live_open(); u_pick = -1; u_pedal_sel = 0; u_page = PG_LIVE; return; }
   if (ul_for == l) { u_lboard_n[l] = UL.board_n > OF_PEDALS ? OF_PEDALS : UL.board_n; memcpy(u_lboard[l], UL.board, sizeof u_lboard[l]); }
-  u_bt = l; u_pedal_sel = 0; u_fx_back = u_page == PG_TAPE ? PG_TAPE : PG_LAYER; u_page = PG_LIVE;
+  u_bt = l; u_pedal_sel = 0; u_fx_back = PG_LAYER; u_page = PG_LIVE;
 }
 
 /* ---- HOME: every layer's scope, the mixer ----------------------------------------------------------------------- */

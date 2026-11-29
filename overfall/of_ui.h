@@ -633,7 +633,6 @@ static void sec_open(int h);
 static int wiz_event(const vibe_event *e);
 static void nav_pages(int d)
 {
-  if (u_page == PG_TAPE) { u_tp_view = !u_tp_view; return; }
   if (u_page == PG_PERF) return;                          /* LIVE: one map (25 Nov) */
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
@@ -952,7 +951,7 @@ void vibe_on_event(const vibe_event *e)
     else if (lt_page(u_page) && lt_ok(u_sel) && u_pick < 0 && !sv_open) { go_home(); u_bt = -1; }   /* a layer's tabs: back to the layers */
     else if (u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_SEQ) u_page = PG_LAYER;
     else if (u_page == PG_REC) u_page = u_rec_from_seq ? PG_SEQ : PG_MENU;
-    else if (u_page == PG_FEEL || u_page == PG_TAPE || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
+    else if (u_page == PG_FEEL || u_page == PG_TRACKER || u_page == PG_SPACE || u_page == PG_LAYER) u_page = PG_MAIN;
     else if (u_page == PG_MENU && m_edit) m_edit = 0;           /* out of the value, back to walking the menu */
     else if (u_page == PG_LIVE && u_pick >= 0) u_pick = -1;     /* ADD's chooser closes, nothing added */
     else if (u_page == PG_LIVE && u_bt >= 0) { u_bt = -1; u_page = u_fx_back; }
@@ -1020,7 +1019,6 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_LIVE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && live_event(e)) return;
   if (u_page == PG_SPACE && e->type != VIBE_EV_NOTE && space_event(e)) return;
   if (u_page == PG_TRACKER && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && tracker_event(e)) return;
-  if (u_page == PG_TAPE && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && tape_event(e)) return;
   if (u_page == PG_FEEL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && feel_event(e)) return;
   if (u_page == PG_PEDAL && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && pedal_page_event(e)) return;
   if (u_page == PG_CLKIN && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && clkin_event(e)) return;
@@ -1758,7 +1756,7 @@ static void draw_frame(void)
     if (!u_on_layer_page()) ml_state = ML_OFF;          /* MIDI LEARN lives on the main and the layer's pages */
     draw_topbar();
     if (u_page == PG_CHORDS) draw_chords(); else if (u_page == PG_PERF) draw_perf(); else if (u_page == PG_CREDITS) draw_credits(); else if (u_page == PG_ADD) draw_add(); else if (u_page == PG_SONG) draw_song(); else if (u_page == PG_TLINE) draw_tline(); else if (u_page == PG_LAYER) draw_layer(); else if (u_page == PG_SOUND) draw_sound(); else if (u_page == PG_ARP) draw_arp(); else if (u_page == PG_LFO) draw_lfo(); else if (u_page == PG_BROWSE) draw_browse(); else if (u_page == PG_WIZ) draw_wiz(); else if (u_page == PG_EXPORT) draw_export(); else if (u_page == PG_START) draw_start(); else if (u_page == PG_NAME) draw_name(); else if (u_page == PG_SONGSET) draw_songset(); else
-    if (u_page == PG_EDIT) draw_edit(); else if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TAPE) draw_tape(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
+    if (u_page == PG_EDIT) draw_edit(); else if (u_page == PG_CATCH) draw_catch(); else if (u_page == PG_LIVE) draw_live(); else if (u_page == PG_SAMPLES) draw_samples(); else if (u_page == PG_MIDI) draw_midi(); else if (u_page == PG_CLKIN) draw_clkin(); else if (u_page == PG_HAND) draw_hand(); else if (u_page == PG_SEQ) draw_seq(); else if (u_page == PG_REC) draw_rec(); else if (u_page == PG_PEDAL) draw_pedal_page(); else if (u_page == PG_FEEL) draw_feel(); else if (u_page == PG_MIX) draw_mix(); else if (u_page == PG_TRACKER) draw_tracker(); else if (u_page == PG_SPACE) draw_space(); else if (u_page == PG_TRIM) draw_trim(); else draw_menu();
     draw_ltabs();                                        /* a layer's tabs over its page's title */
     if (ml_state != ML_OFF) draw_learn();
     else if (u_toast && vibe_frames() < u_toast_until) {

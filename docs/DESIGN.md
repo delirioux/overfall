@@ -220,7 +220,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   CC out per layer, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per layer; the pedal
   works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
-- **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer, and the engine's panel on every other.
+- **SOUND (K1)** opens the SAMPLE page on an audio layer (TAPE went, 29 Nov: the pad effects, PEDALS and the SAMPLE page
+  had it all; a loop keeps its pitch at any tempo) and TRACKER on a sample layer, and the engine's panel on every other.
 - **The layer's page** (15 Nov): DATA push opens it – the layer alone as a scope and a spectrum, INSTR · VOL · TRANSPOSE
   · VARIATION (17 Nov: the instrument first, then how loud – on the main page too: INSTR · LEVEL · PUMP · ENERGY). Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
   of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).

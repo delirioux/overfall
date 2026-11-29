@@ -42,7 +42,7 @@ All seven things the FM-1 can't do:
 
 - **Audio inputs:** INPUT lanes (an input as a lane through up to ten pedals, two at most), CATCH (a phrase sung or played becomes notes, chords
   or an audio layer), FOLLOW, GRAB and RESAMPLE.
-- **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, TAPE and STRETCH, Siren Space; and a 1280 x 720 stage in the
+- **The 480 x 320 screen:** the lanes, the tabs, TIMELINE, Siren Space; and a 1280 x 720 stage in the
   plugin and the browser.
 - **Pads:** the lane's notes, mutes and solos (on GROOVE), patterns (SHIFT + a pad saves one, coloured by tempo), LIVE
   (fills, build-ups, drum parts out, drops, repeats, fades).

@@ -29,7 +29,7 @@ static int lt_page(int pg)
 {
   if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE || pg == PG_FEEL;   /* the GROOVE lane's pages */
   return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
-      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
+      || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
 
 static int lt_build(int l, lt_tab *t)
 {
@@ -50,7 +50,7 @@ static int lt_build(int l, lt_tab *t)
     t[n++] = (lt_tab){ PG_ARP, 1 }; t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
     return n;
   }
-  if (audio) { t[n++] = (lt_tab){ PG_TAPE, 0 }; t[n++] = (lt_tab){ PG_TAPE, 1 }; }   /* a take or a loop: TAPE, STRETCH */
+  if (audio) { }                                         /* a take or a loop: its SAMPLE page is its sound (TAPE went, 29 Nov) */
   else if (!lt_synth(l)) t[n++] = (lt_tab){ PG_TRACKER, 0 };                       /* a sample layer: TRACKER */
   else {
     const of_prow *R = ptab(PUB.engine[l], &rows, &env);
@@ -81,7 +81,6 @@ static int lt_cur(int l, const lt_tab *t, int n)
     case PG_SEQ: if (t[i].sub == sq_tab) return i; break;
     case PG_SONG: if (t[i].sub == u_sg_view) return i; break;
     case PG_FEEL: if (t[i].sub == fl_bank) return i; break;
-    case PG_TAPE: if (t[i].sub == u_tp_view) return i; break;
     default: return i;
     }
   }
@@ -103,7 +102,6 @@ static void lt_go(int l, lt_tab t)
   case PG_FEEL: fl_bank = t.sub; break;
   case PG_SONG: u_sg_view = t.sub; break;
   case PG_SPACE: sp_room = 0; break;
-  case PG_TAPE: u_tp_view = t.sub; break;
   default: break;
   }
   u_page = t.page;
@@ -126,7 +124,6 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;
   case PG_FEEL: s = t.sub ? "FEEL 5-8" : "FEEL 1-4"; break;
-  case PG_TAPE: s = t.sub ? "STRETCH" : "TAPE"; break;
   case PG_TRACKER: s = "TRACKER"; break;
   default: break;
   }

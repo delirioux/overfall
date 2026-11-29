@@ -93,8 +93,8 @@ The top lane is the groove itself. Its pages:
 
 - **LAYER:** the lane alone as a scope and a spectrum; INSTRUMENT, VOLUME, TRANSPOSE, VARIATION.
 - **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
-  own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio lane SOUND is TAPE,
-  on a sample lane TRACKER.
+  own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio lane (a recorded
+  sample) SOUND is its SAMPLE page, on a sample-kit lane TRACKER.
 - **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
   again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
 - **LFO (K3):** two LFOs per lane, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
@@ -176,9 +176,8 @@ The top lane is the groove itself. Its pages:
   lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
   pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
-- **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter
-  (FILTER OPEN: no filter, RES shows - – turn FILTER to LP or HP and RES gives it its peak).
-- **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.
+- **Audio lanes:** a recording follows the tempo and keeps its pitch. Reverse it on its SAMPLE page; chop, stretch,
+  filter and crush with the pad effects and its PEDALS (TAPE went, 29 Nov).
 - **TRACKER (sample lanes):** fewer bits, a lower rate, the arpeggio, the slide, ping-pong, retrigger.
 - **RESAMPLE and GRAB:** the mix or one lane recorded as a new sample from the next bar; GRAB the input's last
   seconds. Each is named by what Overfall hears (VOX_Am_122) and written to your media.

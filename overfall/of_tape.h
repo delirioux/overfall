@@ -35,7 +35,7 @@ static void tape_fx(of_layer *ly, float *buf, int m, float bpm, float src_bpm)
   P = st;
   float spd = ly->tp_speed < 0 ? 0.5f : ly->tp_speed > 0 ? 2.0f : 1.0f;
   float r = src_bpm > 0.0f ? bpm / src_bpm * spd : spd;   /* how much faster than recorded it is read */
-  float ratio = vd_exp2(ly->tp_pitch / 12.0f) * (ly->tp_keep && r > 0.0f ? 1.0f / r : 1.0f);
+  float ratio = vd_exp2(ly->tp_pitch / 12.0f) * (r > 0.0f ? 1.0f / r : 1.0f);   /* the pitch stays at any tempo (29 Nov) */
   if (ratio < 0.999f || ratio > 1.001f) for (int k = 0; k < m; k++) buf[k] = shift_tick(&ps[1][0], buf[k], ratio, 1200.0f);
   if (ly->st_bits) {                                    /* STRETCH's BITS: 12-bit at half the rate, 8-bit at a quarter */
     int hold = ly->st_bits == 1 ? 2 : 4;
