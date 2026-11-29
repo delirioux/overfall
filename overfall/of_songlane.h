@@ -162,6 +162,14 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (ss_tab == SS_FORM && e->id == VB_F2) {              /* STYLE (29 Nov): the one GENERATE follows – F2 on, SHIFT + F2 back */
+    int s = st_real(PUB.style) ? PUB.style : (u_shift ? 0 : ST_COUNT - 1);
+    do { s = (s + (u_shift ? ST_COUNT - 1 : 1)) % ST_COUNT; } while (!st_real(s));
+    cmd_send(C_STYLE, 0, (uint8_t)s, 0, 0.0f); PUB.style = (uint8_t)s;
+    { static char t[64] = "STYLE: "; int k = 7; const char *q = STYLE_NAME[s]; while (*q && k < 40) t[k++] = *q++;
+      q = ": GENERATE FOLLOWS IT"; while (*q && k < 63) t[k++] = *q++; t[k] = 0; toast(t); }
+    return 1;
+  }
   if (ss_tab == SS_FORM && e->id == VB_F1) {              /* FREE (28 Nov): no chord progression, the pads in all twelve notes */
     int on = !PUB.free; cmd_send(C_FREE, 0, (uint8_t)on, 0, 0.0f); PUB.free = (uint8_t)on;
     toast(on ? "FREE: ONE CHORD, ALL TWELVE NOTES ON THE PADS" : "CHORDS AGAIN: GENERATE ON GROOVE WRITES NEW ONES");
@@ -332,7 +340,7 @@ static void draw_songset(void)
     if (PUB.free) { wz_knob(2, "CHORD COLOUR", "-", 0.0f, 0); wz_knob(3, "CHORDS", "-", 0.0f, 0); }
     else { wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
            wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0); }
-    static const char *const F[6] = { "FREE", 0, 0, 0, 0, 0 };
+    const char *F[6] = { "FREE", st_real(PUB.style) ? STYLE_NAME[PUB.style] : "STYLE", 0, 0, 0, 0 };
     fkeys(F, PUB.free ? 1 : 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();

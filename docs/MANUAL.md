@@ -66,7 +66,9 @@ The top lane is the groove itself. Its pages:
 - **TAP:** tap the tempo.
 - **KEY:** the key and the scale. **FREE** (F1, on in a new empty groove): no chord progression – every bar the key's
   own chord, CHORDS can't be edited – the pads play all twelve notes and EDIT › NOTE moves in semitones. F1 again:
-  chords back (GENERATE on GROOVE writes new ones).
+  chords back (GENERATE on GROOVE writes new ones). **STYLE** (F2 on, SHIFT + F2 back): the style GENERATE follows
+  from now on – drums, bass, chords – for an empty groove too. Nothing already written changes; a part of another
+  style (as in THE DEMO) keeps its own.
 - **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
   with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
 - **NEW:** new chords or a new groove from here.

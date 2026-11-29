@@ -192,7 +192,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1; PUB.style = S.style;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -234,7 +234,7 @@ static void publish_bar(int gbar)
   }
   publish_song();
   { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
-    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour; PUB.style1 = S.h.style1;
+    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour; PUB.style1 = S.h.style1; PUB.style = S.style;
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);   /* the bar's scale and chord, for the pedals */
       int b = gbar % L, d = S.h.prog[b] % 7; cs_begin(b);
       for (int k = 0; k < 7; k++) bar_sc[k] = (int8_t)(((sc_note(k, 0) - S.h.root) % 12 + 12) % 12);
@@ -1141,6 +1141,15 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_STYLE:                                          /* STYLE on KEY (29 Nov): the style GENERATE follows from now on – nothing written changes.
+                                                            The patterns of the groove's style go with it (a part of another style, THE DEMO's, keeps its own);
+                                                            an empty groove stays empty (ADD writes no notes): only its style changes */
+    if (!st_real(m->a)) break;
+    { int old = S.h.style1, nw = m->a + 1;
+      S.style = m->a; S.dstyle = STY[m->a].dstyle; S.bstyle = STY[m->a].bstyle; S.htags = ST_HTAGS[m->a];
+      if (old >= 1 && old <= ST_COUNT) { for (int k = 0; k < PT_N; k++) if (PT[k].used && PT[k].h.style1 == old) PT[k].h.style1 = (uint8_t)nw;
+        S.h.style1 = (uint8_t)nw; } }
+    publish_session(); PUB.style = S.style; PUB.style1 = S.h.style1; break;
   case C_SXP: if (m->a < 22) { SXP[m->a] = (int8_t)m->f; spv_set(m->a); } break;   /* a pad effect's setting (all sample lanes) */
   case C_SPHAND: ly->byhand = m->a ? 1 : 0; break;     /* PLAYS: LOOP (0) or BY HAND (1) */
   case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
