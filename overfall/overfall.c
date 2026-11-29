@@ -164,6 +164,7 @@ static uint8_t a_cue_ok;                /* the host plays a headphone signal of 
 static uint8_t a_host_prev;             /* the host played in the last block */
 static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next bar */
 static float lbuf[OF_LAYERS][OF_SUB];
+static int lq_n[OF_LAYERS];                              /* QUIET (29 Nov): samples a lane has been under -100 dB */
 static float lpeak[OF_LAYERS];
 static float m_pl, m_pr, c_lr, c_ll, c_rr;
 static uint32_t scope_div;
@@ -1777,6 +1778,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float gs[OF_LAYERS];
     float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS];
     int any_cue = 0;
+    uint8_t lq[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
@@ -1798,8 +1800,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power (the stereo input) */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
       gs[i] = g;                                              /* the mono layers go through Siren Space */
-      if (ly->role) sp_prepare(i, ly, sub_pos);
+      if (ly->role && (lq_n[i] < 4800 || (sp_w & 255) < m)) sp_prepare(i, ly, sub_pos);   /* (QUIET: every 256 samples – the SPACE page still follows) */
       rs[i] = g * (ly->rev + SPC[i].rs); pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
+      /* QUIET (29 Nov): a lane under -100 dB for 100 ms is silence – not placed, widened or sent, sample by sample, for
+         nothing (stopped, the band was nearly as busy as playing). Its tails are long gone by then. */
+      { float pk = 0.0f; for (int k = 0; k < m; k++) { float v = vd_absf(lbuf[i][k]); if (v > pk) pk = v; }
+        if (pk < 1e-5f) { if (lq_n[i] < 4800) lq_n[i] += m; } else lq_n[i] = 0;
+        lq[i] = lq_n[i] >= 4800; if (lq[i]) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f; }
     }
     lfo_restore();
     for (int i = 0; i < OF_LAYERS; i++) { PUB.lfo_v[i][0] = lf_out[i][0]; PUB.lfo_v[i][1] = lf_out[i][1]; }
@@ -1814,6 +1821,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float d1 = (0.0085f + 0.0030f * vd_sin(en_ph)) * SR, d2 = (0.0125f + 0.0030f * vd_sin(en_ph + 0.37f)) * SR;
       float cu = 0.0f;
       for (int i = 0; i < OF_LAYERS; i++) {
+        if (lq[i]) continue;                                   /* (QUIET) */
         float x = lbuf[i][k];
         if (!(x - x == 0.0f)) x = lbuf[i][k] = 0.0f;              /* a layer gone wild (NaN, infinite): silent, not the room too */
         else if (vd_absf(x) > 8.0f) x = x > 0.0f ? 8.0f : -8.0f;     /* (and nothing past +18 dB into the sends) */
@@ -1850,16 +1858,24 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (++sp_w >= SP_D) sp_w = 0;
       pump_env = pump_env > pump_c ? pump_env - pump_c : 0.0f;
       float dlo_l, dlo_r;
-      delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
-      float rl, rr;
-      reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
+      /* QUIET (29 Nov): nothing into the delay and the room for 6 s – their tails long under -100 dB – they rest, and the
+         master with them while it is silent (a stopped band cost nearly what a playing one did) */
+      static int fx_q;
+      if (vd_absf(send) + vd_absf(sendr) + vd_absf(dsend) > 1e-6f) fx_q = 0; else if (fx_q < 6 * 48000) fx_q++;
+      int fx_rest = fx_q >= (int)(6.0f * SR);
+      float rl = 0.0f, rr = 0.0f;
+      if (fx_rest) dlo_l = dlo_r = 0.0f;
+      else {
+        delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
+        reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
+      }
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
       if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       df_frame(&L, &R);                                   /* DROP / FILL: riser, sweep, beat repeat, tape stop */
-      master_tick(&L, &R);
+      if (!(fx_rest && L == 0.0f && R == 0.0f)) master_tick(&L, &R);
       { static float mg = 1.0f; float t = S.mvol >= 200 ? 0.0f : vd_exp2(S.mvol * -0.5f * 0.16609640f); mg += (t - mg) * 0.002f; L *= mg; R *= mg; }   /* the master volume, after the bus (glides: no zipper) */
       if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);

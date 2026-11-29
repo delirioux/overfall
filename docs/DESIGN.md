@@ -214,6 +214,11 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 
 ## Decisions since the first design
 
+- QUIET (29 Nov): a lane under -100 dB for 100 ms is skipped in the mix (no placing, widening, sends; its space
+  worked out every 256 samples), and the delay, the room and the master rest after 6 s with nothing sent. Stopped,
+  the audio costs a third of what it did (emulator: 4.7 % → 1.7 %); playing the same; THE DEMO differs by -90 dBFS.
+  (Resting the lane pedalboards too was tried: it moved their LFOs' phases – dropped.)
+
 - **The band waits for PLAY** at start, so settings can come first (MENU › AT START can make it start by itself). The
   keys and pads sound at once (house rule 1): the pads start in PLAY mode, the keys on the first keyed layer.
 - **MENU pages of their own:** MIDI, CLOCK & CV (clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, clock out, notes and
