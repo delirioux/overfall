@@ -63,6 +63,7 @@ static int lt_build(int l, lt_tab *t)
   if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };            /* an empty board: one FX page (ADD) */
   for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
   t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
+  if (audio && ul_for == l && UL.byhand == 2) t[n++] = (lt_tab){ PG_SEQ, 0 };   /* ON STEPS: its steps (29 Nov) */
   if (!audio) {
     t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };
     t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 }; t[n++] = (lt_tab){ PG_SEQ, 2 };   /* SEQ, WRITE, PLAYS */

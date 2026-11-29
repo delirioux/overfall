@@ -173,8 +173,10 @@ The top lane is the groove itself. Its pages:
   the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. One set for every sample
   lane, kept on the device (as THEME). The same settings in a list: **MENU › SAMPLE PADS** – push into a value, turn
   DATA, or knob 1. GENERATE leaves a sample
-  lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
-  pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern), BY HAND – only the keys and
+  pads play it, once, when you want it – or ON STEPS: the lane gets a SEQ page (as long as the pattern), and each step
+  set there plays the sample once from its start, to its end (C4 as it is, other notes higher or lower; its TUNE
+  too). A "wow" at the end of every 8 bars: an 8-bar pattern, one step on its last beat (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
   **TUNE** (SHIFT + knob 1, ±24 semitones): the sample's own pitch – the LOOP, the pads and the keys all play from
   there. **PLAYS TUNE** (SHIFT + knob 3): WITH SPEED – higher is faster and shorter, as a sampler or a tape (in the
   LOOP it ends sooner, or is cut off at the loop's end); PITCH ONLY – as long as recorded. With SHIFT, encoders A and B

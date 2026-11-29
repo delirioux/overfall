@@ -250,10 +250,11 @@ static int spg_event(const vibe_event *e)
     if (e->id == VE_3 && u_shift && au) { int on = t < 0; if (on == u_tp[l].keep) return 1;
       u_tp[l].keep = on; tp_send(l, 1, (float)on); toast(on ? "PITCH ONLY: AS LONG AS RECORDED" : "WITH SPEED: HIGHER IS FASTER, AS A TAPE"); return 1; }
     if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
-    if (e->id == VE_2 && !u_shift) {                    /* PLAYS: LOOP, or BY HAND – the keys and pads only (28 Nov) */
-      int on = t > 0; if (on == (int)UL.byhand && ul_for == l) return 1;
+    if (e->id == VE_2 && !u_shift) {                    /* PLAYS: LOOP, BY HAND (the keys and pads only, 28 Nov), ON STEPS (its SEQ, 29 Nov) */
+      int on = (ul_for == l ? (int)UL.byhand : 0) + (t > 0 ? 1 : t < 0 ? -1 : 0); if (on < 0) on = 0; if (on > 2) on = 2;
+      if (on == (int)UL.byhand && ul_for == l) return 1;
       cmd_send(C_SPHAND, (uint8_t)l, (uint8_t)on, 0, 0.0f); UL.byhand = (uint8_t)on;
-      toast(on ? "BY HAND: ONLY THE KEYS AND PADS PLAY IT" : "LOOP: IT PLAYS WITH THE PATTERN"); return 1;
+      toast(on == 2 ? "ON STEPS: EACH STEP ON ITS SEQ PLAYS IT ONCE" : on ? "BY HAND: ONLY THE KEYS AND PADS PLAY IT" : "LOOP: IT PLAYS WITH THE PATTERN"); return 1;
     }
     if (e->id == VE_2) { tr_db += t > 0 ? 1 : t < 0 ? -1 : 0; if (tr_db < -72) tr_db = -72; if (tr_db > -6) tr_db = -6; return 1; }
     int rv = spg_rev(l);                                 /* (reversed: drawn mirrored – A is still the left one, where it starts) */
@@ -329,7 +330,7 @@ static void draw_spg(void)
   if (spg_rev(l)) { tr_time(kv[2], TR.n - SPG.mb); tr_time(kv[3], TR.n - SPG.ma); }   /* (from the end: where it starts now) */
   else { tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb); }
   const char *K[4] = { "VOLUME", u_shift ? "THRESHOLD" : "PLAYS", "START (A)", "END (B)" };
-  const char *V[4] = { kv[0], u_shift ? kv[1] : (ul_for == l && UL.byhand ? "BY HAND" : "LOOP"), kv[2], kv[3] };
+  const char *V[4] = { kv[0], u_shift ? kv[1] : (ul_for == l && UL.byhand ? (UL.byhand == 2 ? "ON STEPS" : "BY HAND") : "LOOP"), kv[2], kv[3] };
   static char tv[12];
   if (u_shift && PUB.role[l] == R_AUDIO) {                /* SHIFT: TUNE, PITCH ONLY / WITH SPEED (29 Nov) */
     int p = u_tp[l].pitch; if (p > 0) { tv[0] = '+'; vg_itoa(p, tv + 1); } else vg_itoa(p, tv);
