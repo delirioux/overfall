@@ -138,7 +138,11 @@ The top lane is the groove itself. Its pages:
   SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
   MIX is always knob 1. Every lane has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
-- **CATCH / REC:** REC on HOME records a phrase from the input into a new lane, REC on a lane into that lane. The
+- **REC on a lane** (29 Nov): on any of the lane's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
+  METER counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
+  count-in, the length, the quantise. On a sample lane's SAMPLE page REC records the sample. On HOME REC records
+  nothing (it says so); a recording running, REC stops it anywhere.
+- **CATCH / A TAKE** (ADD › A TAKE): sing or play into IN 1 / IN 2 and it becomes a new lane. The
   click always plays while you record (RETRY too). A take is one pattern long: it stops by itself at the pattern's
   end, or on the nearest bar when you press REC again, and the notes land where you played them in the pattern. What
   you sang or played becomes notes, chords or audio – then fix the key, the octave and the grid. A line shows where

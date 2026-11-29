@@ -922,9 +922,12 @@ void vibe_on_event(const vibe_event *e)
     u_help = 0;
     if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
     else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
-    else if (u_page == PG_SEQ && PUB.role[u_sel] == R_AUDIO && ul_for == u_sel && UL.byhand == 2) sq_rec_toggle();   /* (a sample lane ON STEPS: notes, 29 Nov) */
-    else if (u_on_layer_page() || u_page == PG_SEQ) lane_rec(u_sel);   /* on a lane: the take into it (24 Nov) */
-    else { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); lane_rec(-1); }   /* HOME, elsewhere: a new lane */
+    /* (29 Nov) on a lane: its notes – a count-in, then the keys, pads or MIDI (REC SET: how); a sample lane's SAMPLE page:
+       its sample. HOME, elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
+    else if (PUB.rec_state) sq_rec_toggle();
+    else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
+    else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
+    else toast("REC: OPEN A LANE (DATA PUSH), THEN REC");
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -1755,7 +1758,7 @@ static void draw_frame(void)
       "F2", "NEXT PART",            "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
-      "REC", "RECORD",              "PLAY / STOP", "THE BAND",
+      "REC", "INTO THE LANE",       "PLAY / STOP", "THE BAND",
       "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
       "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
