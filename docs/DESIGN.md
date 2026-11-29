@@ -218,6 +218,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   worked out every 256 samples), and the delay, the room and the master rest after 6 s with nothing sent. Stopped,
   the audio costs a third of what it did (emulator: 4.7 % → 1.7 %); playing the same; THE DEMO differs by -90 dBFS.
   (Resting the lane pedalboards too was tried: it moved their LFOs' phases – dropped.)
+- IDLE (29 Nov): stopped, no voice, pad, input, preview, click, recording or jingle, every lane quiet and the room
+  rested – a block is silence and nothing else (the tuner still listens). Stopped: 0.05 % (emulator), was 4.7 %.
 
 - **The band waits for PLAY** at start, so settings can come first (MENU › AT START can make it start by itself). The
   keys and pads sound at once (house rule 1): the pads start in PLAY mode, the keys on the first keyed layer.

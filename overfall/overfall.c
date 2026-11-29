@@ -165,6 +165,7 @@ static uint8_t a_host_prev;             /* the host played in the last block */
 static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next bar */
 static float lbuf[OF_LAYERS][OF_SUB];
 static int lq_n[OF_LAYERS];                              /* QUIET (29 Nov): samples a lane has been under -100 dB */
+static int fx_q;                                          /* QUIET: samples with nothing sent to the delay and the room */
 static float lpeak[OF_LAYERS];
 static float m_pl, m_pr, c_lr, c_ll, c_rr;
 static uint32_t scope_div;
@@ -1525,6 +1526,20 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         else { a_cin = 0; a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); running = 1; }
       }
     }
+    /* IDLE (29 Nov): stopped, nothing sounding, nothing listening, the tails out – silence, and nothing worked out for it */
+    if (!running && !a_cin && !gx_go && fx_q >= (int)(6.0f * SR) && !pend_n && clk_env <= 0.0005f && !PV.on
+        && !LV.on && !LV2.on && RS.state != RS_REC && CT.state == CT_IDLE && XP.state != XP_REC && !xm_run && xm_wait < 0 && !XM_REQ) {
+      int quiet = 1;
+      for (int i = 0; i < OF_LAYERS && quiet; i++) if (S.L[i].role && lq_n[i] < 4800) quiet = 0;
+      for (int i = 0; i < SPV_N && quiet; i++) if (SPV[i].on) quiet = 0;
+      for (int i = 0; i < OF_VOICES && quiet; i++) if (V[i].active) quiet = 0;   /* (a key played just now: this block, not the next) */
+      for (int i = 0; i < OF_DVOICES && quiet; i++) if (DV[i].active) quiet = 0;
+      if (quiet) {
+        for (int k = 0; k < m; k++) { out_l[s0 + k] = out_r[s0 + k] = 0.0f; if (a_cue_ok) cue_l[s0 + k] = cue_r[s0 + k] = 0.0f; }
+        { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) for (int k = 0; k < m; k++) gr_tick(gsrc[s0 + k]); }   /* (the tuner still listens) */
+        continue;
+      }
+    }
     double sub_pos = a_pos; int sub_run = running;
     int xp_on = XP.state == XP_REC;
     /* the sequencer: every step boundary inside this sub-block */
@@ -1860,7 +1875,6 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float dlo_l, dlo_r;
       /* QUIET (29 Nov): nothing into the delay and the room for 6 s – their tails long under -100 dB – they rest, and the
          master with them while it is silent (a stopped band cost nearly what a playing one did) */
-      static int fx_q;
       if (vd_absf(send) + vd_absf(sendr) + vd_absf(dsend) > 1e-6f) fx_q = 0; else if (fx_q < 6 * 48000) fx_q++;
       int fx_rest = fx_q >= (int)(6.0f * SR);
       float rl = 0.0f, rr = 0.0f;
