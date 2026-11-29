@@ -91,7 +91,9 @@ The top lane is the groove itself. Its pages:
 
 ## A lane's pages
 
-- **LAYER:** the lane alone as a scope and a spectrum; INSTRUMENT, VOLUME, TRANSPOSE, VARIATION.
+- **LAYER:** the lane alone as a scope and a spectrum; INSTRUMENT, VOLUME, TRANSPOSE, VARIATION. Turning INSTRUMENT
+  opens the list of what suits the lane and plays each one as you turn – take your time, play the keys and pads:
+  ENTER keeps it, RETURN puts back the sound you had, as it was (your own edits too). Anything else keeps it.
 - **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
   own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio lane (a recorded
   sample) SOUND is its SAMPLE page, on a sample-kit lane TRACKER.

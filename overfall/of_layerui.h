@@ -90,9 +90,25 @@ static void lane_rec(int l)
 }
 
 /* turning INSTRUMENT on the lane page: the list of what suits the lane shows while you turn (24 Nov) */
-static int u_ipop_l = -1, u_ipop_c;
-static uint64_t u_ipop_until;
-static int ipop_on(int l) { return u_ipop_l == l && vibe_frames() < u_ipop_until; }
+/* (29 Nov) the list stays while you listen – no timeout: turn to hear each, ENTER keeps it, RETURN puts back the sound
+   you had (as it was, your edits too: SV_BACK, as PRESETS) */
+static int u_ipop_l = -1, u_ipop_c, u_ipop_was, u_ipop_wk, u_ipop_back;
+static int ipop_on(int l) { return u_ipop_l == l; }
+static void ipop_open(int l)
+{
+  if (u_ipop_l == l) return;
+  u_ipop_l = l; u_ipop_was = PUB.preset[l]; u_ipop_wk = PUB.pk[l];
+  u_ipop_back = ul_for == l; if (u_ipop_back) { VIBE_ACQUIRE(); SV_BACK = UL.patch; }
+}
+static void ipop_keep(void) { if (u_ipop_l >= 0) toast("KEPT"); u_ipop_l = -1; }
+static void ipop_back(void)
+{
+  int l = u_ipop_l; if (l < 0) return;
+  if (PUB.role[l] == R_PERC && PUB.engine[l] != E_SAMPLE) cmd_send(C_PKIND, (uint8_t)l, (uint8_t)u_ipop_wk, 0, 0.0f);
+  else if (u_ipop_back) { VIBE_RELEASE(); cmd_send(C_PATCH, (uint8_t)l, 0, 0, (float)u_ipop_was); }
+  else cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)u_ipop_was);
+  u_ipop_l = -1; toast("BACK: AS IT WAS");
+}
 static void instr_step(int l, int d)
 {
   if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LANE: ITS SOUND IS ITS SAMPLE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
@@ -100,8 +116,9 @@ static void instr_step(int l, int d)
   if (role == R_PERC && (PUB.engine[l] != E_SAMPLE)) {    /* PERC: the instrument in the kit (24 Nov; the kit: SOUNDS) */
     int k = ipop_on(l) ? u_ipop_c : PUB.pk[l]; if (k < 1 || k >= PK_COUNT) k = PK_SHAKER;
     k = (k - 1 + d + 6 * (PK_COUNT - 1)) % (PK_COUNT - 1) + 1;
+    if (u_page == PG_LAYER) ipop_open(l);
     cmd_send(C_PKIND, (uint8_t)l, (uint8_t)k, 0, 0.0f);
-    if (u_page == PG_LAYER) { u_ipop_l = l; u_ipop_c = k; u_ipop_until = vibe_frames() + (uint64_t)(SR * 1.5f); }
+    if (u_page == PG_LAYER) u_ipop_c = k;
     else toast(PK_UI[k]);
     return;
   }
@@ -110,7 +127,7 @@ static void instr_step(int l, int d)
     int c = ((cur + d * k) % N_SOUND + N_SOUND) % N_SOUND;
     if (instr_fits(c, role)) {
       if (u_page == PG_LAYER) {                        /* the list says it: no toast over it */
-        u_ipop_l = l; u_ipop_c = c; u_ipop_until = vibe_frames() + (uint64_t)(SR * 1.5f);
+        ipop_open(l); u_ipop_c = c;
         cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine);
       } else instr_set(l, c);
       return;
@@ -141,6 +158,7 @@ static void draw_ipop(int l)
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(snd_name(c), 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
+  vg_text("ENTER: KEEP   RETURN: AS IT WAS", 250, 55, VG_SMALL, DIM, VG_CENTER);
   if (cnt > ROWS) { int h = ROWS * RH * ROWS / cnt, y = Y0 + ROWS * RH * top / cnt; vg_rect(467, Y0, 2, ROWS * RH, LINE); vg_rect(467, y, 2, h < 6 ? 6 : h, DIM); }
 }
 /* MIDI learn: a CC's 0..127 over the sounds that suit the role */
@@ -304,6 +322,12 @@ static int layer_event(const vibe_event *e)
 {
   int l = u_sel;
   if (spg_lane(l) && spg_event(e)) return 1;            /* a sample lane: the SAMPLE page (of_trimui.h) */
+  if (ipop_on(l)) {                                      /* the instrument list open: ENTER keeps, RETURN back; knob 1 turns; */
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { ipop_keep(); return 1; }   /* the keys and */
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { ipop_back(); return 1; }   /* pads play it; anything else keeps it */
+    if (!(e->type == VIBE_EV_ENCODER && e->id == VE_1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && e->type != VIBE_EV_KEY
+        && !(e->type == VIBE_EV_BUTTON && (e->id == VB_SHIFT || !e->down))) u_ipop_l = -1;
+  }
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : t < 0 ? -1 : 0;
     if (e->id == VE_DATA) return 0;                     /* (the layer, as on the main page) */
