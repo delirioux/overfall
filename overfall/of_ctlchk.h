@@ -14,7 +14,7 @@ static void ck_enc(int id, float d) { vibe_event e; memset(&e, 0, sizeof e); e.t
 static void ck_shift(int id) { vibe_event e; memset(&e, 0, sizeof e); e.type = VIBE_EV_BUTTON; e.id = VB_SHIFT; e.down = 1; vibe_on_event(&e); ck_btn(id); e.down = 0; vibe_on_event(&e); }
 
 /* the pages: their name, how they open (from HOME, a melodic lane picked) */
-static const char *const CK_PG[] = { "HOME", "HOME GROOVE", "ADD", "CATCH", "LIVE", "PATTERNS", "LAYER", "SOUND", "SOUND p2",
+static const char *const CK_PG[] = { "HOME", "HOME GROOVE", "ADD", "CATCH", "LIVE", "PATTERNS", "TRACK", "SOUND", "SOUND p2",
   "SOUND p3", "ENV", "LFO", "ARP", "FX", "SEQ", "SEQ GENERATE", "SEQ PLAYS", "SPACE", "FEEL", "SOUNDS", "MENU",
   "MENU START", "MENU NOW", "MENU SESSIONS", "MENU CONNECT", "MENU SYSTEM", "START", "LOAD A GROOVE", "NAME", "STEP BY STEP",
   "TEMPO", "HARMONY", "NEW", "XFADE", "CHORDS", "MIDI", "CLK IN", "PEDAL", "HAND", "REC", "EXPORT", "SOUND PRESETS" };

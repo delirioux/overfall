@@ -95,7 +95,7 @@ static int in_add(void)                                  /* the next free channe
   int ch = !LV.on ? 0 : !LV2.on ? 1 : -1;
   if (ch < 0) { toast("TWO INPUTS AT MOST: THE DEVICE HAS TWO"); return -1; }
   int slot = -1; for (int i = 0; i < OF_LAYERS && slot < 0; i++) if (!PUB.role[i]) slot = i;   /* (as the audio flow picks it) */
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return -1; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return -1; }
   u_bt = -1; u_lc = ch; live_open(); u_lc = ch;
   board_default(UB, &UBN); u_pedal_sel = 0;              /* a new input lane starts empty: not the board of the one before (25 Nov) */
   if (LVC->dry) cmd_send(C_MONITOR, (uint8_t)ch, 0, 0, 0.0f);   /* (and not DRY) */
@@ -351,7 +351,7 @@ static void draw_live(void)
     buf[0] = (char)('0' + (u_bt + 1) / 10); buf[1] = (char)('0' + (u_bt + 1) % 10); buf[2] = ' '; buf[3] = 0;
     { int n = 3; for (const char *q = lane_rname(u_bt); *q; q++) buf[n++] = *q; buf[n] = 0; }
     tx += vg_text(buf, tx, 31, VG_BOLD, TEAL, VG_LEFT) + 12;
-    of_text_fit(PUB.role[u_bt] == R_AUDIO ? "THE LAYER'S OWN BOARD, AFTER TAPE" : "FX: THE LAYER'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
+    of_text_fit(PUB.role[u_bt] == R_AUDIO ? "THE TRACK'S OWN BOARD, AFTER TAPE" : "FX: THE TRACK'S OWN BOARD, AFTER ITS SOUND", 468, 31, VG_SMALL, DIM, VG_RIGHT, 468 - tx);
   } else {
   int tx = 12 + vg_text(u_lc ? "LIVE 2" : "LIVE 1", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 8;
   const char *mode = LM < 0 ? "INPUT OFF" : LM == 0 ? "IN 1" : LM == 1 ? "IN 2" : "IN 1+2";
@@ -389,7 +389,7 @@ static void draw_live(void)
   }
   if (!lb && LM >= 0 && PUB.role[LVC->slot] == R_INPUT) {
     buf[0] = (char)('0' + (LVC->slot + 1) / 10); buf[1] = (char)('0' + (LVC->slot + 1) % 10); buf[2] = 0;
-    int x = vg_text("LAYER", 8, 222, VG_SMALL, DIM, VG_LEFT) + 12;
+    int x = vg_text("TRACK", 8, 222, VG_SMALL, DIM, VG_LEFT) + 12;
     vg_text(buf, x, 222, VG_SMALL, TEAL, VG_LEFT);
   }
   vg_itoa(UBN, buf); { int n = (int)strlen(buf); const char *s = UBN == 1 ? " PEDAL" : " PEDALS"; while (*s) buf[n++] = *s++; buf[n] = 0; }

@@ -322,13 +322,13 @@ static void daw_init(void)
     daw_grp[j] = G[w];
   }
   daw_list[DAW_MIX - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
-  daw_grp[DAW_MIX - 1] = "MIX \xc2\xb7 LANE";
+  daw_grp[DAW_MIX - 1] = "MIX \xc2\xb7 TRACK";
   /* the lanes' place, sends, pump, energy */
   static const char *const LP[DAW_LW] = { "space_", "space_", "space_", "space_", "space_", "space_", "space_", "send_", "send_", "lane_", "lane_" };
   static const char *const LS[DAW_LW] = { "_angle", "_distance", "_height", "_width", "_move", "_speed", "_depth", "_reverb", "_delay", "_pump", "_energy" };
   static const char *const LNM[DAW_LW] = { " Angle", " Distance", " Height", " Width", " Move", " Speed", " Depth", " Reverb", " Delay", " Pump", " Energy" };
   static const char *const LG[DAW_LW] = { "SPACE \xc2\xb7 ANGLE", "SPACE \xc2\xb7 DISTANCE", "SPACE \xc2\xb7 HEIGHT", "SPACE \xc2\xb7 WIDTH",
-    "SPACE \xc2\xb7 MOVE", "SPACE \xc2\xb7 SPEED", "SPACE \xc2\xb7 DEPTH", "SENDS \xc2\xb7 REVERB", "SENDS \xc2\xb7 DELAY", "LANE \xc2\xb7 PUMP", "LANE \xc2\xb7 ENERGY" };
+    "SPACE \xc2\xb7 MOVE", "SPACE \xc2\xb7 SPEED", "SPACE \xc2\xb7 DEPTH", "SENDS \xc2\xb7 REVERB", "SENDS \xc2\xb7 DELAY", "TRACK \xc2\xb7 PUMP", "TRACK \xc2\xb7 ENERGY" };
   static const char *SPN[8];
   for (int r = 0; r < 8; r++) SPN[r] = SP_BNAME[SP_ORDER[r]];   /* (SPEED slow to fast) */
   for (int t = 0; t < OF_LAYERS; t++) for (int w = 0; w < DAW_LW; w++) {
@@ -496,7 +496,7 @@ static void layer_note(int note, int down, float vel)
 {
   if (!PUB.role[u_sel]) return;
   if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
-    static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A LANE TO PLAY IT"); }
+    static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A TRACK TO PLAY IT"); }
     return;
   }
   if (spg_lane(u_sel)) {                                 /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
@@ -590,7 +590,7 @@ static void df_pad(int pad, int down, float vel)
     if (!down) return;
     int any = 0, in = 0;
     for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) { any = 1; if (!(PUB.lv_out >> l & 1)) in = 1; }
-    if (!any) { toast(d->arg ? "NO SUCH LANE IN THE BAND" : "PICK A LANE FIRST (DATA)"); return; }
+    if (!any) { toast(d->arg ? "NO SUCH TRACK IN THE BAND" : "PICK A TRACK FIRST (DATA)"); return; }
     float t = lv_fade_secs();
     for (int l = 0; l < OF_LAYERS; l++) if (lv_in(d->arg, l)) {   /* any of them in: all out; all out: all back */
       cmd_send(C_DF, (uint8_t)l, DF_FADE, (uint8_t)!in, t);
@@ -711,7 +711,7 @@ static void generate(void)
 {
   if (!u_song && spg_lane(u_sel)) { toast("A SAMPLE: PLAY IT ON THE KEYS AND PADS"); return; }   /* (28 Nov: no notes to write for it) */
   int any = 0; for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.role[l] < R_TAKE) any = 1;
-  if (!any) { toast("ADD A LANE FIRST (F1), THEN GENERATE"); return; }
+  if (!any) { toast("ADD A TRACK FIRST (F1), THEN GENERATE"); return; }
   if (PUB.composer == CM_OFF) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; }
   if (u_song) {
     if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f);   /* (a new groove from this part: the band leaves the chain) */
@@ -928,7 +928,7 @@ void vibe_on_event(const vibe_event *e)
     else if (PUB.rec_state) sq_rec_toggle();
     else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
     else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
-    else toast("REC: OPEN A LANE (DATA PUSH), THEN REC");
+    else toast("REC: OPEN A TRACK (DATA PUSH), THEN REC");
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -1096,7 +1096,7 @@ void vibe_on_event(const vibe_event *e)
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
-      else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast(PUB.pt_mode != PT_FREE ? "EVOLVE: THIS PART VARIES, THE CHAIN STOPS (F6, F1: THE CHAIN AGAIN)" : "EVOLVE: THE BAND KEEPS VARYING (YOUR OWN LANES STAY)"); }
+      else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast(PUB.pt_mode != PT_FREE ? "EVOLVE: THIS PART VARIES, THE CHAIN STOPS (F6, F1: THE CHAIN AGAIN)" : "EVOLVE: THE BAND KEEPS VARYING (YOUR OWN TRACKS STAY)"); }
       break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
       if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
@@ -1120,7 +1120,7 @@ void vibe_on_event(const vibe_event *e)
           cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f); ml_drop_sound(l, -1);
           u_mute[l] = 0; u_solo[l] = 0; u_lboard_n[l] = 0;
           armed_for = -1;
-          toast("LAYER DELETED");
+          toast("TRACK DELETED");
           int list[OF_LAYERS], n = active_list(list);
           for (int i = 0; i < n; i++) if (list[i] != l) { u_sel = list[i]; break; }
         } else {
@@ -1752,14 +1752,14 @@ static void draw_frame(void)
   ul_sync();
   if (u_help == 1) {                                     /* HOME on the lanes: what the controls do (SDK house rule 5) – the main ones; RETURN or HOME on */
     static const char *const ROWS[] = {
-      "KEYS", "PLAY THE LANE",      "PADS", "PLAY / MUTE",
-      "DATA", "PICK A LANE",        "DATA PUSH", "ITS PAGES",
+      "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
+      "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
       "LEFT / RIGHT", "PAGES",      "KNOB 1", "VOLUME",
-      "A / B", "TEMPO / SWING",     "F1", "ADD A LANE",
+      "A / B", "TEMPO / SWING",     "F1", "ADD A TRACK",
       "F2", "NEXT PART",            "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
-      "REC", "INTO THE LANE",       "PLAY / STOP", "THE BAND",
+      "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",
       "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
       "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
@@ -1800,7 +1800,7 @@ static void draw_frame(void)
   int hdr_end = 12;                                      /* (no header line: the GROOVE lane says it) */
   if (!n) {                                              /* an empty band: the GROOVE lane, and just that */
     u_song = 1;
-    vg_text("NO LAYERS", 240, 152, VG_BIG, DIM, VG_CENTER);
+    vg_text("NO TRACKS", 240, 152, VG_BIG, DIM, VG_CENTER);
   }
   if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(pc, 470, 268, VG_SMALL, WARN, VG_RIGHT, 470 - hdr_end); }   /* (the pedal, under the lanes) */
   int step = PUB.step;

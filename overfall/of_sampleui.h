@@ -593,7 +593,7 @@ static void kit_build(void)
   kit_publish(k);
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
   int role = sb_as >= AS_BASS ? sb_as - AS_BASS + 2 : 0;  /* the role a multisample plays as (AS_ROLE2 in the audio flow) */
   cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, (uint8_t)((kb_multi ? 9 : 8) | (role << 4)), 0.0f);
   u_sel = slot;
@@ -659,14 +659,14 @@ static void sb_after_load(int idx)
     LD.then = THEN_NONE;
     int slot = -1;
     for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-    if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+    if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
     int as, lb; float lbpm;
     guess_from(sm_name[idx], SMP[idx].len / SMP[idx].rate, &as, &lb, &lbpm);
     if (as == AS_PLUCK && sm_root[idx] > 0.0f && sm_root[idx] < 48.0f) as = AS_BASS;
     float f = as == AS_LOOP ? lbpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
     cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(as) | (lb << 4)), f);
     sm_pinned[idx] = 1; u_lboard_n[slot] = 0; tape_ui_new(slot); u_sel = slot;
-    toast(as == AS_LOOP ? "DROPPED: A LOOP" : as == AS_HIT ? "DROPPED: A HIT" : "DROPPED: A SAMPLE LAYER");
+    toast(as == AS_LOOP ? "DROPPED: A LOOP" : as == AS_HIT ? "DROPPED: A HIT" : "DROPPED: A SAMPLE TRACK");
     return;
   }
   if (LD.then == THEN_KIT) {
@@ -683,7 +683,7 @@ static void sb_after_load(int idx)
   } else if (LD.then == THEN_LAYER) {
     int slot = -1;
     for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-    if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+    if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
     if (sb_as == AS_SLICED) {
       int k = kit_slices(idx);
       if (k < 0) return;
@@ -697,7 +697,7 @@ static void sb_after_load(int idx)
     u_lboard_n[slot] = 0; tape_ui_new(slot);
     if (sb_as != AS_SLICED) sm_pinned[idx] = 1;
     u_sel = slot;
-    toast(sb_as == AS_LOOP ? "A NEW LOOP LAYER" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT LAYER" : "A NEW SAMPLE LAYER");
+    toast(sb_as == AS_LOOP ? "A NEW LOOP TRACK" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT TRACK" : "A NEW SAMPLE TRACK");
   }
   LD.then = THEN_NONE;
 }
@@ -894,7 +894,7 @@ static void draw_samples(void)
   } else sb_cat(buf, "SOURCES");
   while (vg_text_width(buf, VG_SMALL) > 250) { int n = (int)strlen(buf); for (int i = 0; i < n; i++) buf[i] = buf[i + 1]; buf[0] = '.'; }
   int pw = vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
-  if (sb_imp) of_text_fit("A SAMPLE (.WAV) BECOMES A LANE", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
+  if (sb_imp) of_text_fit("A SAMPLE (.WAV) BECOMES A TRACK", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
   else {
     buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
     vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
@@ -962,7 +962,7 @@ static void draw_samples(void)
     } else if (LD.state != LD_IDLE) {
       vg_text("LOADING", 360, 112, VG_SMALL, DIM, VG_CENTER);
       if (LD.cap) hbar(270, 132, 180, 4, (float)LD.out / LD.cap, TEAL, LINE);
-    } else vg_text(sb_imp ? "ENTER: A SAMPLE LANE" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
+    } else vg_text(sb_imp ? "ENTER: A SAMPLE TRACK" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
     if (sb_imp) goto keys;                               /* (IMPORT: no LOAD AS, no preview) */
     /* how it would load */
     buf[0] = 0;
@@ -981,7 +981,7 @@ static void draw_samples(void)
   } else {
     vg_text(sb_path[0] ? "A FOLDER: ENTER OPENS IT" : "A SOURCE: ENTER OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
     of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
-    if (sb_imp) vg_text("IT BECOMES A NEW LANE", 360, 148, VG_SMALL, FAINT, VG_CENTER);
+    if (sb_imp) vg_text("IT BECOMES A NEW TRACK", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }
 
 keys:

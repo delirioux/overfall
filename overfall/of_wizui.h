@@ -10,7 +10,7 @@
 static void ch_name_in(int deg, int seventh, int root, int scale, char *out);   /* (of_ui.h) */
 
 enum { WZ_STYLE, WZ_TEMPO, WZ_FORM, WZ_LAYERS, WZ_CHORDS, WZ_DONE, WZ_N };
-static const char *const WZ_TAB[WZ_N] = { "STYLE", "TEMPO", "FORM", "LAYERS", "CHORDS", "DONE" };
+static const char *const WZ_TAB[WZ_N] = { "STYLE", "TEMPO", "FORM", "TRACKS", "CHORDS", "DONE" };
 static of_tmpl WZ;
 static uint16_t wz_alt[TP_LAYERS];       /* a pack sound's stand-in when the pack is not there */
 static int wz_step, wz_sel, wz_top, wz_row, wz_sec, wz_bar, wz_style_sel;
@@ -145,7 +145,7 @@ static void wz_build(void)
   if (!wz_keep_pats) {                                   /* STEP BY STEP (25 Nov): always a whole song – the style's form on an ARC, intro to outro */
     int sf = t.style < ST_COUNT ? STY[t.style].form : FORM_AUTO;
     cmd_send(C_ARC, 0, 0, 0, (float)(sf == FORM_LOOP ? FORM_AUTO : sf)); PUB.composer = CM_EVOLVES;
-    toast("A WHOLE SONG, INTRO TO OUTRO: ITS ARC ON THE GROOVE LANE");
+    toast("A WHOLE SONG, INTRO TO OUTRO: ITS ARC ON THE GROOVE TRACK");
   }
   u_gname_pend = 0;
   go_home();

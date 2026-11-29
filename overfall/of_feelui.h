@@ -47,7 +47,7 @@ static void fl_set(int l, int f, float v)
 static int feel_band_event(const vibe_event *e)
 {
   if (!fl_any() && ((e->type == VIBE_EV_ENCODER && e->id <= VE_4) || (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_F5 || e->id == VB_F6 || e->id == VB_DATA_PUSH)))) {
-    toast("NO LANES YET: ADD ONE ON HOME (F1)"); return 1; }
+    toast("NO TRACKS YET: ADD ONE ON HOME (F1)"); return 1; }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id > VE_4) return 0;
     int f = e->id + fl_bank * 4;
@@ -106,7 +106,7 @@ static int feel_event(const vibe_event *e)
   case VB_F2: fl_bank = 1; return 1;
   case VB_F3:                                           /* TO ALL: this layer's feel on every layer */
     for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < FEEL_N; f++) fl_set(l, f, fl_to(u_sel, f));
-    toast("THIS FEEL ON EVERY LAYER");
+    toast("THIS FEEL ON EVERY TRACK");
     return 1;
   case VB_F4:                                           /* COPY, then PASTE */
     if (!fl_has_clip || u_shift) { for (int f = 0; f < FEEL_N; f++) fl_clip[f] = fl_to(u_sel, f); fl_has_clip = 1; toast("FEEL COPIED"); }
@@ -178,7 +178,7 @@ static void draw_feel(void)
   c_softkeys(fl_band() ? FB : fl_has_clip ? FP : F, fl_bank);
   if (fl_band() && !fl_any()) {                         /* an empty groove: nothing to feel yet */
     vg_rect(40, 110, 400, 60, PANEL); vg_frame(40, 110, 400, 60, 2, LINE);
-    vg_text("NO LANES YET", 240, 116, VG_BOLD, FOAM, VG_CENTER);
+    vg_text("NO TRACKS YET", 240, 116, VG_BOLD, FOAM, VG_CENTER);
     vg_text("ADD ONE ON HOME (F1)", 240, 142, VG_SMALL, TEXT2, VG_CENTER);
   }
 }

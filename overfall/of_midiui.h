@@ -269,8 +269,8 @@ static int md_cpy(char *o, const char *s) { int n = 0; while (s[n]) { o[n] = s[n
 static const char *md_label(int i, char *b)
 {
   static const char *const L[MD_L0] = { "CLOCK", "CLOCK SOURCE", "CLK IN", "CLOCK OUT (MIDI)",
-    "MIDI OUT", "NOTES OUT", "KNOBS AS CC", "MIDI THRU", "MIDI IN", "NOTES IN", "CV / GATE", "CV + GATE: LAYER", "GATE OUT",
-    "LAYERS: NOTES OUT  -  CHANNEL" };
+    "MIDI OUT", "NOTES OUT", "KNOBS AS CC", "MIDI THRU", "MIDI IN", "NOTES IN", "CV / GATE", "CV + GATE: TRACK", "GATE OUT",
+    "TRACKS: NOTES OUT  -  CHANNEL" };
   if (i < MD_L0) return L[i];
   if (i == MD_H_LEARN) return "MIDI LEARN  -  SHIFT + ENTER ON THE MAIN PAGE";
   if (i == MD_MLCLR) return ml_count() ? "CLEAR ALL" : "NOTHING LEARNED YET";
@@ -306,9 +306,9 @@ static void md_value(int i, char *o)
   case MD_NOTES: md_cpy(o, MS.notes_out ? "ON" : "OFF"); break;
   case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 16 ENERGY 17 PUMP" : "OFF"); break;
   case MD_THRU: md_cpy(o, MS.thru ? "ON" : "OFF"); break;
-  case MD_IN: md_cpy(o, MS.in_mode == MI_OMNI ? "OMNI: THE SELECTED LAYER" : MS.in_mode == MI_CH_ONE ? "BY CHANNEL, ONE LAYER (PROGRAM CHANGE)" : "BY CHANNEL, ALL ITS LAYERS"); break;
+  case MD_IN: md_cpy(o, MS.in_mode == MI_OMNI ? "OMNI: THE SELECTED TRACK" : MS.in_mode == MI_CH_ONE ? "BY CHANNEL, ONE TRACK (PROGRAM CHANGE)" : "BY CHANNEL, ALL ITS TRACKS"); break;
   case MD_CVL: if (MS.cv_layer == 255) md_cpy(o, "OFF"); else { md_label(MD_L0 + MS.cv_layer, o); int n = (int)strlen(o); md_cpy(o + n, "  1 V/OCT, C2 = 0 V"); } break;
-  case MD_GATE: { static const char *const G[4] = { "THE LAYER'S NOTES", "CLOCK 1/16", "CLOCK 1/8", "CLOCK 1/4" }; md_cpy(o, G[MS.gate_mode % 4]); break; }
+  case MD_GATE: { static const char *const G[4] = { "THE TRACK'S NOTES", "CLOCK 1/16", "CLOCK 1/8", "CLOCK 1/4" }; md_cpy(o, G[MS.gate_mode % 4]); break; }
   default:
     if (i >= MD_ML0 && i < MD_MLCLR) {
       const of_learn *m = &ML[i - MD_ML0];

@@ -163,7 +163,7 @@ static int chords_event(const vibe_event *e)
     if (b->len != L) ch_send(PO2_LEN, 0, (float)b->len);
     for (int k = 0; k < b->len && k < OF_MAXBARS; k++) { ch_set(k, b->prog[k] % 7); if (b->hx[k] || b->hq[k]) ch_col(k, b->hx[k], b->hq[k]); }
     ch_send(PO2_SEV, 0, (float)(b->sev < CH_LV_N ? b->sev : 1));
-    toast("LOADED: THE LAYERS FOLLOW FROM THE NEXT BAR"); return 1; }
+    toast("LOADED: THE TRACKS FOLLOW FROM THE NEXT BAR"); return 1; }
   case VB_F4:
     if (u_shift) { if (L > 4) { ch_send(PO2_COPY, 0, 0.0f); toast("BARS 1-4 OVER THE REST"); } return 1; }
     ch_send(PO2_LEN, 0, (float)(L == 4 ? 8 : L == 8 ? 16 : 4)); return 1;   /* BARS: 4, 8, 16, 4... */

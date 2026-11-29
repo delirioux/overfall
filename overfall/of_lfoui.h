@@ -189,7 +189,7 @@ static void draw_lfo(void)
   }
   if (!o->dest && o->on) vg_text("TURN KNOB 4: WHERE IT GOES", 240, 256, VG_SMALL, WARN, VG_CENTER);
   if (PUB.role[l] == R_AUDIO || PUB.role[l] == R_INPUT) vg_text("AUDIO AND THE INPUT: LEVEL, PLACE, PITCH", 240, 256, VG_SMALL, DIM, VG_CENTER);
-  static const char *const F[6] = { "LFO 1", "LFO 2", "SYNC/FREE", "INVERT", 0, "LAYER" };
+  static const char *const F[6] = { "LFO 1", "LFO 2", "SYNC/FREE", "INVERT", 0, "TRACK" };
   fkeys(F, ok ? (UL.lfo[0].on ? 1 : 0) | (UL.lfo[1].on ? 2 : 0) | (o->sync ? 4 : 0) : 0);
 }
 

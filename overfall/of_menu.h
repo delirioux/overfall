@@ -86,7 +86,7 @@ static const char *sec_what(int h)
   case M_H_SXP: return "EVERY SAMPLE PAD'S EFFECT: HOW FAST, HOW LONG, HOW MUCH";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
-  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE LANE";
+  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE TRACK";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
@@ -148,7 +148,7 @@ static void by_hand(void)
   empty_groove();
   cmd_send(C_BYHAND, 0, 0, 0, 0.0f);                    /* (after the empty groove: the ring keeps the order) */
   u_padmode = PM_PLAY;                                   /* the pads play the lane (and stay so when the band runs) */
-  toast("AN EMPTY GROOVE: ADD A LANE (F1), PLAY IT OR GENERATE (F4)");
+  toast("AN EMPTY GROOVE: ADD A TRACK (F1), PLAY IT OR GENERATE (F4)");
 }
 /* LOAD A GROOVE's saved slots: filled (this build's), and their key and tempo */
 static int sf_slot_ok(int slot) { if (!ss_info_ok) ss_info_load(); return ss_info[slot].ok == 1 && slot != SS_XSLOT && (slot || !gs_hostkept()); }   /* (0: THE LAST SESSION from before the grooves; a DAW's is back already) */
@@ -320,7 +320,7 @@ static void menu_value(int i, char *out)
       vg_itoa((int)(f->bpm + 0.5f), b); for (const char *p = b; *p; p++) out[n++] = *p;
       for (const char *p = " BPM  "; *p; p++) out[n++] = *p;
       vg_itoa(f->nlay, b); for (const char *p = b; *p; p++) out[n++] = *p;
-      for (const char *p = " LAYERS"; *p; p++) out[n++] = *p;
+      for (const char *p = " TRACKS"; *p; p++) out[n++] = *p;
     } else for (const char *p = f->ok == 2 ? "OLDER VERSION" : "EMPTY"; *p; p++) out[n++] = *p;
     out[n] = 0; break; }
   case M_WHEEL: { const char *s = u_wflip ? "RIGHT GOES UP" : "RIGHT GOES DOWN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -332,7 +332,7 @@ static void menu_value(int i, char *out)
   case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (NEEDS PRIVATE CUE)";   /* (HEADPHONES above: PRIVATE CUE, or it does nothing) */ int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_PEDAL: { const char *s = "ENTER: OPEN  (PER LAYER)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_PEDAL: { const char *s = "ENTER: OPEN  (PER TRACK)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LEARN: { const char *s = "ENTER: THEN A KNOB OR KEY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }

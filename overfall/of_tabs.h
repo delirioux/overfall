@@ -110,7 +110,7 @@ static void lt_go(int l, lt_tab t)
 static int spg_lane(int l);
 static void lt_name(int l, lt_tab t, char *o)
 {
-  const char *s = "LAYER"; int n = 0;
+  const char *s = "TRACK"; int n = 0;
   switch (t.page) {
   case PG_LAYER: if (spg_lane(l)) s = "SAMPLE"; break;
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }

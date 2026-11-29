@@ -68,7 +68,7 @@ static void sq_rec_toggle(void)
 {
   int l = u_sel;
   if (PUB.rec_state) { cmd_send(C_REC, (uint8_t)l, RO_STOP, 0, 0.0f); toast("REC STOPPED"); return; }
-  if (!PUB.role[l] || PUB.role[l] == R_INPUT || (PUB.role[l] == R_AUDIO && !(ul_for == l && UL.byhand == 2))) { toast("NOTES ARE RECORDED INTO A PLAYED LAYER"); return; }   /* (a sample lane ON STEPS: its keys, 29 Nov) */
+  if (!PUB.role[l] || PUB.role[l] == R_INPUT || (PUB.role[l] == R_AUDIO && !(ul_for == l && UL.byhand == 2))) { toast("NOTES ARE RECORDED INTO A PLAYED TRACK"); return; }   /* (a sample lane ON STEPS: its keys, 29 Nov) */
   cmd_send(C_REC, (uint8_t)l, RO_START, 0, 0.0f);
   toast(RCS.count ? "REC: COUNT-IN" : "REC");
 }
@@ -133,7 +133,7 @@ static int seq_event(const vibe_event *e)
       UL.ans_src = (uint8_t)(v < 0 ? 255 : v); cmd_send(C_ANSWER, (uint8_t)l, 0, 0, (float)UL.ans_src);
       if ((was == 255) != (UL.ans_src == 255) && UL.ans_mode != AM2_CANON) {   /* your hands: IN TURN (it waits for you); a lane playing on: BEHIND */
         UL.ans_when = UL.ans_src == 255 ? 0 : 1; cmd_send(C_ANSWER, (uint8_t)l, 2, 0, (float)UL.ans_when);
-        toast(UL.ans_when ? "A LANE: IT ANSWERS EVERY LENGTH BARS (BEHIND)" : "WHAT YOU PLAY: IT WAITS UNTIL YOU STOP (IN TURN)"); }
+        toast(UL.ans_when ? "A TRACK: IT ANSWERS EVERY LENGTH BARS (BEHIND)" : "WHAT YOU PLAY: IT WAITS UNTIL YOU STOP (IN TURN)"); }
     } else if (e->id == VE_2) {
       int v = UL.ans_mode + d; if (v < 0) v = 0; if (v >= AM2_COUNT) v = AM2_COUNT - 1;
       if (v == AM2_CANON && UL.ans_src == l) v = AM2_CONTINUE;   /* (on itself: no round over your own notes) */
@@ -330,7 +330,7 @@ static void draw_seq(void)
     const char *K[4] = { "ONCE AT", "GRID", "ITS LENGTH", "NOW" };
     const char *Vv[4] = { pv, RT_NAME[(ul_for == l ? UL.rate : 0) % RT_COUNT], bars, st };
     knobs4(K, Vv, 0x3);
-    const char *F[6] = { PUB.once[l] ? "FIRE" : "", "", "", "", "", "LAYER" };
+    const char *F[6] = { PUB.once[l] ? "FIRE" : "", "", "", "", "", "TRACK" };
     fkeys(F, PUB.once_on[l] ? 1 : 0);
     return;
   }
@@ -351,14 +351,14 @@ static void draw_seq(void)
       const char *K[4] = { "LISTENS TO", "ANSWERS", "MOVED", "COMPOSER" };
       const char *Vv[4] = { s1, MN[UL.ans_mode % AM2_COUNT], s3, kv[3] };
       knobs4(K, Vv, 0xF);
-      const char *F[6] = { f1, f2, "", "", "", "LAYER" };
+      const char *F[6] = { f1, f2, "", "", "", "TRACK" };
       fkeys(F, 0);
       return;
     }
     const char *K[4] = { "BARS", "BUSY", "HEIGHT", "" };
     const char *Vv[4] = { kv[0], kv[1], kv[2], "" };
     knobs4(K, Vv, 0x7);
-    const char *F[6] = { "GENERATE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "LAYER" };
+    const char *F[6] = { "GENERATE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "TRACK" };
     fkeys(F, 0);
     return;
   }
@@ -366,8 +366,8 @@ static void draw_seq(void)
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   int rec = PUB.rec_state && PUB.rec_layer == l;
-  static const char *const F[6] = { "REC", "MODE", "UNDO", "CLEAR", "REC SET", "LAYER" };
-  static const char *const F2[6] = { "STOP REC", "MODE", "UNDO", "CLEAR", "REC SET", "LAYER" };
+  static const char *const F[6] = { "REC", "MODE", "UNDO", "CLEAR", "REC SET", "TRACK" };
+  static const char *const F2[6] = { "STOP REC", "MODE", "UNDO", "CLEAR", "REC SET", "TRACK" };
   fkeys(rec ? F2 : F, rec ? 1 : 0);
 }
 

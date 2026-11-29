@@ -83,7 +83,7 @@ static void new_layer_from(int idx, int as, int lbars, float lbpm)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
   float f = as == AS_LOOP ? lbpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
   cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(as) | (lbars << 4)), f);
   sm_pinned[idx] = 1; u_lboard_n[slot] = 0; tape_ui_new(slot); u_sel = slot;
@@ -99,7 +99,7 @@ static void resample_start(int layer)
   if (layer < OF_LAYERS && !PUB.role[layer]) return;
   cmd_send(C_RESAMPLE, 0, (uint8_t)rs_bars, (uint8_t)layer, 0.0f);
   u_playing = 1;
-  toast(layer < OF_LAYERS ? "RESAMPLING THE LAYER: 4 BARS FROM THE NEXT BAR" : "RESAMPLING THE MIX: 4 BARS FROM THE NEXT BAR");
+  toast(layer < OF_LAYERS ? "RESAMPLING THE TRACK: 4 BARS FROM THE NEXT BAR" : "RESAMPLING THE MIX: 4 BARS FROM THE NEXT BAR");
 }
 
 static void resample_work(void)
@@ -118,7 +118,7 @@ static void resample_work(void)
   int bc = RS.bars >= 8 ? 3 : RS.bars >= 4 ? 2 : RS.bars >= 2 ? 1 : 0;
   new_layer_from(idx, AS_LOOP, bc, RS.bpm);
   wr_save(idx);
-  toast("RESAMPLED: A NEW LOOP LAYER");
+  toast("RESAMPLED: A NEW LOOP TRACK");
 }
 
 /* ---- GRAB ---------------------------------------------------------------------------------------------------------- */
@@ -150,7 +150,7 @@ static void grab(void)
   int as = dur < 0.7f ? AS_HIT : (sm_root[idx] > 0.0f ? (sm_root[idx] < 48.0f ? AS_BASS : AS_PLUCK) : AS_HIT);
   new_layer_from(idx, as, 2, PUB.bpm);
   wr_save(idx);
-  toast(as == AS_HIT ? "GRABBED: A HIT" : "GRABBED: A SAMPLE LAYER");
+  toast(as == AS_HIT ? "GRABBED: A HIT" : "GRABBED: A SAMPLE TRACK");
 }
 
 /* ---- a CATCH take as a sample (SHIFT + SEED on the result) --------------------------------------------------------- */
@@ -176,7 +176,7 @@ static int sample_lane_add(void)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return -1; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return -1; }
   u_slices[slot] = 0;                                    /* (a plain sample lane, unless ADD › SLICES says so) */
   uint32_t len = 480;                                    /* (10 ms of silence: the lane is there before its sound) */
   if (!sm_room(len)) return -1;
@@ -186,7 +186,7 @@ static int sample_lane_add(void)
   int idx = sm_publish_new(len, SR, nm, fnv(nm) ^ (uint32_t)vibe_frames());
   sample_into(slot, idx, AS_HIT, 2, PUB.bpm);
   u_page = PG_LAYER;
-  toast("A SAMPLE LANE: REC RECORDS INTO IT");
+  toast("A SAMPLE TRACK: REC RECORDS INTO IT");
   return slot;
 }
 static void spg_after_rec(int l);                        /* (of_trimui.h) */
@@ -219,7 +219,7 @@ static void import_lane(int idx)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
   float secs = SMP[idx].rate > 0.0f ? (float)SMP[idx].len / SMP[idx].rate : 0.0f;
   float bpm = PUB.bpm > 20.0f ? PUB.bpm : 120.0f, bar = (MT_BL[PUB.mt % MT_COUNT] / 4.0f) * 60.0f / bpm;
   float nb = bar > 0.0f ? secs / bar : 1.0f;

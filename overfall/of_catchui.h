@@ -508,7 +508,7 @@ static int c_make_layer(void)
   if (c_slot >= 0) return 1;
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return 0; }
   int bars = c_take_bars();
   cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(c_lane_mode || A.src != AK_VOICE ? "E PIANO" : A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)(A.grid + (A.src == AK_KEYS ? 100 : 0)));   /* (on SNAP's grid; keys: the sound they were played with, +100) */
   for (int i = 0; i < A.nn; i++) {
@@ -605,7 +605,7 @@ static void c_lane_leave(int undo)
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0;
   c_lane_mode = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
-  toast(undo ? "UNDONE: THE LANE AS IT WAS" : "THE TAKE IS IN THE LANE");
+  toast(undo ? "UNDONE: THE TRACK AS IT WAS" : "THE TAKE IS IN THE TRACK");
 }
 
 static void c_lane_cancel(void)
@@ -620,8 +620,8 @@ static int c_make_audio(void)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
-  if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST"); return 0; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return 0; }
+  if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO TRACK FIRST"); return 0; }
   int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;   /* (tape: 4, 8, 16) */
   cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
   u_lboard_n[slot] = 0; tape_ui_new(slot);
@@ -696,7 +696,7 @@ static int catch_event(const vibe_event *e)
         toast(c_stretch ? "STRETCHED OVER THE WHOLE PATTERN" : "AS PLAYED AGAIN");
         return 1;
       }
-      if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO LANE"); page_main(); } } return 1;
+      if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO TRACK"); page_main(); } } return 1;
     case VB_F3:
       if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); return 1; }
       if (result && c_target >= 0 && c_applied) {         /* OVERDUB: keep what is in the lane, play over it, add what is new */
@@ -718,8 +718,8 @@ static int catch_event(const vibe_event *e)
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     return 1;
   case VB_F1:
-    if (result && u_shift) { c_kill_preview(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW AUDIO LAYER"); page_main(); } }
-    else if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER"); page_main(); } }
+    if (result && u_shift) { c_kill_preview(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW AUDIO TRACK"); page_main(); } }
+    else if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW TRACK"); page_main(); } }
     else if (st == CT_IDLE) { c_kill_preview(); c_arm(); }
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     else cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
@@ -731,7 +731,7 @@ static int catch_event(const vibe_event *e)
     return 1;
   case VB_F3:
     if (result) {
-      if (c_make_layer()) { c_kept = 1; u_sel = c_slot; c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER, AND THE BAND FOLLOWS"); page_main(); }
+      if (c_make_layer()) { c_kept = 1; u_sel = c_slot; c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW TRACK, AND THE BAND FOLLOWS"); page_main(); }
     } else c_click = !c_click;
     return 1;
   case VB_F4:
@@ -786,7 +786,7 @@ static void note_name(int note, char *out)
 static void c_lane_title(char *o)                       /* "01 BASS" / "NEW LANE" */
 {
   int n = 0;
-  if (c_target < 0) { for (const char *q = "NEW LANE"; *q; q++) o[n++] = *q; o[n] = 0; return; }
+  if (c_target < 0) { for (const char *q = "NEW TRACK"; *q; q++) o[n++] = *q; o[n] = 0; return; }
   o[n++] = (char)('0' + (c_target + 1) / 10); o[n++] = (char)('0' + (c_target + 1) % 10); o[n++] = ' ';
   for (const char *q = lane_rname(c_target); *q && n < 20; q++) o[n++] = *q; o[n] = 0;
 }
@@ -973,7 +973,7 @@ static void draw_catch_result(void)
   const char *K[4] = { "KEY", "OCTAVE", "SNAP", "NOTE" };
   const char *Vv[4] = { k1, k2, k3, k4 };
   c_encoders(K, Vv);
-  static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
+  static const char *const F[6] = { "TRACK", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FL[6] = { "OKAY", "STRETCH", "OVERDUB", "FIT BAND", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
   if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, c_stretch && !u_shift ? 1 : -1);

@@ -68,7 +68,7 @@ static int trim_load(int l)                       /* TR read for lane l (0: noth
   memset(&TR, 0, sizeof TR);
   TR.l = l; TR.back = u_page;
   if (PUB.role[l] == R_AUDIO && smp >= SM_MAX) {           /* a CATCH take */
-    if (ul_for != l) { toast("ONE MOMENT: THE LAYER IS BEING READ"); return 0; }
+    if (ul_for != l) { toast("ONE MOMENT: THE TRACK IS BEING READ"); return 0; }
     const of_au *a = &AU[UL.au % AU_SLOTS];
     if (!a->used || a->copied <= (uint32_t)a->lat + 64) { toast("NOTHING RECORDED TO TRIM"); return 0; }
     TR.kind = 1; TR.p = au_pool[UL.au % AU_SLOTS] + a->lat; TR.n = a->copied - (uint32_t)a->lat; TR.rate = a->rate;
@@ -299,7 +299,7 @@ static int spg_event(const vibe_event *e)
     toast("UNDONE"); return 1;
   case VB_F6: cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);    /* OKAY (SOUND: K1) – a SLICES lane: cut at its hits (29 Nov) */
     if (u_slices[l]) { if (spg_empty()) { toast("REC A LOOP FIRST"); return 1; } slices_make(l); return 1; }
-    go_home(); toast("THE SAMPLE IS IN THE LANE"); return 1;
+    go_home(); toast("THE SAMPLE IS IN THE TRACK"); return 1;
   default: return 0;
   }
 }
