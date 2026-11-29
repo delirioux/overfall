@@ -231,4 +231,6 @@ The top lane is the groove itself. Its pages:
 - **AT POWER-ON:** the start page (ASK), each of its choices – AN EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
   COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST SESSION or THE DEMO.
 - **DATA IN LISTS** (which way turns down), **MESSAGES** (how long they stay).
-- **ABOUT:** the version, the device, the load, the memory, and the credits.
+- **ABOUT:** the version, the device, the load, the memory, and the credits. Top right on every page, two small bars:
+  the upper one the LOAD (worked out from the voices sounding – the SDK has no clock to measure the processor; empty
+  while stopped and silent, as the firmware then rests), the lower one the samples' memory.

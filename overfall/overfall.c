@@ -166,6 +166,7 @@ static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next 
 static float lbuf[OF_LAYERS][OF_SUB];
 static int lq_n[OF_LAYERS];                              /* QUIET (29 Nov): samples a lane has been under -100 dB */
 static int fx_q;                                          /* QUIET: samples with nothing sent to the delay and the room */
+static int a_idle_n, a_work_n;                           /* IDLE: this block's samples resting / worked (the LOAD bar) */
 static float lpeak[OF_LAYERS];
 static float m_pl, m_pr, c_lr, c_ll, c_rr;
 static uint32_t scope_div;
@@ -1539,7 +1540,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (quiet) {
         for (int k = 0; k < m; k++) { out_l[s0 + k] = out_r[s0 + k] = 0.0f; if (a_cue_ok) cue_l[s0 + k] = cue_r[s0 + k] = 0.0f; }
         { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) for (int k = 0; k < m; k++) gr_tick(gsrc[s0 + k]); }   /* (the tuner still listens) */
-        continue;
+        a_idle_n += m; continue;
       }
     }
     double sub_pos = a_pos; int sub_run = running;
@@ -1918,7 +1919,10 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
     PUB.voices = (uint8_t)(nv + nfm);
     PUB.load = (0.0035f * nv + 0.0050f * nfm + 0.0012f * nd + 0.015f) / 0.25f;
+    a_work_n += m;
   }
+  if (a_idle_n && !a_work_n) PUB.load = 0.0f;            /* (IDLE: resting – the LOAD bar says so) */
+  a_idle_n = a_work_n = 0;
   PUB.playing = (uint8_t)running;
   PUB.bpm = bpm;
   a_clock += (uint64_t)frames;
