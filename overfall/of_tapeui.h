@@ -150,9 +150,10 @@ static void draw_tape(void)
   char v1[12], v3[16], v4[12];
   if (t->pitch > 0) { v1[0] = '+'; vg_itoa(t->pitch, v1 + 1); } else vg_itoa(t->pitch, v1);
   { int n = (int)strlen(v1); const char *q = " ST"; while (*q) v1[n++] = *q++; v1[n] = 0; }
-  if (t->cut > 0.485f && t->cut < 0.515f) { const char *q = "OPEN"; int n = 0; while (*q) v3[n++] = *q++; v3[n] = 0; }
+  if (t->cut >= 0.48f && t->cut <= 0.52f) { const char *q = "OPEN"; int n = 0; while (*q) v3[n++] = *q++; v3[n] = 0; }
   else { int n = 0; const char *q = t->cut < 0.5f ? "LP " : "HP "; while (*q) v3[n++] = *q++; vg_itoa((int)(vd_absf(t->cut - 0.5f) * 200.0f), v3 + n); n = (int)strlen(v3); v3[n++] = '%'; v3[n] = 0; }
-  vg_itoa((int)(t->res * 100.0f + 0.5f), v4); { int n = (int)strlen(v4); v4[n++] = ' '; v4[n++] = '%'; v4[n] = 0; }
+  if (t->cut >= 0.48f && t->cut <= 0.52f) { v4[0] = '-'; v4[1] = 0; }   /* FILTER OPEN: no filter, RES idle (29 Nov) */
+  else { vg_itoa((int)(t->res * 100.0f + 0.5f), v4); int n = (int)strlen(v4); v4[n++] = ' '; v4[n++] = '%'; v4[n] = 0; }
   const char *K[4] = { "PITCH", "SPEED", "FILTER", "RES" };
   const char *Vv[4] = { v1, t->speed < 0 ? "HALF" : t->speed > 0 ? "DOUBLE" : "AS RECORDED", v3, v4 };
   if (u_tp_view) {
