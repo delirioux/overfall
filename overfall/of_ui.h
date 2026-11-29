@@ -1417,11 +1417,14 @@ static int spg_thumb(int li, int x0, int y0, int w, int h, uint32_t col)
   int sm = PUB.smp[li]; const of_smp *s = &SMP[sm]; const int W = 160;
   if (th[li].off != s->off || th[li].len != s->len || th[li].smp != sm) {
     th[li].off = s->off; th[li].len = s->len; th[li].smp = (uint8_t)sm;
+    static int16_t L[160], Hh[160]; int pk = 0;           /* (29 Nov) scaled to its loudest: a soft sample fills the height too */
     for (int x = 0; x < W; x++) {
       uint32_t a = (uint32_t)((uint64_t)s->len * x / W), b = (uint32_t)((uint64_t)s->len * (x + 1) / W), st = b - a > 64 ? (b - a) / 64 : 1;
       int lo = 0, hi = 0; for (uint32_t i = a; i < b && i < s->len; i += st) { int v = sm_pool[s->off + i]; if (v < lo) lo = v; if (v > hi) hi = v; }
-      th[li].lo[x] = (int8_t)(lo / 258); th[li].hi[x] = (int8_t)(hi / 258);
+      L[x] = (int16_t)lo; Hh[x] = (int16_t)hi; if (-lo > pk) pk = -lo; if (hi > pk) pk = hi;
     }
+    if (pk < 33) pk = 0;                                   /* below -60 dB: silence, not hiss blown up */
+    for (int x = 0; x < W; x++) { th[li].lo[x] = (int8_t)(pk ? L[x] * 127 / pk : 0); th[li].hi[x] = (int8_t)(pk ? Hh[x] * 127 / pk : 0); }
   }
   int rev = PUB.role[li] == R_AUDIO ? u_tp[li].rev : u_am[li].rev, some = 0;
   for (int x = 0; x < w; x++) {

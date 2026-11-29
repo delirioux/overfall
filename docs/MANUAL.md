@@ -174,7 +174,7 @@ The top lane is the groove itself. Its pages:
   lane, kept on the device (as THEME). The same settings in a list: **MENU › SAMPLE PADS** – push into a value, turn
   DATA, or knob 1. GENERATE leaves a sample
   lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
-  pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **TAPE (audio lanes):** pitch apart from speed or with it, half or double speed, reverse, chop, a filter.
 - **STRETCH:** a loop made up to eight times as long with its pitch kept, the 90s way.

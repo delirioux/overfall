@@ -21,9 +21,15 @@ static struct {
   float rate;
   uint32_t a, b;                         /* the cut: from a to b, in samples of the whole */
   int16_t pk[TR_W][2];                   /* its outline: low and high per column */
+  int16_t top;                           /* (29 Nov) the outline's loudest: drawn to the full height, a soft one too */
 } TR;
 static int tr_db = -42;                  /* THRESHOLD */
 
+static void tr_top(void)                 /* the loudest; below -60 dB it is silence, not hiss blown up */
+{
+  int t = 0; for (int x = 0; x < TR_W; x++) { if (-TR.pk[x][0] > t) t = -TR.pk[x][0]; if (TR.pk[x][1] > t) t = TR.pk[x][1]; }
+  TR.top = (int16_t)(t < 33 ? 32767 : t);
+}
 static void tr_outline(void)
 {
   for (int x = 0; x < TR_W; x++) {
@@ -33,6 +39,7 @@ static void tr_outline(void)
     for (uint32_t i = i0; i < i1 && i < TR.n; i += stp) { int v = TR.p[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
     TR.pk[x][0] = (int16_t)lo; TR.pk[x][1] = (int16_t)hi;
   }
+  tr_top();
 }
 
 /* the cut, where it plays */
@@ -145,7 +152,7 @@ static void draw_trim(void)
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
   int xa = X0 + (int)((uint64_t)TR.a * TR_W / (TR.n ? TR.n : 1)), xb = X0 + (int)((uint64_t)TR.b * TR_W / (TR.n ? TR.n : 1));
   for (int x = 0; x < TR_W; x++) {
-    int lo = TR.pk[x][0] * (H / 2 - 2) / 32768, hi = TR.pk[x][1] * (H / 2 - 2) / 32768;
+    int lo = TR.pk[x][0] * (H / 2 - 2) / (TR.top ? TR.top : 32767), hi = TR.pk[x][1] * (H / 2 - 2) / (TR.top ? TR.top : 32767);
     int in = X0 + x >= xa && X0 + x < xb;
     vg_rect(X0 + x, mid - hi, 1, hi - lo + 1, in ? col : LINE);
   }
@@ -213,6 +220,7 @@ static void spg_outline(void)
     for (uint32_t i = i0; i < i1 && i < TR.n; i += stp) { int v = TR.p[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
     TR.pk[x][0] = (int16_t)lo; TR.pk[x][1] = (int16_t)hi;
   }
+  tr_top();
   spg_dirty = 0;
 }
 static void spg_push(int l)
@@ -288,7 +296,7 @@ static void draw_spg(void)
     int sa = X0 + (int)(((int64_t)TR.a - (int64_t)SPG.v0) * TR_W / (int64_t)w), sb = X0 + (int)(((int64_t)TR.b - (int64_t)SPG.v0) * TR_W / (int64_t)w);
     for (int x = 0; x < TR_W; x++) {
       int src = rev ? TR_W - 1 - x : x;                  /* (reversed: drawn as it plays) */
-      int lo = TR.pk[src][0] * (H / 2 - 2) / 32768, hi = TR.pk[src][1] * (H / 2 - 2) / 32768;
+      int lo = TR.pk[src][0] * (H / 2 - 2) / (TR.top ? TR.top : 32767), hi = TR.pk[src][1] * (H / 2 - 2) / (TR.top ? TR.top : 32767);
       int xx = X0 + x, in = X0 + src >= sa && X0 + src < sb;
       vg_rect(xx, mid - hi, 1, hi - lo + 1, in ? col : LINE);
     }
