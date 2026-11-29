@@ -172,13 +172,14 @@ static void sample_into(int l, int idx, int as, int bc, float bpm)   /* the lane
   cmd_send(C_SAMPLE_MAKE, (uint8_t)l, (uint8_t)idx, (uint8_t)(as_cmd(as) | (bc << 4)), bpm);
   sm_pinned[idx] = 1; u_lboard_n[l] = 0; tape_ui_new(l); u_sel = l; u_song = 0;
 }
-static void sample_lane_add(void)
+static int sample_lane_add(void)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 LANES ARE IN USE"); return -1; }
+  u_slices[slot] = 0;                                    /* (a plain sample lane, unless ADD › SLICES says so) */
   uint32_t len = 480;                                    /* (10 ms of silence: the lane is there before its sound) */
-  if (!sm_room(len)) return;
+  if (!sm_room(len)) return -1;
   VIBE_ACQUIRE();
   memset(&sm_pool[sm_top], 0, len * sizeof(int16_t));
   char nm[24] = "EMPTY";
@@ -186,6 +187,7 @@ static void sample_lane_add(void)
   sample_into(slot, idx, AS_HIT, 2, PUB.bpm);
   u_page = PG_LAYER;
   toast("A SAMPLE LANE: REC RECORDS INTO IT");
+  return slot;
 }
 static void spg_after_rec(int l);                        /* (of_trimui.h) */
 static void lane_sample_done(void)

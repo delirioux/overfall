@@ -459,20 +459,28 @@ static int kit_slices(int idx)
   const int16_t *d = &sm_pool[sp->off];
   int steps = (1 << sb_loop_bars) * OF_STEPS;
   float sps = sp->len / (float)steps;                    /* the source's samples per step */
-  int win = (int)(sp->rate * 0.010f); if (win < 16) win = 16;
-  float last = 0.0f;
-  for (int j = 0; j < steps && kt->n < KIT_E; j++) {
-    uint32_t a = (uint32_t)(j * sps);
-    float e = 0.0f, pe = 0.0f;
-    for (int i = 0; i < win && a + i < sp->len; i++) e += (float)d[a + i] * d[a + i];
-    for (int i = 1; i <= win && a >= (uint32_t)i; i++) pe += (float)d[a - i] * d[a - i];
-    e /= win; pe /= win;
-    if (j == 0 || (e > pe * 2.2f && e > 1.0e5f && e > last * 0.15f)) {
-      of_kitent *en = &kt->e[kt->n++];
-      en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
-    }
-    if (e > last) last = e;
+  /* (29 Nov) the hits found wherever they are – 5 ms frames, a rise well over the frames before – then put on the
+     nearest step: a recording cut where its silence ended is not on the grid (a file's loop was found only there) */
+  int fr = (int)(sp->rate * 0.005f); if (fr < 16) fr = 16;
+  int nf = (int)(sp->len / (uint32_t)fr);
+  float top = 0.0f;
+  for (int f = 0; f < nf; f++) { float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr; if (e > top) top = e; }
+  float h1 = 0.0f, h2 = 0.0f, h3 = 0.0f; int lastf = -1000, gap = (int)(0.06f / 0.005f), lastj = -1;
+  for (int f = 0; f < nf && kt->n < KIT_E; f++) {
+    float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr;
+    float before = (h1 + h2 + h3) / 3.0f;
+    int hit = f == 0 ? e > top * 0.003f : (e > before * 3.0f && e > top * 0.003f && f - lastf >= gap);
+    h3 = h2; h2 = h1; h1 = e;
+    if (!hit) continue;
+    lastf = f;
+    uint32_t a = (uint32_t)(f * fr); a = a > (uint32_t)(fr / 2) ? a - (uint32_t)(fr / 2) : 0;   /* (a little before: the attack whole) */
+    int j = (int)(a / sps + 0.5f); if (j >= steps) j = steps - 1;
+    if (j <= lastj) j = lastj + 1; if (j >= steps) break;  /* (one slice a step) */
+    lastj = j;
+    of_kitent *en = &kt->e[kt->n++];
+    en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
   }
+  if (!kt->n) { of_kitent *en = &kt->e[kt->n++]; en->smp = (uint8_t)idx; en->step = 0; en->off = 0; en->root = 60.0f; }
   for (int i = 0; i < kt->n; i++) {
     uint32_t end = i + 1 < kt->n ? kt->e[i + 1].off : sp->len;
     kt->e[i].len = end > kt->e[i].off ? end - kt->e[i].off : 1;

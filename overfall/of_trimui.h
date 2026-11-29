@@ -238,6 +238,24 @@ static void spg_marker(int which, float v)
   if (which) { if (x < (int64_t)SPG.ma + 64) x = SPG.ma + 64; if (x > (int64_t)SPG.v1) x = SPG.v1; SPG.mb = (uint32_t)x; }
   else { if (x < (int64_t)SPG.v0) x = SPG.v0; if (x > (int64_t)SPG.mb - 64) x = (int64_t)SPG.mb - 64; SPG.ma = (uint32_t)x; }
 }
+/* SLICES (29 Nov): the lane's recording cut at its hits (as the SAMPLES browser's SLICED) – a new lane in its place:
+   pad n, key n: slice n; its steps where they were in the loop, so it plays as recorded until you move them */
+static void slices_make(int l)
+{
+  int idx = PUB.smp[l]; if (idx >= (int)sm_n) return;
+  float sec = (float)SMP[idx].len / (SMP[idx].rate > 0.0f ? SMP[idx].rate : SR);
+  float bar = 60.0f / (PUB.bpm > 20.0f ? PUB.bpm : 120.0f) * (PUB.bl ? PUB.bl : 16) / 4.0f, bars = sec / bar;
+  int n = bars < 1.5f ? 0 : bars < 3.0f ? 1 : bars < 6.0f ? 2 : 3;   /* (1, 2, 4 or 8 bars: the nearest) */
+  sb_loop_bars = n;
+  int k = kit_slices(idx); if (k < 0) return;
+  u_slices[l] = 0;
+  cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f);
+  cmd_send(C_SAMPLE_MAKE, (uint8_t)l, (uint8_t)k, 10, (float)(1 << n));
+  u_lboard_n[l] = 0; tape_ui_new(l);
+  go_home();
+  { static char t[48] = "SLICES: "; int q = 8; vg_itoa(KIT[k].n, t + q); q = (int)strlen(t);
+    const char *s = " PIECES ON THE PADS"; while (*s && q < 46) t[q++] = *s++; t[q] = 0; toast(t); }
+}
 static int spg_event(const vibe_event *e)
 {
   int l = u_sel;
@@ -279,7 +297,9 @@ static int spg_event(const vibe_event *e)
     SPG.v0 = SPG.u[SPG.nu].v0; SPG.v1 = SPG.u[SPG.nu].v1; SPG.ma = TR.a; SPG.mb = TR.b; spg_dirty = 1;
     if (SPG.u[SPG.nu].rev != spg_rev(l)) spg_set_rev(l, SPG.u[SPG.nu].rev);
     toast("UNDONE"); return 1;
-  case VB_F6: cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); go_home(); toast("THE SAMPLE IS IN THE LANE"); return 1;   /* OKAY (SOUND: K1) */
+  case VB_F6: cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);    /* OKAY (SOUND: K1) – a SLICES lane: cut at its hits (29 Nov) */
+    if (u_slices[l]) { if (spg_empty()) { toast("REC A LOOP FIRST"); return 1; } slices_make(l); return 1; }
+    go_home(); toast("THE SAMPLE IS IN THE LANE"); return 1;
   default: return 0;
   }
 }

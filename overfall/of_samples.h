@@ -27,6 +27,7 @@ typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
 typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel, spare[4]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
 static of_kit KIT[KIT_MAX];
 static volatile uint32_t kit_n;
+static int kit_slice(int k) { return k >= 0 && k < (int)kit_n && KIT[k].kind == SM_SLICE; }
 
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
 static inline uint32_t tp_hash(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }

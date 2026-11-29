@@ -167,6 +167,11 @@ The top lane is the groove itself. Its pages:
   for a moment (FEEDBACK on the screen) – what you record is never touched. A howl holds its pitch dead still; a
   whistle or a voice moves a little, so they are left alone. A loop follows the tempo; a hit plays as
   it is; one sample across the keys plays as a bass, chords, a pad, a lead.
+- **SLICES** (ADD › SLICES, 29 Nov): an empty lane to REC a loop into, as a sample lane (the same SAMPLE page: cut,
+  reverse, UNDO). OKAY cuts it where it hits – the hits found wherever they are, each put on its nearest step, 32 at
+  most – and the lane becomes SLICES: pad n and key n play slice n, and its steps stand where the hits were, so it
+  plays as you recorded it until you move them on SEQ (a break rearranged). The SAMPLES browser's SLICED does the
+  same with a WAV from the card.
 - **SAMPLE page:** a sample lane's own page (in place of LAYER), the sample always in view. Empty, it says so:
   REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in

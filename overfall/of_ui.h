@@ -162,6 +162,7 @@ static int sv_k = -1; static uint64_t sv_k_t;   /* the knob turned last on the S
 static int u_peek = -1, u_peek_sel;       /* a lane just added beside the one picked (ANSWER): scrolled into view once it is there */
 static of_pedal_cfg u_lboard[OF_LAYERS][OF_PEDALS];   /* the audio layers' own boards, as the control flow keeps them */
 static int u_lboard_n[OF_LAYERS];
+static uint8_t u_slices[OF_LAYERS];             /* ADD › SLICES (29 Nov): a sample lane that OKAY cuts into slices */
 static void tape_ui_new(int l);
 
 static void u_sync(void)
