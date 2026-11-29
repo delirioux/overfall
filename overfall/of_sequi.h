@@ -268,7 +268,34 @@ static void draw_seq(void)
   vg_rect(X0 + W - 1, Y0, 1, H, DIM); (void)beat;
   /* the notes: yours bright, the composer's dimmer */
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
-  if (ul_for == l) for (int s = 0; s < steps; s++) {
+  int smp = PUB.smp[l];
+  if (ul_for == l && PUB.role[l] == R_AUDIO && smp != 255 && smp < sm_n && SMP[smp].rate > 0.0f) {
+    /* a sample lane ON STEPS (29 Nov): each step as long as its sample sounds – its note's pitch and TUNE WITH SPEED
+       make it shorter or longer; past the lane's end it goes on from its start, as it plays */
+    int L = bars * spb;
+    float tn = !u_tp[l].keep && u_tp[l].pitch ? vd_exp2(u_tp[l].pitch / 12.0f) : 1.0f;
+    float stps = (PUB.bpm > 20.0f ? PUB.bpm : 120.0f) / 15.0f * spb / (g_bl ? g_bl : 16);       /* (the lane's steps a second) */
+    for (int s = 0; s < L && s < RT_STEPS_MAX; s++) {
+      const of_step *st = &UL.part[s];
+      for (int k = 0; k < st->n && k < OF_POLY; k++) {
+        int n = st->note[k]; if (n < lo || n > hi) continue;
+        float dur = SMP[smp].len / SMP[smp].rate / (vd_exp2((n - 60) / 12.0f) * tn) * stps;   /* (in steps) */
+        if (dur > L * 4.0f) dur = L * 4.0f;
+        int y = Y0 + H - (int)((n - lo + 1) * rh), h = (int)rh - 1; if (h < 2) h = 2;
+        float pos = (float)s, left = dur; int first = 1;
+        for (int g = 0; g < 6 && left > 0.0f; g++) {
+          float end = pos + left; if (end > L) end = (float)L;
+          float a0 = pos - b0 * spb, a1 = end - b0 * spb;    /* (into the window) */
+          if (a0 < 0) a0 = 0; if (a1 > steps) a1 = (float)steps;
+          if (a1 > a0) { int x = X0 + (int)(a0 * sw), w = (int)((a1 - a0) * sw); if (w < 2) w = 2;
+            vg_rect_a(x, y, w, h, col, first ? 0.55f : 0.30f); }
+          left -= end - pos; pos = 0.0f; first = 0;
+        }
+        if (s >= b0 * spb && s < b0 * spb + steps) { int x = X0 + (int)((s - b0 * spb) * sw); vg_rect(x, y, 3, h, st->hand ? FOAM : col); }   /* (where it starts) */
+      }
+    }
+  }
+  else if (ul_for == l) for (int s = 0; s < steps; s++) {
     const of_step *st = &UL.part[(b0 * spb + s) % RT_STEPS_MAX];
     for (int k = 0; k < st->n && k < OF_POLY; k++) {
       int n = st->note[k];
