@@ -36,7 +36,7 @@ static const float ST_X[9] = { 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 
 static float st_factor(const of_layer *ly) { int i = ly->st_x + 2; return i < 0 || i > 8 ? 1.0f : ST_X[i]; }
 
 /* one read of the source at q (its steps, 0 .. L): chop, reverse, the fades at the pieces' edges, TRIM */
-typedef struct { const int16_t *p; uint32_t avail; double L, L0; float rsps, fade; int32_t lat; uint32_t ts, te; } of_lread;
+typedef struct { const int16_t *p; uint32_t avail; double L, L0; float rsps, fade; int32_t lat; uint32_t ts, te; double sp; } of_lread;
 static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
 {
   double L = r->L;
@@ -53,6 +53,7 @@ static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
     else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
     q = src * 2.0 + in; edge = in; piece = 2.0;
   }
+  if (r->sp != 1.0) { q *= r->sp; edge *= r->sp; piece *= r->sp; }   /* TUNE WITH SPEED (29 Nov): read faster / slower – shorter or cut off */
   if (ly->tp_rev) {                                       /* a sample: its own length turned round, from the downbeat (26 Nov) */
     double Ls = ly->smp_src && !ly->tp_chop ? (double)r->avail / r->rsps : L; if (Ls > L) Ls = L;
     q = Ls - q; if (q < 0.0) return 0.0f;
@@ -77,7 +78,8 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
                         float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
-  of_lread r = { p, avail, L, 0.0, rate * 60.0f / bpm / 4.0f, rate * 0.003f, lat, 0, 0 };   /* rsps: the source's samples per step; 3 ms fades */
+  of_lread r = { p, avail, L, 0.0, rate * 60.0f / bpm / 4.0f, rate * 0.003f, lat, 0, 0, 1.0 };   /* rsps: the source's samples per step; 3 ms fades */
+  if (ly->role == R_AUDIO && !ly->tp_keep && ly->tp_pitch) r.sp = vd_exp2(ly->tp_pitch / 12.0f);   /* TUNE WITH SPEED */
   if (ly->role == R_AUDIO && !ly->smp_src) { memcpy(&r.ts, ly->trim, 4); memcpy(&r.te, ly->trim + 4, 4); }   /* TRIM: the cut start on the downbeat */
   if (ly->tp_llen && ly->tp_llen < L) { r.L0 = ly->tp_lstart; if (r.L0 + ly->tp_llen > L) r.L0 = L - ly->tp_llen; L = r.L = ly->tp_llen; }   /* the loop points */
   double spd = ly->tp_speed < 0 ? 0.5 : ly->tp_speed > 0 ? 2.0 : 1.0;

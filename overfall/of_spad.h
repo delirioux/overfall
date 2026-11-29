@@ -83,6 +83,7 @@ typedef struct {
   float hold; int hc;                    /* the crush's sample-and-hold */
   float p;                               /* its setting (sx_val) */
   uint32_t gl;                           /* a grain's length */
+  float tn;                              /* TUNE WITH SPEED: the rate's factor (29 Nov) */
 } of_spv;
 static of_spv SPV[SPV_N];
 
@@ -102,7 +103,9 @@ static void spv_on(int lane, int fx, int note, float vel)
   of_spv *v = &SPV[k]; uint32_t seed = v->rng + 0x9E3779B9u * (uint32_t)(k + 1) + (uint32_t)a_next;
   memset(v, 0, sizeof *v);
   v->on = 1; v->held = 1; v->fx = (uint8_t)fx; v->lane = (uint8_t)lane; v->note = (uint8_t)note; v->smp = (uint8_t)smp; v->vel = vel; v->rng = seed | 1u;
-  uint32_t len = SMP[smp].len; float base = SMP[smp].rate / SR;
+  const of_layer *ly = &S.L[lane % OF_LAYERS];
+  v->tn = ly->role == R_AUDIO && !ly->tp_keep && ly->tp_pitch ? vd_exp2(ly->tp_pitch / 12.0f) : 1.0f;   /* TUNE WITH SPEED */
+  uint32_t len = SMP[smp].len; float base = SMP[smp].rate / SR * v->tn;
   v->p = fx < SX_N ? sx_val(fx, SXP[fx]) : 1.0f;
   v->gl = fx == SX_CLOUD ? (uint32_t)vd_clamp(v->p, 256.0f, 16384.0f) : SPG_G;
   v->rate = base;
@@ -156,7 +159,7 @@ static void spv_render(of_spv *v, float *o, int m)
 {
   const of_smp *s = &SMP[v->smp % SM_MAX];
   if (v->smp >= sm_n) { v->on = 0; return; }
-  const int16_t *d = &sm_pool[s->off]; uint32_t len = s->len; float base = s->rate / SR;
+  const int16_t *d = &sm_pool[s->off]; uint32_t len = s->len; float base = s->rate / SR * v->tn;
   double barlen = 60.0 / (S.h.bpm > 40.0f ? S.h.bpm : 100.0f) * SR * (g_bl > 0 ? g_bl / 4.0 : 4.0);
   for (int k = 0; k < m; k++) {
     float x = 0.0f; int end = 0;
@@ -230,9 +233,13 @@ static void spv_render(of_spv *v, float *o, int m)
     v->t++;
   }
 }
-static void spv_mix(float (*lb)[OF_SUB], int m)
+static void spv_mix(float (*lb)[OF_SUB], int m)          /* (an audio lane's: spv_lane, its pitch apart) */
 {
-  for (int i = 0; i < SPV_N; i++) if (SPV[i].on) spv_render(&SPV[i], lb[SPV[i].lane % OF_LAYERS], m);
+  for (int i = 0; i < SPV_N; i++) if (SPV[i].on && S.L[SPV[i].lane % OF_LAYERS].role != R_AUDIO) spv_render(&SPV[i], lb[SPV[i].lane % OF_LAYERS], m);
+}
+static void spv_lane(int lane, float *o, int m)
+{
+  for (int i = 0; i < SPV_N; i++) if (SPV[i].on && SPV[i].lane == lane) spv_render(&SPV[i], o, m);
 }
 
 #endif

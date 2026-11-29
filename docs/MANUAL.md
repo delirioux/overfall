@@ -175,6 +175,10 @@ The top lane is the groove itself. Its pages:
   DATA, or knob 1. GENERATE leaves a sample
   lane alone (no notes to write for it). Knob 2, **PLAYS:** LOOP (with the pattern) or BY HAND – only the keys and
   pads play it, once, when you want it (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  **TUNE** (SHIFT + knob 1, ±24 semitones): the sample's own pitch – the LOOP, the pads and the keys all play from
+  there. **PLAYS TUNE** (SHIFT + knob 3): WITH SPEED – higher is faster and shorter, as a sampler or a tape (in the
+  LOOP it ends sooner, or is cut off at the loop's end); PITCH ONLY – as long as recorded. With SHIFT, encoders A and B
+  still move the cut finely.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **Audio lanes:** a recording follows the tempo and keeps its pitch. Reverse it on its SAMPLE page; chop, stretch,
   filter and crush with the pad effects and its PEDALS (TAPE went, 29 Nov).

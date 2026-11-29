@@ -27,16 +27,34 @@ static void tape_defaults(of_layer *ly)
   ly->board_n = 0;
 }
 
+/* the audio lanes' own pitch shifters (29 Nov): taken when a ratio isn't 1, given back when it is again. Key: lane * 2
+   + 0 the LOOP (its tempo kept: the pitch stays at any tempo, TUNE PITCH ONLY), + 1 the pads and keys (TUNE PITCH ONLY).
+   (They were one, shared with LIVE 2's voice.) */
+#define TPS_N 4
+static of_shift tps[TPS_N];
+static int8_t tps_who[TPS_N] = { -1, -1, -1, -1 };
+static void tape_shift(int key, float *b, int m, float ratio)
+{
+  int k = -1; for (int i = 0; i < TPS_N; i++) if (tps_who[i] == key) k = i;
+  if (ratio > 0.999f && ratio < 1.001f) { if (k >= 0) tps_who[k] = -1; return; }
+  if (k < 0) { for (int i = 0; i < TPS_N && k < 0; i++) if (tps_who[i] < 0 || S.L[tps_who[i] / 2].role != R_AUDIO) k = i;
+    if (k < 0) return;                                   /* (all four in use: as it is) */
+    memset(&tps[k], 0, sizeof tps[k]); tps_who[k] = (int8_t)key; }
+  for (int j = 0; j < m; j++) b[j] = shift_tick(&tps[k], b[j], ratio, 1200.0f);
+}
+static float tape_ratio(const of_layer *ly, float bpm, float src_bpm)   /* how much faster than recorded the loop is read */
+{
+  float spd = ly->tp_speed < 0 ? 0.5f : ly->tp_speed > 0 ? 2.0f : 1.0f;
+  return src_bpm > 0.0f ? bpm / src_bpm * spd : spd;
+}
+
 /* src_bpm: the tempo the source was made at; bpm: the band's now */
 static void tape_fx(of_layer *ly, float *buf, int m, float bpm, float src_bpm)
 {
   if (!ly->pb || ly->pb >= PB_N) return;
   of_pbs *st = &pbs[ly->pb];
   P = st;
-  float spd = ly->tp_speed < 0 ? 0.5f : ly->tp_speed > 0 ? 2.0f : 1.0f;
-  float r = src_bpm > 0.0f ? bpm / src_bpm * spd : spd;   /* how much faster than recorded it is read */
-  float ratio = vd_exp2(ly->tp_pitch / 12.0f) * (r > 0.0f ? 1.0f / r : 1.0f);   /* the pitch stays at any tempo (29 Nov) */
-  if (ratio < 0.999f || ratio > 1.001f) for (int k = 0; k < m; k++) buf[k] = shift_tick(&ps[1][0], buf[k], ratio, 1200.0f);
+  (void)bpm; (void)src_bpm;                             /* (the pitch: tape_shift, on the loop and the pads apart – 29 Nov) */
   if (ly->st_bits) {                                    /* STRETCH's BITS: 12-bit at half the rate, 8-bit at a quarter */
     int hold = ly->st_bits == 1 ? 2 : 4;
     float q = ly->st_bits == 1 ? 2048.0f : 128.0f;

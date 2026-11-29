@@ -184,7 +184,8 @@ static void draw_trim(void)
 /* ---- the SAMPLE page (26 Nov): a sample lane's own page, in place of LAYER – the sample always in view.
  *   A, B (knobs 3, 4)  where the cut will go – CUT (F4) makes it the sample and zooms onto it
  *   F1 REC (starts and stops)  F2 PLAY  F3 REVERSE  F4 CUT  F5 UNDO (the last CUT or REVERSE)  F6 OKAY (HOME; SOUND is K1)
- *   knob 1 VOLUME, knob 2 THRESHOLD (what AUTO CUT, after REC, takes for silence)
+ *   knob 1 VOLUME, knob 2 PLAYS; SHIFT: knob 1 TUNE, knob 2 THRESHOLD (what AUTO CUT, after REC, takes for silence),
+ *   knob 3 PLAYS TUNE (PITCH ONLY / WITH SPEED) – encoders A, B: the cut (SHIFT: finer)
  * After REC it comes back here, the silence already cut off. The whole recording stays until the groove is saved. */
 static struct { int l, smp, autocut; uint32_t v0, v1, ma, mb; int nu; struct { uint32_t a, b, v0, v1; int rev; } u[8]; } SPG = { -1, -1, 0 };
 static int spg_dirty = 1;
@@ -243,6 +244,11 @@ static int spg_event(const vibe_event *e)
   spg_load(l); if (SPG.l != l) return 0;
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value;
+    int au = PUB.role[l] == R_AUDIO;                     /* SHIFT (29 Nov): TUNE, and how – the sample's own pitch, the pads, keys and LOOP from it */
+    if (e->id == VE_1 && u_shift && au) { int v = u_tp[l].pitch + (t > 0 ? 1 : t < 0 ? -1 : 0); if (v < -24) v = -24; if (v > 24) v = 24;
+      u_tp[l].pitch = v; tp_send(l, 0, (float)v); return 1; }
+    if (e->id == VE_3 && u_shift && au) { int on = t < 0; if (on == u_tp[l].keep) return 1;
+      u_tp[l].keep = on; tp_send(l, 1, (float)on); toast(on ? "PITCH ONLY: AS LONG AS RECORDED" : "WITH SPEED: HIGHER IS FASTER, AS A TAPE"); return 1; }
     if (e->id == VE_1) { set_level(l, u_level[l] + t * 0.01f); return 1; }
     if (e->id == VE_2 && !u_shift) {                    /* PLAYS: LOOP, or BY HAND – the keys and pads only (28 Nov) */
       int on = t > 0; if (on == (int)UL.byhand && ul_for == l) return 1;
@@ -324,6 +330,12 @@ static void draw_spg(void)
   else { tr_time(kv[2], SPG.ma); tr_time(kv[3], SPG.mb); }
   const char *K[4] = { "VOLUME", u_shift ? "THRESHOLD" : "PLAYS", "START (A)", "END (B)" };
   const char *V[4] = { kv[0], u_shift ? kv[1] : (ul_for == l && UL.byhand ? "BY HAND" : "LOOP"), kv[2], kv[3] };
+  static char tv[12];
+  if (u_shift && PUB.role[l] == R_AUDIO) {                /* SHIFT: TUNE, PITCH ONLY / WITH SPEED (29 Nov) */
+    int p = u_tp[l].pitch; if (p > 0) { tv[0] = '+'; vg_itoa(p, tv + 1); } else vg_itoa(p, tv);
+    { int n = (int)strlen(tv); tv[n++] = ' '; tv[n++] = 'S'; tv[n++] = 'T'; tv[n] = 0; }
+    K[0] = "TUNE"; V[0] = tv; K[2] = "PLAYS TUNE"; V[2] = u_tp[l].keep ? "PITCH ONLY" : "WITH SPEED";
+  }
   knobs4(K, V, 0xF);
   const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "OKAY" };
   fkeys(F, 0);

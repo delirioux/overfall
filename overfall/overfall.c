@@ -1658,8 +1658,14 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
-      if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, lbuf[i], m, rp, sps); }
+      static float au_b[OF_SUB], sp_b[OF_SUB];             /* the loop and the pads apart: each its own pitch (29 Nov) */
+      for (int k = 0; k < m; k++) au_b[k] = sp_b[k] = 0.0f;
+      if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, au_b, m, rp, sps); }
       float src_bpm = al->smp_src ? al->loop_bpm : AU[al->au % AU_SLOTS].bpm;
+      float r = tape_ratio(al, bpm, src_bpm), tn = al->tp_keep ? vd_exp2(al->tp_pitch / 12.0f) : 1.0f;   /* (TUNE PITCH ONLY) */
+      tape_shift(i * 2, au_b, m, tn / (r > 0.0f ? r : 1.0f));   /* the loop: its pitch at any tempo */
+      spv_lane(i, sp_b, m); tape_shift(i * 2 + 1, sp_b, m, tn);
+      for (int k = 0; k < m; k++) lbuf[i][k] += au_b[k] + sp_b[k];
       tape_fx(al, lbuf[i], m, bpm, src_bpm);
     }
     int nv = 0, nfm = 0, nd = 0;
