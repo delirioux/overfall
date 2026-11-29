@@ -313,7 +313,7 @@ static void rc_stop(void)
 static void rc_start(int li)
 {
   of_layer *ly = &S.L[li];
-  if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) return;
+  if (!ly->role || ly->role == R_INPUT || (ly->role == R_AUDIO && ly->byhand != 2)) return;   /* (a sample lane ON STEPS: its keys) */
   int have = layer_bars(ly), want = RCS.len ? RCS.len : have;
   if (want != 1 && want != 2 && want != 4 && want != 8 && want != 16) want = have;
   if (want > ly_maxbars(ly)) want = ly_maxbars(ly);
@@ -1157,7 +1157,9 @@ static void apply_cmd(const of_cmdmsg *m)
     ly->byhand = m->a > 2 ? 2 : m->a;
     if (ly->byhand == 2 && ly->role == R_AUDIO) { int pl = pt_cur >= 0 ? pt_bars_of(pt_cur) : OF_BARS; if (pl > ly_maxbars(ly)) pl = ly_maxbars(ly); ly->bars = (uint8_t)pl; }   /* (as long as the pattern) */
     publish_bar(0); break;
-  case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f); break;   /* a: SX_*, b: the key */
+  case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f);   /* a: SX_*, b: the key */
+    if (m->a == SX_KEY) { if (m->f < 0.0f) rc_note_off(m->layer, m->b); else rc_note_on(m->layer, m->b, (int)(m->f * 127.0f + 0.5f)); }   /* (REC on its SEQ: the keys are notes) */
+    break;
   case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
   case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
     if (m->a == 255) { gx_pool = 0; break; }

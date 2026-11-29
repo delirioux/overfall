@@ -178,7 +178,8 @@ The top lane is the groove itself. Its pages:
   set there plays the sample once from its start, to its end (C4 as it is, other notes higher or lower; its TUNE
   too). A "wow" at the end of every 8 bars: an 8-bar pattern, one step on its last beat. SEQ shows each step as long
   as its sample sounds (its pitch and TUNE counted); past the lane's end it goes on from its start, dimmer – as it
-  plays (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  plays. REC on that SEQ records the keys you play as steps, as on any lane (on its SAMPLE page REC still records
+  the sample) (SHIFT + knob 2: THRESHOLD). On HOME the lane shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
   **TUNE** (SHIFT + knob 1, ±24 semitones): the sample's own pitch – the LOOP, the pads and the keys all play from
   there. **PLAYS TUNE** (SHIFT + knob 3): WITH SPEED – higher is faster and shorter, as a sampler or a tape (in the
   LOOP it ends sooner, or is cut off at the loop's end); PITCH ONLY – as long as recorded. With SHIFT, encoders A and B

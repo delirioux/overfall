@@ -68,7 +68,7 @@ static void sq_rec_toggle(void)
 {
   int l = u_sel;
   if (PUB.rec_state) { cmd_send(C_REC, (uint8_t)l, RO_STOP, 0, 0.0f); toast("REC STOPPED"); return; }
-  if (!PUB.role[l] || PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("NOTES ARE RECORDED INTO A PLAYED LAYER"); return; }
+  if (!PUB.role[l] || PUB.role[l] == R_INPUT || (PUB.role[l] == R_AUDIO && !(ul_for == l && UL.byhand == 2))) { toast("NOTES ARE RECORDED INTO A PLAYED LAYER"); return; }   /* (a sample lane ON STEPS: its keys, 29 Nov) */
   cmd_send(C_REC, (uint8_t)l, RO_START, 0, 0.0f);
   toast(RCS.count ? "REC: COUNT-IN" : "REC");
 }

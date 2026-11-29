@@ -921,6 +921,7 @@ void vibe_on_event(const vibe_event *e)
     u_help = 0;
     if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
     else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
+    else if (u_page == PG_SEQ && PUB.role[u_sel] == R_AUDIO && ul_for == u_sel && UL.byhand == 2) sq_rec_toggle();   /* (a sample lane ON STEPS: notes, 29 Nov) */
     else if (u_on_layer_page() || u_page == PG_SEQ) lane_rec(u_sel);   /* on a lane: the take into it (24 Nov) */
     else { if (u_page == PG_SAMPLES) cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); lane_rec(-1); }   /* HOME, elsewhere: a new lane */
     return;
