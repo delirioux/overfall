@@ -98,7 +98,8 @@ The top lane is the groove itself. Its pages:
 - **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
   again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
 - **LFO (K3):** two LFOs per lane, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
-- **ARP and GATE (K4):** the arpeggiator on the chords and held keys; the trance gate.
+- **ARP and GATE (K4):** the arpeggiator on the chords and held keys; the trance gate – its 16 steps: F4 STEP > (SHIFT:
+  back), F5 SET (the pads play the lane, as everywhere).
 - **FX (K5):** the lane's own pedalboard (see Pedals).
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace).
 - **EDIT (F2 with a lane picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity

@@ -11,7 +11,7 @@
  *
  * SOUND: the engine's panel in rows of four – DATA picks the row, knobs 1-4 turn it, DATA push puts the knob 1
  * of the row back where the sound had it. ARP / GATE: F1 the arp on / off, F2 the gate on / off, F3 the next gate
- * pattern, the pads are the gate's 16 steps.
+ * pattern, F4 STEP > and F5 SET its 16 steps (the pads play, as everywhere – 29 Nov).
  *
  * HOME, pressed again and again: the controls of the page, every layer's scope, the mixer, and back.
  */
@@ -1111,10 +1111,9 @@ static int arp_event(const vibe_event *e)
   int noarp = arp_drum_ui(l);
   arp_ui_defaults(l);
   if (e->type == VIBE_EV_BUTTON && e->down && arp_row == 1 && e->id == VB_F4) { gt_cur = (gt_cur + (u_shift ? 15 : 1)) % 16; return 1; }   /* STEP >: the cursor (SHIFT: back) – without pads, 24 Nov */
-  if (e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && arp_row == 1 && e->id == VB_F5)) {   /* the gate's steps: a pad, or F5 SET the cursor's */
-    int k = e->type == VIBE_EV_PAD ? e->id : gt_cur;
+  if (e->type == VIBE_EV_BUTTON && arp_row == 1 && e->id == VB_F5) {   /* the gate's steps: F5 SET the cursor's (the pads play, 29 Nov) */
+    int k = gt_cur;
     if (!e->down || k >= 16) return 1;
-    if (e->type == VIBE_EV_PAD) gt_cur = k;
     uint16_t pat = (uint16_t)par_get(&(of_par){ "", LO(gt_pat), PT_U16, UN_NUM, 0, 65535, 0 }, l);
     pat ^= (uint16_t)(1u << k);
     of_par pp = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
