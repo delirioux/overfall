@@ -49,6 +49,9 @@ There are no modes to switch between: these mix freely, even within one groove.
   varies the part you are in; PATTERNS (F6), F1 plays the chain again.
 - **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band and nu-metal. A style
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
+  The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
+  LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
+  keys; COSMIC SYNTH a MOOG ROUND bass. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
 - **The band listens:** each track is fitted to the others – the bass to the kick, the chords out of the melody's way.
 - **Held notes:** a pad often holds the notes two chords share and only moves the ones that change, as a string
   section or an organist would (TIE: the composer's choice per pad, more often in calm styles; yours on ENV).
