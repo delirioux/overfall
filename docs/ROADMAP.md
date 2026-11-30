@@ -218,7 +218,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 ## 0.8 Polish (until 6 December)
 
 - [ ] What 0.6 and 0.7 found, fixed
-- [ ] Every page checked at the bigger text sizes (TAPE, TRACKER and the sample browser too)
+- [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check
 
 ## 0.9 Release candidate (by 10 December)
