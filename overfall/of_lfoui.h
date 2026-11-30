@@ -139,7 +139,7 @@ static void draw_lfo(void)
   lp_title("LFO", l);
   for (int r = 0; r < 2 && !lt_ok(l); r++) {
     int x = 4 + r * 236, sel = r == lf_tab, on = ok && UL.lfo[r].on;
-    vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2);
+    vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2); tz_add(x, 44, 236, 26, TZ_LFO, r);   /* (TOUCH) */
     vg_text(r ? (on ? "LFO 2  ON" : "LFO 2  OFF") : (on ? "LFO 1  ON" : "LFO 1  OFF"), x + 118, 51, VG_BOLD, sel ? BG : on ? TEAL : DIM, VG_CENTER);
   }
   vg_round(4, 74, 472, 206, 6, PANEL);

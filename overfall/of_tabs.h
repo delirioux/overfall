@@ -235,7 +235,9 @@ static void draw_ltabs(void)
   vg_itoa(c + 1, pn + k); k = (int)strlen(pn); pn[k++] = ' '; pn[k++] = '/'; pn[k++] = ' '; vg_itoa(n, pn + k); k = (int)strlen(pn);
   if (c < n - 1) { pn[k++] = ' '; pn[k++] = '>'; }
   pn[k] = 0;
-  vg_text(pn, right - 4, 30, VG_SMALL, DIM, VG_RIGHT);
+  int pw = vg_text(pn, right - 4, 30, VG_SMALL, DIM, VG_RIGHT);
+  if (c > 0) tz_add(right - 4 - pw - 30, 24, 30 + pw / 2, 26, TZ_PAGE, -1);   /* TOUCH: < and > (30 Nov) */
+  if (c < n - 1) tz_add(right - 4 - pw / 2, 24, pw / 2 + 8, 26, TZ_PAGE, 1);
 }
 
 #endif

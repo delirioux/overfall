@@ -141,7 +141,7 @@ static void draw_feel(void)
   int first = at - 3; if (first > n - 8) first = n - 8; if (first < 0) first = 0;
   for (int t = 0; t < 8 && first + t < n; t++) {
     int l = list[first + t], x = 4 + t * 59, sel = l == u_sel;
-    vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2);
+    vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2); tz_add(x, 42, 56, 26, TZ_PICK, l);   /* (TOUCH) */
     of_text_fit(lane_rname(l), x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
   /* the seven sliders */

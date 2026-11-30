@@ -864,6 +864,7 @@ static void draw_songfiles(void)
   vg_rect(4, 50, 472, 230, PANEL);
   for (int k = 0; k < 7 && top + k < n; k++) {
     int row = top + k, i = r[row], y = 56 + k * 32, sel = row == sf_sel;
+    tz_add(4, y, 472, 32, TZ_FILE, row);                /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
     char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */

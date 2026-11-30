@@ -274,6 +274,15 @@ static float bpm_step(float d)
   acc += d; int n = (int)acc; acc -= (float)n;
   return vd_clamp((float)((int)(PUB.bpm + 0.5f) + n), 40.0f, 240.0f);
 }
+/* TOUCH (SDK 29, 30 Nov): what the last frame drew that a tap can take – a track on HOME, a row of a list, the page
+   strip's < and > – kept while drawing; a tap (VIBE_EV_TOUCH DOWN) acts on it: picks it, or on the one picked does what
+   the DATA push would. Touch is the short way: every one of them is there with the knobs and keys too */
+enum { TZ_TRACK, TZ_PAGE, TZ_ADD, TZ_FILE, TZ_MENU, TZ_INSTR, TZ_SNDPG, TZ_PICK, TZ_LFO };
+typedef struct { int16_t x, y, w, h; uint8_t kind; int16_t v; } of_tz;
+#define TZ_MAX 48
+static of_tz TZ[TZ_MAX]; static int tz_n;
+static void tz_add(int x, int y, int w, int h, int kind, int v)
+{ if (tz_n < TZ_MAX) TZ[tz_n++] = (of_tz){ (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, (uint8_t)kind, (int16_t)v }; }
 #include "of_catchui.h"
 #include "of_liveui.h"
 #include "of_sampleui.h"
@@ -851,9 +860,36 @@ static void draw_boot(uint16_t *fb)
   }
 }
 
+static void tz_push(void)                                /* (the DATA push, as if pressed) */
+{
+  vibe_event p = { 0 }; p.type = VIBE_EV_BUTTON; p.id = VB_DATA_PUSH; p.down = 1; vibe_on_event(&p); p.down = 0; vibe_on_event(&p);
+}
+static void tz_tap(int x, int y)
+{
+  for (int i = tz_n - 1; i >= 0; i--) {                  /* (the last drawn on top) */
+    const of_tz *z = &TZ[i];
+    if (x < z->x || x >= z->x + z->w || y < z->y || y >= z->y + z->h) continue;
+    switch (z->kind) {
+    case TZ_TRACK:                                       /* HOME: that track (the GROOVE track: -1); the one picked: its page */
+      if (z->v < 0) { if (u_song) tz_push(); else u_song = 1; }
+      else if (!u_song && u_sel == z->v) tz_push(); else { u_song = 0; u_sel = z->v; }
+      return;
+    case TZ_PAGE: { int l = u_sel; lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + z->v;   /* the track's pages: < > */
+      if (c >= 0 && c < n) lt_go(l, t[c]); return; }
+    case TZ_ADD:   if (ad_sel == z->v) tz_push(); else ad_sel = z->v; return;
+    case TZ_FILE:  if (sf_sel == z->v) tz_push(); else sf_sel = z->v; return;
+    case TZ_MENU:  if (m_edit) return; if (m_sel == z->v) tz_push(); else m_sel = z->v; return;
+    case TZ_INSTR: instr_pick(u_sel, z->v); return;
+    case TZ_SNDPG: pg_row = z->v; return;                 /* (SOUND: that part of the sound) */
+    case TZ_PICK:  u_sel = z->v; return;                  /* (a row of track letters: that track) */
+    case TZ_LFO:   lf_tab = z->v; return;
+    }
+  }
+}
 void vibe_on_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
+  if (e->type == VIBE_EV_TOUCH) { if (e->id == VIBE_TOUCH_DOWN && !u_boot) tz_tap(VIBE_TOUCH_X(e), VIBE_TOUCH_Y(e)); return; }   /* (SDK 29) */
   daw_sync();                                            /* (what the last event changed: to the DAW) */
   if (u_boot) {                                          /* the boot screen: a press only ends it */
     int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
@@ -1689,6 +1725,7 @@ static void draw_frame(void);
 void vibe_on_draw(uint16_t *fb)
 {
   daw_sync();                                            /* SDK 11: the lanes' mix to the DAW */
+  tz_n = 0;                                              /* (TOUCH: this frame's places) */
   if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } boot_done(); }
 #ifdef OF_MKDEMO
   mk_tick();
@@ -1805,9 +1842,11 @@ static void draw_frame(void)
   if (pd_seen) { char pc[48]; pedal_caption(pc); of_text_fit(pc, 470, 268, VG_SMALL, WARN, VG_RIGHT, 470 - hdr_end); }   /* (the pedal, under the lanes) */
   int step = PUB.step;
   { int y = 30;
+    tz_add(0, y, 476, LANE_H, TZ_TRACK, -1);
     draw_song_lane(y, u_song, step); y += LANE_H;        /* the GROOVE lane, always on top, always two rows */
     for (int r = 0; r < ROWS_SHOWN && u_top + r < n; r++) {
       int l = list[u_top + r];
+      int h = l == u_sel && !u_song ? LANE_H : ROW_H; tz_add(0, y, 476, h, TZ_TRACK, l);
       if (l == u_sel && !u_song) { draw_lane(y, l, step); y += LANE_H; } else { draw_row(y, l, 0, step); y += ROW_H; }
     } }
   if (n > ROWS_SHOWN) {                                  /* the scroll bar, beside the layers */

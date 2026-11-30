@@ -109,6 +109,13 @@ static void ipop_back(void)
   else cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)u_ipop_was);
   u_ipop_l = -1; toast("BACK: AS IT WAS");
 }
+static void instr_pick(int l, int c)                     /* TOUCH: that one in the INSTRUMENT list (30 Nov) */
+{
+  if (!instr_ok(l) || !ipop_on(l)) return;
+  if (PUB.role[l] == R_PERC && PUB.engine[l] != E_SAMPLE) { if (c < 1 || c >= PK_COUNT) return; cmd_send(C_PKIND, (uint8_t)l, (uint8_t)c, 0, 0.0f); u_ipop_c = c; return; }
+  if (c < 0 || c >= N_SOUND || !instr_fits(c, PUB.role[l])) return;
+  u_ipop_c = c; cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine);
+}
 static void instr_step(int l, int d)
 {
   if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO TRACK: ITS SOUND IS ITS SAMPLE (K1)" : "A SAMPLE TRACK: ANOTHER SAMPLE WITH ADD (F1)"); return; }
@@ -148,6 +155,7 @@ static void draw_ipop(int l)
   if (perc) for (int k = 1; k < PK_COUNT; k++) {
     int r = k - 1 - top; if (r < 0 || r >= ROWS) continue;
     int y = Y0 + r * RH, sel = k == u_ipop_c;
+    tz_add(10, y, 460, RH, TZ_INSTR, k);                 /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(PK_UI[k], 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
@@ -155,6 +163,7 @@ static void draw_ipop(int l)
     if (!instr_fits(c, role)) continue;
     int r = i++ - top; if (r < 0) continue; if (r >= ROWS) break;
     int y = Y0 + r * RH, sel = c == u_ipop_c;
+    tz_add(10, y, 460, RH, TZ_INSTR, c);                 /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(snd_name(c), 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
@@ -1066,7 +1075,7 @@ static void draw_sound(void)
     for (int r = 0; r < n; r++) {
       int sel = r == pg_row;
       if (r) vg_tri(x - 8.0f, 56.0f, x - 8.0f, 64.0f, x - 3.0f, 60.0f, sel || r - 1 == pg_row ? TEAL : LINE);
-      vg_round(x, 51, w, 18, 9, sel ? TEAL : PANEL2);
+      vg_round(x, 51, w, 18, 9, sel ? TEAL : PANEL2); tz_add(x - 4, 44, w + 8, 26, TZ_SNDPG, r);   /* (TOUCH) */
       of_text_fit(R[r].title, x + w / 2, 53, VG_SMALL, sel ? BG : DIM, VG_CENTER, w - 8);
       x += w + gap;
     }
@@ -1075,7 +1084,7 @@ static void draw_sound(void)
   int tw = 472 / n;
   for (int r = 0; r < n && !lt_ok(l); r++) {
     int x = 4 + r * tw, sel = r == pg_row;
-    vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2);
+    vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2); tz_add(x, 44, tw, 26, TZ_SNDPG, r);   /* (TOUCH) */
     of_text_fit(R[r].title, x + tw / 2, 49, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER, tw - 6);
   }
   /* the page: four big knobs, over knobs 1-4 */

@@ -129,6 +129,7 @@ static void draw_add(void)
   vg_rect(4, y0 - 2, 472, rows * rh + 4, PANEL);
   for (int r = 0; r < rows && top + r < N_ADDROW; r++) {
     int i = top + r, y = y0 + r * rh, sel = i == ad_sel;
+    tz_add(4, y, 472, rh, TZ_ADD, i);                   /* (TOUCH) */
     const of_addrow *a = &ADDROW[i];
     if (a->kind == AK_HEAD) { if (i) vg_rect(10, y + 1, 460, 1, LINE); vg_text(a->name, 16, y + 6, VG_SMALL, TEAL, VG_LEFT); continue; }   /* a group */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }

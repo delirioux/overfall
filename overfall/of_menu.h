@@ -423,6 +423,7 @@ static void draw_menu(void)
     if (m_gone(i)) continue;
     int y = y0 + r * rh; r++;
     int k = MENU_KIND[i];
+    if (menu_selectable(i)) tz_add(4, y, 472, rh, TZ_MENU, i);   /* (TOUCH) */
     int sel = i == m_sel;
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     menu_value(i, v);

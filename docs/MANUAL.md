@@ -25,6 +25,18 @@ There are no modes to switch between: these mix freely, even within one groove.
 
 ---
 
+## Touch
+
+Wherever the screen can be clicked or touched (the plugin, the browser, a touch screen) a tap is the short way –
+everything stays on the knobs and keys too:
+
+- **HOME:** tap a track to pick it, tap it again to open it (the GROOVE track the same).
+- **A track's pages:** tap < or > beside the page count; on SOUND tap a part of the sound (OSC, FILTER…), on LFO
+  the LFO, on FEEL a track.
+- **Lists** (ADD, LOAD A GROOVE, MENU, INSTRUMENT): tap a row to pick it, tap it again to open or do it. In the
+  INSTRUMENT list a tap plays that instrument at once (ENTER keeps it, RETURN puts back the one you had).
+- The F keys at the bottom and dragging up and down over a knob's value: the host does those for every Vibe.
+
 ## Starting
 
 - **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
