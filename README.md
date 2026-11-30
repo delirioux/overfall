@@ -6,6 +6,12 @@
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall playing its demo: a track picked, its pages, pedals put on live"></p>
 
+<p align="center">
+  <a href="docs/video/overfall-vibe-fm-3d.mp4"><img src="docs/img/video-3d.png" width="400" alt="Video: Overfall on a VIBE FM, in 3D"></a>
+  <a href="docs/video/overfall-60s.mp4"><img src="docs/img/video-screen.png" width="400" alt="Video: Overfall's screen, with what each step does"></a><br>
+  <sub><b>Overfall on a VIBE FM</b> (50 s) · <b>the screen, step by step</b> (50 s) – with sound</sub>
+</p>
+
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
 an audio track you can reshape, or the seed the band builds on. The design is in
