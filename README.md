@@ -1,11 +1,3 @@
-
-
-https://github.com/user-attachments/assets/22d33f59-705d-40ce-8887-7d621c975fe9
-
-
-
-https://github.com/user-attachments/assets/6af5291f-ea1b-48d9-9e9f-de472b2d4649
-
 # Overfall
 
 ![Overfall](docs/logo/header.png)
@@ -14,11 +6,13 @@ https://github.com/user-attachments/assets/6af5291f-ea1b-48d9-9e9f-de472b2d4649
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall playing its demo: a track picked, its pages, pedals put on live"></p>
 
-<p align="center">
-  <a href="docs/video/overfall-vibe-fm-3d.mp4"><img src="docs/img/video-3d.png" width="400" alt="Video: Overfall on a VIBE FM, in 3D"></a>
-  <a href="docs/video/overfall-60s.mp4"><img src="docs/img/video-screen.png" width="400" alt="Video: Overfall's screen, with what each step does"></a><br>
-  <sub><b>Overfall on a VIBE FM</b> (50 s) · <b>the screen, step by step</b> (50 s) – with sound</sub>
-</p>
+**Overfall on a VIBE FM** (50 s, with sound)
+
+https://github.com/user-attachments/assets/22d33f59-705d-40ce-8887-7d621c975fe9
+
+**The screen, step by step** (50 s, with sound)
+
+https://github.com/user-attachments/assets/6af5291f-ea1b-48d9-9e9f-de472b2d4649
 
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
