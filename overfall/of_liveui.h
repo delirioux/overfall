@@ -174,7 +174,7 @@ static void pd_add(int t)
   for (int k = 0; k < 4; k++) p->p[k] = PEDAL_DEF[t][k];
   p->p[3] = 0.0f;                                        /* MIX at 0: it comes in as you turn knob 1 */
   UBN++; u_pedal_sel = at; u_pick = -1;
-  board_send(); { static char m[40]; int n = 0; for (const char *q = PEDAL_NAME[t]; *q; q++) m[n++] = *q; for (const char *q = ": MIX 0, TURN KNOB 1"; *q; q++) m[n++] = *q; m[n] = 0; toast(m); }
+  board_send(); { static char m[40]; int n = 0; for (const char *q = PEDAL_NAME[t]; *q; q++) m[n++] = *q; for (const char *q = ": MIX 0, TURN KNOB 1"; *q; q++) m[n++] = *q; m[n] = 0; toast_knob(m, VE_1); }
 }
 static void draw_pick(void)
 {

@@ -183,11 +183,13 @@ static void u_sync(void)
 static const float TS_SEC[TS_N] = { 1.0f, 1.6f, 2.5f, 4.0f, 6.0f, 10.0f };
 static uint8_t u_toast_s = 1;
 static float toast_secs(float base) { return base * TS_SEC[u_toast_s % TS_N] / 1.6f; }   /* (a longer one stays longer in step) */
+static int u_toast_knob = -1;                            /* a hint that asks for a knob: gone as soon as it turns (30 Nov) */
 static void toast(const char *t)
 {
-  u_toast = t;
+  u_toast = t; u_toast_knob = -1;
   u_toast_until = vibe_frames() + (uint64_t)(SR * toast_secs(1.6f));
 }
+static void toast_knob(const char *t, int knob) { toast(t); u_toast_knob = knob; }
 
 /* the active layers in order; returns the count */
 static int active_list(int *out)
@@ -889,6 +891,7 @@ static void tz_tap(int x, int y)
 void vibe_on_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
+  if (e->type == VIBE_EV_ENCODER && u_toast_knob >= 0 && e->id == u_toast_knob) { u_toast_until = 0; u_toast_knob = -1; }   /* (the hint done) */
   if (e->type == VIBE_EV_TOUCH) { if (e->id == VIBE_TOUCH_DOWN && !u_boot) tz_tap(VIBE_TOUCH_X(e), VIBE_TOUCH_Y(e)); return; }   /* (SDK 29) */
   daw_sync();                                            /* (what the last event changed: to the DAW) */
   if (u_boot) {                                          /* the boot screen: a press only ends it */
