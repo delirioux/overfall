@@ -4,7 +4,7 @@
 
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
-<p align="center"><img src="docs/screenshot.png" alt="Overfall playing its demo"></p>
+<p align="center"><img src="docs/img/overfall.gif" alt="Overfall playing its demo: a track picked, its pages, pedals put on live"></p>
 
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
