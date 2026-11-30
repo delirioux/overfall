@@ -27,6 +27,7 @@ typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
 typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel, spare[4]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
 static of_kit KIT[KIT_MAX];
 static volatile uint32_t kit_n;
+static int kit_slice(int k) { return k >= 0 && k < (int)kit_n && KIT[k].kind == SM_SLICE; }
 
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
 static inline uint32_t tp_hash(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
@@ -36,7 +37,7 @@ static const float ST_X[9] = { 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 
 static float st_factor(const of_layer *ly) { int i = ly->st_x + 2; return i < 0 || i > 8 ? 1.0f : ST_X[i]; }
 
 /* one read of the source at q (its steps, 0 .. L): chop, reverse, the fades at the pieces' edges, TRIM */
-typedef struct { const int16_t *p; uint32_t avail; double L, L0; float rsps, fade; int32_t lat; uint32_t ts, te; } of_lread;
+typedef struct { const int16_t *p; uint32_t avail; double L, L0; float rsps, fade; int32_t lat; uint32_t ts, te; double sp; } of_lread;
 static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
 {
   double L = r->L;
@@ -53,7 +54,11 @@ static inline float lr_tap(const of_lread *r, const of_layer *ly, double q)
     else if (ly->tp_chop == 3) { if (h & 1) in = 2.0 - in; }
     q = src * 2.0 + in; edge = in; piece = 2.0;
   }
-  if (ly->tp_rev) q = L - q;
+  if (r->sp != 1.0) { q *= r->sp; edge *= r->sp; piece *= r->sp; }   /* TUNE WITH SPEED (29 Nov): read faster / slower – shorter or cut off */
+  if (ly->tp_rev) {                                       /* a sample: its own length turned round, from the downbeat (26 Nov) */
+    double Ls = ly->smp_src && !ly->tp_chop ? (double)r->avail / r->rsps : L; if (Ls > L) Ls = L;
+    q = Ls - q; if (q < 0.0) return 0.0f;
+  }
   if (q < 0.0) q = 0.0;
   q += r->L0;
   float fi = r->lat + (float)r->ts + (float)q * r->rsps;
@@ -74,7 +79,8 @@ static void loop_render(const int16_t *p, uint32_t avail, float rate, float bpm,
                         float *b, int m, double pos, float sps, const of_layer *ly)
 {
   if (!avail || bpm <= 0.0f) return;
-  of_lread r = { p, avail, L, 0.0, rate * 60.0f / bpm / 4.0f, rate * 0.003f, lat, 0, 0 };   /* rsps: the source's samples per step; 3 ms fades */
+  of_lread r = { p, avail, L, 0.0, rate * 60.0f / bpm / 4.0f, rate * 0.003f, lat, 0, 0, 1.0 };   /* rsps: the source's samples per step; 3 ms fades */
+  if (ly->role == R_AUDIO && !ly->tp_keep && ly->tp_pitch) r.sp = vd_exp2(ly->tp_pitch / 12.0f);   /* TUNE WITH SPEED */
   if (ly->role == R_AUDIO && !ly->smp_src) { memcpy(&r.ts, ly->trim, 4); memcpy(&r.te, ly->trim + 4, 4); }   /* TRIM: the cut start on the downbeat */
   if (ly->tp_llen && ly->tp_llen < L) { r.L0 = ly->tp_lstart; if (r.L0 + ly->tp_llen > L) r.L0 = L - ly->tp_llen; L = r.L = ly->tp_llen; }   /* the loop points */
   double spd = ly->tp_speed < 0 ? 0.5 : ly->tp_speed > 0 ? 2.0 : 1.0;
@@ -203,13 +209,16 @@ static void pv_start(int smp, float ratio, float gain)
 {
   if (smp >= (int)sm_n || smp < 0) { PV.on = 0; return; }
   VIBE_ACQUIRE();
-  PV.smp = (uint8_t)smp; PV.pos = 0.0; PV.step = SMP[smp].rate / SR * ratio; PV.gain = gain; PV.on = 1;
+  PV.smp = (uint8_t)smp; PV.step = SMP[smp].rate / SR * ratio; PV.gain = gain;
+  PV.pos = ratio < 0.0f && SMP[smp].len > 2 ? SMP[smp].len - 2 : 0.0;   /* (a ratio below 0: backwards, from its end) */
+  PV.on = 1;
 }
 
 static inline float pv_tick(void)
 {
   if (!PV.on) return 0.0f;
   const of_smp *s = &SMP[PV.smp];
+  if (PV.pos < 0.0) { PV.on = 0; return 0.0f; }
   uint32_t i = (uint32_t)PV.pos;
   if (i + 1 >= s->len) { PV.on = 0; return 0.0f; }
   const int16_t *d = &sm_pool[s->off];

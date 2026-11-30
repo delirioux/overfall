@@ -73,7 +73,7 @@ static void au_copy(void)
 /* one audio layer for a sub-block: pos = the sequencer's position in steps at its first sample */
 static void au_render(const of_layer *ly, float *b, int m, double pos, float sps)
 {
-  if (ly->smp_src) { smp_loop_render(ly, b, m, pos, sps); return; }
+  if (ly->smp_src) { if (!ly->byhand) smp_loop_render(ly, b, m, pos, sps); return; }   /* (BY HAND: no loop – 28 Nov) */
   const of_au *a = &AU[ly->au % AU_SLOTS];
   if (!a->used) return;
   loop_render(au_pool[ly->au % AU_SLOTS], a->copied, a->rate, a->bpm, a->lat,

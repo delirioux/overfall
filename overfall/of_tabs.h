@@ -6,7 +6,7 @@
  * board, SEQ. < > page through them (held: the first / the last); the header says which page, n / N; knobs 1-4 the
  * values; the F keys the page's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX,
  * SEQ. DATA pages too, always: a page's bars, slots and cursor are on its knobs.
- * Another lane on the same tab: the pads in SELECT (SHIFT + pad 5).
+ * Another lane on the same tab: ◀ ▶ or DATA.
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
 #ifndef OF_TABS_H
@@ -29,7 +29,7 @@ static int lt_page(int pg)
 {
   if (u_song) return pg == PG_SONGSET || pg == PG_CHORDS || pg == PG_SONG || pg == PG_TLINE || pg == PG_FEEL;   /* the GROOVE lane's pages */
   return pg == PG_LAYER || pg == PG_MIX || pg == PG_SOUND || pg == PG_LFO || pg == PG_ARP || pg == PG_SEQ || pg == PG_FEEL || pg == PG_SPACE
-      || pg == PG_TAPE || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
+      || pg == PG_TRACKER || (pg == PG_LIVE && (u_bt >= 0 || lt_input(u_sel))); }
 
 static int lt_build(int l, lt_tab *t)
 {
@@ -50,7 +50,7 @@ static int lt_build(int l, lt_tab *t)
     t[n++] = (lt_tab){ PG_ARP, 1 }; t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
     return n;
   }
-  if (audio) { t[n++] = (lt_tab){ PG_TAPE, 0 }; t[n++] = (lt_tab){ PG_TAPE, 1 }; }   /* a take or a loop: TAPE, STRETCH */
+  if (audio) { }                                         /* a take or a loop: its SAMPLE page is its sound (TAPE went, 29 Nov) */
   else if (!lt_synth(l)) t[n++] = (lt_tab){ PG_TRACKER, 0 };                       /* a sample layer: TRACKER */
   else {
     const of_prow *R = ptab(PUB.engine[l], &rows, &env);
@@ -63,6 +63,7 @@ static int lt_build(int l, lt_tab *t)
   if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };            /* an empty board: one FX page (ADD) */
   for (int i = 0; i < pn; i++) t[n++] = (lt_tab){ PG_LIVE, (uint8_t)i };
   t[n++] = (lt_tab){ PG_MIX, 0 }; t[n++] = (lt_tab){ PG_SPACE, 0 };
+  if (audio && ul_for == l && UL.byhand == 2) t[n++] = (lt_tab){ PG_SEQ, 0 };   /* ON STEPS: its steps (29 Nov) */
   if (!audio) {
     t[n++] = (lt_tab){ PG_FEEL, 0 }; t[n++] = (lt_tab){ PG_FEEL, 1 };
     t[n++] = (lt_tab){ PG_SEQ, 0 }; t[n++] = (lt_tab){ PG_SEQ, 1 }; t[n++] = (lt_tab){ PG_SEQ, 2 };   /* SEQ, WRITE, PLAYS */
@@ -81,7 +82,6 @@ static int lt_cur(int l, const lt_tab *t, int n)
     case PG_SEQ: if (t[i].sub == sq_tab) return i; break;
     case PG_SONG: if (t[i].sub == u_sg_view) return i; break;
     case PG_FEEL: if (t[i].sub == fl_bank) return i; break;
-    case PG_TAPE: if (t[i].sub == u_tp_view) return i; break;
     default: return i;
     }
   }
@@ -103,15 +103,16 @@ static void lt_go(int l, lt_tab t)
   case PG_FEEL: fl_bank = t.sub; break;
   case PG_SONG: u_sg_view = t.sub; break;
   case PG_SPACE: sp_room = 0; break;
-  case PG_TAPE: u_tp_view = t.sub; break;
   default: break;
   }
   u_page = t.page;
 }
+static int spg_lane(int l);
 static void lt_name(int l, lt_tab t, char *o)
 {
-  const char *s = "LAYER"; int n = 0;
+  const char *s = "TRACK"; int n = 0;
   switch (t.page) {
+  case PG_LAYER: if (spg_lane(l)) s = "SAMPLE"; break;
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }
   case PG_LFO: s = lf_tab ? "LFO 2" : "LFO 1"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
@@ -124,7 +125,6 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;
   case PG_FEEL: s = t.sub ? "FEEL 5-8" : "FEEL 1-4"; break;
-  case PG_TAPE: s = t.sub ? "STRETCH" : "TAPE"; break;
   case PG_TRACKER: s = "TRACKER"; break;
   default: break;
   }
@@ -235,7 +235,9 @@ static void draw_ltabs(void)
   vg_itoa(c + 1, pn + k); k = (int)strlen(pn); pn[k++] = ' '; pn[k++] = '/'; pn[k++] = ' '; vg_itoa(n, pn + k); k = (int)strlen(pn);
   if (c < n - 1) { pn[k++] = ' '; pn[k++] = '>'; }
   pn[k] = 0;
-  vg_text(pn, right - 4, 30, VG_SMALL, DIM, VG_RIGHT);
+  int pw = vg_text(pn, right - 4, 30, VG_SMALL, DIM, VG_RIGHT);
+  if (c > 0) tz_add(right - 4 - pw - 30, 24, 30 + pw / 2, 26, TZ_PAGE, -1);   /* TOUCH: < and > (30 Nov) */
+  if (c < n - 1) tz_add(right - 4 - pw / 2, 24, pw / 2 + 8, 26, TZ_PAGE, 1);
 }
 
 #endif

@@ -57,13 +57,13 @@ static const of_preset DSN[] = {
   { "SAW SYNC LEAD", RB(R_LEAD) | RB_DESIGN, AN(0, 0, 19.0f, 3.0f, 0.6f, 0.0f, 3000.0f, 0.35f, 2.0f, 0.01f, 0.6f, 0.3f, 0.4f, 0.01f, 0.4f, 0.9f, 0.4f, 0.3f, 0.04f) },
   /* SUPERSAW */
   { "HARDCORE SAW", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 0.0f, 50.0f, 0.7f, 0.02f, 6000.0f, 0.1f, 0.5f, 0.005f, 0.4f, 0.7f, 0.3f, 0.005f, 0.4f, 0.95f, 0.3f, 0.6f, 0.0f) },
-  { "TRANCE ANTHEM", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 12.0f, 40.0f, 0.6f, 0.0f, 4500.0f, 0.15f, 1.0f, 0.01f, 0.8f, 0.6f, 0.5f, 0.01f, 0.6f, 0.9f, 0.6f, 0.3f, 0.0f) },
-  { "HOOVER", RB(R_LEAD) | RB_DESIGN, AN(0, 1, -12.0f, 45.0f, 0.6f, 0.0f, 2200.0f, 0.25f, 2.0f, 0.02f, 0.6f, 0.4f, 0.3f, 0.01f, 0.5f, 0.9f, 0.4f, 0.5f, 0.15f) },
-  { "RAVE STAB", RB(R_CHORDS) | RB(R_PLUCK) | RB_DESIGN, AN(0, 0, 7.0f, 35.0f, 0.6f, 0.0f, 2000.0f, 0.3f, 3.0f, 0.003f, 0.25f, 0.1f, 0.2f, 0.003f, 0.3f, 0.2f, 0.3f, 0.5f, 0.0f) },
+  { "TRANCE ANTHEM", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 12.0f, 10.0f, 0.6f, 0.0f, 4500.0f, 0.15f, 1.0f, 0.01f, 0.8f, 0.6f, 0.5f, 0.01f, 0.6f, 0.9f, 0.6f, 0.3f, 0.0f) },
+  { "HOOVER", RB(R_LEAD) | RB_DESIGN, AN(0, 1, -12.0f, 10.0f, 0.6f, 0.0f, 2200.0f, 0.25f, 2.0f, 0.02f, 0.6f, 0.4f, 0.3f, 0.01f, 0.5f, 0.9f, 0.4f, 0.5f, 0.15f) },
+  { "RAVE STAB", RB(R_CHORDS) | RB(R_PLUCK) | RB_DESIGN, AN(0, 0, 7.0f, 8.0f, 0.6f, 0.0f, 2000.0f, 0.3f, 3.0f, 0.003f, 0.25f, 0.1f, 0.2f, 0.003f, 0.3f, 0.2f, 0.3f, 0.5f, 0.0f) },
   { "SUPERSAW LEAD", RB(R_LEAD) | RB_DESIGN, AN(0, 0, 0.0f, 30.0f, 0.6f, 0.0f, 5000.0f, 0.15f, 0.8f, 0.01f, 0.5f, 0.6f, 0.4f, 0.01f, 0.4f, 0.9f, 0.5f, 0.3f, 0.03f) },
-  { "EUPHORIA", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 7.0f, 38.0f, 0.55f, 0.03f, 3500.0f, 0.1f, 1.0f, 0.5f, 1.5f, 0.6f, 1.5f, 0.6f, 1.0f, 0.9f, 2.0f, 0.2f, 0.0f) },
+  { "EUPHORIA", RB(R_PAD) | RB(R_CHORDS) | RB_DESIGN, AN(0, 0, 7.0f, 8.0f, 0.55f, 0.03f, 3500.0f, 0.1f, 1.0f, 0.5f, 1.5f, 0.6f, 1.5f, 0.6f, 1.0f, 0.9f, 2.0f, 0.2f, 0.0f) },
   { "GABBER LEAD", RB(R_LEAD) | RB_DESIGN, AN(0, 1, 0.0f, 50.0f, 0.7f, 0.0f, 3000.0f, 0.5f, 2.5f, 0.002f, 0.3f, 0.5f, 0.2f, 0.002f, 0.3f, 0.95f, 0.2f, 1.0f, 0.0f) },
-  { "FESTIVAL PLUCK", RB(R_PLUCK) | RB(R_LEAD) | RB_DESIGN, AN(0, 0, 12.0f, 35.0f, 0.6f, 0.0f, 1500.0f, 0.3f, 3.5f, 0.002f, 0.22f, 0.0f, 0.2f, 0.002f, 0.35f, 0.0f, 0.35f, 0.3f, 0.0f) },
+  { "FESTIVAL PLUCK", RB(R_PLUCK) | RB(R_LEAD) | RB_DESIGN, AN(0, 0, 12.0f, 10.0f, 0.6f, 0.0f, 1500.0f, 0.3f, 3.5f, 0.002f, 0.22f, 0.0f, 0.2f, 0.002f, 0.35f, 0.0f, 0.35f, 0.3f, 0.0f) },
   /* BASS */
   { "PURE SUB", RB(R_BASS) | RB_DESIGN, AN(3, 3, 0.0f, 0.0f, 0.0f, 0.0f, 400.0f, 0.0f, 0.0f, 0.01f, 0.3f, 1.0f, 0.2f, 0.005f, 0.3f, 1.0f, 0.15f, 0.1f, 0.0f) },
   { "ACID LINE", RB(R_BASS) | RB_DESIGN, AN(0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 500.0f, 0.75f, 3.0f, 0.002f, 0.25f, 0.1f, 0.15f, 0.002f, 0.3f, 0.8f, 0.15f, 0.4f, 0.06f) },

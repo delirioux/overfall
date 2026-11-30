@@ -33,7 +33,7 @@ static int ud_kind(const of_cmdmsg *m)
 {
   switch (m->type) {
   case C_NEW: case C_TMPL: case C_METER: return 2;
-  case C_PAT: return m->a == PO_SAVE || m->a == PO_CLEAR || m->a == PO_LEN || m->a == PO_SLOT_PAT || m->a == PO_SLOT_REPS
+  case C_PAT: return m->a == PO_SAVE || m->a == PO_CLEAR || m->a == PO_LEN || m->a == PO_SLOT_PAT || m->a == PO_SLOT_REPS || m->a == PO_TEMPO
                   || m->a == PO_INSERT || m->a == PO_DELETE || m->a == PO_SEGUE ? 2 : 0;
   case C_LEVEL: case C_PAN: case C_PUMP: case C_MASTER: case C_FEEL: case C_SEED_KEY: case C_SEED_PROG: case C_RESEED: case C_TEMPO:
   case C_SWING: case C_BOARD_CLEAR: case C_PEDAL_PUT: case C_PEDAL_PARAM: case C_AUDIO_MAKE: case C_SAMPLE_MAKE:

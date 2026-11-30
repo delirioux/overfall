@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – DROP / FILL (SHIFT + pad 3, then the pads), the audio flow's part. The pads:
+ * Overfall – DROP / FILL (the LIVE page's pads), the audio flow's part. The pads:
  *   FILL         a fill on the drums, another one every press (a snare roll, toms, a kick stutter, an open hat, a gap,
  *                a 32nd roll, a tom roll), soft ones in the soft styles; the next bar's 1 sometimes with a crash
  *   DROP DRUMS / DROP BASS / DROP BOTH / DROP BAND (all but the pads and textures)
@@ -27,7 +27,7 @@ static uint32_t df_ris_t, df_ris_len; static float df_bp1, df_bp2, df_ris_g; sta
 static int df_swp; static uint32_t df_swp_t, df_swp_len, df_swp_bar; static float df_lp[4], df_cut = 1.0f;
 #define DF_RING 131072                           /* frames: about 2.7 s at 48 kHz (the beat repeat, the tape stop) */
 static float df_ring[DF_RING * 2]; static uint32_t df_w;
-static int df_rep; static uint32_t df_rep_len, df_rep_start, df_rep_pos;
+static int df_rep; static uint32_t df_rep_len, df_rep_start, df_rep_pos, df_rep_rel, df_rep_reln;   /* (rel: let go, fading back) */
 static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
 
 /* LIVE (23 Nov): a build-up – the snare faster and louder over 2 or 4 bars, the kick on the beats, the rest out, a crash
@@ -41,7 +41,7 @@ static void df_live_reset(void)                          /* (a new groove, a loa
   for (int i = 0; i < OF_LAYERS; i++) { df_lf[i] = df_lt[i] = 1.0f; df_lr[i] = 0.0f; df_gain[i] = 1.0f; }
   for (int g = 0; g < DG_N; g++) { df_g[g].from = df_g[g].to = 0; df_g[g].held = df_g[g].latch = df_g[g].skip_up = 0; }
   df_fill = 0; df_auto = 0; df_auto_bar = DF_OPEN;
-  df_ris_len = 0; df_ris_out = 0; df_swp = 0; df_cut = 1.0f; df_rep = 0; df_tape = 0; df_tp_speed = 1.0f;
+  df_ris_len = 0; df_ris_out = 0; df_swp = 0; df_cut = 1.0f; df_rep = 0; df_rep_rel = 0; df_tape = 0; df_tp_speed = 1.0f;
 }
 static int df_part(int note)                             /* a drum note's part: KICK 1, SNARE / CLAP 2, HATS 4, the rest PERC 8 */
 {
@@ -136,8 +136,8 @@ static void df_cmd(int act, int down, float sps, int lane, float f)
     if (df_swp) { df_swp = 0; break; }
     df_swp = 1; df_swp_t = 0; df_swp_len = (uint32_t)(sps * g_bl); df_swp_bar = a_barno + 1; break;
   case DF_REP4: case DF_REP8: case DF_REP16: case DF_REP32:
-    if (down) { df_rep = 1; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
-    else df_rep = 0;
+    if (down) { df_rep = 1; df_rep_rel = 0; df_rep_len = (uint32_t)(sps * (act == DF_REP4 ? 4.0f : act == DF_REP8 ? 2.0f : act == DF_REP16 ? 1.0f : 0.5f)); if (df_rep_len >= DF_RING / 2) df_rep_len = DF_RING / 2; if (df_rep_len < 64) df_rep_len = 64; df_rep_start = df_w; df_rep_pos = 0; }
+    else { if (df_rep && df_rep_pos >= df_rep_len) { df_rep_reln = df_rep_len / 4 < 256 ? df_rep_len / 4 : 256; df_rep_rel = df_rep_reln; } df_rep = 0; }
     break;
   case DF_TAPE:
     if (down) { df_tape = 1; df_tp_read = (double)df_w; df_tp_speed = 1.0f; } else df_tape = 0;
@@ -317,12 +317,28 @@ static inline void df_frame(float *L, float *R)
     df_lp[2] += g * (r - df_lp[2]); df_lp[3] += g * (df_lp[2] - df_lp[3]); r = df_lp[3];
   } else { df_lp[0] = df_lp[1] = l; df_lp[2] = df_lp[3] = r; }
   /* the ring: what played, for the repeat and the tape */
-  uint32_t w = df_w & (DF_RING - 1);
-  df_ring[w * 2] = l; df_ring[w * 2 + 1] = r; df_w++;
-  if (df_rep) {                                       /* the slice that came after the press, round and round */
-    if (df_rep_pos >= df_rep_len) { uint32_t at = (df_rep_start + df_rep_pos % df_rep_len) & (DF_RING - 1); l = df_ring[at * 2]; r = df_ring[at * 2 + 1]; }
-    uint32_t ph = df_rep_pos % df_rep_len, fade = 64;
-    if (df_rep_pos >= df_rep_len && (ph < fade || ph > df_rep_len - fade)) { float f = ph < fade ? (float)ph / fade : (float)(df_rep_len - ph) / fade; l *= f; r *= f; }
+  /* 26 Nov: no clicks. Each round crossfades (equal power, up to 5 ms) from what came right after the slice into its start
+     – no dip to silence, no jump; letting go crossfades back to the band; and the ring stops once the slice and that
+     tail are in it, so a long hold keeps its slice (it was overwritten after 2.7 s) */
+  uint32_t xf = df_rep_len / 4 < 256 ? df_rep_len / 4 : 256; if (xf < 16) xf = 16;
+  if (!((df_rep || df_rep_rel) && df_rep_pos >= df_rep_len + xf)) {
+    uint32_t w = df_w & (DF_RING - 1);
+    df_ring[w * 2] = l; df_ring[w * 2 + 1] = r; df_w++;
+  }
+  if (df_rep || df_rep_rel) {                         /* the slice that came after the press, round and round */
+    if (df_rep_pos >= df_rep_len) {
+      uint32_t ph = df_rep_pos % df_rep_len, at = (df_rep_start + ph) & (DF_RING - 1);
+      float sl = df_ring[at * 2], sr = df_ring[at * 2 + 1];
+      if (ph < xf) {                                    /* the round's seam */
+        uint32_t ct = (df_rep_start + df_rep_len + ph) & (DF_RING - 1);
+        float g = ((float)ph + 0.5f) / (float)xf, a = vd_sin(g * 0.25f), c = vd_sin((1.0f - g) * 0.25f);
+        sl = sl * a + df_ring[ct * 2] * c; sr = sr * a + df_ring[ct * 2 + 1] * c;
+      }
+      if (df_rep_rel) {                                 /* let go: back to the band */
+        float g = (float)df_rep_rel / (float)df_rep_reln, a = vd_sin(g * 0.25f), c = vd_sin((1.0f - g) * 0.25f);
+        l = l * c + sl * a; r = r * c + sr * a; df_rep_rel--;
+      } else { l = sl; r = sr; }
+    }
     df_rep_pos++;
   }
   if (df_tape) {                                      /* slower and slower, as a tape that stops */

@@ -63,23 +63,23 @@ static const of_sty STY[ST_COUNT] = {
   /* TRANCE */
   { 138, 0.0f, S3(S_AEOLIAN, S_HARMMINOR, S_PHRYGIAN), FORM_CLUB, 0, DS_FOUR, BS_ROLL, 0, 0.80f, 0.60f, 0.40f, 0.70f,
     { { R_DRUMS, "CLUB KIT", 0 }, { R_BASS, "COLD BASS SAW", 0 }, { R_PLUCK, "BRIGHT PLUCK DIGI", 0 },
-      { R_PAD, "DREAMY PAD GLASS", 0 }, { R_LEAD, "BRIGHT MELODY SYNC", 0 } } },
+      { R_PAD, "TRANCE ANTHEM", 0 }, { R_LEAD, "SUPERSAW LEAD", 0 } } },
   /* AMBIENT TECHNO */
   { 118, 0.0f, S3(S_DORIAN, S_AEOLIAN, S_LYDIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.40f, 0.35f, 0.50f, 0.40f,
     { { R_DRUMS, "BOOM KIT", 0 }, { R_BASS, "DARK BASS SOFT", 0 }, { R_PAD, "DREAMY PAD GLASS", 0 },
       { R_TEXTURE, "COLD DRONE VOWEL", 0 }, { R_PLUCK, "COLD PLUCK DIGI", 0 }, { R_PAD, "@CELLOS", "DREAMY PAD TAPE" } } },
   /* OLDSKOOL */
   { 125, 0.0f, S3(S_HARMMINOR, S_PHRYGIAN, S_AEOLIAN), FORM_CLUB, 0, DS_BREAK, BS_OCTAVE, 0, 0.70f, 0.70f, 0.70f, 0.60f,
-    { { R_DRUMS, "LO-FI KIT", 0 }, { R_BASS, "HARD BASS SQUARE", 0 }, { R_LEAD, "COLD MELODY SYNC", 0 },
-      { R_CHORDS, "COLD KEYS DIGI", 0 }, { R_PAD, "BRIGHT PAD VOWEL", 0 }, { R_PLUCK, "HARD PLUCK SQUARE", 0 } } },
+    { { R_DRUMS, "LO-FI KIT", 0 }, { R_BASS, "ACID LINE", 0 }, { R_LEAD, "HOOVER", 0 },
+      { R_CHORDS, "RAVE STAB", 0 }, { R_PAD, "BRIGHT PAD VOWEL", 0 }, { R_PLUCK, "HARD PLUCK SQUARE", 0 } } },
   /* 80S POP */
   { 108, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_AEOLIAN), FORM_POP, 1, DS_80S, BS_OCTAVE, 0, 0.60f, 0.55f, 0.45f, 0.60f,
-    { { R_DRUMS, "@GATED KIT", "SESSION DRUMS" }, { R_BASS, "BRIGHT BASS FM", 0 }, { R_CHORDS, "BRIGHT KEYS FM", 0 },
+    { { R_DRUMS, "@GATED KIT", "SESSION DRUMS" }, { R_BASS, "BRIGHT BASS FM", 0 }, { R_CHORDS, "DX ELECTRIC", 0 },
       { R_PAD, "WARM PAD SAW", 0 }, { R_LEAD, "WARM MELODY SQUARE", 0 }, { R_PLUCK, "BRIGHT PLUCK MALLET", 0 } } },
   /* SYNTHWAVE */
   { 100, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_POP, 0, DS_80S, BS_ROLL, 0, 0.55f, 0.50f, 0.40f, 0.45f,
-    { { R_DRUMS, "@GATED KIT", "BOOM KIT" }, { R_BASS, "DARK BASS SAW", 0 }, { R_PAD, "DREAMY PAD SAW", 0 },
-      { R_LEAD, "WARM MELODY SAW", 0 }, { R_CHORDS, "DARK KEYS SQUARE", 0 } } },
+    { { R_DRUMS, "@GATED KIT", "BOOM KIT" }, { R_BASS, "DARK BASS SAW", 0 }, { R_PAD, "JUNO PAD", 0 },
+      { R_LEAD, "MIAMI LEAD", 0 }, { R_CHORDS, "DARK KEYS SQUARE", 0 } } },
   /* LO-FI */
   { 84, 0.35f, S3(S_DORIAN, S_IONIAN, S_AEOLIAN), FORM_HIPHOP, 0, DS_BREAK, BS_AUTO, 1, 0.35f, 0.45f, 0.60f, 0.30f,
     { { R_DRUMS, "@BOX KIT", "LO-FI KIT" }, { R_BASS, "@UPRIGHT BASS", "WARM BASS SOFT" }, { R_CHORDS, "@UPRIGHT", "WARM KEYS FM" },
@@ -98,7 +98,7 @@ static const of_sty STY[ST_COUNT] = {
       { R_LEAD, "@FLUTE", "FLUTE" }, { R_PLUCK, "@HARP", "HARP" } } },
   /* DRUM & BASS */
   { 172, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_AEOLIAN), FORM_CLUB, 0, DS_DNB, BS_SUSTAIN, 0, 0.80f, 0.70f, 0.50f, 0.45f,
-    { { R_DRUMS, "@CRISP KIT", "TECHNO KIT" }, { R_BASS, "HARD BASS GROWL", 0 }, { R_PAD, "DARK PAD GLASS", 0 },
+    { { R_DRUMS, "@CRISP KIT", "TECHNO KIT" }, { R_BASS, "REESE", 0 }, { R_PAD, "DARK PAD GLASS", 0 },
       { R_TEXTURE, "COLD DRONE VOWEL", 0 }, { R_CHORDS, "COLD KEYS DIGI", 0 } } },
   /* (SURPRISE: rolled, not a style) */
   { 0 },
@@ -120,7 +120,7 @@ static const of_sty STY[ST_COUNT] = {
       { R_PLUCK, "HARP", 0 }, { R_TEXTURE, "AIR", 0 }, { R_PAD, "REEL CHOIR", 0 } } },
   /* COSMIC SYNTH: a brass lead that swells, a string machine, the sequencer running, a rhythm box */
   { 104, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_IONIAN), FORM_POP, 1, DS_FOUR, BS_ROLL, 0, 0.55f, 0.55f, 0.45f, 0.55f,
-    { { R_DRUMS, "RHYTHM BOX", 0 }, { R_BASS, "SEQ SQUARE", 0 }, { R_PAD, "STRING MACHINE", 0 },
+    { { R_DRUMS, "RHYTHM BOX", 0 }, { R_BASS, "MOOG ROUND", 0 }, { R_PAD, "STRING MACHINE", 0 },
       { R_LEAD, "CS BRASS", 0 }, { R_PLUCK, "BRIGHT PLUCK SQUARE", 0 }, { R_CHORDS, "CS BRASS", 0 } } },
   /* BOSSA NOVA: brushes, nylon and vibes */
   { 96, 0.10f, S3(S_DORIAN, S_IONIAN, S_LYDIAN), FORM_POP, 0, DS_BOSSA, BS_BOSSA, 1, 0.40f, 0.45f, 0.70f, 0.45f,

@@ -29,7 +29,8 @@ static void tap_now(void)
   bpm = (float)(int)(bpm + 0.5f);
   cmd_send(C_TEMPO, 0, 0, 0, bpm); PUB.bpm = bpm;
 }
-static int sg_from = -1, sg_bars_each = 4;   /* SEGUE: the slot it goes from (to the next), bars each */
+static int gx_pick = -1;                /* XFADE: the groove picked (its place) */
+static int gx_list(int *o);
 static int ss_tab;
 
 static float sl_mood(void)
@@ -138,6 +139,7 @@ static int songset_event(const vibe_event *e)
     if (ss_tab == SS_FORM && e->id == VE_2) {             /* SCALE: every note to the new scale's same step */
       int p = scale_pos(PUB.scale) + d; if (p < 0) p = 0; if (p >= S_COUNT) p = S_COUNT - 1;
       int s = SCALE_ORDER[p]; if (s != PUB.scale) { cmd_send(C_SCALE, 0, (uint8_t)s, 0, 0.0f); PUB.scale = (uint8_t)s; } return 1; }
+    if (ss_tab == SS_FORM && (e->id == VE_3 || e->id == VE_4) && PUB.free) { toast("FREE: NO CHORDS – F1 TURNS FREE OFF"); return 1; }
     if (ss_tab == SS_FORM && e->id == VE_3) {             /* CHORD COLOUR: 0-100 %, in fives */
       int v = hc_pct(PUB.hcolour) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100;
       cmd_send(C_PROG, 0, PO2_COLOUR, 0, (float)v); PUB.hcolour = hc_set(v);
@@ -155,15 +157,29 @@ static int songset_event(const vibe_event *e)
       else if (e->id == VE_4) cmd_send(C_ARC, 0, 4, 0, d > 0 ? 1.0f : 0.0f);
       return 1;
     }
-    if (ss_tab == SS_SEGUE && e->id == VE_1) { int n = sg_n(); sg_from += d; if (sg_from > n - 2) sg_from = n - 2; if (sg_from < 0) sg_from = 0; }
-    if (ss_tab == SS_SEGUE && e->id == VE_2) { sg_bars_each = d > 0 ? (sg_bars_each == 2 ? 4 : 8) : (sg_bars_each == 8 ? 4 : 2); }
+    if (ss_tab == SS_SEGUE && e->id == VE_1) { int L[GS_MAX + 2], n = gx_list(L), k = 0; for (int i = 0; i < n; i++) if (L[i] == gx_pick) k = i; k += d; if (k < 0) k = 0; if (k >= n) k = n - 1; gx_pick = n ? L[k] : -1; }
+    if (ss_tab == SS_SEGUE && e->id == VE_2) { gx_bars = d > 0 ? (gx_bars == 2 ? 4 : 8) : (gx_bars == 8 ? 4 : 2); }
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (ss_tab == SS_SEGUE && e->id == VB_F1) {
-    int n = sg_n();
-    if (n < 2 || sg_from < 0 || sg_from + 1 >= n) { toast("XFADE: A SEQUENCE OF TWO COMPOSITIONS FIRST (PATTERNS)"); return 1; }
-    cmd_send(C_PAT, 0, PO_SEGUE, (uint8_t)sg_from, (float)sg_bars_each);
+  if (ss_tab == SS_FORM && e->id == VB_F2) {              /* STYLE (29 Nov): the one GENERATE follows – F2 on, SHIFT + F2 back */
+    int s = st_real(PUB.style) ? PUB.style : (u_shift ? 0 : ST_COUNT - 1);
+    do { s = (s + (u_shift ? ST_COUNT - 1 : 1)) % ST_COUNT; } while (!st_real(s));
+    cmd_send(C_STYLE, 0, (uint8_t)s, 0, 0.0f); PUB.style = (uint8_t)s;
+    { static char t[64] = "STYLE: "; int k = 7; const char *q = STYLE_NAME[s]; while (*q && k < 40) t[k++] = *q++;
+      q = ": GENERATE FOLLOWS IT"; while (*q && k < 63) t[k++] = *q++; t[k] = 0; toast(t); }
+    return 1;
+  }
+  if (ss_tab == SS_FORM && e->id == VB_F1) {              /* FREE (28 Nov): no chord progression, the pads in all twelve notes */
+    int on = !PUB.free; cmd_send(C_FREE, 0, (uint8_t)on, 0, 0.0f); PUB.free = (uint8_t)on;
+    toast(on ? "FREE: ONE CHORD, ALL TWELVE NOTES ON THE PADS" : "CHORDS AGAIN: GENERATE ON GROOVE WRITES NEW ONES");
+    return 1;
+  }
+  if (ss_tab == SS_SEGUE && e->id == VB_F1) {             /* XFADE into the groove picked (27 Nov) */
+    if (ss_state == SS_GX) { toast("AN XFADE IS RUNNING"); return 1; }
+    int L[GS_MAX + 2], n = gx_list(L), ok = 0; for (int i = 0; i < n; i++) if (L[i] == gx_pick) ok = 1;
+    if (!ok) { toast("NO OTHER GROOVE SAVED YET"); return 1; }
+    gx_begin(gx_pick);
     return 1;
   }
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
@@ -191,60 +207,41 @@ static int songset_event(const vibe_event *e)
 /* SEGUE: a composition's slot and the next one's, as two cards; between them what the two patterns in between do */
 /* a composition in the SEGUE, as a big card filling half the page: where it is, its style, key and tempo, and how it
    goes – OUT: its drums and bass on (the bar), the rest fading (the wedge); IN: the same, the other way */
-static void sq_card(int x, int slot, const char *what, int in)
+/* XFADE (27 Nov): the saved grooves, the last used first (not this one) */
+static int gx_list(int *o)
 {
-  char b[40]; int n = 0;
-  uint32_t col = in ? TEAL : SONG_COL;
-  vg_round(x, 54, 216, 180, 6, PANEL2);
-  vg_text(what, x + 10, 58, VG_SMALL, DIM, VG_LEFT);
-  VIBE_ACQUIRE();
-  int k = SG.s[slot].pat % PT_N; const of_pat *p = &PT[k];
-  for (const char *q = "SLOT "; *q; q++) b[n++] = *q; vg_itoa(slot + 1, b + n); n = (int)strlen(b);
-  for (const char *q = "  P"; *q; q++) b[n++] = *q; two(b + n, k + 1); n += 2; b[n] = 0;
-  vg_text(b, x + 206, 58, VG_SMALL, DIM, VG_RIGHT);
-  int s1 = p->h.style1;
-  const char *st = s1 == 255 ? "COMPOSED" : s1 == 254 ? "FREELY" : s1 >= 1 && s1 <= ST_COUNT ? STYLE_NAME[s1 - 1] : "-";
-  of_text_fit(st, x + 108, 80, VG_BIG, col, VG_CENTER, 200);
-  n = 0; for (const char *q = NOTE_NAME[p->h.root % 12]; *q; q++) b[n++] = *q; b[n++] = ' ';
-  for (const char *q = SCALE_NAME[p->h.scale % S_COUNT]; *q; q++) b[n++] = *q; b[n] = 0;
-  of_text_fit(b, x + 108, 120, VG_MED, FOAM, VG_CENTER, 200);
-  vg_itoa((int)(p->h.bpm + 0.5f), b); n = (int)strlen(b); for (const char *q = " BPM"; *q; q++) b[n++] = *q; b[n] = 0;
-  of_text_fit(b, x + 108, 144, VG_MED, FOAM, VG_CENTER, 200);
-  n = 0; for (const char *q = in ? "IN  " : "OUT  "; *q; q++) b[n++] = *q; vg_itoa(sg_bars_each, b + n); n = (int)strlen(b);
-  for (const char *q = " BARS"; *q; q++) b[n++] = *q; b[n] = 0;
-  vg_text(b, x + 108, 172, VG_BOLD, col, VG_CENTER);
-  vg_round(x + 12, 196, 192, 12, 3, col);                              /* drums and bass: on */
-  if (in) vg_tri((float)(x + 12), 228.0f, (float)(x + 204), 212.0f, (float)(x + 204), 228.0f, col);   /* the rest: in */
-  else vg_tri((float)(x + 12), 212.0f, (float)(x + 12), 228.0f, (float)(x + 204), 228.0f, col);       /* the rest: out */
+  if (!ss_info_ok) ss_info_load();
+  int n = 0;
+  for (int s = 1; s < SS_SLOTS; s++) if (gs_ok(s) && s != ss_cur && ss_info[s].ok == 1) o[n++] = s;
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && gs_age(o[j]) > gs_age(o[j - 1]); j--) { int t = o[j]; o[j] = o[j - 1]; o[j - 1] = t; }
+  return n;
 }
 static void sq_draw(void)
 {
-  int n = sg_n();
-  if (PUB.segue_ok) {
-    toast(PUB.segue_ok == 1 ? "XFADE MADE: TWO PATTERNS IN BETWEEN (PATTERNS, TIMELINE)" : "NO ROOM: AN XFADE NEEDS TWO FREE PATTERNS AND SLOTS");
-    if (PUB.segue_ok == 1) sg_from = -1;
-    PUB.segue_ok = 0;
+  int L[GS_MAX + 2], n = gx_list(L), ok = 0;
+  for (int i = 0; i < n; i++) if (L[i] == gx_pick) ok = 1;
+  if (!ok) gx_pick = n ? L[0] : -1;
+  char t[40];
+  if (gx_pick < 0) {
+    vg_text("NO OTHER GROOVE SAVED YET", 240, 100, VG_BOLD, TEXT2, VG_CENTER);
+    vg_text("SAVE ANOTHER GROOVE FIRST: THEN XFADE INTO IT", 240, 128, VG_SMALL, DIM, VG_CENTER);
+  } else {
+    const of_ssinfo *in = &ss_info[gx_pick];
+    int k = 0; for (int i = 0; i < 13 && in->name[i]; i++) t[k++] = in->name[i]; t[k] = 0;
+    if (!k) { t[0] = '-'; t[1] = 0; }
+    vg_text("INTO", 240, 62, VG_SMALL, DIM, VG_CENTER);
+    vg_text(t, 240, 80, VG_BIG, SONG_COL, VG_CENTER);
+    k = 0; { char b[8]; vg_itoa((int)(in->bpm + 0.5f), b); for (char *q = b; *q; q++) t[k++] = *q; } t[k++] = ' '; t[k++] = 'B'; t[k++] = 'P'; t[k++] = 'M'; t[k] = 0;
+    vg_text(t, 240, 116, VG_BOLD, TEXT2, VG_CENTER);
+    int st = PUB.gx_state;
+    vg_text(st == 1 ? "FADING OUT: DRUMS AND BASS STAY, THE TEMPO GLIDES" : st == 2 ? "IN: THE REST FADES IN" :
+            "OUT, THEN THE NEXT GROOVE ON THE BAR: IT LOADS, THIS ONE GOES", 240, 150, VG_SMALL, st ? WARN : DIM, VG_CENTER);
   }
-  if (n < 2) { vg_text("A SEQUENCE OF TWO COMPOSITIONS FIRST:", 240, 100, VG_BOLD, TEXT2, VG_CENTER);
-               vg_text("PATTERNS: KEEP ONE, NEW GROOVE, KEEP THE NEXT", 240, 128, VG_SMALL, DIM, VG_CENTER); }
-  else {
-    if (sg_from < 0 || sg_from > n - 2) {                /* the first place two compositions meet */
-      VIBE_ACQUIRE(); sg_from = 0;
-      for (int s = 0; s + 1 < n; s++) { const of_pat *a = &PT[SG.s[s].pat % PT_N], *c = &PT[SG.s[s + 1].pat % PT_N];
-        if ((a->_r | c->_r) & PT_GLIDE) continue;   /* (a SEGUE is there already) */
-        if (a->h.comp != c->h.comp || a->h.style1 != c->h.style1 || vd_absf(a->h.bpm - c->h.bpm) > 0.05f) { sg_from = s; break; } }
-    }
-    sq_card(8, sg_from, "FROM", 0);
-    sq_card(256, sg_from + 1, "TO", 1);
-    vg_text(">", 240, 128, VG_BIG, SONG_COL, VG_CENTER);
-    { float b0, b1; VIBE_ACQUIRE(); b0 = PT[SG.s[sg_from].pat % PT_N].h.bpm; b1 = PT[SG.s[sg_from + 1].pat % PT_N].h.bpm;
-      if (vd_absf(b0 - b1) > 0.05f) vg_text("~", 240, 152, VG_BOLD, DIM, VG_CENTER); }   /* (the tempo glides) */
-  }
-  char v1[12], v2[12]; if (n >= 2) vg_itoa(sg_from + 1, v1); else { v1[0] = '-'; v1[1] = 0; }
-  vg_itoa(sg_bars_each, v2); { int k = (int)strlen(v2); const char *q = " BARS"; while (*q) v2[k++] = *q++; v2[k] = 0; }
-  const char *K[4] = { "FROM SLOT", "LENGTH", 0, 0 }, *Vv[4] = { v1, v2, 0, 0 };
-  knobs4(K, Vv, 0);
-  static const char *const F[6] = { "MAKE", 0, 0, 0, 0, 0 };
+  char v2[12]; vg_itoa(gx_bars, v2); { int k = (int)strlen(v2); const char *q = " BARS"; while (*q) v2[k++] = *q++; v2[k] = 0; }
+  const char *K[4] = { "GROOVE", "LENGTH", 0, 0 }, *Vv[4] = { gx_pick < 0 ? "-" : t, v2, 0, 0 };
+  { static char g[16]; if (gx_pick >= 0) { int k = 0; for (int i = 0; i < 13 && ss_info[gx_pick].name[i]; i++) g[k++] = ss_info[gx_pick].name[i]; g[k] = 0; Vv[0] = g; } }
+  knobs4(K, Vv, 0x3);
+  static const char *const F[6] = { "XFADE", 0, 0, 0, 0, 0 };
   fkeys(F, 0);
 }
 
@@ -327,7 +324,8 @@ static void draw_songset(void)
     static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
     fkeys(F, 0);
   } else if (ss_tab == SS_FORM) {                       /* KEY: the key, its scale, and the chords GENERATE writes – how colourful, how far */
-    { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
+    if (PUB.free) vg_text("FREE: NO CHORD PROGRESSION, ALL TWELVE NOTES", 240, 58, VG_SMALL, WARN, VG_CENTER);
+    else { const int8_t *sc = SCALE[PUB.scale % S_COUNT];      /* the key's seven chords, I to VII, along the top */
       static const char *const RN[7] = { "I", "II", "III", "IV", "V", "VI", "VII" }, *const RL[7] = { "i", "ii", "iii", "iv", "v", "vi", "vii" };
       for (int dg = 0; dg < 7; dg++) {
         int th = (sc[(dg + 2) % 7] - sc[dg] + 12) % 12, fi = (sc[(dg + 4) % 7] - sc[dg] + 12) % 12, cx = 34 + dg * 68;
@@ -339,10 +337,11 @@ static void draw_songset(void)
     wz_kw = 120;
     wz_knob(0, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);
     wz_knob(1, "SCALE", SCALE_NAME[PUB.scale % S_COUNT], scale_pos(PUB.scale) / (float)(S_COUNT - 1), 0);
-    wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
-    wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0);
-    static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
-    fkeys(F, 0);
+    if (PUB.free) { wz_knob(2, "CHORD COLOUR", "-", 0.0f, 0); wz_knob(3, "CHORDS", "-", 0.0f, 0); }
+    else { wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
+           wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0); }
+    const char *F[6] = { "FREE", st_real(PUB.style) ? STYLE_NAME[PUB.style] : "STYLE", 0, 0, 0, 0 };
+    fkeys(F, PUB.free ? 1 : 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();
   } else {

@@ -10,25 +10,25 @@
 #ifndef OF_MKDEMO_H
 #define OF_MKDEMO_H
 
-enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB };
+enum { MX_NONE, MX_AMBIENT, MX_HOUSE, MX_TRANCE, MX_TECH, MX_JAZZ, MX_BOSSA, MX_COSMIC, MX_POP, MX_POPUP, MX_JARRE, MX_VANGELIS, MX_DNB, MX_DISCO, MX_METAL, MX_LOFI };
 typedef struct { uint8_t st; int8_t key; uint8_t scale, meter; float bpm; int8_t sev; float swing; uint8_t bars, reps, dress; } mk_part;
 static const mk_part MK[] = {
   { ST_COSMIC,    1, S_LYDIAN,     MT_54, 100, -1, -1.0f,  8, 2, MX_COSMIC },    /* 0 C#, the opening (25 Nov: the best part): 5/4, FLANGER */
   { ST_COSMIC,    9, S_AEOLIAN,    MT_44, 116, -1, -1.0f,  8, 2, MX_JARRE },     /* 1 A,  Jarre's: the sequencer running, a phased string machine, a rhythm box */
-  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 2, MX_AMBIENT },   /* 2 D,  DOWNTEMPO's own smooth band (23 Nov) */
+  { ST_DOWNTEMPO, 2, S_DORIAN,     MT_44,  88, -1, -1.0f,  8, 1, MX_AMBIENT },   /* 2 D,  DOWNTEMPO's own smooth band (23 Nov) */
   { ST_HOUSE,     9, S_DORIAN,     MT_44, 124, -1, -1.0f,  8, 2, MX_HOUSE },     /* 3 A,  PUMP, the filter breathing, a melody on top */
   { ST_TRANCE,    4, S_AEOLIAN,    MT_44, 138, -1, -1.0f,  8, 2, MX_TRANCE },    /* 4 E,  ARP, CHORUS */
   { ST_TECHHOUSE, 5, S_PHRYGIAN,   MT_78, 126, -1, -1.0f,  8, 2, MX_TECH },      /* 5 F,  7/8, DRIVE, CRUSH */
-  { ST_JAZZ,     10, S_DORIAN,     MT_34, 110,  1, 0.18f,  8, 2, MX_JAZZ },      /* 6 Bb, a waltz in 13THS */
-  { ST_BOSSA,     7, S_IONIAN,     MT_68, 120, -1, -1.0f,  8, 2, MX_BOSSA },     /* 7 G,  6/8, TAPE */
+  { ST_DISCO,    10, S_DORIAN,     MT_44, 118, -1, -1.0f,  8, 2, MX_DISCO },     /* 6 Bb, FRENCH DISCO: the filtered loop, pumping (27 Nov: for JAZZ) */
+  { ST_LOFI,      7, S_DORIAN,     MT_44,  86, -1, -1.0f,  8, 2, MX_LOFI },      /* 7 G,  LO-FI (27 Nov: for BOSSA NOVA) – 86, half the DRUM & BASS after it */
   { ST_DNB,       6, S_AEOLIAN,    MT_44, 172, -1, -1.0f,  8, 2, MX_DNB },       /* 8 F#, DRUM & BASS (25 Nov, for the ballad): high energy before the finale, a SYNC LEAD on top */
   { ST_80S,       0, S_IONIAN,     MT_44, 118, -1, -1.0f,  8, 1, MX_POP },       /* 9 C,  80s pop, then a tone up (its own pad) */
-  { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_NONE },      /* 10 D, the way out: NU-METAL */
+  { ST_NUMETAL,   2, S_AEOLIAN,    MT_44, 100, -1, -1.0f,  8, 2, MX_NONE },      /* 10 D, NU-METAL (27 Nov: the first one kept – then COSMIC SYNTH's second part, the way out) */
 };
 #define MK_N ((int)(sizeof MK / sizeof MK[0]))
 /* the song: the parts' pads in order (MK_N: the finale a tone up), then SEGUEs out of these parts */
-static const uint8_t MK_SONG[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };   /* (pads: a part's, MX_POP's key change the pad after it) */
-static const uint8_t MK_SEGUE_FROM[] = { 5, 0 };             /* (the slots, the last first: a SEGUE moves the ones after it; two pads each – 12 pads + 2 XFADEs = PT_N) */
+static const uint8_t MK_SONG[] = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1 };   /* (27 Nov: JARRE's part after NU-METAL) */   /* (pads: a part's, MX_POP's key change the pad after it) */
+static const uint8_t MK_SEGUE_FROM[] = { 4 };              /* (27 Nov: TECH HOUSE into FRENCH DISCO only) */             /* (the slots, the last first: a SEGUE moves the ones after it; two pads each – 12 pads + 2 XFADEs = PT_N) */
 /* a part's pad: its index, one more after MX_POP (whose key change takes the pad after its own); a pad's part (-1: the key change) */
 static int mk_pad(int i) { int p = i; for (int k = 0; k < i; k++) if (MK[k].dress == MX_POP) p++; return p; }
 static int mk_part_of(int pad) { for (int i = 0; i < MK_N; i++) if (mk_pad(i) == pad) return i; return -1; }
@@ -99,13 +99,16 @@ static void mk_dress(int d)
     mk_pedal(pd, 0, PD_FILTER, 0.55f, 0.45f, 0.0f, 1.0f);
     mk_space(ld, MV_SWAY, 2, 0.35f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);   /* the melody, a little wide */
     break;
-  case MX_TRANCE:
-    mk_arp(ch >= 0 ? ch : ld, 0, 3, 2);                                                /* UP, 1/16, 2 octaves */
+  case MX_TRANCE: {                                       /* (27 Nov: the arp on the pluck, a plain bright lead over it – the arped SYNC lead was too odd) */
+    int pl = mk_lane(R_PLUCK);
+    mk_snd(pl, "PLUCK"); mk_arp(pl >= 0 ? pl : ch, 0, 3, 2);   /* UP, 1/16, 2 octaves */
+    mk_snd(ld, "BRIGHT LEAD"); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
+    mk_snd(pd, "HARD PAD SAW");                            /* (27 Nov: the chords' pad a hard saw) */
     mk_pedal(pd, 0, PD_CHORUS, 0.25f, 0.7f, 0.9f, 0.6f);
     if (pd >= 0) set_pump(pd, 0.6f);
-    mk_lfo_sound(ld, 0, "CUTOFF", "TONE", LFS_SINE, 5, 0.4f);
-    break;
+    break; }
   case MX_TECH:
+    mk_snd(ch, "HARD PLUCK FM");                           /* (27 Nov) */
     mk_pedal(bs, 0, PD_DRIVE, 0.30f, 0.5f, 0.55f, 0.6f);   /* (softer, 23 Nov) */
     mk_pedal(pc, 0, PD_CRUSH, 0.20f, 0.45f, 0.3f, 0.4f);
     if (ch >= 0) set_pump(ch, 0.6f);
@@ -146,10 +149,25 @@ static void mk_dress(int d)
     mk_pedal(pd, 0, PD_CHORUS, 0.15f, 0.6f, 0.7f, 0.45f);
     break; }
   case MX_DNB:                                             /* the pad pumping, the lead wide and flying */
+    mk_snd(ch, "E PIANO");                                 /* (27 Nov: liquid keys – COLD KEYS DIGI was too odd) */
     if (pd >= 0) set_pump(pd, 0.7f);
     mk_space(ld, MV_FLYBY, 2, 0.5f, 0.3f); mk_pedal(ld, 0, PD_CHORUS, 0.25f, 0.5f, 0.7f, 0.35f);
     mk_pedal(bs, 0, PD_DRIVE, 0.25f, 0.5f, 0.5f, 0.4f);
     break;
+  case MX_LOFI:                                            /* the chords on SILK STRINGS through worn TAPE, the drone slowly round you */
+    mk_snd(ch, "SILK STRINGS");
+    mk_pedal(ch >= 0 ? ch : ld, 0, PD_TAPE, 0.35f, 0.5f, 0.4f, 1.0f);
+    mk_space(mk_lane(R_TEXTURE), MV_ORBIT, 8, 0.5f, 0.6f);
+    break;
+  case MX_DISCO:                                           /* the filtered loop: the chords' filter breathing over 4 bars, pumping */
+    mk_lfo_sound(ch, 0, "CUTOFF", "TONE", LFS_SINE, 6, 0.5f);
+    if (ch >= 0) set_pump(ch, 0.55f);
+    if (pd >= 0) set_pump(pd, 0.6f);
+    break;
+  case MX_METAL: {                                         /* fewer scratches: the DJ thinner, a little back */
+    int tx = mk_lane(R_TEXTURE);
+    if (tx >= 0) { cmd_send(C_FEEL, (uint8_t)tx, F_DENSITY, 0, 0.15f); cmd_send(C_LEVEL, (uint8_t)tx, 0, 0, 0.6f); }
+    break; }
   case MX_POP:
     if (pd >= 0) set_pump(pd, 0.4f);
     mk_pedal(ld, 0, PD_CHORUS, 0.3f, 0.5f, 0.8f, 0.4f);
@@ -215,6 +233,39 @@ static void mk_tick(void)
   else { bc_line(); at = now + (uint64_t)(SR * 0.5f); }
   n++;
 }
+#elif defined(OF_MKEDIT)
+static void mk_after(uint16_t *fb) { (void)fb; }
+/* the demo edited in place (27 Nov): THE DEMO as it loads, a lane's sound swapped in a few patterns, the song file out –
+   nothing composed again. OF_MKEDIT 1: list the lanes of every pattern; 2: swap and export */
+static int mke_find(const char *nm) { for (int i = 0; i < N_SOUND; i++) if (snd_ok(i) && !strcmp(snd_name(i), nm)) return i; return -1; }
+static void mke_set(int pat, int role, int nth, const char *nm)
+{
+  int c = mke_find(nm); if (c < 0) { mk_log("MKEDIT NO SOUND", pat); return; }
+  for (int i = 0; i < OF_LAYERS; i++) { of_layer *ly = &PT[pat].L[i]; if (ly->role != role || nth-- > 0) continue;
+    ly->preset = (uint16_t)c; ly->patch = *snd_patch(c); ly->engine = ly->patch.engine;
+    for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;
+    mk_log("MKEDIT SET", pat * 100 + i); return; }
+  mk_log("MKEDIT NO LANE", pat);
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at; uint64_t now = vibe_frames();
+  if (n < 0) { n = 0; at = now + (uint64_t)(SR * 2.0f); return; }
+  if (now < at || n > 3) return;
+  if (n == 0) {
+    cmd_send(C_PLAY, 0, 0, 0, 0.0f); u_playing = 0;
+    for (int k = 0; k < PT_N; k++) if (PT[k].used) for (int i = 0; i < OF_LAYERS; i++) { const of_layer *ly = &PT[k].L[i]; if (!ly->role) continue;
+      char t[80]; int q = 0; const char *s; char b[8];
+      for (s = "MKEDIT P"; *s; s++) t[q++] = *s; vg_itoa(k, b); for (s = b; *s; s++) t[q++] = *s; t[q++] = ' ';
+      vg_itoa(i, b); for (s = b; *s; s++) t[q++] = *s; t[q++] = ' ';
+      for (s = ROLE_NAME[ly->role % R_COUNT]; *s; s++) t[q++] = *s; t[q++] = ' ';
+      for (s = snd_name(ly->preset); *s && q < 76; s++) t[q++] = *s; t[q] = 0; vibe_log(t); }
+    n = OF_MKEDIT >= 2 ? 1 : 9; at = now + (uint64_t)SR; return;
+  }
+  if (n == 1) { MKEDIT_DO n = 2; at = now + (uint64_t)SR; return; }
+  if (n == 2) { gs_demo = 0; xu_what = XW_SONG; xu_start(); mk_log("MKEDIT EXPORT", -1); n = 3; at = now + (uint64_t)SR; return; }
+  if (n == 3 && !xu_busy()) { mk_log("MKEDIT DONE", -1); n = 9; }
+}
 #elif defined(OF_MKMON)
 static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo's check: what plays when – METER, tempo, key, pattern – into the log (wasmtest prints it) */
@@ -258,7 +309,7 @@ static void mk_tick(void)
     mk_step = 1; wait = 1.0f;
   } else if (mk_step == 1) {                              /* dressed */
     mk_dress(MK[mk_part_i].dress);
-    mk_step = 2;
+    mk_step = 2; if (MK[mk_part_i].dress == MX_METAL) wait = 3.0f;   /* (a feel lands on the next bar line) */
   } else if (mk_step == 2) {                              /* caught on its pad */
     cmd_send(C_PAT, 0, PO_SAVE, (uint8_t)mk_pad(mk_part_i), (float)MK[mk_part_i].bars);
     if (MK[mk_part_i].dress == MX_POP) mk_step = 10;

@@ -29,7 +29,7 @@ static void sp_do(int what)
   case SP_CLEAN: empty_groove(); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; break;   /* (the composer ON, even after PLAY FREELY) */
   case SP_RANDOM: new_groove(); cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; go_home(); break;   /* rolled now; EVOLVE off: it stays as you hear it */
   case SP_SETUP: wz_open(); u_from_start = 1; break;
-  case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A GROOVE FROM INTRO TO OUTRO: ITS ARC ON THE GROOVE LANE"); break;
+  case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A GROOVE FROM INTRO TO OUTRO: ITS ARC ON THE GROOVE TRACK"); break;
   case SP_DEMO: go_home(); demo_start(); break;
   case SP_FREE: by_hand(); break;
   }

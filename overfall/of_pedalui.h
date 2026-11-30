@@ -95,7 +95,7 @@ static void pedal_switch(int down)
     cmd_send(C_MONITOR, (uint8_t)ch, (uint8_t)!c->dry, 0, 0.0f); toast(c->dry ? (ch ? "PEDAL: INPUT 2 PEDALS ON" : "PEDAL: INPUT 1 PEDALS ON") : (ch ? "PEDAL: INPUT 2 DRY" : "PEDAL: INPUT 1 DRY")); break; }
   case PS_FOLLOW:
     { int ch = PUB.role[l] == R_INPUT ? pd_ch(l) : LV2.follow ? 1 : 0; const of_livepub *c = ch ? &LV2 : &LV;   /* (the input lane it works on; else the one followed) */
-      if (!c->on) { toast("FOLLOW NEEDS AN INPUT LANE (ADD, INPUT)"); break; }
+      if (!c->on) { toast("FOLLOW NEEDS AN INPUT TRACK (ADD, INPUT)"); break; }
       cmd_send(C_FOLLOW, (uint8_t)ch, (uint8_t)!c->follow, 0, 0.0f); toast(c->follow ? "PEDAL: FOLLOW OFF" : ch ? "PEDAL: THE BAND FOLLOWS INPUT 2" : "PEDAL: THE BAND FOLLOWS INPUT 1"); }
     break;
   case PS_TAP: {
@@ -158,14 +158,14 @@ static void pedal_work(void)
   pd_auto_audio = 0;
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) toast("ALL 16 LAYERS ARE IN USE");
-  else if (!PUB.au_free) toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST");
+  if (slot < 0) toast("ALL 16 TRACKS ARE IN USE");
+  else if (!PUB.au_free) toast("AUDIO MEMORY FULL: DROP AN AUDIO TRACK FIRST");
   else {
     int b = CT.bars_done ? CT.bars_done : 1;
     int bars = b <= 4 ? 4 : b <= 8 ? 8 : 16;
     cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
     u_lboard_n[slot] = 0; tape_ui_new(slot);
-    toast("A NEW AUDIO LAYER");
+    toast("A NEW AUDIO TRACK");
   }
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
   u_page = PG_MAIN;
@@ -195,11 +195,11 @@ static int pedal_page_event(const vibe_event *e)
     return 0;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F1) {   /* ALL AUTO */
-    memset(&PD, 0, sizeof PD); pd_save(); toast("EVERY LAYER: AUTO"); return 1;
+    memset(&PD, 0, sizeof PD); pd_save(); toast("EVERY TRACK: AUTO"); return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F2) {   /* WORKS ON: the selected lane, LIVE 1, LIVE 2 */
     pd_pin = (uint8_t)((pd_pin + 1) % 3); pd_save();
-    toast(pd_pin == 0 ? "THE PEDAL WORKS ON THE SELECTED LANE" : pd_pin == 1 ? "THE PEDAL WORKS ON INPUT 1, WHATEVER IS SELECTED" : "THE PEDAL WORKS ON INPUT 2, WHATEVER IS SELECTED");
+    toast(pd_pin == 0 ? "THE PEDAL WORKS ON THE SELECTED TRACK" : pd_pin == 1 ? "THE PEDAL WORKS ON INPUT 1, WHATEVER IS SELECTED" : "THE PEDAL WORKS ON INPUT 2, WHATEVER IS SELECTED");
     return 1;
   }
   return 0;
@@ -220,10 +220,10 @@ static void pd_name(int sw, int l, char *o)
 static void draw_pedal_page(void)
 {
   vg_text("PEDAL", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text(pd_pin == 0 ? "WORKS ON THE SELECTED LANE" : pd_pin == 1 ? "WORKS ON INPUT 1" : "WORKS ON INPUT 2", 472, 31, VG_SMALL, pd_pin ? TEAL : FAINT, VG_RIGHT);
+  vg_text(pd_pin == 0 ? "WORKS ON THE SELECTED TRACK" : pd_pin == 1 ? "WORKS ON INPUT 1" : "WORKS ON INPUT 2", 472, 31, VG_SMALL, pd_pin ? TEAL : FAINT, VG_RIGHT);
   const int ROWS = 8, rh = 21, y0 = 52;
   vg_rect(4, y0 - 6, 472, ROWS * rh + 10, PANEL);
-  vg_text("LAYER", 24, y0 - 4, VG_SMALL, DIM, VG_LEFT);
+  vg_text("TRACK", 24, y0 - 4, VG_SMALL, DIM, VG_LEFT);
   vg_text("SWITCH (KNOB 1)", 190, y0 - 4, VG_SMALL, DIM, VG_LEFT);
   vg_text("EXPRESSION (KNOB 2)", 340, y0 - 4, VG_SMALL, DIM, VG_LEFT);
   if (pd_sel < pd_top) pd_top = pd_sel;

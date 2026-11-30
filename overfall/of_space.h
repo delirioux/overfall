@@ -15,7 +15,11 @@
 
 enum { MV_STILL, MV_ORBIT, MV_SWAY, MV_FLYBY, MV_COUNT };
 static const char *const MOVE_NAME[MV_COUNT] = { "STILL", "ORBIT", "SWAY", "FLY-BY" };
-static const uint8_t SP_BARS[5] = { 1, 2, 4, 8, 16 };
+/* a movement's speed: a turn in so many bars. The numbers are saved: 0-4 as they were, 26 Nov added 5-7 (1/2, 1/4, 1/8:
+   fast enough for a rotating speaker); the knob goes through them slow to fast (SP_ORDER) */
+static const float SP_BARS[8] = { 1.0f, 2.0f, 4.0f, 8.0f, 16.0f, 0.5f, 0.25f, 0.125f };
+static const char *const SP_BNAME[8] = { "1 BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS", "1/2 BAR", "1/4 BAR", "1/8 BAR" };
+static const uint8_t SP_ORDER[8] = { 4, 3, 2, 1, 0, 5, 6, 7 };   /* 16 bars .. 1/8 bar */
 
 #define SP_D 48                         /* the low band's delay line: 0.3 ms at up to 96 kHz with room */
 static float sp_db[OF_LAYERS][SP_D];
@@ -23,10 +27,14 @@ static int sp_w;
 typedef struct {
   float gl, gr, dl, dr;                 /* ear gains, the low band's delay per ear (samples) */
   float shl, shr;                       /* the head's shadow per ear: low-pass coefficients (1 = open) */
-  float air, hamt, dg, rs;              /* air low-pass, height lift (-/+), the distance's gain, extra reverb */
+  float air, dg, rs;                    /* air low-pass, the distance's gain, extra reverb */
+  /* HEIGHT (26 Nov; it was a 2 dB lift of the highs, barely heard): the outer ear's dip, from ~6 kHz below to ~10 kHz
+     above; a shelf of the highs, up to ±6 dB; from below a little of the floor (250 Hz), from above more room */
+  vd_svf_c hn, hs, hf; float hnG1, hsG1, hfG1; uint8_t hon;
 } of_spc;
+static vd_svf sp_hz[OF_LAYERS][3];
 static of_spc SPC[OF_LAYERS];
-static float sp_lo[OF_LAYERS], sp_sl[OF_LAYERS], sp_sr[OF_LAYERS], sp_air[OF_LAYERS], sp_hl[OF_LAYERS];
+static float sp_lo[OF_LAYERS], sp_sl[OF_LAYERS], sp_sr[OF_LAYERS], sp_air[OF_LAYERS];
 static float sp_az_now[OF_LAYERS], sp_dist_now[OF_LAYERS], sp_h_now[OF_LAYERS];   /* where it is (moved), published */
 static volatile float SP_AMT = 0.8f, ROOM_SIZE = 0.64f, ROOM_TONE = 0.5f;          /* the control flow's */
 static float sp_c700;
@@ -38,7 +46,7 @@ static void sp_where(int i, const of_layer *ly, double pos, float *az, float *di
 {
   *az = ly->sp_az; *dist = ly->sp_dist; *h = ly->sp_h;
   if (ly->sp_move == MV_STILL) return;
-  double per = SP_BARS[ly->sp_bars % 5] * (double)g_bl;
+  double per = SP_BARS[ly->sp_bars % 8] * (double)g_bl;
   double ph = pos / per + i * 0.137;
   ph -= (double)(int64_t)ph;
   float p = (float)ph, dep = 0.2f + 0.8f * ly->sp_depth;
@@ -76,9 +84,16 @@ static void sp_prepare(int i, const of_layer *ly, double pos)
   k->shl = s > 0.0f ? cf : cn; k->shr = s < 0.0f ? cf : cn;
   float fa = 18000.0f - 13000.0f * dist * amt;
   k->air = 1.0f - vd_exp2(-6.2831853f * vd_clamp(fa, 500.0f, SR * 0.45f) / SR * 1.4427f);
-  k->hamt = 0.6f * h * amt;
+  {
+    float hh = vd_clamp(h, -1.0f, 1.0f) * amt, ah = vd_absf(hh);
+    k->hon = ah > 0.01f;
+    vd_svf_set(&k->hn, 6000.0f * vd_exp2((vd_clamp(h, -1.0f, 1.0f) + 1.0f) * 0.5f * 0.737f), 4.0f, SR);   /* 6 .. 10 kHz */
+    k->hnG1 = -0.75f * ah;                                /* the dip: down to about -12 dB */
+    vd_svf_set(&k->hs, 4000.0f, 0.707f, SR); k->hsG1 = vd_exp2(hh) - 1.0f;   /* the highs: ±6 dB at full */
+    vd_svf_set(&k->hf, 250.0f, 1.0f, SR); k->hfG1 = hh < 0.0f ? 0.45f * ah : 0.0f;   /* below: the floor */
+  }
   k->dg = 1.0f / (1.0f + 1.2f * dist * (0.4f + 0.6f * amt)) * (1.0f - 0.12f * back * amt);
-  k->rs = 0.5f * dist;
+  k->rs = 0.5f * dist + (h > 0.0f ? 0.3f * vd_clamp(h, 0.0f, 1.0f) * amt : 0.0f);   /* (above: more of the room) */
 }
 
 /* one sample of a layer, placed */
@@ -86,7 +101,11 @@ static inline void sp_tick(int i, float x, float *l, float *r)
 {
   const of_spc *k = &SPC[i];
   sp_air[i] += (x - sp_air[i]) * k->air; x = sp_air[i];
-  sp_hl[i] += (x - sp_hl[i]) * 0.6f; x += k->hamt * (x - sp_hl[i]);
+  if (k->hon) {                                          /* HEIGHT */
+    vd_svf_out o = vd_svf_tick(&sp_hz[i][0], &k->hn, x); x += k->hnG1 * k->hn.k * o.bp;
+    o = vd_svf_tick(&sp_hz[i][1], &k->hs, x); x += k->hsG1 * o.hp;
+    if (k->hfG1 != 0.0f) { o = vd_svf_tick(&sp_hz[i][2], &k->hf, x); x += k->hfG1 * k->hf.k * o.bp; }
+  }
   sp_lo[i] += (x - sp_lo[i]) * sp_c700;
   float lo = sp_lo[i], hi = x - lo;
   float *b = sp_db[i];

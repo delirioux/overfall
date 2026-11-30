@@ -37,6 +37,87 @@ typedef struct { uint8_t layer, note, vel; int32_t delay, gate; } of_pending;
 #define PEND_PUMP 254                     /* (layer) not a note: a muted kick's pump */
 #define PEND_N 512
 static of_pending pend[PEND_N];
+static int8_t a_mon_lane = -1; static uint8_t a_mon_in;   /* a SAMPLE lane picked: its input heard through it, before and during REC (26 Nov) */
+/* FEEDBACK (26 Nov): a howl is one pure tone that holds its pitch; a voice, a guitar, a chord have overtones or several
+   notes. Every 20 ms a spectrum of the open line (a quarter of the rate, 1024 points: 12 Hz apart, up to 6 kHz): when almost all of it (90 %) sits in one peak, loud
+   enough (above -30 dBFS) and on the same pitch for 0.5 s, the line goes down 20 dB in 50 ms and comes back over 2 s
+   once it is gone. A howl's pitch also holds dead still – a whistle, a voice wobble by a few Hz – so the pitch is
+   followed finely (by the phase from one look to the next, to a tenth of a Hz) and must not move more than 1.5 Hz
+   for those 0.5 s (26 Nov: a whistle was taken for a howl). An electronic sine held as still still is.
+   The recording is never touched – only what you hear. */
+#define FB_N 1024
+#define FB_D 4                          /* (the line averaged 4 by 4: notes a few Hz apart are told apart) */
+#define FB_H 240                        /* a look every 240 of those (20 ms at 48 kHz) */
+/* one guard per line (26 Nov: the INPUT lanes too): what each keeps of its own */
+typedef struct { float buf[FB_N], pr[FB_N / 2], pi[FB_N / 2], fmin, fmax, g, acc; int w, d, hc, hold, calm, bin, prev; } of_fbst;
+static of_fbst FBS[3];                  /* 0 the SAMPLE lane's open line, 1 INPUT (LIVE), 2 INPUT 2 */
+static of_fbst *fbs = &FBS[0];
+static float fb_ang(float y, float x)                    /* atan2, to about 0.005 rad */
+{
+  float ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, a;
+  if (ax < 1e-20f && ay < 1e-20f) return 0.0f;
+  if (ax >= ay) { float z = ay / ax; a = z * (0.9998660f + z * z * (-0.3302995f + z * z * (0.1801410f + z * z * (-0.0851330f + z * z * 0.0208351f)))); }
+  else { float z = ax / ay; a = 1.5707963f - z * (0.9998660f + z * z * (-0.3302995f + z * z * (0.1801410f + z * z * (-0.0851330f + z * z * 0.0208351f)))); }
+  if (x < 0) a = 3.1415927f - a;
+  return y < 0 ? -a : a;
+}
+static float fb_re[FB_N], fb_im[FB_N], fb_cs[FB_N / 2], fb_sn[FB_N / 2], fb_win[FB_N];
+static int fb_ok;
+static void fb_init(void)
+{
+  for (int i = 0; i < FB_N / 2; i++) { fb_cs[i] = vd_sin((float)i / FB_N + 0.25f); fb_sn[i] = -vd_sin((float)i / FB_N); }
+  for (int i = 0; i < FB_N; i++) fb_win[i] = 0.5f - 0.5f * vd_sin((float)i / FB_N + 0.25f);
+  for (int i = 0; i < 3; i++) { FBS[i].g = 1.0f; FBS[i].bin = -1; }
+  fb_ok = 1;
+}
+static void fb_look(void)
+{
+  if (!fb_ok) fb_init();
+  double tot = 0.0;
+  for (int i = 0; i < FB_N; i++) { float x = fbs->buf[(fbs->w + i) % FB_N]; fb_re[i] = x * fb_win[i]; fb_im[i] = 0.0f; tot += (double)x * x; }
+  int pure = 0, pk = -1;
+  if (tot / FB_N > 0.001) {                              /* (-30 dBFS RMS) */
+    for (int i = 1, j = 0; i < FB_N; i++) { int bit = FB_N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { float t = fb_re[i]; fb_re[i] = fb_re[j]; fb_re[j] = t; } }
+    for (int len = 2; len <= FB_N; len <<= 1) for (int i = 0; i < FB_N; i += len) for (int k = 0; k < len / 2; k++) {
+      int t = k * (FB_N / len); float wr = fb_cs[t], wi = fb_sn[t];
+      float xr = fb_re[i + k + len / 2] * wr - fb_im[i + k + len / 2] * wi, xi = fb_re[i + k + len / 2] * wi + fb_im[i + k + len / 2] * wr;
+      fb_re[i + k + len / 2] = fb_re[i + k] - xr; fb_im[i + k + len / 2] = fb_im[i + k] - xi; fb_re[i + k] += xr; fb_im[i + k] += xi;
+    }
+    double all = 0.0, best = 0.0;
+    for (int b = 2; b < FB_N / 2; b++) { double p = (double)fb_re[b] * fb_re[b] + (double)fb_im[b] * fb_im[b]; all += p; if (p > best) { best = p; pk = b; } }
+    double near = 0.0;
+    for (int b = pk - 2; b <= pk + 2; b++) if (b >= 2 && b < FB_N / 2) near += (double)fb_re[b] * fb_re[b] + (double)fb_im[b] * fb_im[b];
+    pure = all > 0.0 && near > all * 0.9;
+  }
+  float fr = (float)pk;                                  /* the peak's pitch, in bins, from the phase it moved by */
+  if (pure && fbs->prev) {
+    float zr = fb_re[pk] * fbs->pr[pk] + fb_im[pk] * fbs->pi[pk], zi = fb_im[pk] * fbs->pr[pk] - fb_re[pk] * fbs->pi[pk];
+    float d = fb_ang(zi, zr) - 6.2831853f * (float)((pk * FB_H) % FB_N) / FB_N;
+    while (d > 3.1415927f) d -= 6.2831853f; while (d < -3.1415927f) d += 6.2831853f;
+    fr = pk + d * FB_N / (6.2831853f * FB_H);
+  }
+  const float still = 1.5f * FB_N * FB_D / SR;           /* (1.5 Hz, in bins) */
+  if (pure && fbs->bin >= 0 && (pk - fbs->bin <= 1 && fbs->bin - pk <= 1)) {
+    fbs->hold++; if (fr < fbs->fmin) fbs->fmin = fr; if (fr > fbs->fmax) fbs->fmax = fr;
+    if (fbs->fmax - fbs->fmin > still) { fbs->hold = 1; fbs->fmin = fbs->fmax = fr; }   /* (it moved: a player, not a howl) */
+  } else { fbs->hold = pure ? 1 : 0; fbs->fmin = fbs->fmax = fr; }
+  fbs->bin = pure ? pk : -1;
+  if (pure) for (int b = 0; b < FB_N / 2; b++) { fbs->pr[b] = fb_re[b]; fbs->pi[b] = fb_im[b]; }
+  fbs->prev = pure;
+  if (fbs->hold >= 25) { PUB.fb_cut++; fbs->calm = 100; fbs->hold = 0; }   /* (0.5 s on one pitch: a howl; down for at least 2 s) */
+  else if (fbs->calm > 0) fbs->calm--;
+}
+static inline float fb_tick(of_fbst *st, float x)       /* the line's next sample in; the gain for it out */
+{
+  of_fbst *keep = fbs; fbs = st;
+  if (!fb_ok) fb_init();
+  fbs->acc += x;
+  if (++fbs->d >= FB_D) { fbs->buf[fbs->w] = fbs->acc * (1.0f / FB_D); fbs->acc = 0.0f; fbs->d = 0; if (++fbs->w >= FB_N) fbs->w = 0; if (++fbs->hc >= FB_H) { fbs->hc = 0; fb_look(); } }
+  float tg = fbs->calm > 0 ? 0.1f : 1.0f;
+  fbs->g += (tg - fbs->g) * (tg < fbs->g ? 3.0f / (0.05f * SR) : 1.0f / (2.0f * SR));
+  fbs = keep;
+  return st->g;
+}
 static int pend_n;
 
 static uint8_t a_playing = 1;          /* the audio flow's own transport state */
@@ -45,6 +126,29 @@ static double a_pos;                    /* position in steps within the cycle, 0
 static int a_next;                      /* the next step to fire (may run one part ahead of a_pos's wrap) */
 static double a_org;                    /* a host's position: steps before the last METER change (its bar 1 counted from there) */
 static double a_pos_now(void) { return a_pos; }
+/* FREE (28 Nov): no progression – every bar the key's own chord, whatever writes the chords (EVOLVE, a pattern, GENERATE) */
+static void free_hold(void)
+{
+  PUB.free = S.free;
+  if (!S.free) return;
+  for (int k = 0; k < OF_MAXBARS; k++) { S.h.prog[k] = 0; S.hx[k] = 0; S.hq[k] = 0; }
+}
+static int a_cin; static double a_cin_s;  /* THE DEMO's count-in (27 Nov): 5..2 the clicks to come, 1 the beat before the band; samples to the next */
+/* XFADE (27 Nov): into a loaded groove, as a band changes songs. OUT: from the next bar line, over gx_bars, everything but
+ * the drums, the percussion and the bass fades out and the tempo glides to the next groove's; on the bar line after, the
+ * groove waiting in SSF takes over without a stop – IN: its drums and bass at once, the rest fading in over as many bars.
+ * Its samples and takes load after the switch: those lanes wait (gx_pool) until the control flow says they are in. */
+static int gx_state, gx_bars, gx_go; static uint8_t gx_pool; static double gx_t0; static float gx_b0, gx_b1;
+static int gx_band(const of_layer *ly) { return ly->role == R_DRUMS || ly->role == R_PERC || ly->role == R_BASS; }
+static int gx_needs_pool(const of_layer *ly) { return ly->role == R_AUDIO || ly->engine == E_SAMPLE || ly->engine == E_GRAIN; }
+static float gx_p(void) { double p = (a_pos - gx_t0) / (double)(gx_bars * g_bl); return p < 0.0 ? 0.0f : p > 1.0 ? 1.0f : (float)p; }
+static float gx_gain(const of_layer *ly)
+{
+  if (gx_pool && gx_needs_pool(ly)) return 0.0f;
+  if (!gx_state || gx_band(ly)) return 1.0f;
+  float p = gx_p();
+  return gx_state == 1 ? vd_sin(0.25f * (1.0f - p)) : vd_sin(0.25f * p);   /* (equal power, a quarter turn) */
+}
 static uint8_t a_started;               /* a step has fired since the last (re)start */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
@@ -60,6 +164,9 @@ static uint8_t a_cue_ok;                /* the host plays a headphone signal of 
 static uint8_t a_host_prev;             /* the host played in the last block */
 static uint8_t a_dirty[OF_LAYERS];      /* feel changed: regenerate at the next bar */
 static float lbuf[OF_LAYERS][OF_SUB];
+static int lq_n[OF_LAYERS];                              /* QUIET (29 Nov): samples a lane has been under -100 dB */
+static int fx_q;                                          /* QUIET: samples with nothing sent to the delay and the room */
+static int a_idle_n, a_work_n;                           /* IDLE: this block's samples resting / worked (the LOAD bar) */
 static float lpeak[OF_LAYERS];
 static float m_pl, m_pr, c_lr, c_ll, c_rr;
 static uint32_t scope_div;
@@ -79,7 +186,7 @@ static void publish_session(void)
     PUB.mute[i] = ly->mute; PUB.solo[i] = ly->solo;
     PUB.spb_az[i] = ly->sp_az; PUB.spb_dist[i] = ly->sp_dist; PUB.spb_h[i] = ly->sp_h; PUB.spb_depth[i] = ly->sp_depth;
     PUB.spb_move[i] = ly->sp_move; PUB.spb_bars[i] = ly->sp_bars; PUB.width[i] = ly->width;
-    PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY];
+    PUB.level[i] = ly->level; PUB.pan[i] = ly->pan; PUB.pump[i] = ly->pump; PUB.energy[i] = ly->feel[F_ENERGY]; PUB.rev[i] = ly->rev; PUB.dly[i] = ly->dly;
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {
     PUB.feel[i][f] = S.L[i].feel[f];
@@ -88,7 +195,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1; PUB.style = S.style;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -130,12 +237,13 @@ static void publish_bar(int gbar)
   }
   publish_song();
   { int L = prog_len(&S.h); PUB.chord_deg = S.h.prog[gbar % L]; PUB.next_deg = S.h.prog[(gbar + 1) % L];
-    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour; PUB.style1 = S.h.style1;
+    PUB.chord_bar = (uint8_t)(gbar % L); PUB.next_bar = (uint8_t)((gbar + 1) % L); PUB.hcolour = S.hcolour; PUB.style1 = S.h.style1; PUB.style = S.style;
     { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);   /* the bar's scale and chord, for the pedals */
       int b = gbar % L, d = S.h.prog[b] % 7; cs_begin(b);
       for (int k = 0; k < 7; k++) bar_sc[k] = (int8_t)(((sc_note(k, 0) - S.h.root) % 12 + 12) % 12);
       for (int v = 0; v < 4; v++) bar_chord[v] = (uint8_t)sc_note(d + 2 * v, 3);
       cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
+    PUB.free = S.free;
     for (int k = 0; k < OF_MAXBARS; k++) { PUB.prog[k] = S.h.prog[k]; PUB.hx[k] = S.hx[k]; PUB.hq[k] = S.hq[k]; }
     PUB.plen = (uint8_t)L; PUB.puser = S.h.user; }
 }
@@ -206,7 +314,7 @@ static void rc_stop(void)
 static void rc_start(int li)
 {
   of_layer *ly = &S.L[li];
-  if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) return;
+  if (!ly->role || ly->role == R_INPUT || (ly->role == R_AUDIO && ly->byhand != 2)) return;   /* (a sample lane ON STEPS: its keys) */
   int have = layer_bars(ly), want = RCS.len ? RCS.len : have;
   if (want != 1 && want != 2 && want != 4 && want != 8 && want != 16) want = have;
   if (want > ly_maxbars(ly)) want = ly_maxbars(ly);
@@ -309,6 +417,7 @@ static void hand_bar_line(int bar)
 
 /* a step of the cycle was reached: schedule the notes of each layer's own step with swing and groove */
 #include "of_dropfill.h"
+#include "of_spad.h"
 #include "of_answer.h"
 #include "of_xmas.h"
 
@@ -508,6 +617,16 @@ static void ss_audio_op(int op)
   publish_session(); publish_bar(0);
 }
 
+static void gx_swap(void)
+{
+  pt_reset(1);                                           /* (the old groove's patterns go: the new one's come after) */
+  ss_audio_op(SS_OP_APPLY);
+  a_playing = 1; a_pos = 0.0; a_next = 0;
+  gx_go = 0; gx_pool = 1; gx_t0 = 0.0; gx_state = 2;
+  S.h.bpm = gx_b1 >= 40.0f ? gx_b1 : S.h.bpm;
+  PUB.gx_sw = (uint8_t)(PUB.gx_sw + 1); PUB.gx_state = 2;
+}
+
 #include "of_export.h"
 #include "of_undo.h"
 
@@ -561,6 +680,7 @@ static void apply_cmd(const of_cmdmsg *m)
       ARP[li].hn = 0; ARP[li].pn = 0;
     }
     if (off == (int)offsetof(of_layer, board_n) || off >= (int)offsetof(of_layer, board)) { }
+    if (off == (int)offsetof(of_layer, tie)) ly->tie_set = 1;   /* (TIE set by you: GENERATE leaves it) */
     break; }
   case C_WATCH: wl_layer = (int8_t)(m->a < OF_LAYERS ? m->a : -1); break;
   case C_VAR:                                            /* VARIATION: other notes from the same sound, from the next bar */
@@ -694,7 +814,7 @@ static void apply_cmd(const of_cmdmsg *m)
     case 1: ly->sp_dist = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 2: ly->sp_h = vd_clamp(m->f, -1.0f, 1.0f); break;
     case 3: ly->sp_move = (uint8_t)((int)m->f % MV_COUNT); break;
-    case 4: ly->sp_bars = (uint8_t)vd_clamp(m->f, 0.0f, 4.0f); break;
+    case 4: ly->sp_bars = (uint8_t)vd_clamp(m->f, 0.0f, 7.0f); break;
     case 5: ly->sp_depth = vd_clamp(m->f, 0.0f, 1.0f); break;
     case 6: ly->width = vd_clamp(m->f, 0.0f, 1.0f); break;
     default: break;
@@ -794,7 +914,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_AT: a_at[li] = vd_clamp(m->f, 0.0f, 1.0f);
     if (midi_out_on(li)) vibe_midi_send((uint8_t)(0xD0 | (MS.lay_ch[li] & 15)), (uint8_t)(a_at[li] * 127.0f), 0);
     break;
-  case C_SEND: if (m->a == 0) ly->rev = vd_clamp(m->f, 0.0f, 1.0f); else ly->dly = vd_clamp(m->f, 0.0f, 1.0f); break;
+  case C_SEND: if (m->a == 0) { ly->rev = vd_clamp(m->f, 0.0f, 1.0f); PUB.rev[li] = ly->rev; } else { ly->dly = vd_clamp(m->f, 0.0f, 1.0f); PUB.dly[li] = ly->dly; } break;
   case C_CTL_RESET:                                      /* CC 121: the controllers back, the bend range kept */
     a_bend[li] = 0.0f; a_mod[li] = 0.0f; a_at[li] = 0.0f; ly->expr_cut = 0.0f;
     if (ly->sustain) { ly->sustain = 0; for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == li && V[i].sus) { V[i].sus = 0; vd_env_gate(&V[i].amp, 0); vd_env_gate(&V[i].fenv, 0); } }
@@ -856,6 +976,8 @@ static void apply_cmd(const of_cmdmsg *m)
         if (!a_playing) { a_pos = 0.0; a_next = 0; pt_locate_at(0, 0); a_paused = 1; publish_session(); } }
       else if (a_playing) { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
       pt_publish();
+    } else if (m->a == 3) {                              /* (3: four clicks, then from the top – THE DEMO) */
+      if (!a_playing) { a_cin = 5; a_cin_s = 0.0; }
     } else {
       int was = a_playing;
       a_playing = m->a;
@@ -907,6 +1029,7 @@ static void apply_cmd(const of_cmdmsg *m)
   case C_DF: df_cmd(m->a, m->b, SR * 60.0f / (S.h.bpm > 20.0f ? S.h.bpm : 120.0f) / 4.0f, li, m->f); break;   /* DROP / FILL (of_dropfill.h) */               /* EXPORT: a pass from the top (of_export.h), 255 = stop */
   case C_TMPL: {                                        /* NEW SONG: the session from the template in TPL (of_style.h) */
     VIBE_ACQUIRE();
+    S.free = 0;                                          /* (an empty groove turns FREE on after) */
     if (m->f < 0.5f) groove_clean();                     /* nothing of the old groove (saved first; f 1: the demo's maker) – 24 Nov: a NEW SONG kept its patterns, and
                                                             TIMELINE played the old groove's song */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
@@ -930,7 +1053,7 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_bar(0);
     break;
   case C_STEP: {                                         /* SEQ: a step set or cleared by hand; a = the step, f = note | vel << 8 | len << 16 */
-    if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO) break;
+    if (!ly->role || ly->role == R_INPUT || (ly->role == R_AUDIO && ly->byhand != 2)) break;   /* (a sample lane ON STEPS: its steps) */
     if (ly->comp == LC_AUTO) ly->comp = LC_REQUEST;      /* (edited by hand: yours – EVOLVE leaves it, GENERATE gives it back) */
     if (m->b == SO_COPY || m->b == SO_CLRBAR) {          /* a whole bar: a = the bar, f = where it goes (COPY) */
       int spb = ly_spb(ly), from = m->a * spb, to = (int)m->f * spb;
@@ -1003,7 +1126,9 @@ static void apply_cmd(const of_cmdmsg *m)
     }
     publish_session();
     break;
-  case C_MONITOR: { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
+  case C_MONITOR:
+    if (m->b == 2) { a_mon_lane = m->a < OF_LAYERS ? (int8_t)m->a : -1; a_mon_in = (uint8_t)(m->f > 0.5f); break; }   /* (b 2: a sample lane's open line) */
+    { of_livepub *lc = m->layer == 1 ? &LV2 : &LV; if (m->b == 1) { lc->tuner = m->a; lc->tune = -1.0f; } else lc->dry = m->a; break; }   /* (b 1: the TUNER) */
   case C_FOLLOW: if (m->layer == 1) { LV2.follow = m->a; if (m->a) LV.follow = 0; } else { LV.follow = m->a; if (m->a) LV2.follow = 0; } fw_reset(); break;   /* (layer: the channel; one follows at most) */
   case C_BOARD_CLEAR: if (m->layer == 1) board2_n = 0; else board_n = 0; break;   /* (layer 1: LIVE 2's board) */
   case C_PEDAL_PUT:
@@ -1019,6 +1144,35 @@ static void apply_cmd(const of_cmdmsg *m)
     else if (m->a < BOARD_N && m->b == 10) bd[m->a].on = m->f > 0.5f;
     else if (m->a < BOARD_N && m->b == 11) bd[m->a].mode = m->f > 0.5f;
     break; }
+  case C_STYLE:                                          /* STYLE on KEY (29 Nov): the style GENERATE follows from now on – nothing written changes.
+                                                            The patterns of the groove's style go with it (a part of another style, THE DEMO's, keeps its own);
+                                                            an empty groove stays empty (ADD writes no notes): only its style changes */
+    if (!st_real(m->a)) break;
+    { int old = S.h.style1, nw = m->a + 1;
+      S.style = m->a; S.dstyle = STY[m->a].dstyle; S.bstyle = STY[m->a].bstyle; S.htags = ST_HTAGS[m->a];
+      if (old >= 1 && old <= ST_COUNT) { for (int k = 0; k < PT_N; k++) if (PT[k].used && PT[k].h.style1 == old) PT[k].h.style1 = (uint8_t)nw;
+        S.h.style1 = (uint8_t)nw; } }
+    publish_session(); PUB.style = S.style; PUB.style1 = S.h.style1; break;
+  case C_SXP: if (m->a < 22) { SXP[m->a] = (int8_t)m->f; spv_set(m->a); } break;   /* a pad effect's setting (all sample lanes) */
+  case C_SPHAND:                                         /* PLAYS: LOOP (0), BY HAND (1), ON STEPS (2, 29 Nov: its SEQ's steps play it once each) */
+    ly->byhand = m->a > 2 ? 2 : m->a;
+    if (ly->byhand == 2 && ly->role == R_AUDIO) { int pl = pt_cur >= 0 ? pt_bars_of(pt_cur) : OF_BARS; if (pl > ly_maxbars(ly)) pl = ly_maxbars(ly); ly->bars = (uint8_t)pl; }   /* (as long as the pattern) */
+    publish_bar(0); break;
+  case C_SPAD: if (m->f < 0.0f) spv_off(m->layer, m->a, m->b); else spv_on(m->layer, m->a, m->b, m->f);   /* a: SX_*, b: the key */
+    if (m->a == SX_KEY) { if (m->f < 0.0f) rc_note_off(m->layer, m->b); else rc_note_on(m->layer, m->b, (int)(m->f * 127.0f + 0.5f)); }   /* (REC on its SEQ: the keys are notes) */
+    break;
+  case C_FREE: S.free = (uint8_t)(m->a ? 1 : 0); free_hold(); publish_session(); break;   /* FREE on / off */
+  case C_GX:                                             /* XFADE: a 2/4/8 bars into the groove in SSF (f its tempo); 254 the switch now; 255 its samples are in */
+    if (m->a == 255) { gx_pool = 0; break; }
+    if (m->a == 254 || !a_playing) {                    /* (stopped: a plain switch, still stopped) */
+      int was = a_playing; gx_b1 = m->f; gx_swap();
+      if (!was) { a_playing = 0; gx_state = 0; PUB.gx_state = 0; }
+      break;
+    }
+    gx_bars = m->a == 2 || m->a == 8 ? m->a : 4; gx_b0 = S.h.bpm; gx_b1 = m->f;
+    gx_t0 = (double)((int64_t)((a_pos + g_bl - 0.001) / g_bl) * g_bl);   /* (from the next bar line) */
+    gx_state = 1; gx_go = 0; PUB.gx_state = 1;
+    break;
   case C_TEMPO: S.h.bpm = (float)(int)(vd_clamp(m->f, 40.0f, 240.0f) + 0.5f); break;
   case C_SWING:
     for (int i = 0; i < OF_LAYERS; i++) {
@@ -1029,7 +1183,7 @@ static void apply_cmd(const of_cmdmsg *m)
     PUB.swing = vd_clamp(m->f, 0.0f, 1.0f);
     break;
   case C_CT_ARM:
-    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing); ct_click = (m->b >> 2) & 1;
+    ct_arm(m->a, m->b & 1, (m->b >> 1) & 1, m->f, a_playing && !((m->b >> 3) & 1)); ct_click = (m->b >> 2) & 1;   /* (bit 3: a count-in bar always – a TAKE, 26 Nov) */
     if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; }   /* a take needs the clock */
     break;
   case C_CT_STOP: ct_stop(); if (!a_playing) ct_stop_now(); break;   /* (nothing playing: no bar line to wait for) */
@@ -1277,9 +1431,19 @@ static void apply_cmd(const of_cmdmsg *m)
     publish_session();
     break; }
   case C_SEED_KEY: S.h.root = (uint8_t)(m->a % 12); S.h.scale = (uint8_t)(m->b % S_COUNT); break;
-  case C_SEED_PROG: if (m->a < OF_BARS) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; } break;
-  case C_RESEED:
-    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE) gen_layer(i);
+  case C_SEED_PROG:                                      /* a < OF_MAXBARS: a bar's chord (b); FIT BAND (26 Nov), all one UNDO step:
+                                                            200 the key (b root, f scale, the progression f's bars long), 201 the band again */
+    if (m->a < OF_MAXBARS && (m->a < OF_BARS || m->layer == 1)) { S.h.prog[m->a] = (uint8_t)(m->b % 7); S.hx[m->a] = S.hq[m->a] = 0; if (m->layer == 1) S.h.user = 1; }
+    else if (m->a == 200) { S.h.root = (uint8_t)(m->b % 12); S.root0 = S.h.root; S.h.scale = (uint8_t)((int)m->f % S_COUNT); }
+    else if (m->a == 201) {
+      int L = (int)m->f; if (L == 4 || L == 8 || L == 16) S.h.plen = (uint8_t)L;
+      for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp == LC_AUTO && i != m->b) gen_layer(i);
+      band_fit_all();
+      publish_session();
+    }
+    break;
+  case C_RESEED:                                         /* (the composer's lanes: yours – written, REC'd – stay) */
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE && S.L[i].comp == LC_AUTO) gen_layer(i);
     band_fit_all();
     publish_session();
     break;
@@ -1314,6 +1478,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float b0 = pt_glide_from, b1 = PT[SG.s[(sg_slot + 1) % SG.n].pat % PT_N].h.bpm;
     if (b0 >= 40.0f && b1 >= 40.0f) S.h.bpm = b0 + (b1 - b0) * seg_p;
   }
+  if (gx_state == 1 && a_playing && gx_b0 >= 40.0f && gx_b1 >= 40.0f) S.h.bpm = gx_b0 + (gx_b1 - gx_b0) * gx_p();   /* XFADE: the tempo glides */
+  if (gx_state == 2 && gx_p() >= 1.0f) { gx_state = 0; PUB.gx_state = 0; }   /* (in: done) */
   S.h.bpm = (float)(int)(S.h.bpm + 0.5f);                /* the band's tempo: whole BPM only (a file, a pattern, a glide) */
   float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
   xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
@@ -1355,6 +1521,28 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   for (int s0 = 0; s0 < frames; s0 += OF_SUB) {
     int m = frames - s0 < OF_SUB ? frames - s0 : OF_SUB;
 
+    if (gx_go) { gx_swap(); running = a_playing; }      /* XFADE: the new groove from here, bar 1 */
+    if (a_cin && !a_playing) {                            /* the count-in: a click a beat (a_cin 5..2), a beat after the 4th the band from the top */
+      a_cin_s -= m;
+      if (a_cin_s <= 0.0) {
+        if (a_cin > 1) { clk_env = 1.0f; clk_f = a_cin == 5 ? 1568.0f : 1047.0f; clk_ph = 0.0f; a_cin_s += 60.0 / (S.h.bpm >= 40.0f ? S.h.bpm : 100.0f) * SR; a_cin--; }
+        else { a_cin = 0; a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); running = 1; }
+      }
+    }
+    /* IDLE (29 Nov): stopped, nothing sounding, nothing listening, the tails out – silence, and nothing worked out for it */
+    if (!running && !a_cin && !gx_go && fx_q >= (int)(6.0f * SR) && !pend_n && clk_env <= 0.0005f && !PV.on
+        && !LV.on && !LV2.on && RS.state != RS_REC && CT.state == CT_IDLE && XP.state != XP_REC && !xm_run && xm_wait < 0 && !XM_REQ) {
+      int quiet = 1;
+      for (int i = 0; i < OF_LAYERS && quiet; i++) if (S.L[i].role && lq_n[i] < 4800) quiet = 0;
+      for (int i = 0; i < SPV_N && quiet; i++) if (SPV[i].on) quiet = 0;
+      for (int i = 0; i < OF_VOICES && quiet; i++) if (V[i].active) quiet = 0;   /* (a key played just now: this block, not the next) */
+      for (int i = 0; i < OF_DVOICES && quiet; i++) if (DV[i].active) quiet = 0;
+      if (quiet) {
+        for (int k = 0; k < m; k++) { out_l[s0 + k] = out_r[s0 + k] = 0.0f; if (a_cue_ok) cue_l[s0 + k] = cue_r[s0 + k] = 0.0f; }
+        { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) for (int k = 0; k < m; k++) gr_tick(gsrc[s0 + k]); }   /* (the tuner still listens) */
+        a_idle_n += m; continue;
+      }
+    }
     double sub_pos = a_pos; int sub_run = running;
     int xp_on = XP.state == XP_REC;
     /* the sequencer: every step boundary inside this sub-block */
@@ -1362,11 +1550,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       double end = a_pos + m / (double)sps;
       while (a_next < end) {
         int step = ((a_next % OF_CYCLE) + OF_CYCLE) % OF_CYCLE;
+        if (step % g_bl == 0 && gx_state == 1 && (double)a_next >= gx_t0 + gx_bars * g_bl - 0.001) { gx_go = 1; break; }   /* XFADE: out done – the switch, before this bar */
+        if (step % g_bl == 0 && S.free) free_hold();      /* (FREE: the one chord, every bar) */
         if (step % g_bl == 0) {                              /* patterns: the song moves on at the bar line */
           if (pt_bar_line(step)) {
             a_pt_new = 1; for (int i = 0; i < OF_LAYERS; i++) a_dirty[i] = 0; if (rc_state == RQ_REC && a_started) rc_stop(); publish_session();   /* (another pattern: REC ends) */
             if (pt_mt_new) {                                   /* another METER: its bar 1 here, the cycle counted from here */
-              double sh = (double)a_next; a_pos -= sh; end -= sh; a_org += sh; a_next = 0; pt_off = 0; step = 0; pt_mt_new = 0;
+              double sh = (double)a_next; a_pos -= sh; end -= sh; a_org += sh; a_next = 0; gx_t0 -= sh; pt_off = 0; step = 0; pt_mt_new = 0;
             }
           }
           if (pt_stop_now) {                                  /* the song's end: the band stops here */
@@ -1420,13 +1610,17 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         a_next++;
       }
       a_pos = end;
-      if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; }
+      if (a_pos >= OF_CYCLE) { a_pos -= OF_CYCLE; a_next -= OF_CYCLE; gx_t0 -= OF_CYCLE; }   /* (XFADE's start moves with it) */
       { double rp = a_pos - pt_off; if (rp < 0) rp += OF_CYCLE; PUB.step = (int32_t)rp; }   /* the pattern's own step */
     } else PUB.step = -1;
 
     /* pending notes whose time has come */
     for (int i = 0; i < pend_n; ) {
       if (pend[i].delay < m && pend[i].layer == PEND_PUMP) { pump_env = 1.0f; pend[i] = pend[--pend_n]; continue; }   /* a muted kick: the pump alone */
+      if (pend[i].delay < m && S.L[pend[i].layer % OF_LAYERS].byhand == 1) { pend[i] = pend[--pend_n]; continue; }   /* (BY HAND: not its steps) */
+      if (pend[i].delay < m && S.L[pend[i].layer % OF_LAYERS].role == R_AUDIO) {   /* ON STEPS: a step plays the sample once, to its end (its note: the pitch, C4 as it is) */
+        if (S.L[pend[i].layer % OF_LAYERS].byhand == 2) spv_on(pend[i].layer, SX_KEY, pend[i].note, pend[i].vel / 127.0f);
+        pend[i] = pend[--pend_n]; continue; }
       if (pend[i].delay < m) {
         voice_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, 0);
         if (!S.L[pend[i].layer].mute) midi_note_on(pend[i].layer, pend[i].note, pend[i].vel / 127.0f, pend[i].gate, s0 + (int)pend[i].delay);
@@ -1471,12 +1665,32 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     /* the voices, into their layers */
     for (int i = 0; i < OF_LAYERS; i++) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f;
     int lv_on = LV.on && S.L[LV.slot].role == R_INPUT, lv_slot = LV.slot, lv_st = LV.mode == 2;
-    if (lv_on) live_tick(in, in2, s0, m, lbuf[lv_slot]);
-    if (LV2.on && S.L[LV2.slot].role == R_INPUT && !(lv_on && LV2.slot == lv_slot)) live2_tick(in, in2, s0, m, lbuf[LV2.slot]);   /* LIVE 2 */
+    spv_mix(lbuf, m);                                     /* a sample by hand: the pads' effects, the keys (of_spad.h) */
+    if (lv_on) {
+      live_tick(in, in2, s0, m, lbuf[lv_slot]);
+      const float *src = LV.mode == 1 ? in2 : in;           /* FEEDBACK on the INPUT too (26 Nov): heard on the jack, the lane turned down */
+      if (src) for (int k = 0; k < m; k++) lbuf[lv_slot][k] *= fb_tick(&FBS[1], src[s0 + k]);
+    }
+    if (LV2.on && S.L[LV2.slot].role == R_INPUT && !(lv_on && LV2.slot == lv_slot)) {   /* LIVE 2 */
+      live2_tick(in, in2, s0, m, lbuf[LV2.slot]);
+      const float *src = LV2.mode == 1 ? in2 : in;
+      if (src) for (int k = 0; k < m; k++) lbuf[LV2.slot][k] *= fb_tick(&FBS[2], src[s0 + k]);
+    }
+    if (a_mon_lane >= 0 && S.L[a_mon_lane].role && !lv_on && !(LV2.on && S.L[LV2.slot].role == R_INPUT)) {   /* the open line (an input lane
+                                                            already lets you hear the input: not twice) – through the lane: its level, mute, place */
+      const float *src = a_mon_in ? in2 : in;
+      if (src) for (int k = 0; k < m; k++) lbuf[a_mon_lane][k] += src[s0 + k] * fb_tick(&FBS[0], src[s0 + k]);   /* (the FEEDBACK guard on it) */
+    }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_AUDIO) {
       of_layer *al = &S.L[i];
-      if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, lbuf[i], m, rp, sps); }
+      static float au_b[OF_SUB], sp_b[OF_SUB];             /* the loop and the pads apart: each its own pitch (29 Nov) */
+      for (int k = 0; k < m; k++) au_b[k] = sp_b[k] = 0.0f;
+      if (sub_run) { double rp = sub_pos - pt_off; if (rp < 0) rp += OF_CYCLE; au_render(al, au_b, m, rp, sps); }
       float src_bpm = al->smp_src ? al->loop_bpm : AU[al->au % AU_SLOTS].bpm;
+      float r = tape_ratio(al, bpm, src_bpm), tn = al->tp_keep ? vd_exp2(al->tp_pitch / 12.0f) : 1.0f;   /* (TUNE PITCH ONLY) */
+      tape_shift(i * 2, au_b, m, tn / (r > 0.0f ? r : 1.0f));   /* the loop: its pitch at any tempo */
+      spv_lane(i, sp_b, m); tape_shift(i * 2 + 1, sp_b, m, tn);
+      for (int k = 0; k < m; k++) lbuf[i][k] += au_b[k] + sp_b[k];
       tape_fx(al, lbuf[i], m, bpm, src_bpm);
     }
     int nv = 0, nfm = 0, nd = 0;
@@ -1582,10 +1796,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float gs[OF_LAYERS];
     float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS];
     int any_cue = 0;
+    uint8_t lq[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
       const of_layer *ly = &S.L[i];
       float ex = 1.0f - ly->expr_cut;
-      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
+      float g = ly->role ? ly->level * ly->level * 1.4f * ex * ex * lf_gain[i] * df_gain[i] * df_lf[i] * pt_xfade_gain(ly, seg_p) * gx_gain(ly) : 0.0f;   /* (an LFO on LEVEL; a DROP; LIVE's fade; a SEGUE) */
       cg[i] = (a_cue_ok && ly->cue) ? g : 0.0f;
       if (cg[i] > 0.0f) any_cue = 1;
       if (any_solo && !ly->solo) g = 0.0f;
@@ -1603,8 +1818,13 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float a = (ly->pan + 1.0f) * 0.125f;                    /* 0 .. 0.25 turn: equal power (the stereo input) */
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
       gs[i] = g;                                              /* the mono layers go through Siren Space */
-      if (ly->role) sp_prepare(i, ly, sub_pos);
+      if (ly->role && (lq_n[i] < 4800 || (sp_w & 255) < m)) sp_prepare(i, ly, sub_pos);   /* (QUIET: every 256 samples – the SPACE page still follows) */
       rs[i] = g * (ly->rev + SPC[i].rs); pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
+      /* QUIET (29 Nov): a lane under -100 dB for 100 ms is silence – not placed, widened or sent, sample by sample, for
+         nothing (stopped, the band was nearly as busy as playing). Its tails are long gone by then. */
+      { float pk = 0.0f; for (int k = 0; k < m; k++) { float v = vd_absf(lbuf[i][k]); if (v > pk) pk = v; }
+        if (pk < 1e-5f) { if (lq_n[i] < 4800) lq_n[i] += m; } else lq_n[i] = 0;
+        lq[i] = lq_n[i] >= 4800; if (lq[i]) for (int k = 0; k < m; k++) lbuf[i][k] = 0.0f; }
     }
     lfo_restore();
     for (int i = 0; i < OF_LAYERS; i++) { PUB.lfo_v[i][0] = lf_out[i][0]; PUB.lfo_v[i][1] = lf_out[i][1]; }
@@ -1619,6 +1839,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float d1 = (0.0085f + 0.0030f * vd_sin(en_ph)) * SR, d2 = (0.0125f + 0.0030f * vd_sin(en_ph + 0.37f)) * SR;
       float cu = 0.0f;
       for (int i = 0; i < OF_LAYERS; i++) {
+        if (lq[i]) continue;                                   /* (QUIET) */
         float x = lbuf[i][k];
         if (!(x - x == 0.0f)) x = lbuf[i][k] = 0.0f;              /* a layer gone wild (NaN, infinite): silent, not the room too */
         else if (vd_absf(x) > 8.0f) x = x > 0.0f ? 8.0f : -8.0f;     /* (and nothing past +18 dB into the sends) */
@@ -1655,16 +1876,23 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (++sp_w >= SP_D) sp_w = 0;
       pump_env = pump_env > pump_c ? pump_env - pump_c : 0.0f;
       float dlo_l, dlo_r;
-      delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
-      float rl, rr;
-      reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
+      /* QUIET (29 Nov): nothing into the delay and the room for 6 s – their tails long under -100 dB – they rest, and the
+         master with them while it is silent (a stopped band cost nearly what a playing one did) */
+      if (vd_absf(send) + vd_absf(sendr) + vd_absf(dsend) > 1e-6f) fx_q = 0; else if (fx_q < 6 * 48000) fx_q++;
+      int fx_rest = fx_q >= (int)(6.0f * SR);
+      float rl = 0.0f, rr = 0.0f;
+      if (fx_rest) dlo_l = dlo_r = 0.0f;
+      else {
+        delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
+        reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
+      }
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
       if (!a_cue_ok) { L += pv; R += pv; }
       float click = ct_tick(in, in2, s0 + k);
       df_frame(&L, &R);                                   /* DROP / FILL: riser, sweep, beat repeat, tape stop */
-      master_tick(&L, &R);
+      if (!(fx_rest && L == 0.0f && R == 0.0f)) master_tick(&L, &R);
       { static float mg = 1.0f; float t = S.mvol >= 200 ? 0.0f : vd_exp2(S.mvol * -0.5f * 0.16609640f); mg += (t - mg) * 0.002f; L *= mg; R *= mg; }   /* the master volume, after the bus (glides: no zipper) */
       if (xp_on) xp_frame(xfl, xfr, L, R);
       if (RS.state == RS_REC) rs_tick(RS.layer < OF_LAYERS ? lbuf[RS.layer][k] : (L + R) * 0.5f);
@@ -1691,7 +1919,10 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     }
     PUB.voices = (uint8_t)(nv + nfm);
     PUB.load = (0.0035f * nv + 0.0050f * nfm + 0.0012f * nd + 0.015f) / 0.25f;
+    a_work_n += m;
   }
+  if (a_idle_n && !a_work_n) PUB.load = 0.0f;            /* (IDLE: resting – the LOAD bar says so) */
+  a_idle_n = a_work_n = 0;
   PUB.playing = (uint8_t)running;
   PUB.bpm = bpm;
   a_clock += (uint64_t)frames;
@@ -1719,12 +1950,13 @@ static void pd_load(void);
 static void ss_resume(void);
 static void st_init(void);                                /* (of_stage.h) */
 static void theme_load(void);                             /* (of_ui.h) */
+static void sxp_load(void);                               /* (of_ui.h: SAMPLE PADS) */
 static void xmas_init(void);                              /* (of_xmasui.h) */
 void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
-  theme_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  theme_load(); sxp_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
   vibe_play_keys(0);                                     /* PLAY KEYS: Overfall's own – the groove's key and scale, all thirteen (of_ui.h) */
   vf_shift_walk(1);                                      /* SHIFT + DATA walks it too (an MPK mini's knob) */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */

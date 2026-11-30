@@ -532,21 +532,63 @@ static void gen_nm_guitar(of_layer *ly, int bar)
     if (open) step_add(&b[s], n + 12, ve - 6, len);
   }
 }
+/* ---- the drums' variety (27 Nov): every GENERATE (a new seed) picks per element – kick figure, hats, a percussion
+ * voice, the fill – one of several, each still the style's; the same in every bar of that take */
+static int dvar(const of_layer *ly, int k, int n) { uint32_t h = (ly->seed ^ ((uint32_t)k * 0x9E3779B9u)) * 2654435761u; h ^= h >> 15; return (int)((h >> 8) % (uint32_t)n); }
+/* the hats: 0 sixteenths, accents on the eighths; 1 eighths; 2 "x.xx"; 3 the offbeats and a pickup; 4 the ride in eighths */
+static void dr_hats(of_step *b, int v, int ve, uint32_t *r, int skip_off)
+{
+  for (int s = 0; s < 16; s++) {
+    if (skip_off && s % 4 == 2) continue;               /* (the open hat's place) */
+    int on = 0, acc = s % 2 == 0;
+    switch (v) { case 0: on = 1; break; case 1: on = s % 2 == 0; break; case 2: on = s % 4 != 1; break; case 3: on = s % 4 == 2 || s % 4 == 3; acc = s % 4 == 2; break; default: on = s % 2 == 0; break; }
+    if (on) step_add(&b[s], v == 4 ? 51 : 42, acc ? ve - (v == 4 ? 22 : 24) : ve - 40 + of_ri(r, 8), 2);
+  }
+}
+/* a percussion voice over it: 0 none, 1 a soft shaker in sixteenths, 2 rims on the "a"s, 3 a rim and clap answer */
+static void dr_perc(of_step *b, int v, int ve, uint32_t *r)
+{
+  if (v == 1) for (int s = 0; s < 16; s++) step_add(&b[s], 70, (s % 2 ? ve - 52 : ve - 44) + of_ri(r, 6), 2);
+  else if (v == 2) { step_add(&b[3], 37, ve - 30, 2); step_add(&b[11], 37, ve - 30, 2); if (of_rf(r) < 0.5f) step_add(&b[14], 37, ve - 36, 2); }
+  else if (v == 3) { step_add(&b[7], 37, ve - 26, 2); step_add(&b[10], 37, ve - 30, 2); step_add(&b[15], 39, ve - 28, 2); }
+}
+/* the last bar's fill: 0 snare sixteenths rising, 1 toms down, 2 snare and kick, 3 a snare triplet-ish run into the tom,
+   4 a stop (the hats out on the last beat) */
+static void dr_fill(of_step *b, int v, int ve, uint32_t *r)
+{
+  switch (v) {
+  case 0: for (int s = 12; s < 16; s++) { b[s].n = 0; step_add(&b[s], 38, ve - 26 + (s - 12) * 8, 2); } break;
+  case 1: { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) { b[s].n = 0; step_add(&b[s], T[s - 12], ve - 4, 3); } break; }
+  case 2: b[14].n = 0; b[15].n = 0; step_add(&b[13], 38, ve - 12, 2); step_add(&b[14], 38, ve - 4, 2); step_add(&b[15], 36, ve, 3); break;
+  case 3: for (int s = 13; s < 16; s++) { b[s].n = 0; step_add(&b[s], s == 15 ? 45 : 38, ve - 14 + (s - 13) * 6, 2); } break;
+  default: for (int s = 12; s < 16; s++) for (int j = 0; j < b[s].n; ) { if (b[s].note[j] == 42 || b[s].note[j] == 46 || b[s].note[j] == 51) { b[s].note[j] = b[s].note[b[s].n - 1]; b[s].n--; } else j++; } break;
+  }
+  (void)r;
+}
 static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 {
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
   of_step *b = &ly->part[bar * OF_STEPS];
   int ve = (int)(70 + 50 * e), last = bar == OF_BARS - 1;
   switch (ds) {
-  case DS_FOUR: case DS_DISCO: case DS_SPARSE:
+  case DS_FOUR: case DS_DISCO: case DS_SPARSE: {
     for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ds == DS_SPARSE ? ve - 15 : ve + 8, 4);
-    if (ds != DS_SPARSE) { step_add(&b[4], ds == DS_DISCO ? 38 : 39, ve, 4); step_add(&b[12], ds == DS_DISCO ? 38 : 39, ve, 4); }
+    { int xk = dvar(ly, 1, 4); static const uint8_t XK[4] = { 255, 14, 7, 15 };   /* (27 Nov) an extra kick, or none */
+      if (XK[xk] < 16 && ds != DS_SPARSE) step_add(&b[XK[xk]], 36, ve - 12, 3); }
+    if (ds != DS_SPARSE) {
+      int bb = dvar(ly, 2, 4);                            /* the backbeat: clap, snare, both, clap with a snare pickup */
+      int n1 = ds == DS_DISCO ? 38 : (bb == 1 ? 38 : 39);
+      step_add(&b[4], n1, ve, 4); step_add(&b[12], n1, ve, 4);
+      if (bb == 2) { step_add(&b[4], n1 == 38 ? 39 : 38, ve - 10, 4); step_add(&b[12], n1 == 38 ? 39 : 38, ve - 10, 4); }
+      if (bb == 3) step_add(&b[15], 38, ve - 24, 2);
+    }
     else for (int s = 6; s < 16; s += 8) if (of_rf(r) < 0.5f + cx * 0.4f) step_add(&b[s], 37, ve - 25, 2);
     for (int s = 2; s < 16; s += 4) step_add(&b[s], 46, ds == DS_SPARSE ? ve - 35 : ve - 18, 6);
-    if (ds == DS_DISCO || dn > 0.45f) for (int s = 0; s < 16; s++) if (s % 4 != 2) step_add(&b[s], 42, (s % 2 == 0) ? ve - 28 : ve - 42 + of_ri(r, 8), 2);
-    if (ds == DS_SPARSE && dn > 0.3f) for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2);
-    if (last && cx > 0.5f && ds != DS_SPARSE) for (int s = 12; s < 16; s++) if (of_rf(r) < 0.35f + cx * 0.4f) step_add(&b[s], 38, ve - 20 + s * 2, 2);
-    break;
+    if (ds == DS_DISCO || dn > 0.45f) dr_hats(b, ds == DS_DISCO ? (dvar(ly, 3, 2) ? 0 : 2) : dvar(ly, 3, 4), ve + 4, r, 1);
+    if (ds == DS_SPARSE && dn > 0.3f) { for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2); }
+    else if (ds != DS_SPARSE && dn > 0.3f) dr_perc(b, dvar(ly, 4, 4), ve, r);
+    if (last && cx > 0.4f && ds != DS_SPARSE) dr_fill(b, dvar(ly, 5, 5), ve, r);
+    break; }
   case DS_METAL: {                                       /* NU-METAL: the kick on the riff, the snare on two and four (half time:
                                                             three) – slow or calm: half time; loud: the ride and the crash */
     int half = nm_ballad() || e < 0.4f;
@@ -560,21 +602,24 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     if (last && cx > 0.35f) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) step_add(&b[s], T[s - 12], ve - 6, 3); }
     break; }
   case DS_BREAK: case DS_DNB: {
-    static const uint8_t K[3][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 3, 10, 255 } };
-    const uint8_t *k = K[ds == DS_DNB ? 0 : (ly->seed >> 3) % 3];
+    static const uint8_t K[6][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 3, 10, 255 }, { 0, 2, 10, 255 }, { 0, 8, 10, 255 }, { 0, 6, 11, 255 } };
+    static const uint8_t KD[4][4] = { { 0, 10, 255, 255 }, { 0, 10, 13, 255 }, { 0, 3, 10, 255 }, { 0, 6, 10, 255 } };   /* (27 Nov: the two-step's ways) */
+    const uint8_t *k = ds == DS_DNB ? KD[dvar(ly, 1, 4)] : K[dvar(ly, 1, 6)];
     for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 6, 4);
     if (ds == DS_DNB && (bar & 1) && of_rf(r) < 0.5f) step_add(&b[6], 36, ve - 10, 3);
     step_add(&b[4], 38, ve + 4, 4); step_add(&b[12], 38, ve + 4, 4);
     for (int s = 0; s < 16; s += (ds == DS_DNB || dn > 0.6f) ? 1 : 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 15 : ve - 35 + of_ri(r, 10), 2);
-    for (int s = 7; s < 16; s += 8) if (of_rf(r) < cx * 0.7f) step_add(&b[s], 38, 30 + of_ri(r, 12), 2);   /* ghosts */
-    if (last && cx > 0.45f) for (int s = 13; s < 16; s++) if (of_rf(r) < 0.5f) step_add(&b[s], 38, ve - 15, 2);
+    { static const uint8_t G[3][2] = { { 7, 15 }, { 9, 14 }, { 3, 11 } }; const uint8_t *g = G[dvar(ly, 2, 3)];   /* ghosts, where this take puts them */
+      for (int j = 0; j < 2; j++) if (of_rf(r) < cx * 0.7f) step_add(&b[g[j]], 38, 30 + of_ri(r, 12), 2); }
+    if (dn > 0.3f) dr_perc(b, dvar(ly, 4, 4), ve, r);
+    if (last && cx > 0.4f) dr_fill(b, dvar(ly, 5, 5), ve, r);
     break; }
   case DS_80S:
-    step_add(&b[0], 36, ve + 8, 4); step_add(&b[8], 36, ve + 4, 4);
-    if (e > 0.5f && (ly->seed & 2)) step_add(&b[6], 36, ve - 6, 4);
+    { static const uint8_t K[4][3] = { { 0, 8, 255 }, { 0, 6, 8 }, { 0, 8, 10 }, { 0, 3, 8 } }; const uint8_t *k = K[dvar(ly, 1, 4)];   /* (27 Nov) */
+      for (int j = 0; j < 3; j++) if (k[j] < 16 && (j == 0 || k[j] == 8 || e > 0.4f)) step_add(&b[k[j]], 36, k[j] % 8 ? ve - 6 : ve + 6, 4); }
     step_add(&b[4], 38, ve + 12, 6); step_add(&b[12], 38, ve + 12, 6);
-    for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 0) ? ve - 22 : ve - 32, 2);
-    if (last) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) { b[s].n = 0; step_add(&b[s], T[s - 12], ve, 4); } }
+    dr_hats(b, dvar(ly, 3, 2) ? 1 : 2, ve, r, 0);
+    if (last) dr_fill(b, dvar(ly, 5, 2) ? 1 : 0, ve + 4, r);
     break;
   case DS_LATIN: {
     static const uint8_t CLAVE[5] = { 0, 3, 6, 10, 12 };   /* son clave, 3-2, in a bar */
@@ -699,26 +744,29 @@ static void gen_drums(of_layer *ly, int bar, uint32_t *r)
   of_step *b = &ly->part[bar * OF_STEPS];
   int ve = (int)(70 + 50 * e);
   /* kick */
-  if (e > 0.55f) { for (int s = 0; s < 16; s += 4) step_add(&b[s], 36, ve + 8, 4); }
-  else {
-    static const uint8_t K[][4] = { { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 8, 255, 255 }, { 0, 6, 8, 14 } };
-    const uint8_t *k = K[(var_seed(ly) >> 3) % 4];
-    for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, ve + 8, 4);
-  }
-  /* backbeat: snare or clap */
-  int bb = (var_seed(ly) & 1) ? 39 : 38;
-  step_add(&b[4], bb, ve, 4); step_add(&b[12], bb, ve, 4);
+  /* the kick (27 Nov: 10 figures, and four on the floor among them – every GENERATE its own) */
+  { static const uint8_t K[10][4] = { { 0, 4, 8, 12 }, { 0, 10, 255, 255 }, { 0, 7, 10, 255 }, { 0, 8, 255, 255 }, { 0, 6, 8, 14 },
+                                      { 0, 3, 8, 10 }, { 0, 8, 11, 255 }, { 0, 6, 10, 255 }, { 0, 2, 8, 10 }, { 0, 4, 8, 12 } };
+    int kv = e > 0.7f ? (dvar(ly, 1, 3) ? 0 : 9) : dvar(ly, 1, 10);
+    const uint8_t *k = K[kv];
+    for (int i = 0; i < 4; i++) if (k[i] < 16) step_add(&b[k[i]], 36, k[i] % 4 ? ve - 4 : ve + 8, 4);
+    if (kv == 9) step_add(&b[14], 36, ve - 12, 3); }
+  /* the backbeat: snare, clap, both, or the snare with a pickup */
+  { int bv = dvar(ly, 2, 4), bb = bv == 1 ? 39 : 38;
+    step_add(&b[4], bb, ve, 4); step_add(&b[12], bb, ve, 4);
+    if (bv == 2) { step_add(&b[4], 39, ve - 10, 4); step_add(&b[12], 39, ve - 10, 4); }
+    if (bv == 3) step_add(&b[15], 38, ve - 22, 2); }
   /* ghosts */
   for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn * cx * 0.35f) step_add(&b[s], 38, 34 + of_ri(r, 14), 2);
-  /* hats */
-  if (dn < 0.35f) { for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, (s % 4 == 2) ? ve - 10 : ve - 30, 2); }
-  else for (int s = 0; s < 16; s++) step_add(&b[s], 42, (s % 2 == 0) ? ve - 18 : ve - 42 + of_ri(r, 10), 2);
-  if (e > 0.6f && (var_seed(ly) & 4)) for (int s = 2; s < 16; s += 4) { b[s].n = 0; step_add(&b[s], 46, ve - 20, 6); }
-  /* a fill at the end of the last bar */
-  if (bar == OF_BARS - 1 && cx > 0.4f) {
-    static const uint8_t F[] = { 47, 47, 45, 41 };
-    for (int s = 12; s < 16; s++) if (of_rf(r) < 0.4f + cx * 0.5f) step_add(&b[s], F[s - 12], ve - 10, 3);
-  }
+  /* the hats, the way this take has them; quiet: eighths at most */
+  { int hv = dvar(ly, 3, 5); if (dn < 0.35f && (hv == 0 || hv == 2)) hv = 1;
+    int open = e > 0.5f && dvar(ly, 6, 2) && hv != 4;
+    dr_hats(b, hv, ve + 6, r, open);
+    if (open) for (int s = 2; s < 16; s += 4) step_add(&b[s], 46, ve - 20, 6); }
+  /* a percussion voice */
+  if (dn > 0.3f) dr_perc(b, dvar(ly, 4, 4), ve, r);
+  /* the fill at the end of the last bar */
+  if (bar == OF_BARS - 1 && cx > 0.4f) dr_fill(b, dvar(ly, 5, 5), ve, r);
 }
 
 /* ---- the percussion's own (24 Nov): CONGAS (a tumbao: the muted high one on the beats, the slap on the backbeat, the
@@ -1135,32 +1183,44 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     if (ds == DS_SPARSE) { if (i == 0) step_add(&b[0], 36, ve - 15, 4); continue; }
     if (four || ((f->kick >> i) & 1)) step_add(&b[f->at[i]], 36, ve + 8, 4);
   }
-  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && ((var_seed(ly) >> 3) & 1))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
+  if ((ds == DS_BREAK || ds == DS_DNB || (ds == DS_AUTO && !four && dvar(ly, 1, 2))) && nb > 1) {   /* a kick pushed onto a beat's last pulse */
     int kb = 0; for (int i = 1; i < nb && !kb; i++) if ((f->kick >> i) & 1) kb = i;
     step_add(&b[fr_lp(f, kb ? kb : nb > 2 ? nb - 2 : 0)], 36, ve, 4);
   }
-  /* the backbeat */
-  int bb = ds == DS_DISCO ? 38 : (var_seed(ly) & 1) ? 39 : 38;
+  if (ds != DS_SPARSE && nb > 2) { int xb = dvar(ly, 7, nb + 2); if (xb < nb) step_add(&b[fr_lp(f, xb)], 36, ve - 12, 3); }   /* (27 Nov) an extra kick, this take's – or none */
+  /* the backbeat: snare, clap, both (27 Nov: every take its own) */
+  int bv = dvar(ly, 2, 3), bb = ds == DS_DISCO ? 38 : bv == 1 ? 39 : 38;
   for (int i = 0; i < nb; i++) {
     if (ds == DS_SPARSE) break;
     if (waltz && i > 0) { step_add(&b[f->at[i]], bb, ve - 18, 4); continue; }
-    if ((f->snare >> i) & 1) step_add(&b[f->at[i]], bb, ds == DS_80S ? ve + 12 : ve, ds == DS_80S ? 6 : 4);
+    if ((f->snare >> i) & 1) { step_add(&b[f->at[i]], bb, ds == DS_80S ? ve + 12 : ve, ds == DS_80S ? 6 : 4); if (bv == 2 && ds != DS_DISCO) step_add(&b[f->at[i]], 39, ve - 10, 4); }
   }
   if (ds == DS_SPARSE) for (int i = 0; i < nb; i++) if (of_rf(r) < 0.5f + cx * 0.4f) step_add(&b[fr_lp(f, i)], 37, ve - 25, 2);
   /* ghosts between the pulses */
   for (int s = 1; s < W; s++) if (f->kind[s] == 0 && of_rf(r) < dn * cx * 0.35f) step_add(&b[s], 38, 34 + of_ri(r, 14), 2);
   /* the hats: every step, every pulse, or the shuffle's ding-a */
   int every = ds == DS_DNB || ds == DS_DISCO || dn > (ds == DS_AUTO ? 0.35f : 0.6f);
+  int hv = ds == DS_DNB || ds == DS_DISCO ? 0 : dvar(ly, 3, 4);   /* (27 Nov) the hats: as it was, the pulses only, the offbeat pulses, the ride */
+  if (hv == 1 || hv == 3) every = 0;
   for (int s = 0; s < W; s++) {
     int k = f->kind[s];
     if (!every && !k) continue;
+    if (hv == 2 && k == 2) continue;
+    if (hv == 3) { if (k) step_add(&b[s], 51, k == 2 ? ve - 20 : ve - 30, 2); continue; }
     if (f->trip && !every && k == 1) { int i = 0; while (i + 1 < nb && f->at[i + 1] <= s) i++; if (s != fr_lp(f, i)) continue; }   /* (a shuffle) */
     step_add(&b[s], 42, k == 2 ? ve - 18 : k == 1 ? ve - 26 : ve - 42 + of_ri(r, 10), 2);
   }
   if ((ds == DS_FOUR || ds == DS_DISCO || (e > 0.6f && (var_seed(ly) & 4))) && ds != DS_SPARSE)
     for (int i = 0; i < nb; i++) { of_step *st = &b[fr_lp(f, i)]; if (st->hand) continue; if (st->n == 1 && st->note[0] == 42) st->n = 0; step_add(st, 46, ve - 20, 6); }
-  /* a fill on the last beat of the last bar: a run down the toms (80S: always) */
-  if (fill || (last && ds == DS_80S)) {
+  /* a percussion voice (27 Nov): none, a soft shaker on the steps between, rims on the beats' last pulses */
+  if (dn > 0.3f && ds != DS_SPARSE) { int pv = dvar(ly, 4, 3);
+    if (pv == 1) for (int s = 0; s < W; s++) { if (f->kind[s] != 2) step_add(&b[s], 70, ve - 48 + of_ri(r, 6), 2); }
+    else if (pv == 2) for (int i = 1; i < nb; i += 2) step_add(&b[fr_lp(f, i)], 37, ve - 28, 2); }
+  /* a fill on the last beat of the last bar (27 Nov: this take's – the toms down, a snare run, a stop; 80S: the toms) */
+  int fv = ds == DS_80S ? 0 : dvar(ly, 5, 3);
+  if (fill && fv == 1) { int a = f->at[lb]; for (int s = a; s < W; s++) { if (b[s].hand) continue; b[s].n = 0; step_add(&b[s], 38, ve - 26 + (s - a) * 24 / (W - a), 2); } }
+  else if (fill && fv == 2) { int a = f->at[lb]; for (int s = a; s < W; s++) for (int j = 0; j < b[s].n; ) { int n = b[s].note[j]; if (!b[s].hand && (n == 42 || n == 46 || n == 51 || n == 70)) { b[s].note[j] = b[s].note[b[s].n - 1]; b[s].n--; } else j++; } }
+  else if (fill || (last && ds == DS_80S)) {
     static const uint8_t T[6] = { 48, 48, 47, 45, 43, 41 };
     int a = f->at[lb], n = W - a;
     for (int s = a; s < W; s++) if (ds == DS_80S || of_rf(r) < 0.4f + cx * 0.5f) { of_step *st = &b[s]; if (st->hand) continue; if (ds == DS_80S) st->n = 0; step_add(st, T[(s - a) * 6 / n], ve - 10 + (s - a) * 3, 3); }
@@ -1488,6 +1548,8 @@ static void gen_layer_w(int li)
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
   if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO || ly->comp == LC_ANSWER) return;   /* (ANSWERS: what it heard) */
+  if (ly->role == R_PAD && !ly->tie_set) { ly->tie = (uint8_t)((ly->seed >> 9) % 100 < (amb() ? 90u : 60u)); ly->tie_set = 1; }   /* TIE: a pad often
+                                                            holds the notes chords share – chosen once; after that it stays (yours or this) */
   if (gr_classic(ly)) { gen_layer16(li); return; }
   if (fr_make(rt, &f)) { fg_layer(li, &f); return; }
   gr_begin(ly);

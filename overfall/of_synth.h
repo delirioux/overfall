@@ -351,6 +351,7 @@ static float pump_env;                 /* PUMP: 1 at a kick, falls straight to 0
 static void voice_on(int layer, int note, float vel, int32_t gate_samples, int held)
 {
   of_layer *ly = &S.L[layer];
+  if (layer < OF_LAYERS) PUB.hits[layer]++;              /* (a note: its pad flashes) */
   if ((ly->role == R_DRUMS || ly->patch.engine == E_DRUM) && drum_type(note) == D_KICK) pump_env = 1.0f;   /* PUMP: any kick – the drum synth's or a sample kit's */
   if (ly->patch.engine == E_DRUM) { drum_on(layer, note, vel); return; }
   if (ly->patch.engine == E_PHYS && pm_nature(ly->patch.p.pm.type)) {   /* nature: one voice a layer, the next note takes it over */
@@ -364,7 +365,15 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     }
   }
   /* mono roles reuse their own voice (legato); else a free voice, else the quietest in release, else the oldest */
-  int mono = ly->voices == 2 || (ly->voices != 1 && (ly->role == R_BASS || ly->role == R_LEAD || ly->role == R_TAKE));   /* VOICES */
+  int mono = ly->voices == 2 || (ly->voices != 1 && (ly->role == R_BASS || ly->role == R_LEAD));   /* VOICES (a TAKE plays as it is written: overdubbed notes sound together, 26 Nov) */
+  if (ly->tie && !mono && !held) for (int i = 0; i < OF_VOICES; i++) {   /* TIE (26 Nov): the next chord shares this note – it sounds on */
+    of_voice *v = &V[i];
+    if (!v->active || v->layer != layer || v->note != note || !v->amp.stage) continue;
+    if (v->amp.stage == 3 && v->amp.level < 0.02f) continue;   /* (long gone: struck again) */
+    v->gate = gate_samples; v->age = ++voice_clock;
+    if (v->amp.stage == 3) { v->amp.stage = 2; if (v->fenv.stage == 3) v->fenv.stage = 2; }   /* (just let go: back to its sustain, no new attack) */
+    return;
+  }
   int best = -1;
   if (mono) for (int i = 0; i < OF_VOICES; i++) if (V[i].active && V[i].layer == layer) { best = i; break; }
   if (best < 0) for (int i = 0; i < OF_VOICES; i++) if (!V[i].active) { best = i; break; }
@@ -510,16 +519,16 @@ static void drum_on(int layer, int note, float vel)
     d->kind = (uint8_t)muted;
     d->f0 = (type == D_CONGAHI ? 330.0f : 220.0f) * tune;
     d->c1 = vd_coef(muted ? 0.045f : type == D_CONGAHI ? 0.17f : 0.24f, SR); d->c2 = vd_coef(muted ? 0.012f : 0.006f, SR); d->cp = vd_coef(0.012f, SR);
-    vd_svf_set(&d->fc, muted ? 2200.0f : 1500.0f, 1.0f, SR); d->gain = 0.4f;   /* (measured: under the kick, as a tom in a fill) */
+    vd_svf_set(&d->fc, muted ? 2200.0f : 1500.0f, 1.0f, SR); d->gain = 0.5f;   /* (measured: under the kick, as a tom in a fill; 27 Nov +2 dB) */
     break;
   case D_COWBELL:                                        /* two squares a fifth-ish apart through a band (the drum machine's) */
-    d->f0 = tune; d->c1 = vd_coef(0.035f, SR); d->c2 = vd_coef(0.22f, SR); vd_svf_set(&d->fc, 2600.0f, 1.8f, SR); d->gain = 0.55f;
+    d->f0 = tune; d->c1 = vd_coef(0.035f, SR); d->c2 = vd_coef(0.22f, SR); vd_svf_set(&d->fc, 2600.0f, 1.8f, SR); d->gain = 0.65f;   /* (27 Nov: +1.5 dB) */
     break;
   case D_TAMB:                                           /* jingles: bright noise in little shakes, metal over it */
-    d->f0 = tune; d->c1 = vd_coef(0.15f, SR); vd_svf_set(&d->fc, 7500.0f, 0.8f, SR); d->gain = 0.3f;
+    d->f0 = tune; d->c1 = vd_coef(0.15f, SR); vd_svf_set(&d->fc, 7500.0f, 0.8f, SR); d->gain = 0.75f;   /* (27 Nov: +8 dB – its peaks 8 dB under the other percussion's) */
     break;
   case D_CLAVE:                                          /* two hardwood sticks: one high ring, very short */
-    d->f0 = 2500.0f * tune; d->c1 = vd_coef(0.05f, SR); d->c2 = vd_coef(0.002f, SR); vd_svf_set(&d->fc, 2500.0f, 4.0f, SR); d->gain = 0.38f;
+    d->f0 = 2500.0f * tune; d->c1 = vd_coef(0.05f, SR); d->c2 = vd_coef(0.002f, SR); vd_svf_set(&d->fc, 2500.0f, 4.0f, SR); d->gain = 0.72f;   /* (27 Nov: +5.5 dB) */
     break;
   case D_TOMMID:
     d->f0 = 122.0f * tune; d->c1 = vd_coef(0.30f, SR); d->cp = vd_coef(0.08f, SR); d->c2 = vd_coef(0.01f, SR);

@@ -107,7 +107,7 @@ What the test player cannot do: files, audio takes, long sessions.
 
 ## 0.8 Polish (until 6 December)
 
-- [ ] Every page at the bigger text sizes (TAPE, TRACKER, the sample browser too): nothing cut off or overlapping
+- [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE): every page readable
 - [ ] Navigation: on every page ◀ ▶, ENTER, RETURN and DATA do what DESIGN says; no key does nothing, none jumps away
 - [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key

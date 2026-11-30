@@ -11,7 +11,7 @@
  *
  * SOUND: the engine's panel in rows of four – DATA picks the row, knobs 1-4 turn it, DATA push puts the knob 1
  * of the row back where the sound had it. ARP / GATE: F1 the arp on / off, F2 the gate on / off, F3 the next gate
- * pattern, the pads are the gate's 16 steps.
+ * pattern, F4 STEP > and F5 SET its 16 steps (the pads play, as everywhere – 29 Nov).
  *
  * HOME, pressed again and again: the controls of the page, every layer's scope, the mixer, and back.
  */
@@ -76,32 +76,56 @@ static void lane_rec(int l)
 {
   int st = CT.state;
   if (st == CT_REC || st == CT_COUNT || st == CT_WAIT) { if (u_page == PG_CATCH) return; cmd_send(C_CT_STOP, 0, 0, 0, 0.0f); return; }
-  if (l >= 0 && PUB.role[l] == R_INPUT) { c_input = in_pub(l)->mode == 1 ? 1 : 0; l = -1; }
+  if (l >= 0 && PUB.role[l] == R_INPUT) { toast("USE REC ON SAMPLE OR TAKE TRACKS: ALREADY LIVE"); return; }   /* (26 Nov: no take from here) */
   else if (l >= 0 && PUB.smp[l] < SM_MAX && PUB.engine[l] != E_GRAIN) {   /* a SAMPLE lane (a loop too): the take is its sample (25 Nov) */
-    c_target = l; c_new_lane = 0; c_lane_arm(); c_smp = 1; return;
+    c_target = l; c_new_lane = 0; c_smp = 1; c_lane_arm(); return;
   }
-  else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO LANE: REC ON HOME MAKES A NEW LANE"); return; }
+  else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO TRACK: REC ON HOME MAKES A NEW TRACK"); return; }
   else if (l >= 0 && (!PUB.role[l] || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || (PUB.engine[l] == E_SAMPLE && PUB.kit[l] < KIT_MAX))) {
-    toast("DRUMS: REC INTO A LANE THAT PLAYS NOTES"); return;
+    toast("DRUMS: REC INTO A TRACK THAT PLAYS NOTES"); return;
   }
-  if (l < 0) { int fr = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) fr = 1; if (!fr) { toast("ALL 16 LANES ARE IN USE"); return; } }
-  c_target = l; c_new_lane = l < 0;
+  if (l < 0) { int fr = 0; for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) fr = 1; if (!fr) { toast("ALL 16 TRACKS ARE IN USE"); return; } }
+  c_target = l; c_new_lane = l < 0; c_smp = 0; c_odn = 0;
   c_lane_arm();
 }
 
 /* turning INSTRUMENT on the lane page: the list of what suits the lane shows while you turn (24 Nov) */
-static int u_ipop_l = -1, u_ipop_c;
-static uint64_t u_ipop_until;
-static int ipop_on(int l) { return u_ipop_l == l && vibe_frames() < u_ipop_until; }
+/* (29 Nov) the list stays while you listen – no timeout: turn to hear each, ENTER keeps it, RETURN puts back the sound
+   you had (as it was, your edits too: SV_BACK, as PRESETS) */
+static int u_ipop_l = -1, u_ipop_c, u_ipop_was, u_ipop_wk, u_ipop_back;
+static int ipop_on(int l) { return u_ipop_l == l; }
+static void ipop_open(int l)
+{
+  if (u_ipop_l == l) return;
+  u_ipop_l = l; u_ipop_was = PUB.preset[l]; u_ipop_wk = PUB.pk[l];
+  u_ipop_back = ul_for == l; if (u_ipop_back) { VIBE_ACQUIRE(); SV_BACK = UL.patch; }
+}
+static void ipop_keep(void) { if (u_ipop_l >= 0) toast("KEPT"); u_ipop_l = -1; }
+static void ipop_back(void)
+{
+  int l = u_ipop_l; if (l < 0) return;
+  if (PUB.role[l] == R_PERC && PUB.engine[l] != E_SAMPLE) cmd_send(C_PKIND, (uint8_t)l, (uint8_t)u_ipop_wk, 0, 0.0f);
+  else if (u_ipop_back) { VIBE_RELEASE(); cmd_send(C_PATCH, (uint8_t)l, 0, 0, (float)u_ipop_was); }
+  else cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)u_ipop_was);
+  u_ipop_l = -1; toast("BACK: AS IT WAS");
+}
+static void instr_pick(int l, int c)                     /* TOUCH: that one in the INSTRUMENT list (30 Nov) */
+{
+  if (!instr_ok(l) || !ipop_on(l)) return;
+  if (PUB.role[l] == R_PERC && PUB.engine[l] != E_SAMPLE) { if (c < 1 || c >= PK_COUNT) return; cmd_send(C_PKIND, (uint8_t)l, (uint8_t)c, 0, 0.0f); u_ipop_c = c; return; }
+  if (c < 0 || c >= N_SOUND || !instr_fits(c, PUB.role[l])) return;
+  u_ipop_c = c; cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine);
+}
 static void instr_step(int l, int d)
 {
-  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO LAYER: ITS SOUND IS ON TAPE (K1)" : "A SAMPLE LAYER: ANOTHER SAMPLE WITH ADD (F1)"); return; }
+  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO TRACK: ITS SOUND IS ITS SAMPLE (K1)" : "A SAMPLE TRACK: ANOTHER SAMPLE WITH ADD (F1)"); return; }
   int role = PUB.role[l], cur = ipop_on(l) ? u_ipop_c : PUB.preset[l];   /* (turning fast: on from the one picked, not the one heard) */
   if (role == R_PERC && (PUB.engine[l] != E_SAMPLE)) {    /* PERC: the instrument in the kit (24 Nov; the kit: SOUNDS) */
     int k = ipop_on(l) ? u_ipop_c : PUB.pk[l]; if (k < 1 || k >= PK_COUNT) k = PK_SHAKER;
     k = (k - 1 + d + 6 * (PK_COUNT - 1)) % (PK_COUNT - 1) + 1;
+    if (u_page == PG_LAYER) ipop_open(l);
     cmd_send(C_PKIND, (uint8_t)l, (uint8_t)k, 0, 0.0f);
-    if (u_page == PG_LAYER) { u_ipop_l = l; u_ipop_c = k; u_ipop_until = vibe_frames() + (uint64_t)(SR * 1.5f); }
+    if (u_page == PG_LAYER) u_ipop_c = k;
     else toast(PK_UI[k]);
     return;
   }
@@ -110,7 +134,7 @@ static void instr_step(int l, int d)
     int c = ((cur + d * k) % N_SOUND + N_SOUND) % N_SOUND;
     if (instr_fits(c, role)) {
       if (u_page == PG_LAYER) {                        /* the list says it: no toast over it */
-        u_ipop_l = l; u_ipop_c = c; u_ipop_until = vibe_frames() + (uint64_t)(SR * 1.5f);
+        ipop_open(l); u_ipop_c = c;
         cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)c); ml_drop_sound(l, snd_patch(c)->engine);
       } else instr_set(l, c);
       return;
@@ -131,6 +155,7 @@ static void draw_ipop(int l)
   if (perc) for (int k = 1; k < PK_COUNT; k++) {
     int r = k - 1 - top; if (r < 0 || r >= ROWS) continue;
     int y = Y0 + r * RH, sel = k == u_ipop_c;
+    tz_add(10, y, 460, RH, TZ_INSTR, k);                 /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(PK_UI[k], 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
@@ -138,9 +163,11 @@ static void draw_ipop(int l)
     if (!instr_fits(c, role)) continue;
     int r = i++ - top; if (r < 0) continue; if (r >= ROWS) break;
     int y = Y0 + r * RH, sel = c == u_ipop_c;
+    tz_add(10, y, 460, RH, TZ_INSTR, c);                 /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(snd_name(c), 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
+  vg_text("ENTER: KEEP   RETURN: AS IT WAS", 250, 55, VG_SMALL, DIM, VG_CENTER);
   if (cnt > ROWS) { int h = ROWS * RH * ROWS / cnt, y = Y0 + ROWS * RH * top / cnt; vg_rect(467, Y0, 2, ROWS * RH, LINE); vg_rect(467, y, 2, h < 6 ? 6 : h, DIM); }
 }
 /* MIDI learn: a CC's 0..127 over the sounds that suit the role */
@@ -184,12 +211,12 @@ static void br_open(void);
 static int lpage_key(int id)
 {
   int l = u_sel;
-  if (id >= VB_K1 && id <= VB_K6 && u_song) { toast("PICK A LANE FIRST (DATA)"); return 1; }   /* (25 Nov: the GROOVE has no lane pages – it went to the last lane) */
+  if (id >= VB_K1 && id <= VB_K6 && u_song) { toast("PICK A TRACK FIRST (DATA)"); return 1; }   /* (25 Nov: the GROOVE has no lane pages – it went to the last lane) */
   if (!PUB.role[l]) return 0;
   int n, env;
   switch (id) {
   case VB_K1: case VB_K2:
-    if (PUB.role[l] == R_AUDIO) { u_tp_view = id == VB_K2; u_page = PG_TAPE; return 1; }
+    if (PUB.role[l] == R_AUDIO) { u_page = PG_LAYER; return 1; }   /* its sound is its sample: the SAMPLE page */
     if (PUB.engine[l] == E_SAMPLE) { u_page = PG_TRACKER; return 1; }
     if (PUB.role[l] == R_INPUT) { toast("AN INPUT HAS NO SOUND OF ITS OWN: ITS PEDALS ARE FX"); return 1; }
     ptab(PUB.engine[l], &n, &env);
@@ -199,7 +226,7 @@ static int lpage_key(int id)
   case VB_K4: if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) arp_row = 1; u_page = PG_ARP; return 1;
   case VB_K5: open_fx(); return 1;
   case VB_K6:
-    if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES: TAPE IS K1"); return 1; }
+    if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES"); return 1; }
     u_page = PG_SEQ; sq_tab_reset(); return 1;
   default: return 0;
   }
@@ -297,9 +324,19 @@ static void draw_spec_box(int x, int y, int w, int h, uint32_t col)
 }
 
 /* ---- page 1 ---------------------------------------------------------------------------------------------------- */
+static int spg_lane(int l);
+static int spg_event(const vibe_event *e);
+static void draw_spg(void);
 static int layer_event(const vibe_event *e)
 {
   int l = u_sel;
+  if (spg_lane(l) && spg_event(e)) return 1;            /* a sample lane: the SAMPLE page (of_trimui.h) */
+  if (ipop_on(l)) {                                      /* the instrument list open: ENTER keeps, RETURN back; knob 1 turns; */
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { ipop_keep(); return 1; }   /* the keys and */
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { ipop_back(); return 1; }   /* pads play it; anything else keeps it */
+    if (!(e->type == VIBE_EV_ENCODER && e->id == VE_1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && e->type != VIBE_EV_KEY
+        && !(e->type == VIBE_EV_BUTTON && (e->id == VB_SHIFT || !e->down))) u_ipop_l = -1;
+  }
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : t < 0 ? -1 : 0;
     if (e->id == VE_DATA) return 0;                     /* (the layer, as on the main page) */
@@ -324,7 +361,8 @@ static int layer_event(const vibe_event *e)
   case VB_F4: u_page = PG_SPACE; sp_room = 0; return 1;
   case VB_F5: if (PUB.role[l] == R_INPUT) { in_dry(l); return 1; } u_page = PG_FEEL; return 1;
   case VB_F6: if (PUB.role[l] == R_INPUT) return 1; br_open(); return 1;                      /* SOUNDS: every sound, by mood, kind and style */
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (PUB.role[l] == R_INPUT) open_fx(); else lpage_key(VB_K1); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (PUB.role[l] == R_AUDIO) return 0;   /* (its SOUND is this page: the next one) */
+    if (PUB.role[l] == R_INPUT) open_fx(); else lpage_key(VB_K1); return 1;
   default: return 0;
   }
 }
@@ -332,7 +370,8 @@ static int layer_event(const vibe_event *e)
 static void draw_layer(void)
 {
   int l = u_sel;
-  lp_title("LAYER", l);
+  if (spg_lane(l)) { draw_spg(); return; }
+  lp_title("TRACK", l);
   uint32_t col = ROLE_COLOUR[PUB.role[l] % R_COUNT];
   if (!PUB.role[l]) { vg_text("AN EMPTY SLOT", 240, 130, VG_BOLD, FAINT, VG_CENTER); return; }
   draw_scope_box(8, 50, 228, 182, col);
@@ -449,7 +488,7 @@ static void sv_commit(int l)
   us_save_file();
   cmd_send(C_PRESET, (uint8_t)l, 0, 0, (float)(SND_USER + sv_slot));   /* the layer is that sound now */
   sv_open = 0;
-  toast("SAVED: IN INSTR ON EVERY LAYER IT SUITS");
+  toast("SAVED: IN INSTR ON EVERY TRACK IT SUITS");
 }
 
 static int sv_event(const vibe_event *e)
@@ -501,7 +540,7 @@ static void draw_save(void)
   vg_text(US[sv_slot].used ? US[sv_slot].name : "EMPTY", 120, 142, VG_MED, US[sv_slot].used ? WARN : DIM, VG_LEFT);
   if (US[sv_slot].used) vg_text("SAVING REPLACES IT", 444, 142, VG_SMALL, WARN, VG_RIGHT);
   of_text_fit("KNOB 1 / DATA: WHICH LETTER  2: THE CHARACTER  3: THE SLOT", 240, 174, VG_SMALL, DIM, VG_CENTER, 428);
-  of_text_fit("IN INSTR ON EVERY LAYER IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER, 428);
+  of_text_fit("IN INSTR ON EVERY TRACK IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER, 428);
   const char *K[4] = { "LETTER", "CHARACTER", "SLOT", 0 };
   static char v1[4], v2[4], v3[4];
   vg_itoa(sv_cur + 1, v1); v2[0] = sv_name[sv_cur] == ' ' ? '_' : sv_name[sv_cur]; v2[1] = 0; vg_itoa(sv_slot + 1, v3);
@@ -539,7 +578,7 @@ static int ps_item(int row)                               /* the row's sound (0.
 }
 static void ps_open(int l)
 {
-  if (!instr_ok(l) || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || ul_for != l) { toast("PRESETS: FOR A SYNTH LANE"); return; }
+  if (!instr_ok(l) || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || ul_for != l) { toast("PRESETS: FOR A SYNTH TRACK"); return; }
   VIBE_ACQUIRE(); SV_BACK = UL.patch; ps_was = PUB.preset[l];
   ps_sel = 1;
   for (int r = 0; r < PS_ROWS; r++) if (ps_item(r) >= 0 && SND_DSN + ps_item(r) == PUB.preset[l]) ps_sel = r;
@@ -595,7 +634,7 @@ static int sv_has(const char *a, const char *b) { for (; *a; a++) { const char *
 static void sv_random(int l)
 {
   int n, env; const of_prow *R = ptab(PUB.engine[l], &n, &env);
-  if (!R || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) { toast("RANDOM: FOR A SYNTH LANE"); return; }
+  if (!R || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC) { toast("RANDOM: FOR A SYNTH TRACK"); return; }
   uint32_t r = (uint32_t)vibe_frames() * 2654435761u ^ 0x9E3779B9u;
   int fm = PUB.engine[l] == E_FM;
   for (int row = 0; row < n; row++) for (int k = 0; k < 4; k++) {
@@ -649,11 +688,9 @@ static int sound_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH:                                     /* the next page; after the last: home (or LAYER) */
+  case VB_DATA_PUSH:                                     /* (the next page: the one rule in vibe_on_event, 27 Nov) */
     if (u_shift) { cue_toggle(); return 1; }
-    if (pg_row < n - 1) { pg_row++; return 1; }
-    if (u_push_home) go_home(); else u_page = PG_LAYER;
-    return 1;
+    return 0;
   case VB_F6:
     if (!u_shift) { u_page = PG_LAYER; return 1; }
     if (snd_ok(PUB.preset[l])) {                         /* SHIFT + F6: the page as the sound had it */
@@ -1038,7 +1075,7 @@ static void draw_sound(void)
     for (int r = 0; r < n; r++) {
       int sel = r == pg_row;
       if (r) vg_tri(x - 8.0f, 56.0f, x - 8.0f, 64.0f, x - 3.0f, 60.0f, sel || r - 1 == pg_row ? TEAL : LINE);
-      vg_round(x, 51, w, 18, 9, sel ? TEAL : PANEL2);
+      vg_round(x, 51, w, 18, 9, sel ? TEAL : PANEL2); tz_add(x - 4, 44, w + 8, 26, TZ_SNDPG, r);   /* (TOUCH) */
       of_text_fit(R[r].title, x + w / 2, 53, VG_SMALL, sel ? BG : DIM, VG_CENTER, w - 8);
       x += w + gap;
     }
@@ -1047,7 +1084,7 @@ static void draw_sound(void)
   int tw = 472 / n;
   for (int r = 0; r < n && !lt_ok(l); r++) {
     int x = 4 + r * tw, sel = r == pg_row;
-    vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2);
+    vg_round(x + 1, 48, tw - 2, 20, 4, sel ? TEAL : PANEL2); tz_add(x, 44, tw, 26, TZ_SNDPG, r);   /* (TOUCH) */
     of_text_fit(R[r].title, x + tw / 2, 49, VG_BOLD, sel ? BG : (r == env ? WARN : DIM), VG_CENTER, tw - 6);
   }
   /* the page: four big knobs, over knobs 1-4 */
@@ -1085,7 +1122,7 @@ static void draw_sound(void)
     char kn[8] = "KNOB "; kn[5] = (char)('1' + k); kn[6] = 0;
     vg_text(kn, cx, 252, VG_SMALL, FAINT, VG_CENTER);
   }
-  static const char *const F[6] = { "ARP/GATE", "FX", "PRESETS", "RANDOM", "SAVE", "LAYER" };
+  static const char *const F[6] = { "ARP/GATE", "FX", "PRESETS", "RANDOM", "SAVE", "TRACK" };
   if (ps_on) draw_presets(); else fkeys(F, 0);
   if (sv_open) draw_save();
 }
@@ -1107,10 +1144,9 @@ static int arp_event(const vibe_event *e)
   int noarp = arp_drum_ui(l);
   arp_ui_defaults(l);
   if (e->type == VIBE_EV_BUTTON && e->down && arp_row == 1 && e->id == VB_F4) { gt_cur = (gt_cur + (u_shift ? 15 : 1)) % 16; return 1; }   /* STEP >: the cursor (SHIFT: back) – without pads, 24 Nov */
-  if (e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && arp_row == 1 && e->id == VB_F5)) {   /* the gate's steps: a pad, or F5 SET the cursor's */
-    int k = e->type == VIBE_EV_PAD ? e->id : gt_cur;
+  if (e->type == VIBE_EV_BUTTON && arp_row == 1 && e->id == VB_F5) {   /* the gate's steps: F5 SET the cursor's (the pads play, 29 Nov) */
+    int k = gt_cur;
     if (!e->down || k >= 16) return 1;
-    if (e->type == VIBE_EV_PAD) gt_cur = k;
     uint16_t pat = (uint16_t)par_get(&(of_par){ "", LO(gt_pat), PT_U16, UN_NUM, 0, 65535, 0 }, l);
     pat ^= (uint16_t)(1u << k);
     of_par pp = { "PAT", LO(gt_pat), PT_U16, UN_NUM, 0.0f, 65535.0f, 0 };
@@ -1143,7 +1179,8 @@ static int arp_event(const vibe_event *e)
     par_set(&pp, l, (float)GT_PAT[pi]);
     if (ul_for == l && !UL.gt_on) par_set(&gon, l, 1.0f);
     toast(GT_PAT_NAME[pi]); arp_row = 1; return 1; }
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
+  case VB_ENTER: if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }
@@ -1189,8 +1226,8 @@ static void draw_arp(void)
       if (k % 4 == 0) { char t[4]; vg_itoa(k + 1, t); vg_text(t, x + 2, y - 15, VG_SMALL, FAINT, VG_LEFT); }
     }
   }
-  if (!gate && noarp) vg_text("DRUMS, KITS, AUDIO: NO ARP - THE GATE WORKS ON EVERY LAYER", 240, 256, VG_SMALL, WARN, VG_CENTER);
-  static const char *const F[6] = { "ARP", "GATE", "PATTERN", 0, 0, "LAYER" }, *const FG[6] = { "ARP", "GATE", "PATTERN", "STEP >", "SET", "LAYER" };   /* (lit: on) */
+  if (!gate && noarp) vg_text("DRUMS, KITS, AUDIO: NO ARP - THE GATE WORKS ON EVERY TRACK", 240, 256, VG_SMALL, WARN, VG_CENTER);
+  static const char *const F[6] = { "ARP", "GATE", "PATTERN", 0, 0, "TRACK" }, *const FG[6] = { "ARP", "GATE", "PATTERN", "STEP >", "SET", "TRACK" };   /* (lit: on) */
   fkeys(gate ? FG : F, ok ? (UL.arp_on ? 1 : 0) | (UL.gt_on ? 2 : 0) : 0);
 }
 
@@ -1201,7 +1238,7 @@ static void open_fx(void)
   if (!PUB.role[l]) return;
   if (PUB.role[l] == R_INPUT) { u_bt = -1; live_open(); u_pick = -1; u_pedal_sel = 0; u_page = PG_LIVE; return; }
   if (ul_for == l) { u_lboard_n[l] = UL.board_n > OF_PEDALS ? OF_PEDALS : UL.board_n; memcpy(u_lboard[l], UL.board, sizeof u_lboard[l]); }
-  u_bt = l; u_pedal_sel = 0; u_fx_back = u_page == PG_TAPE ? PG_TAPE : PG_LAYER; u_page = PG_LIVE;
+  u_bt = l; u_pedal_sel = 0; u_fx_back = PG_LAYER; u_page = PG_LIVE;
 }
 
 /* ---- HOME: every layer's scope, the mixer ----------------------------------------------------------------------- */
@@ -1212,7 +1249,7 @@ static void draw_scopes_all(void)
   vg_text("SCOPES", 8, 5, VG_BOLD, TEAL, VG_LEFT);
   vg_text("HOME: THE MIXER", 472, 5, VG_SMALL, DIM, VG_RIGHT);
   int list[OF_LAYERS], n = active_list(list);
-  if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); return; }
+  if (!n) { vg_text("NO TRACKS", 240, 150, VG_BIG, FAINT, VG_CENTER); return; }
   /* the grid: one column up to 3 layers, then two, three, four */
   static const uint8_t COLS[OF_LAYERS + 1] = { 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4 };
   int cols = COLS[n], rows = (n + cols - 1) / cols;
@@ -1331,12 +1368,12 @@ static void lane_db(int li, char *a);   /* (of_ui.h) */
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
-  { static const char *const H[5] = { "MIXER:", "K1 MUTE", "K2 SOLO", "DATA: LANE", "KNOBS: LEVELS" };   /* spread over the top (the knobs: below) */
+  { static const char *const H[5] = { "MIXER:", "K1 MUTE", "K2 SOLO", "DATA: TRACK", "KNOBS: LEVELS" };   /* spread over the top (the knobs: below) */
     int w[5], sum = 0; for (int i = 0; i < 5; i++) { w[i] = vg_text_width(H[i], VG_BOLD); sum += w[i]; }
     int gap = (464 - sum) / 4, x = 8;                   /* even gaps, edge to edge */
     for (int i = 0; i < 5; i++) { vg_text(H[i], x, 3, VG_BOLD, i ? DIM : TEAL, VG_LEFT); x += w[i] + gap; } }
   int list[OF_LAYERS], n = active_list(list);
-  if (!n) { vg_text("NO LAYERS", 240, 150, VG_BIG, FAINT, VG_CENTER); mx_focus = 0; return; }
+  if (!n) { vg_text("NO TRACKS", 240, 150, VG_BIG, FAINT, VG_CENTER); mx_focus = 0; return; }
   int fsel = -1; for (int j = 0; j < n; j++) if (list[j] == u_sel) fsel = j;
   if (fsel < 0) mx_focus = 0;
   if (mx_focus && n > 1) {                               /* the snapped lane wide, the others share the rest */
@@ -1360,7 +1397,7 @@ static int mixer_event(const vibe_event *e)
 {
   int l = u_sel;
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_DATA_PUSH)) return 1;   /* (no push: DATA picks the lane, knobs 1-4 its VOL, PUMP, ENERGY, WIDTH) */
-  if (e->type == VIBE_EV_BUTTON && (e->id == VB_K1 || e->id == VB_K2)) {   /* K1 MUTE, K2 SOLO the lane picked (24 Nov: the pads' MUTE mode, for a device without pads) */
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_K1 || e->id == VB_K2)) {   /* K1 MUTE, K2 SOLO the lane picked (for a device without pads) */
     if (e->down && PUB.role[l]) {
       if (e->id == VB_K1) { u_mute[l] = !u_mute[l]; cmd_send(C_MUTE, (uint8_t)l, u_mute[l], 0, 0.0f); toast(u_mute[l] ? "MUTED" : "UNMUTED"); }
       else { u_solo[l] = !u_solo[l]; cmd_send(C_SOLO, (uint8_t)l, u_solo[l], 0, 0.0f); toast(u_solo[l] ? "SOLO" : "SOLO OFF"); }

@@ -34,6 +34,7 @@ static void space_pad(int pad)
   sp_set(u_sel, 0, a); sp_set(u_sel, 1, d);
 }
 
+static int sp_only;                     /* DATA push (26 Nov): only this lane in the room, or all of them */
 static int space_event(const vibe_event *e)
 {
   int l = u_sel;
@@ -56,7 +57,8 @@ static int space_event(const vibe_event *e)
     }
     if (!PUB.role[l]) return 1;
     if (u_shift) {
-      if (e->id == VE_1 && d) { int b = PUB.spb_bars[l] + d; if (b < 0) b = 0; if (b > 4) b = 4; sp_set(l, 4, (float)b); }
+      if (e->id == VE_1 && d) { int r = 0; for (int q = 0; q < 8; q++) if (SP_ORDER[q] == PUB.spb_bars[l] % 8) r = q;   /* (right: faster) */
+        r += d; if (r < 0) r = 0; if (r > 7) r = 7; sp_set(l, 4, (float)SP_ORDER[r]); }
       else if (e->id == VE_2) sp_set(l, 5, PUB.spb_depth[l] + t * 0.01f);
       else return 0;
       return 1;
@@ -69,10 +71,11 @@ static int space_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (e->id == VB_ENTER && !u_shift) { sp_only = !sp_only; toast(sp_only ? "ONLY THIS TRACK" : "ALL TRACKS"); return 1; }
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } /* fall through: the place back in the middle */
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages – 27 Nov) */
   case VB_F3: sp_set(l, 0, 0.0f); sp_set(l, 1, 0.2f); sp_set(l, 2, 0.0f); sp_set(l, 3, 0.0f); toast("IN THE MIDDLE, STILL"); return 1;
   case VB_F4:
     if (!sp_clip_has || u_shift) { sp_clip[0] = PUB.spb_az[l]; sp_clip[1] = PUB.spb_dist[l]; sp_clip[2] = PUB.spb_h[l]; sp_clip[3] = PUB.spb_move[l]; sp_clip[4] = PUB.spb_bars[l]; sp_clip[5] = PUB.spb_depth[l]; sp_clip_has = 1; toast("PLACE COPIED"); }
@@ -118,7 +121,7 @@ static void draw_space(void)
   vg_text("L", 14, cy - 6, VG_SMALL, DIM, VG_LEFT); vg_text("R", 246, cy - 6, VG_SMALL, DIM, VG_RIGHT);
   vg_circle(cx, cy, 7, 0x6F8A96); vg_circle(cx, cy, 4, PANEL2);                 /* the listener */
   for (int pass = 0; pass < 2; pass++) for (int i = 0; i < OF_LAYERS; i++) {
-    if (!PUB.role[i] || (pass == 1) != (i == l)) continue;
+    if (!PUB.role[i] || (pass == 1) != (i == l) || (sp_only && i != l)) continue;
     float az = PUB.sp_az[i], d = PUB.sp_dist[i];
     float rr = 14.0f + d * (R - 16);
     int x = cx + (int)(vd_sin(az / 360.0f) * rr), y = cy - (int)(vd_sin(az / 360.0f + 0.25f) * rr);
@@ -128,11 +131,12 @@ static void draw_space(void)
     char nb[4]; vg_itoa(i + 1, nb);
     vg_text(nb, x, y - 6, VG_SMALL, BG, VG_CENTER);
   }
+  vg_text(sp_only ? "ENTER: ALL" : "ENTER: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
   /* the height */
   vg_rect(262, 48, 36, 186, PANEL);
   vg_text("UP", 280, 50, VG_SMALL, DIM, VG_CENTER); vg_text("DOWN", 280, 218, VG_SMALL, DIM, VG_CENTER);
   vg_rect(279, 66, 2, 148, LINE);
-  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i]) {
+  for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (!sp_only || i == l)) {
     int y = 140 - (int)(PUB.sp_h[i] * 70.0f);
     vg_rect(i == l ? 268 : 274, y, i == l ? 24 : 12, i == l ? 3 : 2, i == l ? FOAM : ROLE_COLOUR[PUB.role[i] % R_COUNT]);
   }
@@ -148,19 +152,22 @@ static void draw_space(void)
     vg_text("AMOUNT 0 = PLAIN PANNING", 312, 200, VG_SMALL, FAINT, VG_LEFT);
   } else {
     char va[12], vd2[12], vh[12], vs[12], vp[12], vw[12];
-    float az = PUB.spb_az[l];
+    int mv = PUB.spb_move[l] % MV_COUNT != MV_STILL;      /* moving: where it is now (the knobs set the centre of it; 26 Nov) */
+    float az = mv ? PUB.sp_az[l] : PUB.spb_az[l];
+    while (az > 180.0f) az -= 360.0f; while (az < -180.0f) az += 360.0f;   /* (an orbit goes round) */
     if (az > -0.5f && az < 0.5f) { va[0] = 'C'; va[1] = 0; }
     else { int n = 0; float aa = az; const char *side = aa < 0 ? "L " : "R "; if (aa < 0) aa = -aa;
       while (*side) va[n++] = *side++; vg_itoa((int)(aa + 0.5f), va + n); n = (int)strlen(va); if (aa > 90.0f) { const char *bk = " BACK"; while (*bk) va[n++] = *bk++; } va[n] = 0; }
-    vg_itoa((int)(PUB.spb_dist[l] * 100.0f + 0.5f), vd2); { int n = (int)strlen(vd2); vd2[n++] = ' '; vd2[n++] = '%'; vd2[n] = 0; }
-    { float h = PUB.spb_h[l]; int n = 0; if (h > 0.005f) vh[n++] = '+'; vg_itoa((int)(h * 100.0f), vh + n); n = (int)strlen(vh); vh[n++] = ' '; vh[n++] = '%'; vh[n] = 0; }
-    vg_itoa(SP_BARS[PUB.spb_bars[l] % 5], vs); { int n = (int)strlen(vs); const char *q = PUB.spb_bars[l] ? " BARS" : " BAR"; while (*q) vs[n++] = *q++; vs[n] = 0; }
+    vg_itoa((int)((mv ? PUB.sp_dist[l] : PUB.spb_dist[l]) * 100.0f + 0.5f), vd2); { int n = (int)strlen(vd2); vd2[n++] = ' '; vd2[n++] = '%'; vd2[n] = 0; }
+    { float h = mv ? PUB.sp_h[l] : PUB.spb_h[l]; int n = 0; if (h > 0.005f) vh[n++] = '+'; vg_itoa((int)(h * 100.0f), vh + n); n = (int)strlen(vh); vh[n++] = ' '; vh[n++] = '%'; vh[n] = 0; }
+    { int n = 0; for (const char *q = SP_BNAME[PUB.spb_bars[l] % 8]; *q; q++) vs[n++] = *q; vs[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f + 0.5f), vp); { int n = (int)strlen(vp); vp[n++] = ' '; vp[n++] = '%'; vp[n] = 0; }
     vg_itoa((int)(u_width_get(l) * 100.0f + 0.5f), vw); { int n = (int)strlen(vw); vw[n++] = ' '; vw[n++] = '%'; vw[n] = 0; }
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
     ROWV("ANGLE", va); ROWV("DISTANCE", vd2); ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
     ROWV("SPEED", vs); ROWV("DEPTH", vp);
-    vg_text("PADS = FLOOR PLAN", 312, 212, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("PADS = FLOOR PLAN", 312, 196, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("SHIFT: SPEED, DEPTH", 312, 213, VG_SMALL, mv ? TEXT2 : FAINT, VG_LEFT);
   }
   #undef ROWV
   /* knobs, keys */
@@ -171,7 +178,7 @@ static void draw_space(void)
     vg_itoa((int)(ROOM_SIZE * 100), k1); vg_itoa((int)(ROOM_TONE * 100), k2); vg_itoa((int)(SP_AMT * 100), k3); k4[0] = 0;
   } else if (u_shift) {
     K[0] = "SPEED"; K[1] = "DEPTH"; K[2] = ""; K[3] = "";
-    vg_itoa(SP_BARS[PUB.spb_bars[l] % 5], k1); { int n = (int)strlen(k1); const char *q = " BARS"; while (*q) k1[n++] = *q++; k1[n] = 0; }
+    { int n = 0; for (const char *q = SP_BNAME[PUB.spb_bars[l] % 8]; *q; q++) k1[n++] = *q; k1[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f), k2); k3[0] = k4[0] = 0;
   } else {
     K[0] = "ANGLE"; K[1] = "DISTANCE"; K[2] = "HEIGHT"; K[3] = "WIDTH";

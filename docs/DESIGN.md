@@ -101,7 +101,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 
 ## 5. Perform and keep
 
-- **Pad modes:** hold SHIFT and the top row of pads picks the mode: PLAY (the selected layer in its scale, or a drum
+- **Pad modes (gone 26 Nov: the page decides; SHIFT + a pad saves that pattern):** hold SHIFT and the top row of pads picked the mode: PLAY (the selected layer in its scale, or a drum
   kit), MUTE (pad = layer; tap mutes, hold solos), LIVE (23 Nov, was DROP / FILL; its own page on HOME F3: DRUMS – the fills picked, BUILD 2 / 4 bars, KICK / SNARE / HATS / PERC out, one-shots; BAND – drops, riser, sweep, tape, repeats, fades of the lane, BASS, HARMONY, MELODY, everything over FADE: cut to 2 bars; and fills and risers, drops of 1, 2 or 4 bars and a break,
   beat repeats and tape stop, one-shots) and SCENE (the song sections). The pads light in role colours; the screen stays
   teal. SEQ (steps) and SPACE (floor plan) take the pads over while they are open.
@@ -151,7 +151,7 @@ sections on the pads.
 
 PLAY KEYS (SDK 28, Overfall's own): SHIFT + K1-K6 play the first six steps of the groove's key and scale on the lane picked; SHIFT + RETURN locks them.
 
-The pad modes, SHIFT held, with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
+The former pad modes (gone 26 Nov), with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
 
 ![Pads](mockups/pads.png)
 
@@ -214,13 +214,21 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 
 ## Decisions since the first design
 
+- QUIET (29 Nov): a lane under -100 dB for 100 ms is skipped in the mix (no placing, widening, sends; its space
+  worked out every 256 samples), and the delay, the room and the master rest after 6 s with nothing sent. Stopped,
+  the audio costs a third of what it did (emulator: 4.7 % → 1.7 %); playing the same; THE DEMO differs by -90 dBFS.
+  (Resting the lane pedalboards too was tried: it moved their LFOs' phases – dropped.)
+- IDLE (29 Nov): stopped, no voice, pad, input, preview, click, recording or jingle, every lane quiet and the room
+  rested – a block is silence and nothing else (the tuner still listens). Stopped: 0.05 % (emulator), was 4.7 %.
+
 - **The band waits for PLAY** at start, so settings can come first (MENU › AT START can make it start by itself). The
   keys and pads sound at once (house rule 1): the pads start in PLAY mode, the keys on the first keyed layer.
 - **MENU pages of their own:** MIDI, CLOCK & CV (clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, clock out, notes and
   CC out per layer, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per layer; the pedal
   works on the selected layer, AUTO by role). The pedal's sustain and expression go out with the layer's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued layers in the headphones only.
-- **SOUND (K1)** opens TAPE on an audio layer and TRACKER on a sample layer, and the engine's panel on every other.
+- **SOUND (K1)** opens the SAMPLE page on an audio layer (TAPE went, 29 Nov: the pad effects, PEDALS and the SAMPLE page
+  had it all; a loop keeps its pitch at any tempo) and TRACKER on a sample layer, and the engine's panel on every other.
 - **The layer's page** (15 Nov): DATA push opens it – the layer alone as a scope and a spectrum, INSTR · VOL · TRANSPOSE
   · VARIATION (17 Nov: the instrument first, then how loud – on the main page too: INSTR · LEVEL · PUMP · ENERGY). Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
   of a layer is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
@@ -432,6 +440,9 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   bass on the kick 4-8 of ~25 → 12-20, lead clashes ~40 % → 0 (but over a 16th arp, which fills every place).
 - **TIME SIGNATURE, and KEY on TEMPO** (22 Nov): METER is called TIME SIGNATURE (TIME SIG over its knob); the TEMPO
   page's knob 4 is KEY: the whole band a semitone up or down, every note (your own lanes too), the chords with it.
+- **XFADE into a loaded groove** (27 Nov): no longer two compositions in one chain – F1 fades this groove out to its
+  drums and bass (the tempo gliding) and on the bar line the saved groove picked takes over, playing on; its samples,
+  takes and patterns load after the switch (those lanes wait). Two whole grooves never sit in memory at once.
 - **SEGUE is XFADE** (22 Nov): the GROOVE's page that crossfades two grooves (the tempo gliding along) is named as DJs
   know it.
 - **The band suggests, you keep** (22 Nov, replaces the composer modes): three things – lanes, your patterns on the pads,

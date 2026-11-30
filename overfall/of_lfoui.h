@@ -111,7 +111,8 @@ static int lfo_event(const vibe_event *e)
   case VB_F1: case VB_F2: { int k = e->id == VB_F2; lf_tab = k; lf_on(l, k, !(ul_for == l && UL.lfo[k].on)); return 1; }
   case VB_F3: if (ul_for == l) { int s = !UL.lfo[lf_tab].sync; lf_send(l, lf_tab, LF_SYNC, (float)s); toast(s ? "RATE: IN TIME" : "RATE: FREE (Hz)"); } return 1;
   case VB_F4: if (ul_for == l) { lf_send(l, lf_tab, LF_DEPTH, -UL.lfo[lf_tab].depth); toast("THE OTHER WAY ROUND"); } return 1;
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } lf_on(l, lf_tab, !(ul_for == l && UL.lfo[lf_tab].on)); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
+  case VB_ENTER: lf_on(l, lf_tab, !(ul_for == l && UL.lfo[lf_tab].on)); return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }
@@ -138,7 +139,7 @@ static void draw_lfo(void)
   lp_title("LFO", l);
   for (int r = 0; r < 2 && !lt_ok(l); r++) {
     int x = 4 + r * 236, sel = r == lf_tab, on = ok && UL.lfo[r].on;
-    vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2);
+    vg_round(x + 1, 48, 234, 20, 4, sel ? TEAL : PANEL2); tz_add(x, 44, 236, 26, TZ_LFO, r);   /* (TOUCH) */
     vg_text(r ? (on ? "LFO 2  ON" : "LFO 2  OFF") : (on ? "LFO 1  ON" : "LFO 1  OFF"), x + 118, 51, VG_BOLD, sel ? BG : on ? TEAL : DIM, VG_CENTER);
   }
   vg_round(4, 74, 472, 206, 6, PANEL);
@@ -188,7 +189,7 @@ static void draw_lfo(void)
   }
   if (!o->dest && o->on) vg_text("TURN KNOB 4: WHERE IT GOES", 240, 256, VG_SMALL, WARN, VG_CENTER);
   if (PUB.role[l] == R_AUDIO || PUB.role[l] == R_INPUT) vg_text("AUDIO AND THE INPUT: LEVEL, PLACE, PITCH", 240, 256, VG_SMALL, DIM, VG_CENTER);
-  static const char *const F[6] = { "LFO 1", "LFO 2", "SYNC/FREE", "INVERT", 0, "LAYER" };
+  static const char *const F[6] = { "LFO 1", "LFO 2", "SYNC/FREE", "INVERT", 0, "TRACK" };
   fkeys(F, ok ? (UL.lfo[0].on ? 1 : 0) | (UL.lfo[1].on ? 2 : 0) | (o->sync ? 4 : 0) : 0);
 }
 

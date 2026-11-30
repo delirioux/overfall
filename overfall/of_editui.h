@@ -23,7 +23,7 @@ static of_step *ed_ul(int l, int step) { return ul_for == l && step >= 0 && step
 static void ed_touch(void) { ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
 static int ed_has(const of_step *st, int nt) { if (!st) return 0; for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] == nt) return 1; return 0; }
 static int ed_inkey(int n) { int pc = ((n - PUB.root) % 12 + 12) % 12; for (int k = 0; k < 7; k++) if (SCALE[PUB.scale % S_COUNT][k] == pc) return 1; return 0; }
-static int ed_move(int n, int d) { for (int i = 0; i < 12; i++) { n += d; if (n < 0 || n > 127) return n - d; if (ed_inkey(n)) return n; } return n; }
+static int ed_move(int n, int d) { if (PUB.free) { n += d; return n < 0 ? 0 : n > 127 ? 127 : n; } for (int i = 0; i < 12; i++) { n += d; if (n < 0 || n > 127) return n - d; if (ed_inkey(n)) return n; } return n; }
 
 static void ed_add(int l, int step, int nt, int vel, int len)
 {

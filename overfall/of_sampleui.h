@@ -459,20 +459,28 @@ static int kit_slices(int idx)
   const int16_t *d = &sm_pool[sp->off];
   int steps = (1 << sb_loop_bars) * OF_STEPS;
   float sps = sp->len / (float)steps;                    /* the source's samples per step */
-  int win = (int)(sp->rate * 0.010f); if (win < 16) win = 16;
-  float last = 0.0f;
-  for (int j = 0; j < steps && kt->n < KIT_E; j++) {
-    uint32_t a = (uint32_t)(j * sps);
-    float e = 0.0f, pe = 0.0f;
-    for (int i = 0; i < win && a + i < sp->len; i++) e += (float)d[a + i] * d[a + i];
-    for (int i = 1; i <= win && a >= (uint32_t)i; i++) pe += (float)d[a - i] * d[a - i];
-    e /= win; pe /= win;
-    if (j == 0 || (e > pe * 2.2f && e > 1.0e5f && e > last * 0.15f)) {
-      of_kitent *en = &kt->e[kt->n++];
-      en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
-    }
-    if (e > last) last = e;
+  /* (29 Nov) the hits found wherever they are – 5 ms frames, a rise well over the frames before – then put on the
+     nearest step: a recording cut where its silence ended is not on the grid (a file's loop was found only there) */
+  int fr = (int)(sp->rate * 0.005f); if (fr < 16) fr = 16;
+  int nf = (int)(sp->len / (uint32_t)fr);
+  float top = 0.0f;
+  for (int f = 0; f < nf; f++) { float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr; if (e > top) top = e; }
+  float h1 = 0.0f, h2 = 0.0f, h3 = 0.0f; int lastf = -1000, gap = (int)(0.06f / 0.005f), lastj = -1;
+  for (int f = 0; f < nf && kt->n < KIT_E; f++) {
+    float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr;
+    float before = (h1 + h2 + h3) / 3.0f;
+    int hit = f == 0 ? e > top * 0.003f : (e > before * 3.0f && e > top * 0.003f && f - lastf >= gap);
+    h3 = h2; h2 = h1; h1 = e;
+    if (!hit) continue;
+    lastf = f;
+    uint32_t a = (uint32_t)(f * fr); a = a > (uint32_t)(fr / 2) ? a - (uint32_t)(fr / 2) : 0;   /* (a little before: the attack whole) */
+    int j = (int)(a / sps + 0.5f); if (j >= steps) j = steps - 1;
+    if (j <= lastj) j = lastj + 1; if (j >= steps) break;  /* (one slice a step) */
+    lastj = j;
+    of_kitent *en = &kt->e[kt->n++];
+    en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
   }
+  if (!kt->n) { of_kitent *en = &kt->e[kt->n++]; en->smp = (uint8_t)idx; en->step = 0; en->off = 0; en->root = 60.0f; }
   for (int i = 0; i < kt->n; i++) {
     uint32_t end = i + 1 < kt->n ? kt->e[i + 1].off : sp->len;
     kt->e[i].len = end > kt->e[i].off ? end - kt->e[i].off : 1;
@@ -585,7 +593,7 @@ static void kit_build(void)
   kit_publish(k);
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
   int role = sb_as >= AS_BASS ? sb_as - AS_BASS + 2 : 0;  /* the role a multisample plays as (AS_ROLE2 in the audio flow) */
   cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, (uint8_t)((kb_multi ? 9 : 8) | (role << 4)), 0.0f);
   u_sel = slot;
@@ -651,14 +659,14 @@ static void sb_after_load(int idx)
     LD.then = THEN_NONE;
     int slot = -1;
     for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-    if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+    if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
     int as, lb; float lbpm;
     guess_from(sm_name[idx], SMP[idx].len / SMP[idx].rate, &as, &lb, &lbpm);
     if (as == AS_PLUCK && sm_root[idx] > 0.0f && sm_root[idx] < 48.0f) as = AS_BASS;
     float f = as == AS_LOOP ? lbpm : (sm_root[idx] > 0.0f ? sm_root[idx] : 60.0f);
     cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)idx, (uint8_t)(as_cmd(as) | (lb << 4)), f);
     sm_pinned[idx] = 1; u_lboard_n[slot] = 0; tape_ui_new(slot); u_sel = slot;
-    toast(as == AS_LOOP ? "DROPPED: A LOOP" : as == AS_HIT ? "DROPPED: A HIT" : "DROPPED: A SAMPLE LAYER");
+    toast(as == AS_LOOP ? "DROPPED: A LOOP" : as == AS_HIT ? "DROPPED: A HIT" : "DROPPED: A SAMPLE TRACK");
     return;
   }
   if (LD.then == THEN_KIT) {
@@ -675,7 +683,7 @@ static void sb_after_load(int idx)
   } else if (LD.then == THEN_LAYER) {
     int slot = -1;
     for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-    if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+    if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
     if (sb_as == AS_SLICED) {
       int k = kit_slices(idx);
       if (k < 0) return;
@@ -689,7 +697,7 @@ static void sb_after_load(int idx)
     u_lboard_n[slot] = 0; tape_ui_new(slot);
     if (sb_as != AS_SLICED) sm_pinned[idx] = 1;
     u_sel = slot;
-    toast(sb_as == AS_LOOP ? "A NEW LOOP LAYER" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT LAYER" : "A NEW SAMPLE LAYER");
+    toast(sb_as == AS_LOOP ? "A NEW LOOP TRACK" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT TRACK" : "A NEW SAMPLE TRACK");
   }
   LD.then = THEN_NONE;
 }
@@ -762,6 +770,7 @@ static int sf_rows(int *r)
   return n;
 }
 static void demo_start(void);
+static int ss_cur;                      /* (of_session.h: the groove playing's place) */
 static int songfile_event(const vibe_event *e)
 {
   static int r[SB_MAX + SS_SLOTS + 1]; int n = sf_rows(r);
@@ -773,6 +782,7 @@ static int songfile_event(const vibe_event *e)
   static int del_armed = -99;
   if (e->id == VB_F2 && r[sf_sel % n] < -1) {             /* DELETE a groove: pushed twice */
     int i = r[sf_sel % n];
+    if (-2 - i == ss_cur) { toast("CAN'T DELETE CURRENT GROOVE"); return 1; }   /* (it plays on, and AUTOSAVE would bring it back – 26 Nov) */
     if (del_armed != i) { del_armed = i; toast("F2 AGAIN: DELETE THIS GROOVE"); return 1; }
     del_armed = -99; gs_delete(-2 - i); toast("DELETED"); return 1;
   }
@@ -854,6 +864,7 @@ static void draw_songfiles(void)
   vg_rect(4, 50, 472, 230, PANEL);
   for (int k = 0; k < 7 && top + k < n; k++) {
     int row = top + k, i = r[row], y = 56 + k * 32, sel = row == sf_sel;
+    tz_add(4, y, 472, 32, TZ_FILE, row);                /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
     char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */
@@ -883,9 +894,12 @@ static void draw_samples(void)
     for (; *f && strlen(buf) < 60; f++) { if (*f == '/') sb_cat(buf, " / "); else { int n = (int)strlen(buf); buf[n] = (char)(*f >= 'a' && *f <= 'z' ? *f - 32 : *f); buf[n + 1] = 0; } }
   } else sb_cat(buf, "SOURCES");
   while (vg_text_width(buf, VG_SMALL) > 250) { int n = (int)strlen(buf); for (int i = 0; i < n; i++) buf[i] = buf[i + 1]; buf[0] = '.'; }
-  vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
-  buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
-  vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  int pw = vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
+  if (sb_imp) of_text_fit("A SAMPLE (.WAV) BECOMES A TRACK", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
+  else {
+    buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
+    vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
+  }
 
   /* the list */
   vg_rect(0, 46, 236, 188, PANEL);
@@ -949,7 +963,7 @@ static void draw_samples(void)
     } else if (LD.state != LD_IDLE) {
       vg_text("LOADING", 360, 112, VG_SMALL, DIM, VG_CENTER);
       if (LD.cap) hbar(270, 132, 180, 4, (float)LD.out / LD.cap, TEAL, LINE);
-    } else vg_text(sb_imp ? "ENTER: A SAMPLE LANE" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
+    } else vg_text(sb_imp ? "ENTER: A SAMPLE TRACK" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
     if (sb_imp) goto keys;                               /* (IMPORT: no LOAD AS, no preview) */
     /* how it would load */
     buf[0] = 0;
@@ -967,7 +981,8 @@ static void draw_samples(void)
     vg_text(sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", 310, 194, VG_SMALL, TEAL, VG_LEFT);
   } else {
     vg_text(sb_path[0] ? "A FOLDER: ENTER OPENS IT" : "A SOURCE: ENTER OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
-    vg_text("WAV FILES ONLY; NONE ARE NEEDED", 360, 130, VG_SMALL, FAINT, VG_CENTER);
+    of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
+    if (sb_imp) vg_text("IT BECOMES A NEW TRACK", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }
 
 keys:

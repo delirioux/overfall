@@ -443,6 +443,8 @@ static int c_input_asked;
 static int c_slot = -1, c_kept;         /* the take's layer while previewed / kept */
 /* REC on a lane (24 Nov): the take goes straight into that lane (c_target; -1: a new lane), then a short review */
 static int c_target = -1, c_new_lane, c_applied;
+static int c_stretch;
+static int c_fit;                       /* FIT BAND done on this take (UNDO takes it back too) */                   /* STRETCH (26 Nov): a take shorter than the pattern, drawn out over all of it */
 static uint8_t c_smp;                   /* REC on a SAMPLE lane (25 Nov): the take is its sample, not notes */
 static void lane_sample_done(void);     /* (of_samplingui.h) */
 static uint32_t c_done_take;
@@ -462,7 +464,8 @@ static void c_open(void)
 static void c_arm(void)
 {
   float g = vd_exp2(c_gain_db / 6.0206f);
-  cmd_send(C_CT_ARM, 0, (uint8_t)c_bars, (uint8_t)(c_band | (c_input << 1) | (c_click << 2)), g);
+  int cnt = c_lane_mode && !c_smp;                      /* a TAKE: 1 2 3 4 first, also with the band running (26 Nov) */
+  cmd_send(C_CT_ARM, 0, (uint8_t)c_bars, (uint8_t)(c_band | (c_input << 1) | (c_click << 2) | (cnt << 3)), g);
   A.stage = 0;
   u_playing = 1;
 }
@@ -474,7 +477,17 @@ static void c_kill_preview(void)
 }
 
 /* the lane's length for the take: its bars, to the next of 1, 2, 4, 8, 16 (24 Nov: 1 and 2 too) */
-static int c_take_bars(void) { int b = A.bars; return b <= 1 ? 1 : b <= 2 ? 2 : b <= 4 ? 4 : b <= 8 ? 8 : 16; }
+static int c_take_bars(void) { int b = c_lane_mode ? c_bars : A.bars; return b <= 1 ? 1 : b <= 2 ? 2 : b <= 4 ? 4 : b <= 8 ? 8 : 16; }
+/* a note of the take as the lane gets it: STRETCH drawn out to the pattern, and (rot) turned to where it was played –
+   a lane plays from the pattern's bar 1, the take began on the bar it began on (26 Nov) */
+static void c_note_at(const ct_note *n, int rot, int *step, int *len)
+{
+  int bars = c_take_bars(), spb = rt_spb(A.grid), tot = bars * spb;
+  float f = c_stretch && A.bars < bars ? (float)bars / (float)A.bars : 1.0f;
+  int s = (int)(n->step * f + 0.5f), ln = (int)(n->len * f + 0.5f); if (ln < 1) ln = 1;
+  if (rot) s += (CT.bar0 % bars) * spb;
+  *step = tot > 0 ? s % tot : s; *len = ln;
+}
 /* SNAP: 1/8, 1/8T, 1/16, QUINT, 1/16T (coarse to fine) – the grids that fit the METER and the take's bars */
 static int c_snap_ok(int g)
 {
@@ -495,34 +508,65 @@ static int c_make_layer(void)
   if (c_slot >= 0) return 1;
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return 0; }
   int bars = c_take_bars();
   cmd_send(C_TAKE_MAKE, (uint8_t)slot, (uint8_t)bars, (uint8_t)preset_index(c_lane_mode || A.src != AK_VOICE ? "E PIANO" : A.is_bass ? "ROUND BASS" : "SOFT LEAD"), (float)(A.grid + (A.src == AK_KEYS ? 100 : 0)));   /* (on SNAP's grid; keys: the sound they were played with, +100) */
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
     if (note < 0 || note > 127) continue;
-    int lq = n->len * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
-    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(n->step * 256 + n->vel));
+    int st, ln; c_note_at(n, 1, &st, &ln);
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(st * 256 + n->vel));
   }
   c_slot = slot; c_kept = 0;
   return 1;
 }
 
 /* the take's notes into a lane: its part replaced (the first time kept for UNDO), or a new lane made */
+/* OVERDUB (26 Nov): the takes so far, as the lane has them (its steps at c_od_spb a bar); the next take adds to them */
+static struct { uint16_t step, len; uint8_t note, vel; } c_od[CT_NOTES];
+static int c_odn, c_od_spb;
+static int c_od_has(int note, int st, int tol)          /* a note there already (in the take's grid) */
+{
+  int spb = rt_spb(A.grid);
+  for (int i = 0; i < c_odn; i++) if (c_od[i].note == note) { int s = c_od[i].step * spb / c_od_spb, d = s - st; if (d <= tol && d >= -tol) return 1; }
+  return 0;
+}
+static void c_od_keep(void)                             /* the lane's notes now (this take and the ones before) kept */
+{
+  int spb = rt_spb(A.grid);
+  if (c_odn && c_od_spb != spb) for (int i = 0; i < c_odn; i++) { c_od[i].step = (uint16_t)(c_od[i].step * spb / c_od_spb); c_od[i].len = (uint16_t)(c_od[i].len * spb / c_od_spb ? c_od[i].len * spb / c_od_spb : 1); }
+  c_od_spb = spb;
+  for (int i = 0; i < A.nn && c_odn < CT_NOTES; i++) {
+    int note = A.note[i].note + 12 * A.oct, st, ln; if (note < 0 || note > 127) continue;
+    c_note_at(&A.note[i], 1, &st, &ln);
+    if (c_od_has(note, st, 0)) continue;
+    c_od[c_odn].step = (uint16_t)st; c_od[c_odn].len = (uint16_t)ln; c_od[c_odn].note = (uint8_t)note; c_od[c_odn].vel = A.note[i].vel; c_odn++;
+  }
+}
 static void c_send_notes(int slot)
 {
+  int spb = rt_spb(A.grid), tot = c_take_bars() * spb;
+  for (int i = 0; i < c_odn; i++) {                      /* (OVERDUB: what was there stays) */
+    int st = c_od[i].step * spb / c_od_spb, ln = c_od[i].len * spb / c_od_spb; if (ln < 1) ln = 1;
+    if (tot > 0) st %= tot;
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, c_od[i].note, (uint8_t)lq, (float)(st * 256 + c_od[i].vel));
+  }
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
     int note = n->note + 12 * A.oct;
     if (note < 0 || note > 127) continue;
-    int lq = n->len * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
-    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(n->step * 256 + n->vel));
+    int st, ln; c_note_at(n, 1, &st, &ln);
+    if (c_odn && c_od_has(note, st, 1)) continue;        /* (there already) */
+    int lq = ln * 4 - 1; if (lq > 255) lq = 255; if (lq < 1) lq = 1;
+    cmd_send(C_TAKE_NOTE, (uint8_t)slot, (uint8_t)note, (uint8_t)lq, (float)(st * 256 + n->vel));
   }
 }
 static void c_apply(void)
 {
-  if (!A.nn) return;                                    /* (nothing clear: the lane stays as it was) */
+  if (!A.nn && !c_odn) return;                          /* (nothing clear: the lane stays as it was) */
   if (c_target < 0) {                                   /* a new lane: made once, then written over like any lane */
     if (!c_make_layer()) return;
     c_target = c_slot; c_slot = -1; c_kept = 1; c_applied = 1; u_sel = c_target;
@@ -543,7 +587,10 @@ static void c_undo(void)
 static void c_lane_arm(void)
 {
   c_kill_preview(); c_open();
-  c_bars = 16; c_band = 1; c_click = 0; c_applied = 0;
+  /* one pattern long, on the click (26 Nov): it stops by itself at the pattern's end – REC sooner stops it sooner.
+     (a SAMPLE lane: up to 8 bars – the longest loop it keeps – no click: a mic would hear it) */
+  { int pl = PUB.pt_len ? PUB.pt_len : OF_BARS; c_bars = c_smp ? 8 : pl > 16 ? 16 : pl; }
+  c_band = 1; c_click = !c_smp; c_applied = 0; c_stretch = 0; c_fit = 0;
   c_lane_mode = 1;
   c_arm();
   u_page = PG_CATCH;
@@ -551,16 +598,19 @@ static void c_lane_arm(void)
 /* leaving the review: the lane keeps the take */
 static void c_lane_leave(int undo)
 {
+  if (undo && c_fit) cmd_send(C_UNDO, 0, 0, 0, 0.0f);    /* (FIT BAND: the key, the chords and the band back) */
+  c_fit = 0;
   if (undo) c_undo();
+  c_odn = 0;
   cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0;
   c_lane_mode = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
-  toast(undo ? "UNDONE: THE LANE AS IT WAS" : "THE TAKE IS IN THE LANE");
+  toast(undo ? "UNDONE: THE TRACK AS IT WAS" : "THE TAKE IS IN THE TRACK");
 }
 
 static void c_lane_cancel(void)
 {
-  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0; c_smp = 0;
+  cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); A.stage = 0; c_lane_mode = 0; c_smp = 0; c_odn = 0;
   if (c_target >= 0) { u_sel = c_target; u_song = 0; u_page = PG_LAYER; } else u_page = PG_MAIN;
   toast("REC CANCELLED");
 }
@@ -570,8 +620,8 @@ static int c_make_audio(void)
 {
   int slot = -1;
   for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return 0; }
-  if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO LAYER FIRST"); return 0; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return 0; }
+  if (!PUB.au_free) { toast("AUDIO MEMORY FULL: DROP AN AUDIO TRACK FIRST"); return 0; }
   int bars = A.bars <= 4 ? 4 : A.bars <= 8 ? 8 : 16;   /* (tape: 4, 8, 16) */
   cmd_send(C_AUDIO_MAKE, (uint8_t)slot, (uint8_t)bars, 0, 0.0f);
   u_lboard_n[slot] = 0; tape_ui_new(slot);
@@ -579,6 +629,18 @@ static int c_make_audio(void)
   return 1;
 }
 
+/* FIT BAND (26 Nov): the take's key, its chords where it was played (or stretched), the composer's lanes made again */
+static void c_fit_band(void)
+{
+  int L = c_take_bars(), rot = CT.bar0 % L;
+  cmd_send(C_SEED_PROG, 1, 200, (uint8_t)A.root, (float)A.scale);
+  for (int p = 0; p < L; p++) {
+    int pos = ((p - rot) % L + L) % L, tb = c_stretch && A.bars < L ? pos * A.bars / L : pos;
+    if (tb < A.bars) cmd_send(C_SEED_PROG, 1, (uint8_t)p, A.chord[tb % OF_MAXBARS], 0.0f);
+  }
+  cmd_send(C_SEED_PROG, 1, 201, (uint8_t)c_target, (float)L);
+  c_fit = 1;
+}
 static void c_seed(void)
 {
   cmd_send(C_SEED_KEY, 0, (uint8_t)A.root, (uint8_t)A.scale, 0.0f);
@@ -626,8 +688,22 @@ static int catch_event(const vibe_event *e)
       else if (result && e->id == VB_F1) c_lane_leave(0);
       else if (result || st == CT_IDLE) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); }
       return 1;
-    case VB_F2: if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO LANE"); page_main(); } } return 1;
-    case VB_F3: if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); } return 1;
+    case VB_F2:
+      if (result && !u_shift) {
+        if (!A.nn) return 1;
+        if (A.bars >= c_take_bars()) { toast("IT FILLS THE PATTERN ALREADY"); return 1; }
+        c_stretch = !c_stretch; c_apply();
+        toast(c_stretch ? "STRETCHED OVER THE WHOLE PATTERN" : "AS PLAYED AGAIN");
+        return 1;
+      }
+      if (result && u_shift) { c_undo(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); c_lane_mode = 0; toast("A NEW AUDIO TRACK"); page_main(); } } return 1;
+    case VB_F3:
+      if (result && u_shift) { c_undo(); c_lane_mode = 0; catch_to_sample(); return 1; }
+      if (result && c_target >= 0 && c_applied) {         /* OVERDUB: keep what is in the lane, play over it, add what is new */
+        c_od_keep(); c_new_lane = 0; c_lane_arm(); toast("OVERDUB: PLAY OVER IT, NEW NOTES ARE ADDED");
+      }
+      return 1;
+    case VB_F4: if (result && !u_shift) { if (!A.nn) { toast("NOTHING CLEAR TO FIT TO"); return 1; } c_fit_band(); toast("THE BAND FITS THE TAKE: ITS KEY AND CHORDS"); } return 1;
     case VB_F5: if (result) { c_undo(); if (c_new_lane) c_target = -1; c_lane_arm(); } return 1;
     case VB_F6:
       if (busy) c_lane_cancel();
@@ -642,8 +718,8 @@ static int catch_event(const vibe_event *e)
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     return 1;
   case VB_F1:
-    if (result && u_shift) { c_kill_preview(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW AUDIO LAYER"); page_main(); } }
-    else if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER"); page_main(); } }
+    if (result && u_shift) { c_kill_preview(); if (c_make_audio()) { cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW AUDIO TRACK"); page_main(); } }
+    else if (result) { if (c_make_layer()) { cmd_send(C_MUTE, (uint8_t)c_slot, 0, 0, 0.0f); c_kept = 1; u_sel = c_slot; cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW TRACK"); page_main(); } }
     else if (st == CT_IDLE) { c_kill_preview(); c_arm(); }
     else if (st == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
     else cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
@@ -655,7 +731,7 @@ static int catch_event(const vibe_event *e)
     return 1;
   case VB_F3:
     if (result) {
-      if (c_make_layer()) { c_kept = 1; u_sel = c_slot; c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW LAYER, AND THE BAND FOLLOWS"); page_main(); }
+      if (c_make_layer()) { c_kept = 1; u_sel = c_slot; c_seed(); cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f); toast("A NEW TRACK, AND THE BAND FOLLOWS"); page_main(); }
     } else c_click = !c_click;
     return 1;
   case VB_F4:
@@ -710,7 +786,7 @@ static void note_name(int note, char *out)
 static void c_lane_title(char *o)                       /* "01 BASS" / "NEW LANE" */
 {
   int n = 0;
-  if (c_target < 0) { for (const char *q = "NEW LANE"; *q; q++) o[n++] = *q; o[n] = 0; return; }
+  if (c_target < 0) { for (const char *q = "NEW TRACK"; *q; q++) o[n++] = *q; o[n] = 0; return; }
   o[n++] = (char)('0' + (c_target + 1) / 10); o[n++] = (char)('0' + (c_target + 1) % 10); o[n++] = ' ';
   for (const char *q = lane_rname(c_target); *q && n < 20; q++) o[n++] = *q; o[n] = 0;
 }
@@ -719,8 +795,9 @@ static void draw_catch_rec(int st)
   char buf[24], b2[24], b3[16], tl[24];
   int bars = st == CT_REC || st == CT_DONE ? CT.bars : c_bars;
   if (c_lane_mode) {                                     /* (as long as it takes: the bars so far, in 4, 8, 16) */
-    int k = st == CT_REC ? CT.bars_done + 1 : st == CT_DONE ? CT.bars_done : 4;
-    bars = k <= 4 ? 4 : k <= 8 ? 8 : 16;
+    bars = c_smp ? (st == CT_REC ? CT.bars_done + 1 : CT.bars_done) : c_bars;   /* (one pattern) */
+    bars = bars <= 4 ? 4 : bars <= 8 ? 8 : 16;
+    if (!c_smp) bars = c_bars;
     c_lane_title(tl);
   } else { tl[0] = 'C'; tl[1] = 'A'; tl[2] = 'T'; tl[3] = 'C'; tl[4] = 'H'; tl[5] = 0; }
   /* title */
@@ -732,7 +809,7 @@ static void draw_catch_rec(int st)
   if (st == CT_REC) {
     vg_text("BAR", c_lane_mode ? 222 : 160, 31, VG_BOLD, FOAM, VG_LEFT);
     vg_itoa(CT.bars_done + 1 > bars ? bars : CT.bars_done + 1, buf); int n = (int)strlen(buf); buf[n++] = ' '; buf[n++] = '/'; buf[n++] = ' '; vg_itoa(bars, buf + n);
-    if (c_lane_mode) { vg_itoa(CT.bars_done + 1, buf); { int n = (int)strlen(buf); buf[n] = 0; } }
+    if (c_lane_mode && c_smp) vg_itoa(CT.bars_done + 1, buf);
     vg_text(buf, c_lane_mode ? 258 : 188, 31, VG_BOLD, FOAM, VG_LEFT);
   }
   if (!c_lane_mode) vg_text(c_band ? "BAND ON" : "BAND OFF", 250, 31, VG_SMALL, DIM, VG_LEFT);
@@ -748,6 +825,12 @@ static void draw_catch_rec(int st)
     vg_text(buf, x0 + w * b / bars + 4, y0 + 2, VG_SMALL, cur ? TEAL : (st == CT_REC && b < CT.bars_done ? DIM : FAINT), VG_LEFT);
   }
   if (st == CT_IDLE || st == CT_WAIT || st == CT_COUNT) {
+    if (st == CT_COUNT && PUB.step >= 0) {               /* the count-in, big: 1 2 3 4 */
+      int bt = 0; for (int s = 0; s <= PUB.step % g_bl; s++) bt += mt_beat(s);   /* (the METER's beats: the clicks) */
+      char cb[4]; vg_itoa(bt < 1 ? 1 : bt, cb);
+      vg_text(cb, 240, 96, VG_BIG, WARN, VG_CENTER);
+      vg_text("RECORDING STARTS ON THE NEXT 1", 240, 150, VG_SMALL, DIM, VG_CENTER);
+    }
     if (st == CT_IDLE) {
       vg_text("SING OR PLAY", 240, 104, VG_BIG, FOAM, VG_CENTER);   /* (what to do, big; how it goes is on the cheat sheet) */
       vg_text("REC", 240, 150, VG_BOLD, HOT, VG_CENTER);
@@ -826,11 +909,12 @@ static void draw_catch_result(void)
   vg_itoa(A.bars, buf); { int n = (int)strlen(buf); const char *s = A.bars == 1 ? " BAR" : " BARS"; while (*s) buf[n++] = *s++; buf[n] = 0; }
   vg_text(buf, 472, 31, VG_SMALL, DIM, VG_RIGHT);
 
-  int x0 = 36, y0 = 70, w = 436, h = 160, bars = A.bars;
+  int x0 = 36, y0 = 70, w = 436, h = 160, bars = c_lane_mode ? c_take_bars() : A.bars;
+  float tbw = c_stretch || !c_lane_mode ? (float)w / A.bars : (float)w / bars;   /* (a bar of the take, wide) */
   /* chord lane */
   const int8_t *sc = SCALE[A.scale];
-  for (int b = 0; b < bars; b++) {
-    int bx = x0 + w * b / bars, bw = w / bars;
+  for (int b = 0; b < A.bars; b++) {
+    int bx = x0 + (int)(tbw * b), bw = (int)tbw;
     vg_round(bx + 1, 50, bw - 2, 16, 3, PANEL2);
     int dg = A.chord[b], r = sc[dg], t = sc[(dg + 2) % 7], f = sc[(dg + 4) % 7];
     int third = (t - r + 12) % 12, fifth = (f - r + 12) % 12;
@@ -844,7 +928,8 @@ static void draw_catch_result(void)
   /* the range of the notes */
   int lo = 127, hi = 0;
   for (int i = 0; i < A.nn; i++) { int nn = A.note[i].note + 12 * A.oct; if (nn < lo) lo = nn; if (nn > hi) hi = nn; }
-  if (!A.nn) { lo = 60; hi = 72; }
+  if (c_lane_mode) for (int i = 0; i < c_odn; i++) { if (c_od[i].note < lo) lo = c_od[i].note; if (c_od[i].note > hi) hi = c_od[i].note; }
+  if (!A.nn && !(c_lane_mode && c_odn)) { lo = 60; hi = 72; }
   lo -= 2; hi += 2; if (hi - lo < 12) { int c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   float rh = (float)h / (hi - lo + 1);
   for (int nn = lo; nn <= hi; nn++) {
@@ -856,15 +941,29 @@ static void draw_catch_result(void)
   }
   for (int b = 0; b <= bars; b++) vg_rect(x0 + w * b / bars, y0, 1, h, b % 4 == 0 ? FAINT : LINE);
   int total = bars * rt_spb(A.grid);
+  if (c_lane_mode && c_odn) {                           /* OVERDUB: what was there, dim, under the new take */
+    int spb = rt_spb(A.grid), rot = (CT.bar0 % bars) * spb;
+    for (int i = 0; i < c_odn; i++) {
+      int st = ((c_od[i].step * spb / c_od_spb - rot) % total + total) % total, ln = c_od[i].len * spb / c_od_spb; if (ln < 1) ln = 1;
+      int nx = x0 + w * st / total + 1, nw = w * ln / total - 2; if (nw < 2) nw = 2;
+      int ny = y0 + h - (int)((c_od[i].note - lo + 1) * rh) + 1;
+      vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, FAINT);
+    }
+  }
   for (int i = 0; i < A.nn; i++) {
     const ct_note *n = &A.note[i];
-    int nn = n->note + 12 * A.oct;
-    int nx = x0 + w * n->step / total + 1, nw = w * n->len / total - 2; if (nw < 2) nw = 2;
+    int nn = n->note + 12 * A.oct, st = n->step, ln = n->len;
+    if (c_lane_mode) c_note_at(n, 0, &st, &ln);
+    int nx = x0 + w * st / total + 1, nw = w * ln / total - 2; if (nw < 2) nw = 2;
     int ny = y0 + h - (int)((nn - lo + 1) * rh) + 1;
     vg_round(nx, ny, nw, (int)rh - 2 > 3 ? (int)rh - 2 : 3, 2, i == A.sel ? FOAM : TEAL);
     if (i == A.sel) vg_frame(nx - 2, ny - 2, nw + 4, (int)rh + 2, 1, FOAM);
   }
   if (!A.nn) vg_text("NOTHING CLEAR: RETRY, A LITTLE LOUDER", 254, y0 + 70, VG_SMALL, DIM, VG_CENTER);
+  if (c_lane_mode && c_applied && PUB.step >= 0) {      /* where the lane is playing (26 Nov) */
+    int L = bars * g_bl, p = ((PUB.step - (CT.bar0 % bars) * g_bl) % L + L) % L;
+    vg_rect(x0 + (int)((int64_t)w * p / L), y0, 2, h, FOAM);
+  }
 
   int n = 0; for (const char *p = NOTE_NAME[A.root]; *p; p++) k1[n++] = *p; k1[n++] = ' ';
   for (const char *p = A.scale == S_AEOLIAN ? "MINOR" : "MAJOR"; *p; p++) k1[n++] = *p; k1[n] = 0;
@@ -874,10 +973,10 @@ static void draw_catch_result(void)
   const char *K[4] = { "KEY", "OCTAVE", "SNAP", "NOTE" };
   const char *Vv[4] = { k1, k2, k3, k4 };
   c_encoders(K, Vv);
-  static const char *const F[6] = { "LAYER", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
+  static const char *const F[6] = { "TRACK", "SEED", "BOTH", "PLAY", "RETRY", "DROP" };
   static const char *const FS[6] = { "AUDIO", "SAMPLE", "BOTH", "PLAY", "RETRY", "DROP" };
-  static const char *const FL[6] = { "DONE", "", "", "", "RETRY", "UNDO" }, *const FLS[6] = { "DONE", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
-  if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, -1);
+  static const char *const FL[6] = { "OKAY", "STRETCH", "OVERDUB", "FIT BAND", "RETRY", "UNDO" }, *const FLS[6] = { "OKAY", "AUDIO", "SAMPLE", "", "RETRY", "UNDO" };
+  if (c_lane_mode) c_softkeys(u_shift ? FLS : FL, c_stretch && !u_shift ? 1 : -1);
   else c_softkeys(u_shift ? FS : F, c_slot >= 0 && !c_kept ? 3 : -1);
 }
 

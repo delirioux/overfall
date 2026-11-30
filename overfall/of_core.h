@@ -234,7 +234,7 @@ typedef struct {
   uint8_t am_retrig;             /* 0 off, 1 every 16th, 2 every 32nd */
   /* Siren Space (of_space.h) */
   float sp_az, sp_dist, sp_h;    /* degrees (-180..180, 0 front), 0 close .. 1 far, -1 below .. +1 above */
-  uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars */
+  uint8_t sp_move, sp_bars;      /* MV_*, a turn in 1/2/4/8/16 bars, or 1/2, 1/4, 1/8 bar (of_space.h SP_BARS) */
   float sp_depth;                /* how far it sways / flies */
   uint8_t board_n;
   of_pedal_cfg board[OF_PEDALS]; /* its own pedalboard (FX, K5) */
@@ -272,7 +272,11 @@ typedef struct {
                                     claves, a tambourine where the style wants them), else CONGAS, CLAVES, COWBELL, TAMBOURINE, TOMS */
   uint8_t lglide_b[4];           /* GLIDE (25 Nov) for FM, WAVE and PHYS (analog has its own): s, a float kept as bytes (0 = off; the spare's
                                     place, so no padding moves) – read with memcpy (ly_glide) */
-  uint8_t spare[35];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t tie;                   /* TIE (26 Nov): 1 = a note the next chord shares sounds on, not struck again (pads: the composer's
+                                    choice); 0 = every chord struck whole, as before */
+  uint8_t tie_set;               /* 1 = TIE chosen once (by the composer or by you): GENERATE keeps it */
+  uint8_t byhand;                /* PLAYS BY HAND (28 Nov): a sample lane plays only from the keys and pads – no loop, no steps */
+  uint8_t spare[32];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
 static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return g == g && g > 0.0f && g < 4.0f ? g : 0.0f; }
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
@@ -430,7 +434,8 @@ typedef struct {
   uint8_t mvol;                  /* the master volume, as far down as it is: 0.5 dB a step (0 = full, as before; 200 = off) */
   char name[14];                /* the groove's name (the NAME page; 0: none – it shows its style), out of the spare bytes */
   uint8_t arc_on, arc_len, arc_peak;   /* ARC (23 Nov): a song COMPOSE made – its sections kept; LENGTH 0 short 1 medium 2 long; PEAK 0..100 (0 as 50) */
-  uint8_t spare[17];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
+  uint8_t free;                  /* FREE (28 Nov): no chord progression – one chord, the key's; the pads, NOTE in semitones */
+  uint8_t spare[16];            /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_session;
 
 static of_session S;
@@ -453,13 +458,13 @@ typedef struct { uint8_t n, loop, _r[2]; of_slot s[SG_N]; } of_songc;
 static of_pat PT[PT_N];
 static of_songc SG = { 0, 1, { 0, 0 }, { { 0, 1 } } };
 enum { PT_FREE, PT_HOLD, PT_SONG };      /* the composer writes / one pattern loops / the song runs its slots */
-enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE, PO_LOOPSEC, PO_SEGUE };
+enum { PO_SAVE, PO_CLEAR, PO_CUE, PO_LEN, PO_SLOT_PAT, PO_SLOT_REPS, PO_INSERT, PO_DELETE, PO_SONG, PO_STOP, PO_FREE, PO_LOOP, PO_KEEP, PO_LOCATE, PO_LOOPSEC, PO_SEGUE, PO_TEMPO };
 enum { AM2_ECHO, AM2_REVERSE, AM2_CONTINUE, AM2_CANON, AM2_COUNT };   /* COMPOSER ANSWERS: how it answers */
 
 /* ---- control -> audio: commands -------------------------------------------------------------------------------- */
 enum of_cmd { C_NOTE_ON, C_NOTE_OFF, C_LEVEL, C_PAN, C_PUMP, C_FEEL, C_MUTE, C_SOLO, C_PLAY, C_NEW, C_ALL_OFF,
               C_CT_ARM, C_CT_STOP, C_CT_CANCEL, C_TAKE_MAKE, C_TAKE_NOTE, C_TAKE_KILL, C_SEED_KEY, C_SEED_PROG, C_RESEED,
-              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH, C_ARC, C_SCALE, C_TAKE_INTO, C_TAKE_UNDO, C_PKIND };
+              C_TEMPO, C_SWING, C_LIVE, C_MONITOR, C_BOARD_CLEAR, C_PEDAL_PUT, C_PEDAL_PARAM, C_FOLLOW, C_AUDIO_MAKE, C_SAMPLE_MAKE, C_PREVIEW, C_MIDI_RAW, C_CLK_PULSE, C_SUSTAIN, C_EXPR, C_BEND, C_MOD, C_AT, C_CUE, C_CTL_RESET, C_SOUND_OFF, C_NOTES_OFF, C_SEND, C_TAPE, C_TB_CLEAR, C_TB_PUT, C_TB_PARAM, C_RESAMPLE, C_TRACKER, C_FORM, C_NEXTSEC, C_KEYCHG, C_PRESET, C_SPACE, C_SESSION, C_PARAM, C_WATCH, C_VAR, C_PAT, C_REC, C_STEP, C_LAYER_ADD, C_PROG, C_LFO, C_KIT_SOUND, C_TMPL, C_EXPORT, C_DF, C_COMPOSER, C_WRITE, C_LCOMP, C_TRIM, C_ONCE, C_FIRE, C_RATE, C_METER, C_BYHAND, C_ANSWER, C_UNDO, C_MASTER, C_DEMO_KIT, C_GNAME, C_KEY, C_PATCH, C_ARC, C_SCALE, C_TAKE_INTO, C_TAKE_UNDO, C_PKIND, C_GX, C_FREE, C_SPAD, C_SPHAND, C_SXP, C_STYLE };
 enum { CM_EVOLVES, CM_SONG, CM_HOLDS, CM_OFF, CM_COUNT };   /* OFF (MANUAL's): nothing by itself – no sections, no variation,
                                                                no fills; only what you play, and a WRITE you ask for */
 static const char *const CM_NAME[CM_COUNT] = { "EVOLVES", "FORM ONLY", "HOLDS", "OFF" };
@@ -494,6 +499,9 @@ typedef struct {
   volatile uint16_t bar_mask[OF_LAYERS]; /* steps with notes in the current bar */
   volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
   volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
+  volatile float rev[OF_LAYERS], dly[OF_LAYERS];   /* the sends (26 Nov: for the DAW) */
+  volatile uint8_t hits[OF_LAYERS];     /* counts each lane's notes as they start (the pads flash on them, 26 Nov) */
+  volatile uint8_t fb_cut;              /* counts the FEEDBACK guard's catches (a toast) */
   volatile uint8_t root, scale, chord_deg, next_deg, seventh, mvol;
   volatile uint8_t chord_bar, next_bar, hx[OF_MAXBARS], hq[OF_MAXBARS], hcolour;   /* the chords' colour, for the screen */
   volatile int32_t step;                 /* 0..OF_CYCLE-1, -1 stopped */
@@ -528,11 +536,14 @@ typedef struct {
   volatile uint8_t mt, bl;                /* METER (MT_*), its bar in sixteenths */
   volatile uint8_t sec_loop;              /* LOOP: the section or pattern goes round */
   volatile uint8_t style1;                /* the groove's (or the pattern's) style + 1, as S.h.style1 */
+  volatile uint8_t style;                 /* S.style: the style GENERATE follows (KEY page's STYLE, 29 Nov) */
   volatile char gname[14];                /* the groove's name, as S.name (empty: none) */
   volatile uint8_t comp[OF_LAYERS];       /* each lane: LC_AUTO (the composer's), LC_REQUEST (yours), LC_ANSWER */
   volatile uint8_t pk[OF_LAYERS];         /* a PERC lane: the instrument in the kit it plays (PK_*, never AUTO: the style's own) */
   volatile uint8_t an_bars[OF_LAYERS];   /* COMPOSER ANSWERS: how long the answer playing now is */
   volatile uint8_t an_idle;              /* COMPOSER ANSWERS: counts notes played to it with the band stopped (they wait for PLAY) */
+  volatile uint8_t gx_sw, gx_state;
+  volatile uint8_t free;                /* FREE (28 Nov) */      /* XFADE into a loaded groove (27 Nov): swaps done; 0 idle, 1 out, 2 in */
   volatile uint8_t segue_ok;              /* a SEGUE was made (1) or there was no room (2): the control flow says so */
   volatile uint8_t ud_back, ud_fwd;       /* UNDO (of_undo.h): steps that can be undone, redone */
   volatile uint8_t ud_what;               /* the command the last UNDO / REDO took back or brought back (C_*) */
@@ -555,10 +566,13 @@ typedef struct {
   volatile uint8_t cue_host;              /* 1 = this host has a headphone signal of its own */                  /* who leads the tempo: 0 Overfall, 1 MIDI / DAW, 2 CLK IN */
 } of_pub;
 static of_pub PUB;
-/* a lane's kind on screen (25 Nov): a loop from a sample or an imported WAV is a SAMPLE lane, a take stays AUDIO */
+/* a lane's kind on screen (25 Nov): a loop from a sample or an imported WAV is a SAMPLE lane, a take stays AUDIO;
+   a loop cut at its hits is SLICES (29 Nov) */
+static int kit_slice(int k);                              /* (of_samples.h) */
 static const char *lane_rname(int l)
 {
   int r = PUB.role[l % OF_LAYERS] % R_COUNT;
+  if (PUB.engine[l % OF_LAYERS] == E_SAMPLE && kit_slice(PUB.kit[l % OF_LAYERS])) return "SLICES";
   if (r == R_AUDIO && PUB.smp[l % OF_LAYERS] != 255 && PUB.engine[l % OF_LAYERS] != E_GRAIN) return "SAMPLE";
   return ROLE_NAME[r];
 }

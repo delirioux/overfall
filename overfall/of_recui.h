@@ -103,7 +103,7 @@ static void draw_rec(void)
   }
   vg_text(rp_hint(rp_sel), 240, y0 + RP_N * rh + 12, VG_SMALL, DIM, VG_CENTER);
   vg_rect(0, 238, 480, 42, PANEL);
-  vg_text("ON THE SEQ PAGE (K6): REC OR F1 RECORDS THE SELECTED LAYER", 240, 252, VG_SMALL, DIM, VG_CENTER);
+  vg_text("ON THE SEQ PAGE (K6): REC OR F1 RECORDS THE SELECTED TRACK", 240, 252, VG_SMALL, DIM, VG_CENTER);
   for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
 }
 

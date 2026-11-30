@@ -9,7 +9,7 @@
 #ifndef OF_ADDUI_H
 #define OF_ADDUI_H
 
-enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY, AK_HEAD };   /* (HEAD: a group's name, not picked) */
+enum { AK_ROLE, AK_DESIGN, AK_SAMPLE, AK_TAKE, AK_INPUT, AK_READY, AK_HEAD, AK_SLICES };   /* (HEAD: a group's name, not picked) */
 typedef struct { const char *name, *what; uint8_t kind, role; const char *sound; uint8_t style; } of_addrow;
 static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â€“ each group its role first, the composer's sound) */
   { "PERCUSSION", 0, AK_HEAD, 0, 0, 0 },
@@ -43,7 +43,7 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "ARPEGGIO",        "THE CHORDS UP AND DOWN IN 16THS",                     AK_READY, R_PLUCK, "DIGI PLUCK", AS_ARP },
   { "FLUTE MELODY",    "A TUNE ON A FLUTE",                                   AK_READY, R_LEAD, "FLUTE", AS_AUTO },
   { "BELL MELODY",     "A TUNE ON BELLS, ON TOP",                             AK_READY, R_LEAD, "BELLS", AS_AUTO },
-  { "ANSWER",          "IT LISTENS TO THE LAYER YOU'RE ON AND PLAYS BACK",    AK_READY, R_LEAD, "SOFT LEAD", AS_ANSWER },
+  { "ANSWER",          "IT LISTENS TO THE TRACK YOU'RE ON AND PLAYS BACK",    AK_READY, R_LEAD, "SOFT LEAD", AS_ANSWER },
   { "ATMOSPHERE", 0, AK_HEAD, 0, 0, 0 },
   { "SFX",             "AIR, MOVEMENT AND EFFECTS IN THE BACK",               AK_ROLE, R_TEXTURE, 0, 0 },
   { "DRONE",           "A SLOW BED THAT HARDLY MOVES",                        AK_READY, R_TEXTURE, "DRIFT", AS_SPARSE },
@@ -54,9 +54,10 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
   { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
-  { "A SAMPLE",        "AN EMPTY SAMPLE LANE: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
-  { "A TAKE",          "SING OR PLAY INTO IN 1 / IN 2: NOTES OR AUDIO",       AK_TAKE, 0, 0, 0 },
-  { "INPUT",           "WHAT COMES IN, AS A LANE WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
+  { "A SAMPLE",        "AN EMPTY SAMPLE TRACK: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
+  { "SLICES",          "REC A LOOP, OKAY CUTS IT: THE PADS PLAY THE PIECES",  AK_SLICES, 0, 0, 0 },
+  { "A TAKE",          "SING OR PLAY: AUDIO INTO NOTES",       AK_TAKE, 0, 0, 0 },
+  { "INPUT",           "WHAT COMES IN, AS A TRACK WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },
 };
 #define N_ADDROW (int)(sizeof ADDROW / sizeof ADDROW[0])
 static int ad_sel = 1;                    /* (0: the first group's name) */
@@ -69,17 +70,18 @@ static void ad_ok(void)
 {
   const of_addrow *a = &ADDROW[ad_sel];
   if (a->kind == AK_HEAD) return;
-  if (a->kind == AK_SAMPLE) { sample_lane_add(); return; }   /* (25 Nov: a lane to REC into; a card's samples: SAMPLES) */
+  if (a->kind == AK_SAMPLE) { sample_lane_add(); return; }
+  if (a->kind == AK_SLICES) { int l = sample_lane_add(); if (l >= 0) { u_slices[l] = 1; toast("SLICES: REC A LOOP, OKAY CUTS IT"); } return; }   /* (25 Nov: a lane to REC into; a card's samples: SAMPLES) */
   if (a->kind == AK_TAKE) { lane_rec(-1); return; }   /* (records at once: REC again stops) */
   if (a->kind == AK_INPUT) { int sl = in_add(); if (sl >= 0) { u_sel = sl; u_song = 0; u_page = PG_LAYER; toast(LV.on ? "INPUT 2 ON IN 2: KNOB 1 PICKS THE JACK" : "INPUT 1 ON IN 1: KNOB 1 PICKS THE JACK"); } return; }   /* (two at most) */
   int slot = ad_free_slot();
-  if (slot < 0) { toast("ALL 16 LAYERS ARE IN USE"); return; }
+  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
   int pr = -1, from = u_sel, src = 255;
   if (a->style == AS_ANSWER && a->kind == AK_READY) {   /* ANSWER: a melodic lane to listen to â€“ the one picked, else the first */
     #define AD_MEL(l) (((PUB.role[l] >= R_BASS && PUB.role[l] <= R_PLUCK) || PUB.role[l] == R_TAKE) && PUB.comp[l] != LC_ANSWER)   /* (a TAKE of notes too) */
     if (from >= 0 && from < OF_LAYERS && AD_MEL(from)) src = from;
     else for (int l = 0; l < OF_LAYERS && src == 255; l++) if (AD_MEL(l)) src = l;
-    if (src == 255) { toast("NOTHING TO ANSWER YET: ADD A LANE TO PLAY FIRST"); return; }
+    if (src == 255) { toast("NOTHING TO ANSWER YET: ADD A TRACK TO PLAY FIRST"); return; }
   }
   if (a->sound) for (int i = 0; i < N_PRESET; i++) if (strcmp(PRESET[i].name, a->sound) == 0) { pr = i; break; }
   cmd_send(C_LAYER_ADD, (uint8_t)slot, a->role, a->kind == AK_DESIGN ? AS_INIT : a->style, (float)(pr + 1));
@@ -92,14 +94,14 @@ static void ad_ok(void)
     u_sel = src; u_peek = slot; u_peek_sel = src;       /* (the keys play what it answers; HOME shows the new lane too) */
     u_padmode = PM_PLAY;                                 /* (the pads play the call, band running or not) */
     char *t = ad_msg; int n = 0;
-    for (const char *q = "LANE "; *q; q++) t[n++] = *q;
+    for (const char *q = "TRACK "; *q; q++) t[n++] = *q;
     t[n++] = (char)('0' + (slot + 1) / 10); t[n++] = (char)('0' + (slot + 1) % 10);
     for (const char *q = " ANSWERS "; *q; q++) t[n++] = *q;
     for (const char *q = lane_rname(src); *q; q++) t[n++] = *q;
     t[n] = 0;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW LAYER"); }
+  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW TRACK"); }
 }
 
 static int add_event(const vibe_event *e)
@@ -116,7 +118,7 @@ static int add_event(const vibe_event *e)
 
 static void draw_add(void)
 {
-  vg_text("ADD A LAYER", 12, 31, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("ADD A TRACK", 12, 31, VG_BOLD, FOAM, VG_LEFT);
   int used = 0; for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i]) used++;
   { char b[24]; vg_itoa(used, b); int n = (int)strlen(b); const char *q = " OF 16 IN USE"; while (*q) b[n++] = *q++; b[n] = 0;
     vg_text(b, 472, 31, VG_SMALL, used >= OF_LAYERS ? HOT : DIM, VG_RIGHT); }
@@ -127,6 +129,7 @@ static void draw_add(void)
   vg_rect(4, y0 - 2, 472, rows * rh + 4, PANEL);
   for (int r = 0; r < rows && top + r < N_ADDROW; r++) {
     int i = top + r, y = y0 + r * rh, sel = i == ad_sel;
+    tz_add(4, y, 472, rh, TZ_ADD, i);                   /* (TOUCH) */
     const of_addrow *a = &ADDROW[i];
     if (a->kind == AK_HEAD) { if (i) vg_rect(10, y + 1, 460, 1, LINE); vg_text(a->name, 16, y + 6, VG_SMALL, TEAL, VG_LEFT); continue; }   /* a group */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }

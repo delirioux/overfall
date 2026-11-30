@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 delirioux
  *
- * Overfall – the SONG page (F6) and the SCENE pad mode: patterns caught from the band and chained into a song.
+ * Overfall – the SONG page (F6): patterns caught from the band and chained into a song (SHIFT + a pad saves one, any page).
  * The audio flow's part is of_pattern.h; the files are of_session.h's.
  *
  * SONG: the 16 patterns on the left (one per pad), the song's slots on the right. Knob 4 (or DATA inside the tab)
@@ -10,7 +10,7 @@
  * pattern (SHIFT + pad: save over it). F1 INSERT, F2 DELETE (SHIFT + F2 twice: clear the pattern), F3 LOOP, F4 PLAY / STOP SONG,
  * F5 FREE (the composer writes again), F6 KEEP (the band into the next empty pattern, in the sequence, and you're in
  * it) / NEXT (inside a pattern: a copy of it after its slot, to change). What you change in a pattern sticks to it.
- * SCENE pads (SHIFT + pad 4): a saved pad plays its pattern from the next bar line, an empty one saves, hold saves over.
+ * The pads in colour by TEMPO (pt_col): on PATTERNS, on CHAIN, and anywhere with SHIFT held.
  */
 #ifndef OF_SONGUI_H
 #define OF_SONGUI_H
@@ -96,16 +96,33 @@ static void scene_pad(int pad, int down)
   pt_say("PATTERN ", pad, u_playing ? " FROM THE NEXT BAR" : "");
 }
 
+/* a pattern's colour (26 Nov): one colour per TEMPO – every pattern at the same tempo the same colour, none of the lanes'
+   colours. SAME steel; the tempos used, slowest first: indigo, lime, magenta, ice, coral, gold (then round again).
+   The pads (SHIFT held, PATTERNS, CHAIN) and the screen's PATTERNS and CHAIN the same */
+static uint32_t pt_col(int k)
+{
+  static const uint32_t TC[6] = { 0x5040FF, 0xB6F22E, 0xFF3CD2, 0xBFE9FF, 0xFF8A80, 0xC9A227 };
+  k %= PT_N;
+  if (!(PT[k]._r & PT_TEMPO)) return 0x8796A0;
+  int b = (int)(PT[k].h.bpm + 0.5f), rank = 0, seen[PT_N], ns = 0;
+  for (int q = 0; q < PT_N; q++) if (PT[q].used && (PT[q]._r & PT_TEMPO)) {   /* the other tempos below this one, each once */
+    int v = (int)(PT[q].h.bpm + 0.5f), dup = 0;
+    if (v >= b) continue;
+    for (int i = 0; i < ns; i++) if (seen[i] == v) dup = 1;
+    if (!dup) { seen[ns++] = v; rank++; }
+  }
+  return TC[rank % 6];
+}
 static void pt_leds(void)
 {
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
     if (PUB.pt_cue == p) { c = WARN; lv = (vibe_frames() / (uint64_t)(SR * 0.15f)) & 1 ? 1.0f : 0.25f; }
-    else if (PUB.pt_cur == p && PUB.pt_mode != PT_FREE) { c = TEAL; lv = 1.0f; }
+    else if (PUB.pt_cur == p && PUB.pt_mode != PT_FREE) { VIBE_ACQUIRE(); c = pt_col(p); lv = 1.0f; }
     else if (pt_used(p)) {
       int slot_pat = -1;
       if (u_page == PG_SONG && u_slot < sg_n()) { VIBE_ACQUIRE(); slot_pat = SG.s[u_slot].pat; }
-      c = slot_pat == p ? FOAM : TEAL; lv = slot_pat == p ? 0.6f : 0.25f;
+      { VIBE_ACQUIRE(); c = pt_col(p); } lv = slot_pat == p ? 0.6f : 0.25f;
     }
     vibe_led_pad(p, c, lv);
   }
@@ -157,6 +174,12 @@ static int song_event(const vibe_event *e)
         int i = 0; while (i < 4 && PT_LENS[i] < b) i++;
         i += d; if (i < 0) i = 0; if (i > 4) i = 4;
         cmd_send(C_PAT, 0, PO_LEN, (uint8_t)u_psel, (float)PT_LENS[i]);
+      }
+      if (e->id == VE_3 && pt_used(u_psel)) {           /* its TEMPO: SAME (the tempo goes on as it is), or its own */
+        int on, b; { VIBE_ACQUIRE(); on = (PT[u_psel]._r & PT_TEMPO) != 0; b = (int)(PT[u_psel].h.bpm + 0.5f); }
+        if (!on) b = d > 0 ? (int)(PUB.bpm + 0.5f) : 0;   /* (from SAME: the tempo now) */
+        else { b += d * (u_shift ? 10 : 1); if (b < 40) b = 0; if (b > 300) b = 300; }
+        cmd_send(C_PAT, 0, PO_TEMPO, (uint8_t)u_psel, (float)b);
       }
       return 1;
     }
@@ -223,6 +246,7 @@ static void draw_song(void)
       if (k == u_psel) { vg_rect(x, y, 114, 2, FOAM); vg_rect(x, y + 40, 114, 2, FOAM); vg_rect(x, y, 2, 42, FOAM); vg_rect(x + 112, y, 2, 42, FOAM); }
       if (k == cue && ((vibe_frames() / (uint64_t)(SR * 0.15f)) & 1)) { vg_rect(x, y, 114, 3, WARN); vg_rect(x, y + 39, 114, 3, WARN); }
       if (u_pt_arm && vibe_frames() < u_pt_arm && ((vibe_frames() / (uint64_t)(SR * 0.3f)) & 1)) { vg_rect(x, y, 114, 3, TEAL); vg_rect(x, y + 39, 114, 3, TEAL); vg_rect(x, y, 3, 42, TEAL); vg_rect(x + 111, y, 3, 42, TEAL); }   /* (SAVE: every pad a place for it) */
+      if (p->used) vg_rect(x, y + 4, 4, 34, pt_col(k));    /* (its colour, as its pad) */
       two(b, k + 1);
       vg_text(b, x + 8, y + 4, VG_BOLD, p->used ? (playing ? FOAM : TEXT2) : FAINT, VG_LEFT);
       if (!p->used) continue;
@@ -234,10 +258,12 @@ static void draw_song(void)
         vg_rect(x + 4, y + 36, (106 * (PUB.pt_bar * g_bl + st + 1)) / (len * g_bl), 2, FOAM);
       }
     }
-    static char k1[8], k2[8]; const char *K[4] = { "PATTERN", "BARS", "", "" }, *Vv[4] = { k1, "-", "", "" };
+    static char k1[8], k2[8], k3[8]; const char *K[4] = { "PATTERN", "BARS", "TEMPO", "" }, *Vv[4] = { k1, "-", "-", "" };
     k1[0] = 'P'; two(k1 + 1, u_psel + 1);
-    if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2; }
-    knobs4(K, Vv, 0x3);
+    if (PT[u_psel].used) { vg_itoa(PT[u_psel].bars ? PT[u_psel].bars : OF_BARS, k2); Vv[1] = k2;
+      if (PT[u_psel]._r & PT_TEMPO) vg_itoa((int)(PT[u_psel].h.bpm + 0.5f), k3); else { k3[0] = 'S'; k3[1] = 'A'; k3[2] = 'M'; k3[3] = 'E'; k3[4] = 0; }
+      Vv[2] = k3; }
+    knobs4(K, Vv, 0x7);
     static const char *const F[6] = { "SAVE", "CLEAR", "", "", "", "" };
     fkeys(F, u_pt_arm && vibe_frames() < u_pt_arm ? 1 : 0);
     return;
@@ -269,6 +295,7 @@ static void draw_song(void)
       if (now) vg_tri(14, y + 3, 14, y + 15, 22, y + 9, TEAL);
       two(b, s + 1); vg_text(b, 30, y + 1, VG_SMALL, s == u_slot ? TEAL : DIM, VG_LEFT);
       b[0] = 'P'; two(b + 1, pk + 1);
+      if (ok) vg_round(60, y + 2, 6, 16, 2, pt_col(pk)); /* (its colour, as its pad) */
       vg_text(b, 70, y, VG_BOLD, !ok ? HOT : now ? FOAM : TEXT2, VG_LEFT);
       vg_text(!ok ? "EMPTY" : PT[pk].sect < SC_COUNT ? SECT_NAME[PT[pk].sect] : "LOOP", 130, y + 1, VG_BOLD, !ok ? HOT : DIM, VG_LEFT);
       int k = 0;

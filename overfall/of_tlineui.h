@@ -201,7 +201,7 @@ static void draw_tline(void)
   { const char *t = ROLE_NAME[tl_role[tl_layer] % R_COUNT]; int q = 0; while (*t && q < 14) v3[q++] = *t++; v3[q] = 0; }
   { float sec = PUB.pt_mode == PT_SONG && SG.n ? sg_secs(tl_cur, 0) : (PUB.bpm > 0.0f ? tl_cur * (g_bl / 4.0f) * 60.0f / PUB.bpm : 0.0f); int m = (int)(sec / 60.0f), ss = (int)sec - m * 60;
     vg_itoa(m, v4); int q = (int)strlen(v4); v4[q++] = ':'; v4[q++] = (char)('0' + ss / 10); v4[q++] = (char)('0' + ss % 10); v4[q] = 0; }
-  const char *K[4] = { "SLOT", "BAR", "LAYER", "AT" }, *Vv[4] = { v1, v2, v3, v4 };
+  const char *K[4] = { "SLOT", "BAR", "TRACK", "AT" }, *Vv[4] = { v1, v2, v3, v4 };
   knobs4(K, Vv, 0x7);
   static const char *const F[6] = { "START", "<<", ">>", "GO HERE", "EDIT", "PLAY SEQ" };
   fkeys(F, 0);
