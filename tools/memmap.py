@@ -20,7 +20,7 @@ GROUPS = [
     ('UNDO', '#F08A3C', '24 steps of the session, 40 patterns\' room', ['UD_S', 'UD_PP', 'ud_restore.keep']),
     ('Screens', '#E5484D', 'the device\'s 480 x 320, the stage\'s 1280 x 720, the fonts', ['framebuffer', 'st_fb', 'OF_BITS', 'vf_bits', 'sb_e', 'stream']),
     ('Effects', '#5FD38D', 'delay, reverb, ENERGY, DROP / FILL\'s ring', ['dl_l', 'dl_r', 'rv_buf', 'en_buf', 'df_ring']),
-    ('Pedalboards', '#3DDC84', 'LIVE 1, LIVE 2 and eleven lanes\' boards (pitch shifters, springs, vocoders), three DELAYs', ['pbs', 'dl_buf']),
+    ('Pedalboards', '#3DDC84', 'LIVE 1, LIVE 2 and eleven tracks\' boards (pitch shifters, springs, vocoders), three DELAYs', ['pbs', 'dl_buf']),
     ('Session and patterns', '#B07CFF', 'the session, 16 patterns, saving and loading, the demo', ['S', 'PT', 'SSF', 'ss_pt', 'ss_tmp', 'LD', 'DEMO_Z']),
     ('Sound engines', '#F2A33A', 'voices, the physical models, wavetables, the presets and kits', ['pm_buf', 'wt_tab', 'V', 'GEN', 'PRESET', 'KIT']),
 ]

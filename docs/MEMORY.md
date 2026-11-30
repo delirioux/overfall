@@ -28,14 +28,14 @@ The table is measured from the build (`llvm-nm` on the objects), not estimated:
 | Export | 6.07 MB | 9.5 % | song files, WAV and stems: the rings and the import buffer |
 | UNDO | 2.74 MB | 4.3 % | 24 steps of the session, 40 patterns' room |
 | Screens | 2.40 MB | 3.8 % | the device's 480 x 320, the stage's 1280 x 720, the fonts |
-| Effects | 2.19 MB | 3.4 % | delay, reverb, ENERGY, DROP / FILL's ring |
-| Pedalboards | 3.65 MB | 5.7 % | LIVE 1, LIVE 2 and eleven lanes' boards (pitch shifters, springs, vocoders), three DELAYs |
+| Effects | 2.27 MB | 3.5 % | delay, reverb, ENERGY, DROP / FILL's ring |
+| Pedalboards | 3.65 MB | 5.7 % | LIVE 1, LIVE 2 and eleven tracks' boards (pitch shifters, springs, vocoders), three DELAYs |
 | Session and patterns | 0.95 MB | 1.5 % | the session, 16 patterns, saving and loading, the demo |
 | Sound engines | 0.77 MB | 1.2 % | voices, the physical models, wavetables, the presets and kits |
-| Everything else | 0.49 MB | 0.8 % | tables, state, small buffers, the Christmas jingle |
+| Everything else | 0.66 MB | 1.0 % | tables, state, small buffers, the Christmas jingle |
 | Stack | 0.25 MB | 0.4 % | the C stack (fixed by the build) |
-| **Used** | **62.49 MB** | **97.6 %** | |
-| **Free** | **1.51 MB** | **2.4 %** | room for what comes |
+| **Used** | **62.74 MB** | **98.0 %** | |
+| **Free** | **1.26 MB** | **2.0 %** | room for what comes |
 <!-- /MEMMAP -->
 
 ## Reading it
@@ -56,12 +56,12 @@ Each is a trade the player hears: fewer takes, fewer samples, shorter recordings
 **UNDO is cheap for what it does.** 24 full steps back cost 2.7 MB because a step keeps only the session (about 43 KB) and
 shares the patterns' copies from one pool of 40, instead of copying all 16 patterns every step.
 
-**The pedalboards are fixed.** Thirteen boards (LIVE 1, LIVE 2, eleven lanes) at about 220 KB each (SPRING's tank
+**The pedalboards are fixed.** Thirteen boards (LIVE 1, LIVE 2, eleven tracks) at about 220 KB each (SPRING's tank
 included). Heavy pedals (VOCODER, HARMONY) are limited to two in the session for the CPU, not the memory: their room is
 already there. DELAY is the other way round: cheap to run, but 1.36 s of stereo echo is 256 KB, so there are three
-buffers in the session (LIVE's boards first, then the lanes), not one per board – a fourth DELAY plays dry.
+buffers in the session (LIVE's boards first, then the tracks), not one per board – a fourth DELAY plays dry.
 
-**The free 1.5 MB** is the margin for what is still to come and for the SDK growing between versions. A new feature that
+**The free 1.3 MB** is the margin for what is still to come and for the SDK growing between versions. A new feature that
 needs a buffer should be measured against it before it is written, not after.
 
 ## Keeping this up to date

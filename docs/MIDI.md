@@ -4,7 +4,7 @@ Plug in any MIDI keyboard or controller and it does what it does on the other de
 Daurade, Sill, Sardine, Manta, Snapper on the FM-1): the same messages, the same meanings. The common part is
 marked ●, what only Overfall does ◆.
 
-Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per layer, CC out, thru, notes in), **MENU › CLK IN** and **MENU › PEDAL**.
+Settings: **MENU › MIDI, CLOCK & CV** (clock, notes out per track, CC out, thru, notes in), **MENU › CLK IN** and **MENU › PEDAL**.
 They are the device's, and they are saved with every session (and its `.overfall` song file) as its gig setup – with the
 MIDI LEARN bindings: loading the session puts them back, so a rig of keyboards and controllers is ready with the song. A
 song without one (the demo) leaves the device's as they are.
@@ -13,44 +13,44 @@ song without one (the demo) leaves the device's as they are.
 
 | Message | What it does | |
 |---|---|---|
-| Note on / off | NOTES IN (MENU › MIDI, CLOCK & CV) – BY CHANNEL, ALL ITS LAYERS (default): every layer set to that channel plays it, layered, as a multitimbral synth's parts do (a layer's channel is set on the MIDI page, 1–16 by default); BY CHANNEL, ONE LAYER: of the layers on that channel only the one picked plays (below); OMNI: the selected layer, whatever the channel. Velocity counts. A layer's own part rests for the rest of the bar while you play it | ● ◆ |
+| Note on / off | NOTES IN (MENU › MIDI, CLOCK & CV) – BY CHANNEL, ALL ITS TRACKS (default): every track set to that channel plays it, layered, as a multitimbral synth's parts do (a track's channel is set on the MIDI page, 1–16 by default); BY CHANNEL, ONE TRACK: of the tracks on that channel only the one picked plays (below); OMNI: the selected track, whatever the channel. Velocity counts. A track's own part rests for the rest of the bar while you play it | ● ◆ |
 | Pitch bend | ±2 semitones until the controller sets another range (RPN 0); smoothed (about 6 ms), landing exactly; drums don't bend | ● |
 | RPN 0 (CC 101 = 0, CC 100 = 0, then CC 6 / CC 38) | the bend range per channel: 0–24 semitones (CC 6) and 0–99 cents (CC 38). An NRPN (CC 99 / 98) ends RPN data entry | ● |
-| CC 1 mod wheel | vibrato on the layer | ● (FM-1: through its mod matrix) |
+| CC 1 mod wheel | vibrato on the track | ● (FM-1: through its mod matrix) |
 | Channel / poly aftertouch | brightness (and a little vibrato) | ● (FM-1: through its mod matrix) |
-| CC 11 expression | the layer's volume swell, apart from its fader | ● |
+| CC 11 expression | the track's volume swell, apart from its fader | ● |
 | CC 64 sustain | held notes ring until the pedal comes up; drums ignore it | ● |
 | CC 7 · 10 | level · pan | ● |
 | CC 74 | brightness | ● |
 | CC 91 · 94 | reverb send · delay send | ● |
 | CC 93 | width (on the FM-1: the chorus) | ● |
-| CC 5 · 71 · 72 · 73 · 75 | glide · resonance · release · attack · decay: not yet (the layer pages have them as knobs, MIDI learn reaches them) | ● (FM-1: now) |
-| CC 120 All Sound Off | the channel's layers silent at once | ● |
+| CC 5 · 71 · 72 · 73 · 75 | glide · resonance · release · attack · decay: not yet (the track pages have them as knobs, MIDI learn reaches them) | ● (FM-1: now) |
+| CC 120 All Sound Off | the channel's tracks silent at once | ● |
 | CC 121 Reset All Controllers | bend, mod wheel, aftertouch, expression and sustain back; the bend range is kept | ● |
 | CC 123 All Notes Off (and 124–127) | every held note let go, the sustain pedal too | ● |
-| Program Change | BY CHANNEL, ONE LAYER: program n picks the channel's n-th layer (1 the first; a number with no layer is ignored). Otherwise: the layer takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
+| Program Change | BY CHANNEL, ONE TRACK: program n picks the channel's n-th track (1 the first; a number with no track is ignored). Otherwise: the track takes the n-th sound that suits its role (wrapping round); samples, takes and the input keep theirs | ● (FM-1: the n-th preset of the track's engine) |
 | MIDI clock, start / stop / continue, song position | Overfall follows (CLOCK SOURCE AUTO or MIDI / DAW) | ● |
 | A learned CC (MIDI learn) | the control you bound it to; on any channel, and it no longer does what the map above says | ● |
 | Anything else on a channel | passed on to MIDI out when MIDI THRU is on (notes as notes; clock is never passed, one master only) | ◆ |
 
-## One keyboard, a few sounds (BY CHANNEL, ONE LAYER)
+## One keyboard, a few sounds (BY CHANNEL, ONE TRACK)
 
-For a player with a keyboard on one channel and a few layers set up as its sounds: give those layers the keyboard's
-channel on the MIDI page and set NOTES IN to BY CHANNEL, ONE LAYER. The keyboard then plays one of them at a time:
-its patch buttons (Program Change) pick the 1st, 2nd, 3rd layer on that channel, or selecting the layer on HOME does.
+For a player with a keyboard on one channel and a few tracks set up as its sounds: give those tracks the keyboard's
+channel on the MIDI page and set NOTES IN to BY CHANNEL, ONE TRACK. The keyboard then plays one of them at a time:
+its patch buttons (Program Change) pick the 1st, 2nd, 3rd track on that channel, or selecting the track on HOME does.
 Switching is seamless, as on stage keyboards: notes still held ring on in the sound they started in, only the next
-notes take the new one; the sustain pedal and All Notes / Sound Off reach every layer of the channel, the other
-controllers (bend, mod wheel, volume, expression, …) the one playing. HOME lights the number of the layer each such
-channel plays now. Several keyboards on several channels each pick their own. Which layer each channel plays is kept
-with the rest of the MIDI setup, in the device and in every saved session. The composer still plays a layer's own
-part: for a keyboard sound, ADD › YOUR OWN SYNTH (no part) or set the layer's COMPOSER to ON REQUEST.
+notes take the new one; the sustain pedal and All Notes / Sound Off reach every track of the channel, the other
+controllers (bend, mod wheel, volume, expression, …) the one playing. HOME lights the number of the track each such
+channel plays now. Several keyboards on several channels each pick their own. Which track each channel plays is kept
+with the rest of the MIDI setup, in the device and in every saved session. The composer still plays a track's own
+part: for a keyboard sound, ADD › YOUR OWN SYNTH (no part) or set the track's COMPOSER to ON REQUEST.
 
 ## MIDI learn
 
-Any controller, whatever CCs it sends: on the main page, a layer's page, SOUND or ARP / GATE press **SHIFT + ENTER**, turn
-a knob (main: instrument, level, pump, energy; the layer's page: instrument, volume, transpose, variation; SOUND and
-ARP / GATE: the knob, TONE included) or press a pad (that layer's mute), then move a knob or press a button on your
-controller. Up to 16 CCs, each bound to one control of one layer, on any channel — as on the FM-1 firmwares. A button
+Any controller, whatever CCs it sends: on the main page, a track's page, SOUND or ARP / GATE press **SHIFT + ENTER**, turn
+a knob (main: instrument, level, pump, energy; the track's page: instrument, volume, transpose, variation; SOUND and
+ARP / GATE: the knob, TONE included) or press a pad (that track's mute), then move a knob or press a button on your
+controller. Up to 16 CCs, each bound to one control of one track, on any channel — as on the FM-1 firmwares. A button
 flips the mute each time it is pressed (its value crossing 64 upwards). SHIFT + ENTER again cancels, as does leaving
 the main page.
 
@@ -62,12 +62,12 @@ Never learned, as on the FM-1, because they mean something already: CC 0 / 32 (b
 
 | | |
 |---|---|
-| Notes per layer | NOTES OUT on, each layer on its channel (on / off per layer) — the band's parts and what you play |
-| The pedal and your controller | sustain (CC 64), expression (CC 11), mod wheel (CC 1), pitch bend (±2 semitones), aftertouch: with the layer's notes |
+| Notes per track | NOTES OUT on, each track on its channel (on / off per track) — the band's parts and what you play |
+| The pedal and your controller | sustain (CC 64), expression (CC 11), mod wheel (CC 1), pitch bend (±2 semitones), aftertouch: with the track's notes |
 | The knobs | KNOBS AS CC: level CC 7, pan CC 10, energy CC 16, pump CC 17 |
 | Clock | CLOCK OUT: 24 PPQ with start / stop, at Overfall's tempo (silent while a host leads) |
 | Thru | MIDI THRU: channel messages from the input passed on |
-| CV / GATE | one layer as 1 V/oct (C2 = 0 V) and gate, or the gate as a clock (1/16, 1/8, 1/4) |
+| CV / GATE | one track as 1 V/oct (C2 = 0 V) and gate, or the gate as a clock (1/16, 1/8, 1/4) |
 
 ## CLK IN (MENU › CLK IN)
 

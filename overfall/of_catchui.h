@@ -783,7 +783,7 @@ static void note_name(int note, char *out)
   out[n++] = (char)('0' + o % 10); out[n] = 0;
 }
 
-static void c_lane_title(char *o)                       /* "01 BASS" / "NEW LANE" */
+static void c_lane_title(char *o)                       /* "01 BASS" / "NEW TRACK" */
 {
   int n = 0;
   if (c_target < 0) { for (const char *q = "NEW TRACK"; *q; q++) o[n++] = *q; o[n] = 0; return; }

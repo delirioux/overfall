@@ -79,7 +79,7 @@ The top track is the groove itself. Its pages:
 
 - **TEMPO:** tempo, swing, time signature; F1 NAME, F2 HAND PLAY (what the band does while you play a track yourself).
 - **TAP:** tap the tempo.
-- **A and B** (30 Nov, as every Vibe – the SDK's UI-GUIDE): A picks the track (the GROOVE on top), B its sound (on its
+- **A and B** (as on every Vibe): A picks the track (the GROOVE on top), B its sound (on its
   TRACK page the INSTRUMENT list opens: ENTER keeps, RETURN puts it back); SHIFT + A the tempo, SHIFT + B the swing.
   On the GROOVE B skips through the chain. On SEQ: A the step, B the note, the DATA push sets or clears it.
 - **KEY:** the key and the scale. **FREE** (F1, on in a new empty groove): no chord progression – every bar the key's
@@ -156,7 +156,7 @@ The top track is the groove itself. Its pages:
   SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
   MIX is always knob 1. Every track has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
-- **REC on a track** (29 Nov): on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
+- **REC on a track:** on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
   METER counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
   count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
   nothing (it says so); a recording running, REC stops it anywhere.
@@ -185,7 +185,7 @@ The top track is the groove itself. Its pages:
   for a moment (FEEDBACK on the screen) – what you record is never touched. A howl holds its pitch dead still; a
   whistle or a voice moves a little, so they are left alone. A loop follows the tempo; a hit plays as
   it is; one sample across the keys plays as a bass, chords, a pad, a lead.
-- **SLICES** (ADD › SLICES, 29 Nov): an empty track to REC a loop into, as a sample track (the same SAMPLE page: cut,
+- **SLICES** (ADD › SLICES): an empty track to REC a loop into, as a sample track (the same SAMPLE page: cut,
   reverse, UNDO). OKAY cuts it where it hits – the hits found wherever they are, each put on its nearest step, 32 at
   most – and the track becomes SLICES: pad n and key n play slice n, and its steps stand where the hits were, so it
   plays as you recorded it until you move them on SEQ (a break rearranged). The SAMPLES browser's SLICED does the
@@ -210,14 +210,16 @@ The top track is the groove itself. Its pages:
   too). A "wow" at the end of every 8 bars: an 8-bar pattern, one step on its last beat. SEQ shows each step as long
   as its sample sounds (its pitch and TUNE counted); past the track's end it goes on from its start, dimmer – as it
   plays. REC on that SEQ records the keys you play as steps, as on any track (on its SAMPLE page REC still records
-  the sample) (SHIFT + knob 2: THRESHOLD). On HOME the track shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume, knob 2 the THRESHOLD the silence is cut at.
+  the sample). On HOME the track shows its sample's wave, as it is cut (and turned round), scaled to its loudest so a
+  soft one fills the height too (as on the SAMPLE page). Knob 1 is the volume; SHIFT + knob 2 the THRESHOLD the silence
+  is cut at after REC.
   **TUNE** (SHIFT + knob 1, ±24 semitones): the sample's own pitch – the LOOP, the pads and the keys all play from
   there. **PLAYS TUNE** (SHIFT + knob 3): WITH SPEED – higher is faster and shorter, as a sampler or a tape (in the
   LOOP it ends sooner, or is cut off at the loop's end); PITCH ONLY – as long as recorded. With SHIFT, encoders A and B
   still move the cut finely.
 - **TRIM:** cut a take to where it should start and end; RESET brings it all back.
 - **Audio tracks:** a recording follows the tempo and keeps its pitch. Reverse it on its SAMPLE page; chop, stretch,
-  filter and crush with the pad effects and its PEDALS (TAPE went, 29 Nov).
+  filter and crush with the pad effects and its PEDALS.
 - **TRACKER (sample tracks):** fewer bits, a lower rate, the arpeggio, the slide, ping-pong, retrigger.
 - **RESAMPLE and GRAB:** the mix or one track recorded as a new sample from the next bar; GRAB the input's last
   seconds. Each is named by what Overfall hears (VOX_Am_122) and written to your media.
