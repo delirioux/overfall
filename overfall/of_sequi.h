@@ -362,7 +362,7 @@ static void draw_seq(void)
     fkeys(F, 0);
     return;
   }
-  const char *K[4] = { "STEP (ENTER: SET)", "NOTE", "LENGTH", "VELOCITY" };
+  const char *K[4] = { "STEP (A) · PUSH: SET", "NOTE (B)", "LENGTH", "VELOCITY" };
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   int rec = PUB.rec_state && PUB.rec_layer == l;

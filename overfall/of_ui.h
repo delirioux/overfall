@@ -1036,9 +1036,25 @@ void vibe_on_event(const vibe_event *e)
     return;
   }
   if (e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B) && u_page == PG_LAYER && !u_song && spg_lane(u_sel) && spg_event(e)) return;   /* (28 Nov: the SAMPLE page's A and B are its cut – they went to TEMPO and SWING) */
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_A) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_song) { b_skip(e->value); return; }   /* the GROOVE picked: B skips through the song */
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
+  /* UI-GUIDE (SDK 29, 30 Nov): A the track, B its sound – as on every Vibe; SHIFT + A the tempo, SHIFT + B the swing.
+     On SEQ: A the step, B the note, DATA pushed sets it (as knob 1, knob 2, ENTER) */
+  if (u_page == PG_SEQ && !u_song && sq_tab == 0 && !u_shift && e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B)) {
+    vibe_event r = *e; r.id = e->id == VE_A ? VE_1 : VE_2; if (seq_event(&r)) return; }
+  if (u_page == PG_SEQ && !u_song && sq_tab == 0 && e->type == VIBE_EV_BUTTON && e->id == VB_DATA_PUSH) {
+    if (e->down) { vibe_event r = *e; r.id = VB_ENTER; seq_event(&r); } return; }
+  if (u_page == PG_TRIM && e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B)) { /* (TRIM: the cut's own) */ }
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_A && u_shift) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_shift) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_A) {   /* the track: the GROOVE on top, then the tracks */
+    int list[OF_LAYERS], n = active_list(list), at = 0, d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
+    for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
+    if (u_song) { if (d > 0 && n) { u_song = 0; u_sel = list[0]; } }
+    else if (d < 0 && at == 0 && u_page == PG_MAIN) u_song = 1;
+    else { at += d; if (at < 0) at = 0; if (at >= n) at = n - 1; if (n) u_sel = list[at]; }
+    return;
+  }
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_song) { b_skip(e->value); return; }   /* the GROOVE picked: B skips through the song */
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_B) { int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0; if (d) instr_step(u_sel, d); return; }   /* its sound */
   /* K1-K6: the selected layer's pages, from wherever a layer is in view */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_PERF && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
       && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && u_page != PG_EXPORT && lpage_key(e->id)) return;
@@ -1792,13 +1808,14 @@ static void draw_frame(void)
       "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
       "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
       "LEFT / RIGHT", "PAGES",      "KNOB 1", "VOLUME",
-      "A / B", "TEMPO / SWING",     "F1", "ADD A TRACK",
+      "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
       "F2", "NEXT PART",            "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
       "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",
       "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
-      "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER" };
+      "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER",
+      "SHIFT + A / B", "TEMPO / SWING" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
     return;
   }
