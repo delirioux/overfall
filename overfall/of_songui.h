@@ -84,7 +84,8 @@ static void pt_ui_work(void)
   if (u_slot >= n) u_slot = n ? n - 1 : 0;
 }
 
-static uint64_t u_pt_arm;                  /* PATTERNS' F3 SAVE: armed until then – the next pad tapped gets the band */
+static uint64_t u_pt_arm;                  /* SAVE (PATTERNS' F1, GROOVE's F2): armed until then – the next pad tapped gets the band */
+static void nx_from_patterns(void);        /* (of_ui.h: NEXT) */
 /* SCENE pads: a saved pattern from the next bar line, an empty pad saves, a held pad saves over */
 static void scene_pad(int pad, int down)
 {
@@ -201,6 +202,7 @@ static int song_event(const vibe_event *e)
     if (armed_k == p && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { cmd_send(C_PAT, 0, PO_CLEAR, (uint8_t)p, 0.0f); armed_k = -1; pt_say("PATTERN ", p, " CLEARED"); }
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
+  case VB_F3: nx_from_patterns(); return 1;               /* NEXT: the next part, on HOME (2 Dec: F2 there is SAVE) */
   case VB_ENTER: case VB_DATA_PUSH:
     if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; pt_save(u_psel); return 1; }   /* after SAVE: on knob 1's (a device without pads, 24 Nov) */
     if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: F1 SAVE, THEN PUSH"); return 1; }
@@ -264,7 +266,7 @@ static void draw_song(void)
       if (PT[u_psel]._r & PT_TEMPO) vg_itoa((int)(PT[u_psel].h.bpm + 0.5f), k3); else { k3[0] = 'S'; k3[1] = 'A'; k3[2] = 'M'; k3[3] = 'E'; k3[4] = 0; }
       Vv[2] = k3; }
     knobs4(K, Vv, 0x7);
-    static const char *const F[6] = { "SAVE", "CLEAR", "", "", "", "" };
+    static const char *const F[6] = { "SAVE", "CLEAR", "NEXT", "", "", "" };
     fkeys(F, u_pt_arm && vibe_frames() < u_pt_arm ? 1 : 0);
     return;
   }

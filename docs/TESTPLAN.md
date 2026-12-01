@@ -117,6 +117,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] The classics in tune: HOOVER, RAVE STAB, TRANCE ANTHEM, EUPHORIA, FESTIVAL PLUCK
 - [ ] Deleting grooves: all go but THE DEMO, the one playing too
 - [ ] Stopped: the LOAD bar empty, the laptop stays cool
+- [ ] Patterns: F2 SAVE on GROOVE (a pad, or F2 again: the next free); add or delete a track, SAVE to another pad, call the first back: as it was saved
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 
 **Then the polish**

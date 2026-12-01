@@ -223,6 +223,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   sounds in tune; IDLE: next to no CPU while stopped; the videos
 - [x] 1 Dec: controls that did next to nothing gone (measured per style and track, OF_KNOBCHK): FEEL's MOOD and COMPLEX
   (the styles keep them inside), DENSITY / BUSY not on a pad or SFX; a bass's BUSY now writes pickups
+- [x] 2 Dec: a pattern is what you saved – no edits that stick, no sounds carried between patterns; SAVE is F2 on GROOVE
+  (NEXT to PATTERNS' F3)
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check

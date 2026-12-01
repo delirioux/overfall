@@ -226,7 +226,7 @@ static void ui_init(void)
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
   else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
-  static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: NEXT on GROOVE, else none – 25 Nov) */
+  static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: SAVE on GROOVE, else none – 2 Dec) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */
   u_sync();
@@ -744,7 +744,20 @@ static void generate(void)
   toast(PUB.pt_mode == PT_SONG ? "GENERATED: A NEW PART, IN THIS PART OF THE CHAIN" : "GENERATED: A NEW PART");
 }
 
-/* NEXT (25 Nov, F2 with the GROOVE lane picked): the groove grows part by part. The part you're in is kept (a pad of its
+/* SAVE (2 Dec, F2 with GROOVE picked): the band as it is into a pad – tap it (the pads show the taken ones in their
+   colours); F2 again: the next free one; RETURN: not. Nothing else ever goes into a pattern. */
+static int nx_free_pad(int after);
+static void home_save(void)
+{
+  if (u_pt_arm && vibe_frames() < u_pt_arm) {
+    u_pt_arm = 0; int k = nx_free_pad(-1);
+    if (k < 0) { toast("16 PATTERNS: TAP ONE TO SAVE OVER IT"); u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); return; }
+    pt_save(k); return;
+  }
+  u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f);
+  toast("SAVE: TAP A PAD - F2 AGAIN: THE NEXT FREE ONE");
+}
+/* NEXT (25 Nov; on PATTERNS' F3 since 2 Dec): the groove grows part by part. The part you're in is kept (a pad of its
    own, at the end of the chain, if it has none yet); the next part goes into the next free pad, at the end of the chain,
    as a copy – COPY, or VARY / BUILD / BREAK / NEW CHORDS of it – and you're in it: what you change sticks to it. */
 static int sg_n(void);                    /* (of_songui.h) */
@@ -793,6 +806,7 @@ static void nx_go(int how)
     char nb[4]; vg_itoa(n + 1, nb); for (const char *q = nb; *q; q++) m[k++] = *q;
     m[k++] = ':'; m[k++] = ' '; for (const char *q = NX_NAME[how % NX_N]; *q; q++) m[k++] = *q; m[k] = 0; toast(m); }
 }
+static void nx_from_patterns(void) { u_page = PG_MAIN; u_song = 1; nx_open = 1; nx_sel = NX_COPY; }
 static int nx_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
@@ -902,6 +916,9 @@ void vibe_on_event(const vibe_event *e)
     if (e->down) pt_save(e->id);
     return;
   }
+  { static int sv_pad = -1;                              /* after SAVE (F2 on GROOVE): the pad tapped gets the band (its release too) */
+    if (e->type == VIBE_EV_PAD && !e->down && e->id == sv_pad) { sv_pad = -1; return; }
+    if (e->type == VIBE_EV_PAD && e->down && u_page == PG_MAIN && e->id < 16 && u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; sv_pad = e->id; pt_save(e->id); return; } }
   if (u_page == PG_EDIT && edit_event(e)) return;       /* EDIT: the pads are the steps (of_editui.h) */
   u_sync();
   /* a touch of yours (not PLAY, STOP, the way round – HOME, MENU, RETURN, < >, DATA): a loaded demo or song file is yours now */
@@ -1074,6 +1091,7 @@ void vibe_on_event(const vibe_event *e)
   if (u_page == PG_BROWSE && e->type != VIBE_EV_NOTE && browse_event(e)) return;
   if (u_page == PG_WIZ && e->type != VIBE_EV_NOTE && wiz_event(e)) return;
   if (nx_open && (u_page != PG_MAIN || nx_event(e))) { if (u_page != PG_MAIN) nx_open = 0; else return; }   /* NEXT's choice */
+  if (u_pt_arm && u_page == PG_MAIN && e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_RETURN || e->id == VB_HOME)) { u_pt_arm = 0; toast("NOT SAVED"); return; }
   if (u_page == PG_START && e->type != VIBE_EV_NOTE && start_event(e)) return;
   if (u_page == PG_SONGSET && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && songset_event(e)) return;
   if (u_page == PG_EXPORT && e->type != VIBE_EV_NOTE && export_event(e)) return;
@@ -1141,7 +1159,7 @@ void vibe_on_event(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: if (u_song) { nx_open = 1; nx_sel = NX_COPY; } else if (ed_ok(u_sel)) ed_open(); else toast("A TAKE OR AN INPUT: NO STEPS TO EDIT"); break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
+    case VB_F2: if (u_song) home_save(); else if (ed_ok(u_sel)) ed_open(); else toast("A TAKE OR AN INPUT: NO STEPS TO EDIT"); break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
@@ -1669,7 +1687,7 @@ static void draw_meters_at(int x0, int y0)
 
 static void draw_softkeys(void)
 {
-  const char *F[6] = { "ADD", u_song ? "NEXT" : ed_ok(u_sel) ? "EDIT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
+  const char *F[6] = { "ADD", u_song ? "SAVE" : ed_ok(u_sel) ? "EDIT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
   static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
@@ -1713,7 +1731,7 @@ static void update_leds(void)
   if (u_page == PG_CHORDS && !u_shift) { ch_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_EDIT && !u_shift) { edit_leds(); vibe_led_button(VB_PLAY, TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   if (u_page == PG_SEQ && !u_shift) { sq_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
-  if (u_page == PG_SONG || u_shift) {                    /* (SHIFT held: the patterns – where SHIFT + a pad saves) */ pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
+  if (u_page == PG_SONG || u_shift || (u_page == PG_MAIN && u_pt_arm && vibe_frames() < u_pt_arm)) {                    /* (SHIFT held: the patterns – where SHIFT + a pad saves) */ pt_leds(); vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f); return; }
   for (int p = 0; p < 16; p++) {
     uint32_t c = 0; float lv = 0.0f;
     if (u_page == PG_PERF) { c = LV_COL[lv_bank % 3][p / 4]; lv = df_held[p] || df_lit(p) ? 1.0f : 0.3f; }

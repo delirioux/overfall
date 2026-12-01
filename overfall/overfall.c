@@ -568,7 +568,7 @@ static void groove_clean(void)
 static void ss_audio_op(int op)
 {
   if (op == SS_OP_SNAP) {
-    pt_stick(); SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
+    SSF.s = S; memcpy(SSF.au, AU, sizeof AU);
     ss_norm(&SSF.s);
     if (pt_form_kept) {                                  /* a pattern plays: the session keeps the groove's own form, not the pattern's one-section stand-in */
       of_session *o = &SSF.s;

@@ -113,55 +113,9 @@ static void pt_capture(int k, int bars)
   p->used = 1;
 }
 
-/* a lane's sound is the same in every pattern of one composition: the instrument, its sound, its mix and effects (not
- * its notes, mutes, feel, ARP or transpose). Before the band moves to another pattern, and before a save, the sound as
- * it is now goes into every pattern of this composition where the lane is the same kind of lane – so turning a knob
- * holds when the next pattern comes in, and holds for the patterns not playing yet. Another composition keeps its own. */
-static void pt_sound_to(of_layer *d, const of_layer *s)
-{
-  d->engine = s->engine; d->preset = s->preset; d->patch = s->patch;
-  d->level = s->level; d->pan = s->pan; d->pump = s->pump; d->rev = s->rev; d->width = s->width; d->dly = s->dly;
-  d->tp_pitch = s->tp_pitch; d->tp_keep = s->tp_keep; d->tp_speed = s->tp_speed; d->tp_rev = s->tp_rev; d->tp_chop = s->tp_chop;
-  d->tp_cut = s->tp_cut; d->tp_res = s->tp_res; d->tp_lstart = s->tp_lstart; d->tp_llen = s->tp_llen;
-  memcpy(d->trim, s->trim, sizeof d->trim);
-  d->am_bits = s->am_bits; d->am_rate = s->am_rate; d->am_arp = s->am_arp; d->am_slide = s->am_slide; d->am_pp = s->am_pp; d->am_retrig = s->am_retrig;
-  d->sp_az = s->sp_az; d->sp_dist = s->sp_dist; d->sp_h = s->sp_h; d->sp_move = s->sp_move; d->sp_bars = s->sp_bars; d->sp_depth = s->sp_depth;
-  d->board_n = s->board_n; memcpy(d->board, s->board, sizeof d->board);
-  d->gt_on = s->gt_on; d->gt_rate = s->gt_rate; d->gt_len = s->gt_len; d->gt_pat = s->gt_pat; d->gt_depth = s->gt_depth; d->gt_smooth = s->gt_smooth;
-  memcpy(d->lfo, s->lfo, sizeof d->lfo);
-  d->st_x = s->st_x; d->st_grain = s->st_grain; d->st_smooth = s->st_smooth; d->st_bits = s->st_bits;
-}
-static void pt_sound_sync(void)
-{
-  uint8_t comp = S.h.comp;
-  for (int k = 0; k < PT_N; k++) {
-    of_pat *p = &PT[k];
-    if (!p->used || p->h.comp != comp || p->h.style1 != S.h.style1) continue;   /* (another style: another composition, as the demo's) */
-    for (int i = 0; i < OF_LAYERS; i++) {
-      const of_layer *ly = &S.L[i];
-      of_layer *d = &p->L[i];
-      if (!ly->role || d->role != ly->role) continue;            /* (the live input too: its mix and pedals hold) */
-      if (ly->role == R_AUDIO && (d->au != ly->au || d->smp_src != ly->smp_src || d->smp != ly->smp)) continue;   /* another take */
-      pt_sound_to(d, ly);
-    }
-  }
-}
-
-/* edits stick: the band as it is now back into the pattern it plays (when it is left, before a save). Its kind of
- * section and whose it is stay; while the sequence plays, mutes and solos are the performance's, not the pattern's */
-static void pt_stick(void)
-{
-  pt_sound_sync();
-  if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return;
-  of_pat *p = &PT[pt_cur];
-  uint8_t r = p->_r & (0x80 | PT_GLIDE | PT_TEMPO), sect = p->sect, mu[OF_LAYERS], so[OF_LAYERS]; float bpm0 = p->h.bpm;
-  for (int i = 0; i < OF_LAYERS; i++) { mu[i] = p->L[i].mute; so[i] = p->L[i].solo; }
-  pt_capture(pt_cur, pt_bars_of(pt_cur));
-  p->_r |= r; p->sect = sect;
-  if (r & (PT_GLIDE | PT_TEMPO)) p->h.bpm = bpm0;                       /* (a glide's tempo is the way it went, not where it got) */
-  if (pt_mode == PT_SONG) for (int i = 0; i < OF_LAYERS; i++) { p->L[i].mute = mu[i]; p->L[i].solo = so[i]; }
-}
-
+/* A pattern is what you saved, as it was (2 Dec): nothing goes into one but a SAVE – no edits that stick, no sound
+ * carried into the others. Moving to another pattern, it plays as it was saved; what you had changed and not saved
+ * is gone with the move. */
 static int pt_same_bytes(const void *a, const void *b, int n)
 {
   const uint8_t *x = (const uint8_t *)a, *y = (const uint8_t *)b;
@@ -172,7 +126,6 @@ static int pt_same_bytes(const void *a, const void *b, int n)
 /* pattern k in place of the band, on a bar line (or now, while stopped) */
 static void pt_apply(int k)
 {
-  pt_sound_sync();                                         /* (the sound as it is now: the next pattern of this composition has it too) */
   const of_pat *p = &PT[k];
   uint8_t pbk[OF_LAYERS], same[OF_LAYERS];
   for (int i = 0; i < OF_LAYERS; i++) {
@@ -255,7 +208,6 @@ static void pt_locate_at(int step, int playing)
   int pb = pt_bars_of(k), reps = SG.s[sl].reps ? SG.s[sl].reps : 1;
   int rep = pt_loc_off / pb, bar = pt_loc_off % pb; if (rep >= reps) rep = reps - 1;
   if (pt_mode == PT_FREE) pt_form_keep();
-  pt_stick();
   pt_mode = PT_SONG;
   pt_apply(k);
   sg_slot = (uint8_t)sl; sg_rep = (uint8_t)rep; pt_cue = -1;
@@ -298,7 +250,7 @@ static int pt_bar_line(int step)
     int q = sg_next_used((sg_slot + 1) % SG.n);
     if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; in = SG.s[q].pat; }
   }
-  if (in >= 0) { pt_stick(); pt_apply(in); pt_off = step; }
+  if (in >= 0) { pt_apply(in); pt_off = step; }
   if (pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].sect < SC_COUNT) { S.sec_bar = pt_bar; song_bright(PT[pt_cur].sect, pt_bar, pt_bars_of(pt_cur)); }
   pt_publish();
   return in >= 0;
@@ -395,7 +347,7 @@ static int pt_cmd(int op, int b, float f, int playing)
     if (!PT[k].used) break;
     if (pt_mode == PT_FREE) pt_form_keep();
     pt_mode = PT_HOLD;
-    if (playing) pt_cue = (int8_t)k; else { pt_stick(); pt_apply(k); pt_off = 0; pt_bar = 255; changed = 1; }
+    if (playing) pt_cue = (int8_t)k; else { pt_apply(k); pt_off = 0; pt_bar = 255; changed = 1; }
     break;
   case PO_LEN: {
     int v = (int)f;
@@ -436,10 +388,10 @@ static int pt_cmd(int op, int b, float f, int playing)
     if (q < 0) break;
     if (pt_mode == PT_FREE) pt_form_keep();
     pt_mode = PT_SONG; sg_start = (uint8_t)q; sg_slot = (uint8_t)q; sg_rep = 0;
-    if (playing) pt_cue = (int8_t)SG.s[q].pat; else { pt_stick(); pt_apply(SG.s[q].pat); pt_off = 0; pt_cue = (int8_t)SG.s[q].pat; changed = 1; }
+    if (playing) pt_cue = (int8_t)SG.s[q].pat; else { pt_apply(SG.s[q].pat); pt_off = 0; pt_cue = (int8_t)SG.s[q].pat; changed = 1; }
     break; }
   case PO_STOP: if (pt_mode == PT_SONG) pt_mode = pt_cur >= 0 ? PT_HOLD : PT_FREE; if (pt_mode == PT_FREE) pt_free(); break;
-  case PO_FREE: pt_stick(); pt_free(); break;
+  case PO_FREE: pt_free(); break;
   case PO_LOOP: SG.loop = (uint8_t)(f > 0.5f); break;
   case PO_LOOPSEC: sec_loop = (uint8_t)(f > 0.5f); break;
   default: break;
@@ -449,13 +401,12 @@ static int pt_cmd(int op, int b, float f, int playing)
 }
 
 /* KEEP / NEXT (PO_KEEP): the band as it is now into pattern k, into the sequence at slot at (255: not), and from now
- * on you're in it: it loops and what you change sticks to it. From another pattern that one keeps your changes and
- * the new one starts as its copy (its length, its kind of section), yours to change. rel: steps since pt_off */
+ * on you're in it: it loops. The one you came from stays as it was saved; the new one starts as its copy (its length,
+ * its kind of section). rel: steps since pt_off */
 static void pt_keep(int k, int at, double rel, int playing)
 {
   k %= PT_N;
   int from = pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].used ? pt_cur : -1;
-  pt_stick();
   pt_capture(k, from >= 0 ? pt_bars_of(from) : 0);
   if (from >= 0) PT[k].sect = PT[from].sect;
   if (at != 255 && SG.n < SG_N) {
