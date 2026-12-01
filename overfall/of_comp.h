@@ -687,6 +687,36 @@ static void prog_take(int k)
   prog_fit();
 }
 
+/* BUSY on a bass (1 Dec): a bassist's pickup at the end of the bar – the third, the fifth or a step of the key to the
+ * next chord's root (as the walking bass leads) – and with more BUSY a fifth or an octave inside the figure. How often:
+ * the track's DENSITY (BUSY), never quite never. b0 = the last beat's step, hb = half a beat, W = the bar's steps */
+static int bass_lead(int bar, uint32_t *r)
+{
+  int nbar = (bar + 1) % prog_len(&S.h), next = S.h.prog[nbar], to, ap, up = of_ri(r, 2);
+  { uint8_t so = cs_on, se = cs_ext, sk = cs_kind; int8_t ss[7]; memcpy(ss, cs_sc, 7);
+    cs_begin(nbar); to = sc_note(next, 1); ap = sc_note(next + (up ? 1 : -1), 1); cs_on = so; cs_ext = se; cs_kind = sk; memcpy(cs_sc, ss, 7); }
+  if (to < 33) to += 12;
+  while (ap < to - 6) ap += 12; while (ap > to + 6) ap -= 12;
+  return ap;
+}
+static void bass_busy(of_layer *ly, of_step *b, int W, int b0, int hb, int bar, uint32_t *r, int root, int vel)
+{
+  float dn = ly->feel[F_DENSITY];
+  int deg = S.h.prog[bar % OF_MAXBARS];
+  int third = sc_note(deg + 2, 1), fifth = sc_note(deg + 4, 1);
+  while (third < root) third += 12; while (fifth < root) fifth += 12;
+  if (dn > 0.35f)                                        /* inside the figure: a fifth or an octave instead of a root, now and then */
+    for (int s = 1; s < b0; s++) if (b[s].n && b[s].note[0] % 12 == root % 12 && of_rf(r) < (dn - 0.35f) * 0.35f)
+      b[s].note[0] = (uint8_t)(of_ri(r, 2) ? fifth : b[s].note[0] == root ? root + 12 : root);
+  if (of_rf(r) >= 0.12f + 0.78f * dn) return;           /* the pickup: how often */
+  for (int s = b0; s < W; s++) b[s].n = 0;
+  int ap = bass_lead(bar, r);
+  int first = of_ri(r, 3) == 0 ? third : fifth;
+  if (dn > 0.55f && hb > 1 && b0 + hb < W) {             /* busy: two notes – the third or fifth, then the step to the next root */
+    step_set(&b[b0], first, vel - 6, hb * 4 - 2); step_set(&b[b0 + hb], ap, vel - 10, (W - b0 - hb) * 4 - 2);
+  } else step_set(&b[b0], of_ri(r, 2) ? first : ap, vel - 6, (W - b0) * 4 - 2);
+}
+
 static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
 {
   float e = ly->feel[F_ENERGY], cx = ly->feel[F_COMPLEX];
@@ -834,7 +864,15 @@ static void gen_perc(of_layer *ly, int bar, uint32_t *r)
   if (of_rf(r) < cx * 0.5f) step_add(&b[7 + 8 * of_ri(r, 2)], of_ri(r, 2) ? 45 : 48, ve - 10, 4);
 }
 
+static void gen_bass_w(of_layer *ly, int bar, uint32_t *r);
 static void gen_bass(of_layer *ly, int bar, uint32_t *r)
+{
+  gen_bass_w(ly, bar, r);
+  if (amb() || S.bstyle == BS_WALK || S.bstyle == BS_RIFF) return;   /* (a drone; the walk leads already; the riff is the guitar's) */
+  int root = sc_note(S.h.prog[bar % OF_MAXBARS], 1); if (root < 33) root += 12;
+  bass_busy(ly, &ly->part[bar * OF_STEPS], 16, 12, 2, bar, r, root, (int)(80 + 35 * ly->feel[F_ENERGY]));
+}
+static void gen_bass_w(of_layer *ly, int bar, uint32_t *r)
 {
   if (amb()) {                                           /* the drone: the chord's root, low, held */
     if (!chord_start(bar)) return;
@@ -1249,7 +1287,15 @@ static void fg_notes(of_step *b, const uint8_t *pos, int n, int W, int root, int
   }
 }
 
+static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f);
 static void fg_bass(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
+{
+  fg_bass_w(ly, bar, r, f);
+  if (amb() || S.bstyle == BS_WALK || S.bstyle == BS_RIFF) return;   /* (a drone; the walk leads already; the riff is the guitar's) */
+  int root = sc_note(S.h.prog[bar % OF_MAXBARS], 1); if (root < 33) root += 12;
+  bass_busy(ly, &ly->part[bar * f->W], f->W, f->at[f->nb - 1], (f->W - f->at[f->nb - 1]) / 2, bar, r, root, (int)(80 + 35 * ly->feel[F_ENERGY]));
+}
+static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
 {
   of_step *b = &ly->part[bar * f->W];
   int W = f->W, nb = f->nb, P = f->ps;

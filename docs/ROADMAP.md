@@ -221,6 +221,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   (A the track, B its sound, SHIFT: tempo and swing); REC on a track records notes (not on HOME); SLICES; a sample
   track's TUNE, PLAYS TUNE and ON STEPS (TAPE went); the INSTRUMENT list (ENTER keeps, RETURN puts back); the classic
   sounds in tune; IDLE: next to no CPU while stopped; the videos
+- [x] 1 Dec: controls that did next to nothing gone (measured per style and track, OF_KNOBCHK): FEEL's MOOD and COMPLEX
+  (the styles keep them inside), DENSITY / BUSY not on a pad or SFX; a bass's BUSY now writes pickups
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check

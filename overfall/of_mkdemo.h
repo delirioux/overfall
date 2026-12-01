@@ -233,6 +233,58 @@ static void mk_tick(void)
   else { bc_line(); at = now + (uint64_t)(SR * 0.5f); }
   n++;
 }
+#elif defined(OF_KNOBCHK)
+static void mk_after(uint16_t *fb) { (void)fb; }
+/* the knobs' check (1 Dec): every style's template; per track and writing control (ENERGY, DENSITY = BUSY, MOOD,
+ * COMPLEX) the part written at 0 and at 1 with the same seeds – how many steps differ in notes, in rhythm, in velocity */
+static of_step kc_a[RT_STEPS_MAX];
+static void kc_write(int li, int c, float v, uint32_t seed)
+{
+  of_layer *ly = &S.L[li]; float k0 = ly->feel[c];
+  for (int s = 0; s < RT_STEPS_MAX; s++) ly->part[s].hand = 0;
+  ly->feel[c] = v; ly->seed = seed; gen_layer(li); ly->feel[c] = k0;
+}
+static void kc_track(int li)
+{
+  static const int C[4] = { F_ENERGY, F_DENSITY, F_MOOD, F_COMPLEX };
+  of_layer *ly = &S.L[li]; uint32_t sd0 = ly->seed;
+  char t[200]; int k = 0; const char *q;
+  #define KC_S(x) for (q = (x); *q && k < 190; q++) t[k++] = *q
+  #define KC_N(v) { char nb[12]; vg_itoa((int)(v), nb); KC_S(nb); }
+  KC_S("KNOBCHK "); KC_S(PUB.style1 >= 1 && PUB.style1 <= ST_COUNT ? STYLE_NAME[PUB.style1 - 1] : "?"); KC_S(" "); KC_S(ROLE_NAME[ly->role]);
+  int n = layer_bars(ly) * ly_spb(ly); if (n > RT_STEPS_MAX) n = RT_STEPS_MAX;
+  for (int ci = 0; ci < 4; ci++) {
+    int on = 0, nd = 0, rd = 0, vd = 0, vc = 0;
+    for (int sd = 0; sd < 6; sd++) {
+      uint32_t seed = sd0 * 2654435761u + (uint32_t)sd * 0x9E3779B9u + 1u;
+      kc_write(li, C[ci], 0.0f, seed); memcpy(kc_a, ly->part, sizeof kc_a);
+      kc_write(li, C[ci], 1.0f, seed);
+      for (int s = 0; s < n; s++) {
+        const of_step *a = &kc_a[s], *b = &ly->part[s];
+        if (a->n || b->n) on++;
+        if (!a->n != !b->n) { rd++; continue; }
+        if (!a->n) continue;
+        int same = a->n == b->n; for (int j = 0; same && j < a->n && j < OF_POLY; j++) same = a->note[j] == b->note[j];
+        if (!same) nd++;
+        vd += a->vel > b->vel ? a->vel - b->vel : b->vel - a->vel; vc++;
+      }
+    }
+    KC_S(" "); KC_S(FEEL_NAME[C[ci]]); KC_S("="); KC_N(on ? nd * 100 / on : 0); KC_S("/"); KC_N(on ? rd * 100 / on : 0); KC_S("/"); KC_N(vc ? vd / vc : 0);
+  }
+  ly->seed = sd0; gen_layer(li);
+  t[k] = 0; vibe_log(t);
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at;
+  uint64_t now = vibe_frames();
+  { static int lg; if (lg++ % 40 == 0) mk_log("KC TICK", n); }
+  if (n < 0) { n = 0; at = now + (uint64_t)SR; return; }
+  if (n >= 2 * ST_COUNT || now < at) return;
+  if (n % 2 == 0) { if (n / 2 == ST_SURPRISE) { n += 2; return; } wz_from_style(n / 2); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
+  else { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) kc_track(i); at = now + (uint64_t)(SR * 0.5f); }
+  n++;
+}
 #elif defined(OF_MKEDIT)
 static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo edited in place (27 Nov): THE DEMO as it loads, a lane's sound swapped in a few patterns, the song file out –

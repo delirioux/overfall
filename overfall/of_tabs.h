@@ -124,7 +124,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_TLINE: s = "TIMELINE"; break;
   case PG_MIX: s = "LEVELS"; break;
   case PG_SPACE: s = "SPACE"; break;
-  case PG_FEEL: s = t.sub ? "FEEL 5-8" : "FEEL 1-4"; break;
+  case PG_FEEL: s = !t.sub ? "FEEL 1-4" : (!u_song && (PUB.role[u_sel] == R_PAD || PUB.role[u_sel] == R_TEXTURE)) ? "FEEL 5" : "FEEL 5-6"; break;
   case PG_TRACKER: s = "TRACKER"; break;
   default: break;
   }

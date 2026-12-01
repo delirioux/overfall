@@ -17,6 +17,17 @@ static float fl_clip[F_COUNT + 1]; static int fl_has_clip;
 
 /* the eighth control, HUMANIZE, is the layer's own byte (not a feel that glides): F_COUNT here */
 #define FEEL_N (F_COUNT + 1)
+/* the controls shown (1 Dec): MOOD and COMPLEX did next to nothing on most tracks (measured, OF_KNOBCHK) – they stay
+   the style's own, out of sight; DENSITY not on a pad or SFX (nothing there to make busier) */
+static int fl_user(int f) { return f != F_MOOD && f != F_COMPLEX; }
+static int fl_list(int *o)
+{
+  static const int A[6] = { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_COUNT };
+  int n = 0, ro = PUB.role[u_sel], nod = !u_song && (ro == R_PAD || ro == R_TEXTURE);
+  for (int i = 0; i < 6; i++) if (!(nod && A[i] == F_DENSITY)) o[n++] = A[i];
+  return n;
+}
+static int fl_at(int i) { int o[6], n = fl_list(o); return i >= 0 && i < n ? o[i] : -1; }
 static float fl_now(int l, int f) { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel[l][f]; }
 static float fl_to(int l, int f)  { return f == F_COUNT ? PUB.hum[l] * 0.01f : PUB.feel_to[l][f]; }
 
@@ -50,8 +61,8 @@ static int feel_band_event(const vibe_event *e)
     toast("NO TRACKS YET: ADD ONE ON HOME (F1)"); return 1; }
   if (e->type == VIBE_EV_ENCODER) {
     if (e->id > VE_4) return 0;
-    int f = e->id + fl_bank * 4;
-    if (f >= FEEL_N) return 1;
+    int f = fl_at(e->id + fl_bank * 4);
+    if (f < 0) return 1;
     for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) fl_set(l, f, fl_to(l, f) + e->value * 0.01f);
     fl_last = f;
     return 1;
@@ -67,10 +78,10 @@ static int feel_band_event(const vibe_event *e)
                                                             (a lane's own nudges alone cancel out in the average), a little each its own */
     uint32_t r = (uint32_t)vibe_frames() * 2654435761u;
     float band[F_COUNT]; for (int f = 0; f < F_COUNT; f++) { float v = of_rf(&r) - 0.5f; band[f] = (v < 0.0f ? v - 0.15f : v + 0.15f) * 0.6f; }   /* (±0.09 to ±0.39) */
-    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < F_COUNT; f++) fl_set(l, f, fl_to(l, f) + band[f] + (of_rf(&r) - 0.5f) * 0.1f);
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < F_COUNT; f++) if (fl_user(f)) fl_set(l, f, fl_to(l, f) + band[f] + (of_rf(&r) - 0.5f) * 0.1f);
     toast("A NEW FEEL FOR THE BAND"); return 1; }
   case VB_F6:
-    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < FEEL_N; f++) fl_set(l, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
+    for (int l = 0; l < OF_LAYERS; l++) if (fl_lane_ok(l)) for (int f = 0; f < FEEL_N; f++) if (fl_user(f)) fl_set(l, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
     toast("THE BAND'S FEEL RESET"); return 1;
   default: return 0;
   }
@@ -88,8 +99,8 @@ static int feel_event(const vibe_event *e)
       return 1;
     }
     if (e->id <= VE_4) {
-      int f = e->id + fl_bank * 4;
-      if (f >= FEEL_N) return 1;
+      int f = fl_at(e->id + fl_bank * 4);
+      if (f < 0) return 1;
       fl_set(u_sel, f, fl_to(u_sel, f) + e->value * 0.01f);
       fl_last = f;
       return 1;
@@ -105,20 +116,20 @@ static int feel_event(const vibe_event *e)
   case VB_F1: fl_bank = 0; return 1;
   case VB_F2: fl_bank = 1; return 1;
   case VB_F3:                                           /* TO ALL: this layer's feel on every layer */
-    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < FEEL_N; f++) fl_set(l, f, fl_to(u_sel, f));
+    for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && l != u_sel) for (int f = 0; f < FEEL_N; f++) if (fl_user(f)) fl_set(l, f, fl_to(u_sel, f));
     toast("THIS FEEL ON EVERY TRACK");
     return 1;
   case VB_F4:                                           /* COPY, then PASTE */
     if (!fl_has_clip || u_shift) { for (int f = 0; f < FEEL_N; f++) fl_clip[f] = fl_to(u_sel, f); fl_has_clip = 1; toast("FEEL COPIED"); }
-    else { for (int f = 0; f < FEEL_N; f++) fl_set(u_sel, f, fl_clip[f]); fl_has_clip = 0; toast("FEEL PASTED"); }
+    else { for (int f = 0; f < FEEL_N; f++) if (fl_user(f)) fl_set(u_sel, f, fl_clip[f]); fl_has_clip = 0; toast("FEEL PASTED"); }
     return 1;
   case VB_F5: {                                         /* RANDOM: a nudge, not a dice roll */
     uint32_t r = (uint32_t)vibe_frames() * 2654435761u + (uint32_t)u_sel;
-    for (int f = 0; f < F_COUNT; f++) fl_set(u_sel, f, fl_to(u_sel, f) + (of_rf(&r) - 0.5f) * 0.4f);
+    for (int f = 0; f < F_COUNT; f++) if (fl_user(f)) fl_set(u_sel, f, fl_to(u_sel, f) + (of_rf(&r) - 0.5f) * 0.4f);
     toast("A NEW FEEL");
     return 1; }
   case VB_F6:
-    for (int f = 0; f < FEEL_N; f++) fl_set(u_sel, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
+    for (int f = 0; f < FEEL_N; f++) if (fl_user(f)) fl_set(u_sel, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
     toast("FEEL RESET");
     return 1;
   default: return 0;
@@ -144,12 +155,13 @@ static void draw_feel(void)
     vg_round(x, 47, 56, 17, 3, sel ? TEAL_D : PANEL2); tz_add(x, 42, 56, 26, TZ_PICK, l);   /* (TOUCH) */
     of_text_fit(lane_rname(l), x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
-  /* the seven sliders */
-  for (int f = 0; f < FEEL_N; f++) {
-    int x = 6 + f * 59, w = 55, y0 = 70, h = 160;
-    int act = (f >= fl_bank * 4 && f < fl_bank * 4 + 4);
+  /* the sliders: the controls shown */
+  int fo[6], fn = fl_list(fo), cw = 468 / fn;
+  for (int i = 0; i < fn; i++) {
+    int f = fo[i], x = 6 + i * cw, w = cw - 4, y0 = 70, h = 160;
+    int act = (i >= fl_bank * 4 && i < fl_bank * 4 + 4);
     vg_rect(x, y0, w, h, act ? PANEL2 : PANEL);
-    of_text_fit(f == F_COMPLEX ? "COMPLEX" : f == F_COUNT ? "HUMAN" : FEEL_NAME[f], x + w / 2, y0 + 4, VG_BOLD, act ? FOAM : DIM, VG_CENTER, w + 3);
+    of_text_fit(f == F_COUNT ? "HUMAN" : FEEL_NAME[f], x + w / 2, y0 + 4, VG_BOLD, act ? FOAM : DIM, VG_CENTER, w + 3);
     vg_text(FEEL_TOP[f], x + w / 2, y0 + 20, VG_SMALL, FAINT, VG_CENTER);
     vg_text(FEEL_LOW[f], x + w / 2, y0 + h - 16, VG_SMALL, FAINT, VG_CENTER);
     int ty = y0 + 38, th = h - 60;
@@ -163,18 +175,19 @@ static void draw_feel(void)
   /* encoders */
   char v[4][16]; const char *K[4], *Vv[4];
   for (int i = 0; i < 4; i++) {
-    int f = fl_bank * 4 + i;
-    if (f >= FEEL_N) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
-    K[i] = FEEL_NAME[f];
+    int f = fl_at(fl_bank * 4 + i);
+    if (f < 0) { K[i] = ""; v[i][0] = 0; Vv[i] = v[i]; continue; }
+    K[i] = f == F_COUNT ? "HUMAN" : FEEL_NAME[f];
     int a = (int)(fv_now(f) * 100.0f + 0.5f), z = (int)(fv_to(f) * 100.0f + 0.5f);
     vg_itoa(a, v[i]);
     if (a != z) { int k = (int)strlen(v[i]); v[i][k++] = ' '; v[i][k++] = '>'; v[i][k++] = ' '; vg_itoa(z, v[i] + k); }
     Vv[i] = v[i];
   }
   c_encoders(K, Vv);
-  static const char *const F[6] = { "1-4", "5-8", "TO ALL", "COPY", "RANDOM", "RESET" };
-  static const char *const FP[6] = { "1-4", "5-8", "TO ALL", "PASTE", "RANDOM", "RESET" };
-  static const char *const FB[6] = { "1-4", "5-8", "", "", "RANDOM", "RESET" };   /* (the band: no TO ALL, no COPY) */
+  const char *b2 = fn > 5 ? "5-6" : "5";
+  const char *F[6] = { "1-4", b2, "TO ALL", "COPY", "RANDOM", "RESET" };
+  const char *FP[6] = { "1-4", b2, "TO ALL", "PASTE", "RANDOM", "RESET" };
+  const char *FB[6] = { "1-4", b2, "", "", "RANDOM", "RESET" };   /* (the band: no TO ALL, no COPY) */
   c_softkeys(fl_band() ? FB : fl_has_clip ? FP : F, fl_bank);
   if (fl_band() && !fl_any()) {                         /* an empty groove: nothing to feel yet */
     vg_rect(40, 110, 400, 60, PANEL); vg_frame(40, 110, 400, 60, 2, LINE);

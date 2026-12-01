@@ -159,7 +159,8 @@ static int seq_event(const vibe_event *e)
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
     if (e->id == VE_1) wr_all = d > 0;
-    else if (e->id == VE_2) { wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
+    else if (e->id == VE_2) { if (PUB.role[l] == R_PAD || PUB.role[l] == R_TEXTURE) return 1;   /* (BUSY: nothing to make busier on a pad or SFX) */
+      wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
     else if (e->id == VE_3) { wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
     else if (ul_for == l && UL.comp == LC_ANSWER) { int v = UL.comp + d;   /* (knob 4: only an ANSWERS lane's – back to a plain one) */ if (v < 0) v = 0; if (v >= LC_COUNT) v = LC_COUNT - 1;
            if (sq_drum(l) && v == LC_ANSWER) v = LC_REQUEST;   /* (a kit does not answer) */
@@ -355,9 +356,10 @@ static void draw_seq(void)
       fkeys(F, 0);
       return;
     }
-    const char *K[4] = { "BARS", "BUSY", "HEIGHT", "" };
-    const char *Vv[4] = { kv[0], kv[1], kv[2], "" };
-    knobs4(K, Vv, 0x7);
+    int nob = PUB.role[l] == R_PAD || PUB.role[l] == R_TEXTURE;
+    const char *K[4] = { "BARS", nob ? "" : "BUSY", "HEIGHT", "" };
+    const char *Vv[4] = { kv[0], nob ? "" : kv[1], kv[2], "" };
+    knobs4(K, Vv, nob ? 0x5 : 0x7);
     const char *F[6] = { "GENERATE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "TRACK" };
     fkeys(F, 0);
     return;

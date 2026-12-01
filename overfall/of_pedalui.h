@@ -191,7 +191,7 @@ static int pedal_page_event(const vibe_event *e)
     int d = e->value > 0 ? 1 : (e->value < 0 ? -1 : 0);
     if (e->id == VE_DATA) { pd_sel += wl(d); if (pd_sel < 0) pd_sel = 0; if (pd_sel >= OF_LAYERS) pd_sel = OF_LAYERS - 1; return 1; }
     if (e->id == VE_1 && d) { int v = PD.sw[pd_sel] + d; if (v < 0) v = 0; if (v >= PS_COUNT) v = PS_COUNT - 1; PD.sw[pd_sel] = (uint8_t)v; pd_save(); return 1; }
-    if (e->id == VE_2 && d) { int v = PD.ex[pd_sel] + d; if (v < 0) v = 0; if (v >= PX_COUNT) v = PX_COUNT - 1; PD.ex[pd_sel] = (uint8_t)v; pd_save(); return 1; }
+    if (e->id == VE_2 && d) { int v = PD.ex[pd_sel] + d; if (v == PX_MOOD) v += d; /* (MOOD: no longer a control – 1 Dec) */ if (v < 0) v = 0; if (v >= PX_COUNT) v = PX_COUNT - 1; PD.ex[pd_sel] = (uint8_t)v; pd_save(); return 1; }
     return 0;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F1) {   /* ALL AUTO */

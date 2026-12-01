@@ -51,7 +51,7 @@ The ears' turn: everything that makes a sound, played through.
 
 **Session 2: the kits and the moods**
 - [ ] The fourteen kits, each drum on the pads: kick and snare carry, nothing harsh
-- [ ] The GROOVE's FEEL pages on a playing groove: ENERGY, DENSITY, MOOD (tense ↔ warm) for the whole band – it changes,
+- [ ] The GROOVE's FEEL pages on a playing groove: ENERGY, DENSITY for the whole band – it changes,
   it does not break up; the tracks keep their differences
 - [ ] PUMP on a pad and a bass (LEVELS page) at 30, 60, 100 %: the breathing is heard in time, also with a sample kit,
   and goes on while the drum track is muted
@@ -117,6 +117,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] The classics in tune: HOOVER, RAVE STAB, TRANCE ANTHEM, EUPHORIA, FESTIVAL PLUCK
 - [ ] Deleting grooves: all go but THE DEMO, the one playing too
 - [ ] Stopped: the LOAD bar empty, the laptop stays cool
+- [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 
 **Then the polish**
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
