@@ -122,16 +122,57 @@ static void draw_song_lane(int y, int sel, int step)
 static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_TEMPO, M_COMPOSER };   /* (knob 3: METER, its own) */
 
 /* the SONG lane's own page: TEMPO, FORM and NEW (CHORDS and PATTERNS are their own pages, as tabs) */
+/* STYLE (2 Dec: F6 on the first page): the style GENERATE follows, from a list – DATA or knob 1 through it, ENTER (or F6,
+   or a tap on the picked row) takes it, RETURN not. Nothing written changes. */
+static int sty_open, sty_sel;
+static void sty_take(int s)
+{
+  cmd_send(C_STYLE, 0, (uint8_t)s, 0, 0.0f); PUB.style = (uint8_t)s;
+  static char t[64] = "STYLE: "; int k = 7; const char *q = STYLE_NAME[s]; while (*q && k < 40) t[k++] = *q++;
+  q = ": GENERATE FOLLOWS IT"; while (*q && k < 63) t[k++] = *q++; t[k] = 0; toast(t);
+}
+static int sty_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1 || e->id == VE_4)) {
+    int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0, s = sty_sel;
+    if (d) { do { s += d; } while (s >= 0 && s < ST_COUNT && !st_real(s)); if (s >= 0 && s < ST_COUNT) sty_sel = s; }
+    return 1;
+  }
+  if (e->type == VIBE_EV_ENCODER) return 1;
+  if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
+  if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F6) { sty_open = 0; sty_take(sty_sel); return 1; }
+  if (e->id == VB_RETURN || e->id == VB_HOME) { sty_open = 0; return 1; }
+  return 1;
+}
+static void draw_sty(void)
+{
+  int x = 90, y = 50, w = 300, rh = 26, vis = 7, h = 34 + vis * rh + 6;
+  int n = 0, at = 0, L[ST_COUNT]; for (int s = 0; s < ST_COUNT; s++) if (st_real(s)) { if (s == sty_sel) at = n; L[n++] = s; }
+  int top = at - vis / 2; if (top > n - vis) top = n - vis; if (top < 0) top = 0;
+  vg_round(x, y, w, h, 8, PANEL); vg_round(x, y, w, 4, 2, TEAL);
+  vg_text("STYLE", x + 14, y + 10, VG_BOLD, FOAM, VG_LEFT);
+  vg_text("ENTER: TAKE  RETURN: BACK", x + w - 12, y + 12, VG_SMALL, FAINT, VG_RIGHT);
+  for (int i = 0; i < vis && top + i < n; i++) {
+    int s = L[top + i], yy = y + 32 + i * rh, sel = s == sty_sel, cur = s == PUB.style;
+    if (sel) { vg_rect(x + 8, yy, w - 16, rh - 2, PANEL2); vg_rect(x + 8, yy, 3, rh - 2, TEAL); }
+    vg_text(STYLE_NAME[s], x + 20, yy + 4, VG_BOLD, sel ? FOAM : TEXT2, VG_LEFT);
+    if (cur) vg_text("NOW", x + w - 18, yy + 6, VG_SMALL, TEAL, VG_RIGHT);
+    tz_add(x + 8, yy, w - 16, rh - 2, TZ_STYLE, s);
+  }
+}
+
 static int songset_event(const vibe_event *e)
 {
+  if (sty_open) { if (ss_tab != SS_TEMPO) sty_open = 0; else return sty_event(e); }
   if (e->type == VIBE_EV_ENCODER && e->id >= VE_1 && e->id <= VE_4) {
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
     if (ss_tab == SS_TEMPO && e->id == VE_3) {            /* METER: the groove's bar (its parts laid out on it, the composer's written again) */
       int v = PUB.mt + d; if (v < 0) v = 0; if (v >= MT_COUNT) v = MT_COUNT - 1;
       if (v != PUB.mt) { cmd_send(C_METER, 0, (uint8_t)v, 0, 0.0f); PUB.mt = (uint8_t)v; PUB.bl = MT_BL[v]; toast(MT_WHAT[v]); }
-    } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* KEY: the band a semitone up / down, every note with it */
-      cmd_send(C_KEY, 0, (uint8_t)(d > 0), 0, 0.0f); PUB.root = (uint8_t)((PUB.root + 12 + d) % 12);
+    } else if (ss_tab == SS_TEMPO && e->id == VE_4) {     /* STYLE: the list opens, and goes on (KEY: on the KEY page, 2 Dec) */
+      sty_open = 1; sty_sel = st_real(PUB.style) ? PUB.style : 0; while (!st_real(sty_sel)) sty_sel++;
+      return sty_event(e);
     } else if (ss_tab == SS_TEMPO) menu_change(SL_KNOB[e->id - VE_1], (float)d);
     if (ss_tab == SS_TAP && e->id == VE_1) { menu_change(M_TEMPO, (float)d); tp_n = 0; return 1; }   /* (TEMPO: by hand after the taps) */
     if (ss_tab == SS_FORM && e->id == VE_1) {             /* KEY: the band a semitone up / down, every note with it (as TEMPO's) */
@@ -162,14 +203,7 @@ static int songset_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (ss_tab == SS_FORM && e->id == VB_F2) {              /* STYLE (29 Nov): the one GENERATE follows – F2 on, SHIFT + F2 back */
-    int s = st_real(PUB.style) ? PUB.style : (u_shift ? 0 : ST_COUNT - 1);
-    do { s = (s + (u_shift ? ST_COUNT - 1 : 1)) % ST_COUNT; } while (!st_real(s));
-    cmd_send(C_STYLE, 0, (uint8_t)s, 0, 0.0f); PUB.style = (uint8_t)s;
-    { static char t[64] = "STYLE: "; int k = 7; const char *q = STYLE_NAME[s]; while (*q && k < 40) t[k++] = *q++;
-      q = ": GENERATE FOLLOWS IT"; while (*q && k < 63) t[k++] = *q++; t[k] = 0; toast(t); }
-    return 1;
-  }
+  if (ss_tab == SS_TEMPO && e->id == VB_F6) { sty_open = 1; sty_sel = st_real(PUB.style) ? PUB.style : 0; while (!st_real(sty_sel)) sty_sel++; return 1; }   /* STYLE: the list */
   if (ss_tab == SS_FORM && e->id == VB_F1) {              /* FREE (28 Nov): no chord progression, the pads in all twelve notes */
     int on = !PUB.free; cmd_send(C_FREE, 0, (uint8_t)on, 0, 0.0f); PUB.free = (uint8_t)on;
     toast(on ? "FREE: ONE CHORD, ALL TWELVE NOTES ON THE PADS" : "CHORDS AGAIN: GENERATE ON GROOVE WRITES NEW ONES");
@@ -259,10 +293,17 @@ static void draw_songset(void)
     wz_knob(1, "SWING", v[1], PUB.swing, 0);
     (void)m;
     wz_knob(2, "TIME SIG", MT_NAME[PUB.mt % MT_COUNT], (float)(PUB.mt % MT_COUNT) / (MT_COUNT - 1), 0);   /* (MOOD: on HOME's GROOVE lane) */
-    wz_knob(3, "KEY", NOTE_NAME[PUB.root % 12], (PUB.root % 12) / 11.0f, 0);   /* the band a semitone up / down */
+    wz_knob(3, "STYLE", "", (float)(st_real(PUB.style) ? PUB.style : 0) / (ST_COUNT - 1), 0);
+    { const char *nm = st_real(PUB.style) ? STYLE_NAME[PUB.style] : "ROLLED";   /* knob 4: STYLE (turn it, or F6: the list) – KEY went to the KEY page, 2 Dec */
+      int cx = 3 * wz_kw + wz_kw / 2, n = 0, sp = -1; for (; nm[n]; n++) if (nm[n] == ' ') sp = n;
+      if (n > 8 && sp > 0 && sp < 40) {                    /* (a long name: on two lines) */
+        char a[40]; for (int i = 0; i < sp; i++) a[i] = nm[i]; a[sp] = 0;
+        of_text_fit(a, cx, 194, VG_BOLD, FOAM, VG_CENTER, wz_kw - 4); of_text_fit(nm + sp + 1, cx, 212, VG_BOLD, FOAM, VG_CENTER, wz_kw - 4);
+      } else of_text_fit(nm, cx, 202, VG_BIG, FOAM, VG_CENTER, wz_kw - 6); }
     wz_kw = 120;
-    static const char *const F[6] = { "NAME", "HAND PLAY", 0, 0, 0, 0 };
+    const char *F[6] = { "NAME", "HAND PLAY", 0, 0, 0, "STYLE" };
     fkeys(F, 0);
+    if (sty_open) draw_sty();
   } else if (ss_tab == SS_TAP) {                        /* TAP: the tempo big, the taps as dots, what to press */
     char b[8]; vg_itoa((int)(PUB.bpm + 0.5f), b);
     vg_text(b, 240, 70, VG_BIG | VG_X2, FOAM, VG_CENTER);
@@ -340,7 +381,7 @@ static void draw_songset(void)
     if (PUB.free) { wz_knob(2, "CHORD COLOUR", "-", 0.0f, 0); wz_knob(3, "CHORDS", "-", 0.0f, 0); }
     else { wz_knob(2, "CHORD COLOUR", hc_text(), hc_pct(PUB.hcolour) / 100.0f, 0);
            wz_knob(3, "CHORDS", CH_LV_NAME[PUB.seventh % CH_LV_N], PUB.seventh / (float)(CH_LV_N - 1), 0); }
-    const char *F[6] = { "FREE", st_real(PUB.style) ? STYLE_NAME[PUB.style] : "STYLE", 0, 0, 0, 0 };
+    const char *F[6] = { "FREE", 0, 0, 0, 0, 0 };          /* (STYLE: on the first page, F6 – 2 Dec) */
     fkeys(F, PUB.free ? 1 : 0);
   } else if (ss_tab == SS_SEGUE) {
     sq_draw();

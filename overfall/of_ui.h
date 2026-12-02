@@ -279,7 +279,7 @@ static float bpm_step(float d)
 /* TOUCH (SDK 29, 30 Nov): what the last frame drew that a tap can take – a track on HOME, a row of a list, the page
    strip's < and > – kept while drawing; a tap (VIBE_EV_TOUCH DOWN) acts on it: picks it, or on the one picked does what
    the DATA push would. Touch is the short way: every one of them is there with the knobs and keys too */
-enum { TZ_TRACK, TZ_PAGE, TZ_ADD, TZ_FILE, TZ_MENU, TZ_INSTR, TZ_SNDPG, TZ_PICK, TZ_LFO };
+enum { TZ_TRACK, TZ_PAGE, TZ_ADD, TZ_FILE, TZ_MENU, TZ_INSTR, TZ_SNDPG, TZ_PICK, TZ_LFO, TZ_STYLE };
 typedef struct { int16_t x, y, w, h; uint8_t kind; int16_t v; } of_tz;
 #define TZ_MAX 48
 static of_tz TZ[TZ_MAX]; static int tz_n;
@@ -899,6 +899,7 @@ static void tz_tap(int x, int y)
     case TZ_SNDPG: pg_row = z->v; return;                 /* (SOUND: that part of the sound) */
     case TZ_PICK:  u_sel = z->v; return;                  /* (a row of track letters: that track) */
     case TZ_LFO:   lf_tab = z->v; return;
+    case TZ_STYLE: if (sty_sel == z->v) tz_push(); else sty_sel = z->v; return;
     }
   }
 }
@@ -1079,6 +1080,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_K1 && e->id <= VB_K6 && u_page != PG_PERF && u_page != PG_MENU && u_page != PG_CATCH && u_page != PG_SAMPLES && u_page != PG_SONG && u_page != PG_TLINE
       && u_page != PG_MIDI && u_page != PG_PEDAL && u_page != PG_CLKIN && u_page != PG_HAND && u_page != PG_REC && u_page != PG_ADD && u_page != PG_CREDITS && u_page != PG_CHORDS && u_page != PG_WIZ && u_page != PG_EXPORT && lpage_key(e->id)) return;
   if (u_page == PG_ADD && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && add_event(e)) return;
+  if (u_page == PG_SONGSET && sty_open && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && songset_event(e)) return;   /* (STYLE's list: DATA is its) */
   if (lt_event(e)) return;                               /* a layer's (or the SONG lane's) tabs: DATA turns them */
   if (u_page == PG_CHORDS && e->type != VIBE_EV_NOTE && chords_event(e)) return;
   if (u_page == PG_SONG && e->type != VIBE_EV_NOTE && song_event(e)) return;

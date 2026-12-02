@@ -118,6 +118,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] Deleting grooves: all go but THE DEMO, the one playing too
 - [ ] Stopped: the LOAD bar empty, the laptop stays cool
 - [ ] Patterns: F2 SAVE on GROOVE (a pad, or F2 again: the next free); add or delete a track, SAVE to another pad, call the first back: as it was saved
+- [ ] GROOVE's first page TEMPO & STYLE: knob 4 or F6 opens the STYLE list, ENTER takes it, a new GENERATE follows it; KEY only on the KEY page
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 
 **Then the polish**

@@ -77,16 +77,17 @@ everything stays on the knobs and keys too:
 
 The top track is the groove itself. Its pages:
 
-- **TEMPO:** tempo, swing, time signature; F1 NAME, F2 HAND PLAY (what the band does while you play a track yourself).
+- **TEMPO & STYLE:** tempo, swing, time signature, and knob 4 the **STYLE** GENERATE follows from now on – drums,
+  bass, chords – for an empty groove too. Turning knob 4 or F6 STYLE opens the list: DATA through it, ENTER takes it,
+  RETURN not (a tap on a row picks it, a second tap takes it). Nothing already written changes; a part of another style
+  (as in THE DEMO) keeps its own. F1 NAME, F2 HAND PLAY (what the band does while you play a track yourself).
 - **TAP:** tap the tempo.
 - **A and B** (as on every Vibe): A picks the track (the GROOVE on top), B its sound (on its
   TRACK page the INSTRUMENT list opens: ENTER keeps, RETURN puts it back); SHIFT + A the tempo, SHIFT + B the swing.
   On the GROOVE B skips through the chain. On SEQ: A the step, B the note, the DATA push sets or clears it.
 - **KEY:** the key and the scale. **FREE** (F1, on in a new empty groove): no chord progression – every bar the key's
   own chord, CHORDS can't be edited – the pads play all twelve notes and EDIT › NOTE moves in semitones. F1 again:
-  chords back (GENERATE on GROOVE writes new ones). **STYLE** (F2 on, SHIFT + F2 back): the style GENERATE follows
-  from now on – drums, bass, chords – for an empty groove too. Nothing already written changes; a part of another
-  style (as in THE DEMO) keeps its own.
+  chords back (GENERATE on GROOVE writes new ones). Knob 1 KEY moves the whole band a semitone up or down.
 - **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
   with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
 - **NEW:** new chords or a new groove from here.
