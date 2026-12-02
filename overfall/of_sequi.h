@@ -159,9 +159,14 @@ static int seq_event(const vibe_event *e)
     int d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
     if (!d) return 1;
     if (e->id == VE_1) wr_all = d > 0;
+    else if (e->id == VE_4 && (PUB.role[l] == R_DRUMS || PUB.role[l] == R_BASS)) {   /* BEAT / BASS LINE: how GENERATE writes them from now on */
+      int bs = PUB.role[l] == R_BASS, n = bs ? BS_COUNT : DS_COUNT, v = ((bs ? PUB.bstyle : PUB.dstyle) + d + n) % n;
+      cmd_send(C_BEAT, 0, (uint8_t)bs, (uint8_t)v, 0.0f); if (bs) PUB.bstyle = (uint8_t)v; else PUB.dstyle = (uint8_t)v;
+      toast(bs ? "BASS LINE: GENERATE WRITES IT SO (F1)" : "BEAT: GENERATE WRITES IT SO (F1)"); return 1;
+    }
     else if (e->id == VE_2) { if (PUB.role[l] == R_PAD || PUB.role[l] == R_TEXTURE) return 1;   /* (BUSY: nothing to make busier on a pad or SFX) */
       wr_busy += d; if (wr_busy < 0) wr_busy = 0; if (wr_busy > 11) wr_busy = 11; }
-    else if (e->id == VE_3) { wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
+    else if (e->id == VE_3) { if (sq_drum(l)) return 1; wr_oct += d; if (wr_oct < -2) wr_oct = -2; if (wr_oct > 2) wr_oct = 2; }
     else if (ul_for == l && UL.comp == LC_ANSWER) { int v = UL.comp + d;   /* (knob 4: only an ANSWERS lane's – back to a plain one) */ if (v < 0) v = 0; if (v >= LC_COUNT) v = LC_COUNT - 1;
            if (sq_drum(l) && v == LC_ANSWER) v = LC_REQUEST;   /* (a kit does not answer) */
            cmd_send(C_LCOMP, (uint8_t)l, (uint8_t)v, 0, 0.0f); if (ul_for == l) UL.comp = (uint8_t)v;
@@ -357,9 +362,11 @@ static void draw_seq(void)
       return;
     }
     int nob = PUB.role[l] == R_PAD || PUB.role[l] == R_TEXTURE;
-    const char *K[4] = { "BARS", nob ? "" : "BUSY", "HEIGHT", "" };
-    const char *Vv[4] = { kv[0], nob ? "" : kv[1], kv[2], "" };
-    knobs4(K, Vv, nob ? 0x5 : 0x7);
+    int bt = PUB.role[l] == R_DRUMS ? 1 : PUB.role[l] == R_BASS ? 2 : 0;   /* knob 4 (2 Dec): BEAT on drums, BASS LINE on a bass */
+    int noh = sq_drum(l);                                 /* (HEIGHT: nothing to move on drums – 2 Dec) */
+    const char *K[4] = { "BARS", nob ? "" : "BUSY", noh ? "" : "HEIGHT", bt == 1 ? "BEAT" : bt == 2 ? "BASS LINE" : "" };
+    const char *Vv[4] = { kv[0], nob ? "" : kv[1], noh ? "" : kv[2], bt == 1 ? DS_NAME[PUB.dstyle % DS_COUNT] : bt == 2 ? BS_NAME[PUB.bstyle % BS_COUNT] : "" };
+    knobs4(K, Vv, 0x1 | (nob ? 0 : 0x2) | (noh ? 0 : 0x4) | (bt ? 0x8 : 0));
     const char *F[6] = { "GENERATE", wr_keep ? "KEEP MINE" : "REPLACE MINE", "UNDO", "", "", "TRACK" };
     fkeys(F, 0);
     return;

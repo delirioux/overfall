@@ -195,7 +195,7 @@ static void publish_session(void)
   for (int i = 0; i < OF_LAYERS; i++) {
     PUB.hum[i] = S.L[i].hum; PUB.once[i] = S.L[i].once;
   }
-  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1; PUB.style = S.style;
+  PUB.root = S.h.root; PUB.scale = S.h.scale; PUB.seventh = S.h.sevenths; PUB.mvol = S.mvol; PUB.composer = S.composer; PUB.style1 = S.h.style1; PUB.dstyle = S.dstyle; PUB.bstyle = S.bstyle; PUB.style = S.style;
   for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { PUB.swing = S.L[i].feel[F_SWING]; break; }
   PUB.bpm = S.h.bpm;
   VIBE_RELEASE();
@@ -1165,7 +1165,10 @@ static void apply_cmd(const of_cmdmsg *m)
       S.style = m->a; S.dstyle = STY[m->a].dstyle; S.bstyle = STY[m->a].bstyle; S.htags = ST_HTAGS[m->a];
       if (old >= 1 && old <= ST_COUNT) { for (int k = 0; k < PT_N; k++) if (PT[k].used && PT[k].h.style1 == old) PT[k].h.style1 = (uint8_t)nw;
         S.h.style1 = (uint8_t)nw; } }
-    publish_session(); PUB.style = S.style; PUB.style1 = S.h.style1; break;
+    publish_session(); PUB.style = S.style; PUB.style1 = S.h.style1; PUB.dstyle = S.dstyle; PUB.bstyle = S.bstyle; break;
+  case C_BEAT:                                           /* BEAT / BASS LINE (2 Dec): how GENERATE writes the drums (a 0) or the bass (a 1) from now on */
+    if (m->a == 0) S.dstyle = (uint8_t)(m->b % DS_COUNT); else S.bstyle = (uint8_t)(m->b % BS_COUNT);
+    PUB.dstyle = S.dstyle; PUB.bstyle = S.bstyle; break;
   case C_SXP: if (m->a < 22) { SXP[m->a] = (int8_t)m->f; spv_set(m->a); } break;   /* a pad effect's setting (all sample lanes) */
   case C_SPHAND:                                         /* PLAYS: LOOP (0), BY HAND (1), ON STEPS (2, 29 Nov: its SEQ's steps play it once each) */
     ly->byhand = m->a > 2 ? 2 : m->a;

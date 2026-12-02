@@ -134,8 +134,10 @@ The top track is the groove itself. Its pages:
 - **FX (K5):** the track's own pedalboard (see Pedals).
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). ▶ is its GENERATE
   page: knob 1 this bar or ALL BARS, knob 2 BUSY (0–100 %, AS IT IS: the track's DENSITY), knob 3 HEIGHT (up to two
-  octaves down or up); F1 GENERATE writes it, F2 KEEP MINE / REPLACE MINE (the notes you set), F3 UNDO. A pad and SFX
-  have no BUSY.
+  octaves down or up; not on drums); knob 4 on a drums track BEAT (AUTO as the style has it, FOUR, DISCO, BREAK, 80S,
+  LATIN, SPARSE, DNB, SWING, MARCH, BOSSA, METAL), on a bass BASS LINE (AUTO, OFFBEAT, OCTAVE, ROLL, TUMBAO, SUSTAIN, WALK,
+  OOMPAH, BOSSA, RIFF) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). F1
+  GENERATE writes it, F2 KEEP MINE / REPLACE MINE (the notes you set), F3 UNDO. A pad and SFX have no BUSY.
 - **EDIT (F2 with a track picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
   and length; copy, shift and clear bars.
 - **SPACE:** where the track is in Siren Space (see The mix). ENTER shows only this track, or all of them again.
