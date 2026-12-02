@@ -122,6 +122,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] GROOVE's first page TEMPO & STYLE: knob 4 or F6 opens the STYLE list, ENTER takes it, a new GENERATE follows it; KEY only on the KEY page
 - [ ] F1–F4 under the knobs: on ARC, KEY, SPACE, LEVELS, XFADE an empty F-key shows the knob's name and steps it; SHIFT + it steps back
 - [ ] SLICES page: a pad picks a slice; SENSITIVITY and CUT cut again; PITCH, LEVEL, REVERSE on one slice; CHOKE; CHOP on the keys; GENERATE chops anew, UNDO back
+- [ ] STEP BY STEP: TIME SIG, BARS, CHORDS (TRIADS .. 13THS), LOCK, NEW on F1 – the names as on the pages after
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 
 **Then the polish**

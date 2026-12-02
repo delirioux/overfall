@@ -157,7 +157,7 @@ static void comp_tmpl(uint32_t seed)
   S.h.scale = t.scale % S_COUNT;
   int L = t.plen == 8 || t.plen == 16 ? t.plen : 4;
   for (int i = 0; i < OF_MAXBARS; i++) S.h.prog[i] = t.prog[i % L] % 7;
-  S.h.plen = (uint8_t)L; S.h.user = t.pmode ? 1 : 0; S.h.sevenths = t.sevenths ? 1 : 0;
+  S.h.plen = (uint8_t)L; S.h.user = t.pmode ? 1 : 0; S.h.sevenths = t.sevenths < CH_LV_N ? t.sevenths : CH_LV_N - 1;   /* (CHORDS: TRIADS .. 13THS, as the KEY page's – 2 Dec) */
   S.h.bpm = vd_clamp(t.bpm, 40.0f, 240.0f);
   S.meter = (uint8_t)(t.meter % MT_COUNT); g_meter = S.meter; g_bl = MT_BL[g_meter];   /* METER */
   S.dstyle = t.dstyle; S.bstyle = t.bstyle; S.style = t.style;

@@ -245,11 +245,11 @@ static int wiz_event(const vibe_event *e)
       if (e->id == VE_1) { int n = L == 4 ? (d > 0 ? 8 : 4) : L == 8 ? (d > 0 ? 16 : 4) : (d > 0 ? 16 : 8);
                            for (int i = L; i < n; i++) WZ.prog[i] = WZ.prog[i % L]; WZ.plen = (uint8_t)n; if (wz_bar >= n) wz_bar = n - 1; return 1; }
       if (e->id == VE_2) { WZ.prog[wz_bar] = (uint8_t)((WZ.prog[wz_bar] + d + 7) % 7); WZ.pmode = 1; return 1; }
-      if (e->id == VE_3) { WZ.sevenths = !WZ.sevenths; return 1; }
+      if (e->id == VE_3) { int v = WZ.sevenths + d; if (v < 0) v = 0; if (v >= CH_LV_N) v = CH_LV_N - 1; WZ.sevenths = (uint8_t)v; return 1; }   /* CHORDS: as the KEY page's (2 Dec) */
       if (e->id == VE_4) { WZ.pmode = !WZ.pmode; return 1; }
       return 0;
     }
-    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F3) { wz_roll(); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_F1) { wz_roll(); return 1; }   /* NEW (2 Dec: on F1, as its label – it was F3) */
     return 0; }
   case WZ_DONE:
     if (push) {
@@ -332,7 +332,7 @@ static void draw_wiz(void)
     wz_knob(1, "KEY", k, (WZ.key + 1) / 12.0f, 0);
     wz_knob(2, "SCALE", SCALE_NAME[WZ.scale % S_COUNT], scale_pos(WZ.scale) / (float)(S_COUNT - 1), 0);
     wz_knob(3, "SWING", sw, WZ.swing / 0.8f, 0);
-    static char mt[20]; { const char *q = strlen(MT_NAME[WZ.meter % MT_COUNT]) > 4 ? "" : "METER "; int n = 0; while (*q) mt[n++] = *q++;   /* (8/8 3+3+2: the name alone fits the key) */ for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
+    static char mt[20]; { const char *q = strlen(MT_NAME[WZ.meter % MT_COUNT]) > 4 ? "" : "SIG ";   /* (TIME SIG, as on TEMPO & STYLE – 2 Dec) */ int n = 0; while (*q) mt[n++] = *q++;   /* (8/8 3+3+2: the name alone fits the key) */ for (q = MT_NAME[WZ.meter % MT_COUNT]; *q; q++) mt[n++] = *q; mt[n] = 0; }
     const char *F[6] = { mt, 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, WZ.meter ? 2 : 0);
     break; }
@@ -407,11 +407,12 @@ static void draw_wiz(void)
       if (WZ.key >= 0) vg_text(ROMAN[WZ.prog[i] % 7], x + (bw - 4) / 2, y + bh / 2 + 10, VG_SMALL, DIM, VG_CENTER);
     }
     if (WZ.key < 0) vg_text("THE KEY IS ROLLED AT THE START: THE CHORDS AS DEGREES", 240, 252, VG_SMALL, FAINT, VG_CENTER);
-    char lv[8]; vg_itoa(L, lv); { int n = (int)strlen(lv); const char *q = " BARS"; while (*q) lv[n++] = *q++; lv[n] = 0; }
-    const char *K[4] = { "LENGTH", "CHORD", "SEVENTHS", "SECTIONS" };
-    const char *V[4] = { lv, ROMAN[WZ.prog[wz_bar] % 7], WZ.sevenths ? "ON" : "OFF", WZ.pmode ? "ONE FOR ALL" : "EACH ITS OWN" };
+    char lv[8]; vg_itoa(L, lv);
+    /* (2 Dec) the names they have after: BARS and LOCK as the CHORDS page's, CHORDS as the KEY page's, NEW as CHORDS' */
+    const char *K[4] = { "BARS", "CHORD", "CHORDS", "LOCK" };
+    const char *V[4] = { lv, ROMAN[WZ.prog[wz_bar] % 7], CH_LV_NAME[WZ.sevenths % CH_LV_N], WZ.pmode ? "ON: ONE FOR ALL" : "OFF" };
     knobs4(K, V, 0);
-    static const char *const F[6] = { "ROLL", 0, 0, 0, "BACK", "NEXT" };
+    static const char *const F[6] = { "NEW", 0, 0, 0, "BACK", "NEXT" };
     fkeys(F, 0);
     break; }
   case WZ_DONE: {

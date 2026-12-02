@@ -41,7 +41,8 @@ everything stays on the knobs and keys too:
 
 - **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
-  a time signature, then a whole song from intro to outro). A new groove is named last, on a keyboard on the screen.
+  a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
+  CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). A new groove is named last, on a keyboard on the screen.
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
   at power-on (four clicks first, then the band); MENU › SYSTEM › AT POWER-ON switches that to the start page or the
   last groove – the screen says so as the demo starts.
