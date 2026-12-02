@@ -224,7 +224,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] 1 Dec: controls that did next to nothing gone (measured per style and track, OF_KNOBCHK): FEEL's MOOD and COMPLEX
   (the styles keep them inside), DENSITY / BUSY not on a pad or SFX; a bass's BUSY now writes pickups
 - [x] 2 Dec: a pattern is what you saved – no edits that stick, no sounds carried between patterns; SAVE is F2 on GROOVE
-  (NEXT to PATTERNS' F3); STYLE on GROOVE's first page (knob 4, F6: a list), KEY on the KEY page only; F1–F4 with nothing of their own step the knob over them (SHIFT: back)
+  (NEXT to PATTERNS' F3); a pattern is what plays – sound and mix are the track's, as Ableton and the MPC (another
+  style's pattern: as saved, so THE DEMO stays); later: motion recording per pattern; STYLE on GROOVE's first page (knob 4, F6: a list), KEY on the KEY page only; F1–F4 with nothing of their own step the knob over them (SHIFT: back)
 - [x] 2 Dec: SLICES page – SENSITIVITY, CUT (hits, 8, 16, 32), per slice PITCH, LEVEL, REVERSE; CHOKE; CHOP (a slice on
   the keys); GENERATE chops a SLICES track anew
 - [ ] What 0.6 and 0.7 found, fixed

@@ -123,10 +123,46 @@ static int pt_same_bytes(const void *a, const void *b, int n)
   return 1;
 }
 
-/* pattern k in place of the band, on a bar line (or now, while stopped) */
+/* School 1 (2 Dec, as Ableton, the MPC): a pattern is what plays – which tracks, their notes, how long; a track's
+ * sound and its mix (instrument, knobs, FEEL, FX, volume, pan, mute, solo, sends) are the track's, and stay as you set
+ * them from pattern to pattern. A track a pattern hasn't is put aside, its sound kept for the next pattern that has it.
+ * The same track: the same kind and the same instrument, a sample its same sample. A pattern of another style (THE DEMO's
+ * fifteen) is another band: it comes as it was saved. */
+static of_layer pt_aside[OF_LAYERS]; static uint8_t pt_aside_on[OF_LAYERS];
+static int pt_same_track(const of_layer *a, const of_layer *b)
+{
+  if (!a->role || a->role != b->role || a->role == R_INPUT || a->engine != b->engine || a->preset != b->preset) return 0;   /* (the same instrument: else the pattern's own) */
+  if (a->role == R_AUDIO && (a->au != b->au || a->smp_src != b->smp_src || a->smp != b->smp)) return 0;
+  int sa = a->engine == E_SAMPLE || a->engine == E_GRAIN, sb = b->engine == E_SAMPLE || b->engine == E_GRAIN;
+  if (sa || sb) return a->engine == b->engine && pt_same_bytes(&a->patch, &b->patch, (int)sizeof a->patch);
+  return 1;
+}
+static void pt_play_from(of_layer *o, const of_layer *p)   /* what plays: the pattern's */
+{
+  memcpy(o->part, p->part, sizeof o->part);
+  o->bars = p->bars; o->seed = p->seed; o->once = p->once; o->rate = p->rate; o->xfade = p->xfade; o->comp = p->comp;
+  o->ans_src = p->ans_src; o->ans_mode = p->ans_mode; o->ans_when = p->ans_when; o->ans_len = p->ans_len; o->ans_shift = p->ans_shift;
+  memcpy(o->trim, p->trim, sizeof o->trim); o->bar0 = p->bar0; o->tp_lstart = p->tp_lstart; o->tp_llen = p->tp_llen;
+  o->loop_steps = p->loop_steps; o->loop_bpm = p->loop_bpm;
+}
+static void pt_apply_p(const of_pat *p, int k);
 static void pt_apply(int k)
 {
-  const of_pat *p = &PT[k];
+  static of_pat tmp; tmp = PT[k];
+  if (tmp.h.style1 != S.h.style1) {                         /* another style (THE DEMO: one a pattern): another band – as it was saved */
+    memset(pt_aside_on, 0, sizeof pt_aside_on); pt_apply_p(&tmp, k); return;
+  }
+  for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *live = &S.L[i]; of_layer *nw = &tmp.L[i];
+    if (live->role && live->role != R_INPUT && !pt_same_track(live, nw)) { pt_aside[i] = *live; pt_aside_on[i] = 1; }   /* (set aside: its sound kept) */
+    if (live->role == R_INPUT && nw->role == R_INPUT) { *nw = *live; continue; }   /* (the input: as it is) */
+    const of_layer *src = pt_same_track(live, nw) ? live : (pt_aside_on[i] && pt_same_track(&pt_aside[i], nw)) ? &pt_aside[i] : 0;
+    if (src) { static of_layer o; o = *src; pt_play_from(&o, nw); *nw = o; }
+  }
+  pt_apply_p(&tmp, k);
+}
+static void pt_apply_p(const of_pat *p, int k)
+{
   uint8_t pbk[OF_LAYERS], same[OF_LAYERS];
   for (int i = 0; i < OF_LAYERS; i++) {
     of_layer *ly = &S.L[i];

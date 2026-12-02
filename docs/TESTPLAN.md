@@ -117,6 +117,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] The classics in tune: HOOVER, RAVE STAB, TRANCE ANTHEM, EUPHORIA, FESTIVAL PLUCK
 - [ ] Deleting grooves: all go but THE DEMO, the one playing too
 - [ ] Stopped: the LOAD bar empty, the laptop stays cool
+- [ ] Patterns keep only what plays: turn a volume, mute a track, change a sound – call another pattern: they stay
 - [ ] Patterns: F2 SAVE on GROOVE (a pad, or F2 again: the next free); add or delete a track, SAVE to another pad, call the first back: as it was saved
 - [ ] GROOVE's first page TEMPO & STYLE: knob 4 or F6 opens the STYLE list, ENTER takes it, a new GENERATE follows it; KEY only on the KEY page
 - [ ] F1–F4 under the knobs: on ARC, KEY, SPACE, LEVELS, XFADE an empty F-key shows the knob's name and steps it; SHIFT + it steps back

@@ -95,9 +95,12 @@ The top track is the groove itself. Its pages:
 - **NEW:** new chords or a new groove from here.
 - **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
 - **SAVE (F2 with GROOVE picked):** the band as it is now into a pattern – tap a pad (the taken ones light in their
-  colours), or F2 again for the next free one; RETURN: not. A pattern is exactly what you saved: nothing else ever
-  goes into it. Change the band and move to another pattern without saving, and it plays as it was saved – your
-  changes are gone. A song: build it up and SAVE after each step, then tap the pads in order on CHAIN.
+  colours), or F2 again for the next free one; RETURN: not. A pattern is **what plays**: which tracks, their notes,
+  how long – exactly as you saved it, nothing else ever goes into it. A track's **sound and mix** are the track's own
+  (instrument, its knobs, FEEL, FX, volume, pan, mute, solo, sends): they stay as you set them from pattern to pattern,
+  and a track a pattern hasn't keeps its sound for the next one that has it. (A pattern of another style – THE DEMO's
+  fifteen – is another band: it comes as it was saved.) A song: build it up and SAVE after each step, then tap the pads
+  in order on CHAIN.
 - **PATTERNS and CHAIN:** a pattern is a snapshot of the whole band; 16 of them, one per pad. CHAIN plays them in
   order, each as often as you set – that is the song. TEMPO (knob 3 on PATTERNS) gives a pattern its own tempo: the
   chain switches to it when that pattern comes in (SHIFT: in tens). SAME, the default, leaves the tempo as it is – so
