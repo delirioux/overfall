@@ -228,6 +228,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   style's pattern: as saved, so THE DEMO stays); later: motion recording per pattern; STYLE on GROOVE's first page (knob 4, F6: a list), KEY on the KEY page only; F1–F4 with nothing of their own step the knob over them (SHIFT: back)
 - [x] 2 Dec: SLICES page – SENSITIVITY, CUT (hits, 8, 16, 32), per slice PITCH, LEVEL, REVERSE; CHOKE; CHOP (a slice on
   the keys); GENERATE chops a SLICES track anew
+- [x] 3 Dec: DENSITY on the drums of every style (the fixed ones too: 80s, synthwave, jazz, big band, fanfare, nu-metal –
+  hats, ghosts, comping, the cadence, the double kick); measured 13–60 %, was 0 in seven
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check

@@ -597,9 +597,10 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     for (int s = 0; s < 16; s++) if (R[s] == 'X' || (R[s] == 'x' && e > 0.6f)) step_add(&b[s], 36, R[s] == 'X' ? ve + 8 : ve - 4, 3);
     if (!half) { step_add(&b[4], 38, ve + 10, 5); step_add(&b[12], 38, ve + 10, 5); } else step_add(&b[8], 38, ve + 10, 6);
     if (e > 0.7f && !half) for (int s = 0; s < 16; s += 2) step_add(&b[s], 51, s % 4 ? ve - 30 : ve - 18, 3);
-    else for (int s = 0; s < 16; s += 2) step_add(&b[s], 42, s % 4 ? ve - 34 : ve - 20, 2);
+    else for (int s = 0; s < 16; s += dn < 0.3f ? 4 : dn > 0.65f ? 1 : 2) step_add(&b[s], 42, s % 4 ? ve - 34 : ve - 20, 2);   /* (2 Dec) DENSITY: the hats */
     if (bar % 2 == 0 && e > 0.55f) step_add(&b[0], 49, ve, 8);   /* a crash every other bar */
-    if (dn > 0.6f && !half) for (int s = 6; s < 16; s += 8) if (of_rf(r) < cx * 0.5f) step_add(&b[s], 38, 34 + of_ri(r, 12), 2);   /* ghosts */
+    if (dn > 0.4f && !half) for (int s = 6; s < 16; s += 8) if (of_rf(r) < (dn - 0.3f) * 0.9f) step_add(&b[s], 38, 34 + of_ri(r, 12), 2);   /* ghosts */
+    if (dn > 0.75f && !half && (bar & 1)) for (int s = 12; s < 16; s++) step_add(&b[s], 36, ve - 8, 2);   /* the double kick */
     if (last && cx > 0.35f) { static const uint8_t T[4] = { 48, 47, 45, 43 }; for (int s = 12; s < 16; s++) step_add(&b[s], T[s - 12], ve - 6, 3); }
     break; }
   case DS_BREAK: case DS_DNB: {
@@ -619,7 +620,9 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     { static const uint8_t K[4][3] = { { 0, 8, 255 }, { 0, 6, 8 }, { 0, 8, 10 }, { 0, 3, 8 } }; const uint8_t *k = K[dvar(ly, 1, 4)];   /* (27 Nov) */
       for (int j = 0; j < 3; j++) if (k[j] < 16 && (j == 0 || k[j] == 8 || e > 0.4f)) step_add(&b[k[j]], 36, k[j] % 8 ? ve - 6 : ve + 6, 4); }
     step_add(&b[4], 38, ve + 12, 6); step_add(&b[12], 38, ve + 12, 6);
-    dr_hats(b, dvar(ly, 3, 2) ? 1 : 2, ve, r, 0);
+    dr_hats(b, dn < 0.3f ? 1 : dn > 0.65f ? 0 : dvar(ly, 3, 2) ? 1 : 2, ve, r, 0);   /* (2 Dec) DENSITY: eighths .. sixteenths */
+    if (dn > 0.55f) dr_perc(b, dvar(ly, 4, 4), ve, r);
+    if (dn > 0.75f) step_add(&b[10], 36, ve - 10, 3);
     if (last) dr_fill(b, dvar(ly, 5, 2) ? 1 : 0, ve + 4, r);
     break;
   case DS_LATIN: {
@@ -633,10 +636,11 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     break; }
   case DS_SWING: {                                         /* the ride: ding, ding-a ding, ding-a (the "a" swung late: the sequencer) */
     for (int s = 0; s < 16; s += 4) step_add(&b[s], 51, (s % 8 == 4) ? ve - 8 : ve - 16, 4);
-    step_add(&b[6], 51, ve - 28, 2); step_add(&b[14], 51, ve - 28, 2);
+    if (dn > 0.25f) { step_add(&b[6], 51, ve - 28, 2); step_add(&b[14], 51, ve - 28, 2); }   /* (2 Dec) DENSITY: the skip beats */
+    if (dn > 0.7f) { step_add(&b[2], 51, ve - 30, 2); step_add(&b[10], 51, ve - 30, 2); }
     step_add(&b[4], 44, ve - 30, 2); step_add(&b[12], 44, ve - 30, 2);                    /* the hat's foot on 2 and 4 */
     for (int s = 0; s < 16; s += 4) if (of_rf(r) < 0.3f + e * 0.5f) step_add(&b[s], 36, ve - 48, 4);   /* feathered */
-    for (int s = 2; s < 16; s += 4) if (of_rf(r) < cx * 0.45f) step_add(&b[s], 38, 34 + of_ri(r, 30), 2);  /* comping */
+    for (int s = 2; s < 16; s += 4) if (of_rf(r) < dn * 0.6f) step_add(&b[s], 38, 34 + of_ri(r, 30), 2);  /* comping: as busy as DENSITY */
     if (e > 0.6f && of_rf(r) < 0.3f) step_add(&b[14], 36, ve - 20, 2);                     /* a bomb */
     if (last && cx > 0.4f) { step_add(&b[10], 38, ve - 10, 2); step_add(&b[14], 38, ve - 4, 2); step_add(&b[15], 43, ve - 6, 2); }
     if (bar == 0 && e > 0.55f) step_add(&b[0], 49, ve - 10, 8);
@@ -646,8 +650,8 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     step_add(&b[4], 49, ve - 12, 4); step_add(&b[12], 49, ve - 12, 4);
     static const uint8_t CAD[2][9] = { { 0, 3, 4, 6, 8, 10, 11, 12, 14 }, { 0, 2, 4, 6, 7, 8, 12, 13, 14 } };
     const uint8_t *c = CAD[(ly->seed >> 4) & 1];
-    for (int i = 0; i < 9; i++) step_add(&b[c[i]], 38, (c[i] % 8 == 4) ? ve + 8 : ve - 18 + of_ri(r, 8), 2);
-    if (last || (dn > 0.6f && (bar & 1))) for (int s = 12; s < 16; s++) step_add(&b[s], 38, ve - 20 + (s - 12) * 8, 1);   /* a roll in */
+    for (int i = 0; i < 9; i++) if (c[i] % 4 == 0 || of_rf(r) < 0.2f + dn) step_add(&b[c[i]], 38, (c[i] % 8 == 4) ? ve + 8 : ve - 18 + of_ri(r, 8), 2);   /* (2 Dec) DENSITY: the cadence */
+    if (last || (dn > 0.6f && (bar & 1)) || dn > 0.85f) for (int s = 12; s < 16; s++) step_add(&b[s], 38, ve - 20 + (s - 12) * 8, 1);   /* a roll in */
     break; }
   case DS_BOSSA: {                                         /* bossa nova: the cross-stick's clave over two bars, a soft bass drum, the hats in eighths */
     static const uint8_t RIM[2][3] = { { 0, 6, 12 }, { 4, 10, 255 } };
@@ -1188,11 +1192,11 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
   case DS_SWING:                                          /* the ride: each beat, and its last pulse (swung by the grid itself) */
     for (int i = 0; i < nb; i++) {
       step_add(&b[f->at[i]], 51, (f->snare >> i) & 1 ? ve - 8 : ve - 16, 4);
-      if (i & 1 || f->comp) step_add(&b[fr_lp(f, i)], 51, ve - 28, 2);
+      if ((i & 1 || f->comp || dn > 0.7f) && dn > 0.25f) step_add(&b[fr_lp(f, i)], 51, ve - 28, 2);   /* (2 Dec) DENSITY: the skip beats */
       if ((f->snare >> i) & 1) step_add(&b[f->at[i]], 44, ve - 30, 2);
       if (of_rf(r) < 0.3f + e * 0.5f) step_add(&b[f->at[i]], 36, ve - 48, 4);
     }
-    for (int s = P; s < W; s += P) if (f->kind[s] == 1 && of_rf(r) < cx * 0.4f) step_add(&b[s], 38, 34 + of_ri(r, 30), 2);
+    for (int s = P; s < W; s += P) if (f->kind[s] == 1 && of_rf(r) < dn * 0.55f) step_add(&b[s], 38, 34 + of_ri(r, 30), 2);   /* comping: as busy as DENSITY */
     if (fill) for (int s = f->at[lb]; s < W; s += P) step_add(&b[s], s + P >= W ? 43 : 38, ve - 10, 2);
     if (bar == 0 && e > 0.55f) step_add(&b[0], 49, ve - 10, 8);
     return;
@@ -1201,8 +1205,8 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
       if ((f->kick >> i) & 1) step_add(&b[f->at[i]], 36, ve + 3, 4);
       if ((f->snare >> i) & 1) step_add(&b[f->at[i]], 49, ve - 12, 4);
     }
-    for (int s = 0; s < W; s += P) if (f->kind[s] == 2 || of_rf(r) < 0.65f) step_add(&b[s], 38, f->kind[s] == 2 ? ve + 4 : ve - 18 + of_ri(r, 8), 2);
-    if (last || (dn > 0.6f && (bar & 1))) for (int s = f->at[lb]; s < W; s++) step_add(&b[s], 38, ve - 20 + (s - f->at[lb]) * 6, 1);
+    for (int s = 0; s < W; s += P) if (f->kind[s] == 2 || of_rf(r) < 0.2f + dn * 0.9f) step_add(&b[s], 38, f->kind[s] == 2 ? ve + 4 : ve - 18 + of_ri(r, 8), 2);   /* (2 Dec) DENSITY: the cadence */
+    if (last || (dn > 0.6f && (bar & 1)) || dn > 0.85f) for (int s = f->at[lb]; s < W; s++) step_add(&b[s], 38, ve - 20 + (s - f->at[lb]) * 6, 1);
     return;
   case DS_LATIN: case DS_BOSSA: {                         /* the clave laid over the bar: three and two, wherever the beats fall */
     static const uint8_t CL[2][5] = { { 0, 3, 6, 255, 255 }, { 2, 4, 255, 255, 255 } }, SON[5] = { 0, 3, 6, 10, 12 };
