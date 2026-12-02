@@ -285,6 +285,26 @@ static void mk_tick(void)
   else { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) kc_track(i); at = now + (uint64_t)(SR * 0.5f); }
   n++;
 }
+#elif defined(OF_FKCHK)
+/* F1–F4 under the knobs (2 Dec): per page and tab, which knobs work while the F-key under them says nothing */
+static void mk_tick(void) { }
+static void mk_after(uint16_t *fb)
+{
+  (void)fb;
+  int m = u_kn_now & ~u_fk_now & 0x0F; if (!m) return;
+  char t[160]; int k = 0; const char *q;
+  #define FK_S(x) for (q = (x); *q && k < 150; q++) t[k++] = *q
+  FK_S("FKCHK P"); { char nb[8]; vg_itoa(u_page, nb); FK_S(nb); }
+  if (u_page != PG_MAIN && u_page != PG_MENU) { int l = u_song ? -1 : u_sel; lt_tab tb[LT_MAX]; int n = lt_build(l, tb), c = lt_cur(l, tb, n);
+    if (c >= 0 && c < n) { char nm[40] = { 0 }; lt_name(l, tb[c], nm); FK_S(" "); FK_S(u_song ? "GROOVE:" : "TRACK:"); FK_S(nm); } }
+  FK_S(" |");
+  for (int i = 0; i < 4; i++) if (m >> i & 1) { FK_S(" F"); t[k++] = (char)('1' + i); FK_S("="); FK_S(u_kn_nm[i] ? u_kn_nm[i] : "?"); }
+  t[k] = 0;
+  static uint32_t seen[512]; static int ns; uint32_t h = 2166136261u; for (int i = 0; i < k; i++) h = (h ^ (uint8_t)t[i]) * 16777619u;
+  for (int i = 0; i < ns; i++) if (seen[i] == h) return;
+  if (ns < 512) seen[ns++] = h;
+  vibe_log(t);
+}
 #elif defined(OF_MKEDIT)
 static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo edited in place (27 Nov): THE DEMO as it loads, a lane's sound swapped in a few patterns, the song file out –

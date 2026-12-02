@@ -283,6 +283,12 @@ enum { TZ_TRACK, TZ_PAGE, TZ_ADD, TZ_FILE, TZ_MENU, TZ_INSTR, TZ_SNDPG, TZ_PICK,
 typedef struct { int16_t x, y, w, h; uint8_t kind; int16_t v; } of_tz;
 #define TZ_MAX 48
 static of_tz TZ[TZ_MAX]; static int tz_n;
+/* F1–F4 under the knobs (2 Dec): this frame's F-keys and knobs in use (u_fk_now, u_kn_now), the last frame's (u_fk, u_kn) –
+   an F-key with nothing of its own under a knob that has steps that knob (SHIFT: back) */
+static uint8_t u_fk_now, u_kn_now, u_fk, u_kn; static const char *u_kn_nm[4];
+static void fk_mark(int i, const char *s) { if (s && s[0] && i >= 0 && i < 6) u_fk_now |= (uint8_t)(1u << i); }
+static char u_kn_txt[4][16];               /* (the last frame's knob names: the F-key under it says it) */
+static void kn_mark(int i, const char *s) { if (s && s[0] && i >= 0 && i < 4) { u_kn_now |= (uint8_t)(1u << i); u_kn_nm[i] = s; } }
 static void tz_add(int x, int y, int w, int h, int kind, int v)
 { if (tz_n < TZ_MAX) TZ[tz_n++] = (of_tz){ (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, (uint8_t)kind, (int16_t)v }; }
 #include "of_catchui.h"
@@ -913,6 +919,16 @@ void vibe_on_event(const vibe_event *e)
     int press = (e->type == VIBE_EV_BUTTON || e->type == VIBE_EV_PAD || e->type == VIBE_EV_NOTE) && e->down;
     if (press || e->type == VIBE_EV_ENCODER) { boot_done(); return; }
   }
+  { static uint8_t held;                                 /* F1–F4 under the knobs (2 Dec): an F-key with nothing of its own steps the knob over it (SHIFT: back) */
+    if (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F4) {
+      int i = e->id - VB_F1;
+      if (!e->down) { if (held >> i & 1) { held &= (uint8_t)~(1u << i); return; } }
+      else if (!(u_fk >> i & 1) && (u_kn >> i & 1)) {
+        held |= (uint8_t)(1u << i);
+        vibe_event k; memset(&k, 0, sizeof k); k.type = VIBE_EV_ENCODER; k.id = VE_1 + i; k.value = u_shift ? -1 : 1;
+        vibe_on_event(&k); return;
+      }
+    } }
   if (e->type == VIBE_EV_PAD && u_shift && e->id < 16 && !(u_page == PG_SONG && u_sg_view == 1)) {   /* SHIFT + a pad: the band now saved as that pattern (26 Nov) */
     if (e->down) pt_save(e->id);
     return;
@@ -1765,6 +1781,8 @@ void vibe_on_draw(uint16_t *fb)
 {
   daw_sync();                                            /* SDK 11: the lanes' mix to the DAW */
   tz_n = 0;                                              /* (TOUCH: this frame's places) */
+  u_fk = u_fk_now; u_kn = u_kn_now; u_fk_now = u_kn_now = 0;   /* (F1–F4 under the knobs: the last frame's) */
+  for (int i = 0; i < 4; i++) { int n = 0; if (u_kn >> i & 1) for (const char *q = u_kn_nm[i]; q && *q && n < 15; q++) u_kn_txt[i][n++] = *q; u_kn_txt[i][n] = 0; }
   if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } boot_done(); }
 #ifdef OF_MKDEMO
   mk_tick();

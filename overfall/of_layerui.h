@@ -46,7 +46,9 @@ static void fkeys(const char *const F[6], int lit)
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, (lit >> i) & 1 ? TEAL_D : PANEL2);
-    if (F[i]) vg_text(F[i], x + 40, 293, VG_BOLD, (lit >> i) & 1 ? FOAM : DIM, VG_CENTER);
+    fk_mark(i, F[i]);
+    if (F[i] && F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, (lit >> i) & 1 ? FOAM : DIM, VG_CENTER);
+    else if (i < 4 && (u_kn >> i & 1)) of_text_fit(u_kn_txt[i], x + 40, 293, VG_BOLD, FAINT, VG_CENTER, 70);   /* (an empty key: the knob over it) */
   }
 }
 
@@ -57,6 +59,7 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
     if (!K[i]) continue;
+    kn_mark(i, K[i]);
     of_text_fit(K[i], x + 10, 241, VG_SMALL, (hl >> i) & 1 ? TEAL : DIM, VG_LEFT, 108);
     kv_text(Vv[i], x + 10, FOAM);
   }

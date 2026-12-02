@@ -759,7 +759,9 @@ static void c_softkeys(const char *const *f, int lit)
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, i == lit ? TEAL_D : PANEL2);
-    vg_text(f[i], x + 40, 293, VG_BOLD, i == lit ? FOAM : DIM, VG_CENTER);
+    fk_mark(i, f[i]);
+    if (f[i] && f[i][0]) vg_text(f[i], x + 40, 293, VG_BOLD, i == lit ? FOAM : DIM, VG_CENTER);
+    else if (i < 4 && (u_kn >> i & 1)) of_text_fit(u_kn_txt[i], x + 40, 293, VG_BOLD, FAINT, VG_CENTER, 70);   /* (an empty key: the knob over it) */
   }
 }
 
@@ -769,6 +771,7 @@ static void c_encoders(const char *const *k, const char *const *v)
   for (int i = 0; i < 4; i++) {
     int x = i * 120;
     if (i) vg_rect(x, 242, 1, 34, LINE);
+    kn_mark(i, k[i]);
     vg_text(k[i], x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(v[i], x + 10, FOAM);
   }

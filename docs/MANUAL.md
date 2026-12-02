@@ -82,6 +82,8 @@ The top track is the groove itself. Its pages:
   RETURN not (a tap on a row picks it, a second tap takes it). Nothing already written changes; a part of another style
   (as in THE DEMO) keeps its own. F1 NAME, F2 HAND PLAY (what the band does while you play a track yourself).
 - **TAP:** tap the tempo.
+- **F1–F4 under the knobs:** on any page, an F-key with nothing of its own steps the knob above it one notch (SHIFT +
+  that key: back) – its button shows the knob's name, faintly. TIME SIG, SCALE, the ARC's SHAPE: tap instead of turn.
 - **A and B** (as on every Vibe): A picks the track (the GROOVE on top), B its sound (on its
   TRACK page the INSTRUMENT list opens: ENTER keeps, RETURN puts it back); SHIFT + A the tempo, SHIFT + B the swing.
   On the GROOVE B skips through the chain. On SEQ: A the step, B the note, the DATA push sets or clears it.

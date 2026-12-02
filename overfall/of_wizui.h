@@ -269,6 +269,7 @@ static int wz_kw = 120;                  /* a knob's column (the GROOVE's TEMPO 
 static void wz_knob(int k, const char *name, const char *val, float v, int hl)
 {
   int cx = k * wz_kw + wz_kw / 2;
+  kn_mark(k, name);
   if (k) vg_rect(k * wz_kw, 84, 1, 186, LINE);
   of_text_fit(name, cx, 82, VG_MED, TEXT2, VG_CENTER, wz_kw - 6);
   big_knob(cx, 150, 36, v, hl ? WARN : TEAL);
