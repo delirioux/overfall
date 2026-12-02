@@ -1230,7 +1230,7 @@ void vibe_on_event(const vibe_event *e)
         }
         break;
       }
-      u_song = 1; u_page = PG_SONG; u_sg_view = 0;       /* F6: the GROOVE's PATTERNS page */
+      u_song = 1; u_page = PG_SONG; u_sg_view = 1;       /* F6 CHAIN: the chain (3 Dec: it opened PATTERNS) */
       break;
     default: break;
     }
@@ -1385,8 +1385,10 @@ static void draw_topbar(void)
     /* a pattern holds or the song runs: which, and its bar */
     int n = 0;
     if (PUB.pt_mode == PT_SONG) { buf[n++] = 'S'; buf[n++] = (char)('0' + (PUB.sg_slot + 1) / 10 % 10); buf[n++] = (char)('0' + (PUB.sg_slot + 1) % 10); buf[n++] = ' '; }
-    buf[n++] = 'P'; buf[n++] = (char)('0' + (PUB.pt_cur + 1) / 10); buf[n++] = (char)('0' + (PUB.pt_cur + 1) % 10); buf[n++] = ' '; buf[n] = 0;
+    buf[n++] = 'P'; buf[n++] = (char)('0' + (PUB.pt_cur + 1) / 10); buf[n++] = (char)('0' + (PUB.pt_cur + 1) % 10); buf[n] = 0;
     x += vg_text(buf, x, Y, VG_BOLD, TEAL, VG_LEFT);
+    if (PUB.pt_dirty) vg_round(x + 1, Y + 6, 6, 6, 3, WARN);   /* (3 Dec) changed, not saved */
+    x += 10;
     char b2[8]; vg_itoa(PUB.pt_bar + 1, b2); n = (int)strlen(b2); b2[n++] = '/'; vg_itoa(PUB.pt_len, b2 + n);
     if (x + vg_text_width(b2, VG_SMALL) < xr - 4) vg_text(b2, x, Y, VG_SMALL, FOAM, VG_LEFT);
   } else if (PUB.form) {

@@ -80,8 +80,27 @@ static void pt_sect(int k)
   song_bright(PT[k].sect, 0, pt_bars_of(k));
 }
 
+/* changed, not saved (3 Dec): which tracks there are, their notes and length – what a pattern holds – differ from it */
+static int pt_changed(void)
+{
+  if (pt_mode == PT_FREE || pt_cur < 0 || !PT[pt_cur].used) return 0;
+  const of_pat *p = &PT[pt_cur];
+  for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *a = &S.L[i], *b = &p->L[i];
+    if (a->role == R_INPUT || b->role == R_INPUT) continue;
+    if (!a->role != !b->role) return 1;
+    if (!a->role) continue;
+    if (a->role != b->role || a->bars != b->bars) return 1;
+    for (int s = 0; s < RT_STEPS_MAX; s++) { const of_step *x = &a->part[s], *y = &b->part[s];
+      if (x->n != y->n) return 1;
+      if (x->n && (x->vel != y->vel || x->len != y->len)) return 1;
+      for (int j = 0; j < x->n && j < OF_POLY; j++) if (x->note[j] != y->note[j]) return 1; }
+  }
+  return 0;
+}
 static void pt_publish(void)
 {
+  PUB.pt_dirty = (uint8_t)pt_changed();
   PUB.pt_mode = pt_mode; PUB.pt_cur = pt_cur; PUB.pt_cue = pt_cue;
   PUB.pt_bar = pt_bar >= 16 ? 0 : pt_bar; PUB.pt_len = (uint8_t)(pt_cur >= 0 ? pt_bars_of(pt_cur) : OF_BARS);
   PUB.sg_slot = sg_slot; PUB.sg_rep = sg_rep; PUB.sec_loop = sec_loop;

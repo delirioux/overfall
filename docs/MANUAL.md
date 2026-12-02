@@ -101,7 +101,9 @@ The top track is the groove itself. Its pages:
   (instrument, its knobs, FEEL, FX, volume, pan, mute, solo, sends): they stay as you set them from pattern to pattern,
   and a track a pattern hasn't keeps its sound for the next one that has it. (A pattern of another style – THE DEMO's
   fifteen – is another band: it comes as it was saved.) A song: build it up and SAVE after each step, then tap the pads
-  in order on CHAIN.
+  in order on CHAIN (F6 on HOME). Changed and not saved: a dot after P01 in the top bar, and NOT SAVED on the
+  GROOVE row (the tracks there are, their notes) – F2 SAVE on its pad keeps it. A playing chain says CHAIN on the GROOVE
+  row, with its pattern and bar; one pattern on its own says PATTERN 1 LOOPS.
 - **PATTERNS and CHAIN:** a pattern is a snapshot of the whole band; 16 of them, one per pad. CHAIN plays them in
   order, each as often as you set – that is the song. TEMPO (knob 3 on PATTERNS) gives a pattern its own tempo: the
   chain switches to it when that pattern comes in (SHIFT: in tens). SAME, the default, leaves the tempo as it is – so

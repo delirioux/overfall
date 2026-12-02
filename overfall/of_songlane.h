@@ -102,10 +102,15 @@ static void draw_song_lane(int y, int sel, int step)
       for (const char *q = "PATTERN "; *q; q++) t[k++] = *q; vg_itoa(PUB.pt_cur + 1, t + k); k = (int)strlen(t);
       for (const char *q = " LOOPS  "; *q; q++) t[k++] = *q;
       vg_itoa(PUB.pt_bar + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(PUB.pt_len, t + k); k = (int)strlen(t);
+      if (PUB.pt_dirty) for (const char *q = "  NOT SAVED"; *q && k < 46; q++) t[k++] = *q;   /* (3 Dec: changed – F2 SAVE keeps it) */
       t[k] = 0;
       of_text_fit(t, x0, sy - 1, VG_SMALL, SONG_COL, VG_LEFT, 400 - chw - x0);
     } else if (what) {
-      for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' ';
+      if (PUB.pt_mode == PT_SONG) {                      /* (3 Dec) a chain says so: CHAIN, its section if it has one, the pattern */
+        for (const char *q = "CHAIN "; *q; q++) t[k++] = *q;
+        if (cur >= 0 && typ[cur] < SC_COUNT) { for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' '; }
+        t[k++] = 'P'; t[k++] = (char)('0' + (PUB.pt_cur + 1) / 10 % 10); t[k++] = (char)('0' + (PUB.pt_cur + 1) % 10); t[k++] = ' ';
+      } else { for (const char *q = what; *q; q++) t[k++] = *q; t[k++] = ' '; }
       { int sg = PUB.pt_mode == PT_SONG;                  /* (a chain: the pattern's bar – the form's section is not playing; 25 Nov: LOOP 1/0) */
         vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, t + k); k = (int)strlen(t); }
       if (PUB.sec_loop && PUB.pt_mode != PT_SONG) { for (const char *q = " LOOP"; *q; q++) t[k++] = *q; }

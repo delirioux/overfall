@@ -552,6 +552,7 @@ typedef struct {
   volatile uint8_t paused;                /* STOP once: PLAY goes on from here (0: PLAY starts from the top) */
   volatile int8_t pt_cur, pt_cue;         /* the pattern playing, the one waiting for the next bar line (-1 none) */
   volatile uint8_t pt_bar, pt_len;        /* the bar within the pattern, its bars */
+  volatile uint8_t pt_dirty;              /* (3 Dec) what plays is not what the pattern has: changed, not saved */
   volatile uint8_t sg_slot, sg_rep;       /* the slot playing, its pass (0-based) */
   volatile uint8_t df_on;                 /* DROP / FILL: drums 1, bass 2, band 4 out (or waiting); latched 8, 16, 32 */
   volatile uint8_t df_cut, df_build;      /* LIVE (23 Nov): the drum parts out (KICK 1, SNARE 2, HATS 4, PERC 8; asked: << 4); a build-up on */
