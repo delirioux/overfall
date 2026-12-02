@@ -201,7 +201,14 @@ The top track is the groove itself. Its pages:
   reverse, UNDO). OKAY cuts it where it hits – the hits found wherever they are, each put on its nearest step, 32 at
   most – and the track becomes SLICES: pad n and key n play slice n, and its steps stand where the hits were, so it
   plays as you recorded it until you move them on SEQ (a break rearranged). The SAMPLES browser's SLICED does the
-  same with a WAV from the card.
+  same with a WAV from the card. GENERATE chops it anew: the rhythm of the hits stays, bar 1's downbeat its own slice,
+  the rest shuffled – and with BUSY a stutter at a bar's end and hits in between; UNDO takes it back.
+- **SLICES page** (a SLICES track's, after its TRACK page): the wave with its cuts; a pad or a tap on the wave picks a
+  slice and plays it. Knob 1 SENSITIVITY (how fine it cuts at hits) and knob 2 CUT (HITS, or 8, 16, 32 equal parts)
+  cut it again while you turn – its steps go back where the hits are, so a rearrangement goes. Knob 3 PITCH and knob 4
+  LEVEL are the picked slice's own (−12: half speed); F1 REVERSE plays it backwards (an R on it). F2 CHOKE (on for a
+  new one): each slice stops the one before – tight; off, they ring out. F3 CHOP: the keys play the picked slice at
+  pitch, middle C as recorded – a melody of your own voice; again: the keys play the slices.
 - **SAMPLE page:** a sample track's own page (in place of TRACK), the sample always in view. Empty, it says so:
   REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in

@@ -450,46 +450,66 @@ static int kit_new(int kind, const char *name)
 static void kit_publish(int k) { VIBE_RELEASE(); kit_n = (uint32_t)k + 1; }
 
 /* a loop cut where it hits: every 16th that starts with a rise in level becomes a slice (32 at most) */
-static int kit_slices(int idx)
+/* SLICES' cut (2 Dec): kit k from sample idx, over `steps` steps – mode 0 at its hits (5 ms frames, a rise well over the
+   frames before; SENSITIVITY: how much of a rise, how soft, how close), mode 1..3 in 8, 16 or 32 equal parts. Each slice on
+   its nearest step, one a step, 32 at most; a slice's own settings start fresh */
+static void kit_cut(int k, int idx, float sens, int mode, int steps)
 {
-  int k = kit_new(SM_SLICE, sm_name[idx]);
-  if (k < 0) return -1;
   of_kit *kt = &KIT[k];
   const of_smp *sp = &SMP[idx];
   const int16_t *d = &sm_pool[sp->off];
-  int steps = (1 << sb_loop_bars) * OF_STEPS;
   float sps = sp->len / (float)steps;                    /* the source's samples per step */
-  /* (29 Nov) the hits found wherever they are – 5 ms frames, a rise well over the frames before – then put on the
-     nearest step: a recording cut where its silence ended is not on the grid (a file's loop was found only there) */
-  int fr = (int)(sp->rate * 0.005f); if (fr < 16) fr = 16;
-  int nf = (int)(sp->len / (uint32_t)fr);
-  float top = 0.0f;
-  for (int f = 0; f < nf; f++) { float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr; if (e > top) top = e; }
-  float h1 = 0.0f, h2 = 0.0f, h3 = 0.0f; int lastf = -1000, gap = (int)(0.06f / 0.005f), lastj = -1;
-  for (int f = 0; f < nf && kt->n < KIT_E; f++) {
-    float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr;
-    float before = (h1 + h2 + h3) / 3.0f;
-    int hit = f == 0 ? e > top * 0.003f : (e > before * 3.0f && e > top * 0.003f && f - lastf >= gap);
-    h3 = h2; h2 = h1; h1 = e;
-    if (!hit) continue;
-    lastf = f;
-    uint32_t a = (uint32_t)(f * fr); a = a > (uint32_t)(fr / 2) ? a - (uint32_t)(fr / 2) : 0;   /* (a little before: the attack whole) */
-    int j = (int)(a / sps + 0.5f); if (j >= steps) j = steps - 1;
-    if (j <= lastj) j = lastj + 1; if (j >= steps) break;  /* (one slice a step) */
-    lastj = j;
-    of_kitent *en = &kt->e[kt->n++];
-    en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
+  kt->n = 0;
+  for (int i = 0; i < 128; i++) kt->map[i] = 255;
+  if (mode >= 1 && mode <= 3) {
+    int parts = 8 << (mode - 1); if (parts > KIT_E) parts = KIT_E;
+    for (int i = 0; i < parts; i++) {
+      of_kitent *en = &kt->e[kt->n++]; memset(en, 0, sizeof *en);
+      en->smp = (uint8_t)idx; en->off = (uint32_t)((uint64_t)sp->len * i / parts); en->root = 60.0f;
+      int j = i * steps / parts; en->step = (uint8_t)(j < steps ? j : steps - 1);
+    }
+  } else {
+    float ratio = 6.0f * vd_exp2(vd_log2(1.6f / 6.0f) * sens), floor_ = 0.01f * vd_exp2(-3.32f * sens);
+    int fr = (int)(sp->rate * 0.005f); if (fr < 16) fr = 16;
+    int nf = (int)(sp->len / (uint32_t)fr);
+    float top = 0.0f;
+    for (int f = 0; f < nf; f++) { float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr; if (e > top) top = e; }
+    float h1 = 0.0f, h2 = 0.0f, h3 = 0.0f; int lastf = -1000, gap = (int)((0.10f - 0.08f * sens) / 0.005f), lastj = -1;
+    for (int f = 0; f < nf && kt->n < KIT_E; f++) {
+      float e = 0.0f; for (int i = 0; i < fr; i++) { float v = d[f * fr + i]; e += v * v; } e /= fr;
+      float before = (h1 + h2 + h3) / 3.0f;
+      int hit = f == 0 ? e > top * floor_ : (e > before * ratio && e > top * floor_ && f - lastf >= gap);
+      h3 = h2; h2 = h1; h1 = e;
+      if (!hit) continue;
+      lastf = f;
+      uint32_t a = (uint32_t)(f * fr); a = a > (uint32_t)(fr / 2) ? a - (uint32_t)(fr / 2) : 0;   /* (a little before: the attack whole) */
+      int j = (int)(a / sps + 0.5f); if (j >= steps) j = steps - 1;
+      if (j <= lastj) j = lastj + 1; if (j >= steps) break;  /* (one slice a step) */
+      lastj = j;
+      of_kitent *en = &kt->e[kt->n++]; memset(en, 0, sizeof *en);
+      en->smp = (uint8_t)idx; en->step = (uint8_t)j; en->off = a; en->root = 60.0f;
+    }
+    if (!kt->n) { of_kitent *en = &kt->e[kt->n++]; memset(en, 0, sizeof *en); en->smp = (uint8_t)idx; en->root = 60.0f; }
   }
-  if (!kt->n) { of_kitent *en = &kt->e[kt->n++]; en->smp = (uint8_t)idx; en->step = 0; en->off = 0; en->root = 60.0f; }
   for (int i = 0; i < kt->n; i++) {
     uint32_t end = i + 1 < kt->n ? kt->e[i + 1].off : sp->len;
     kt->e[i].len = end > kt->e[i].off ? end - kt->e[i].off : 1;
     kt->map[36 + i] = (uint8_t)i;
   }
+  if (kt->spare[KS_CHOP] > kt->n) kt->spare[KS_CHOP] = 0.0f;
+}
+static int kit_slices(int idx)
+{
+  int k = kit_new(SM_SLICE, sm_name[idx]);
+  if (k < 0) return -1;
+  of_kit *kt = &KIT[k];
+  kt->spare[KS_CHOKE] = 1.0f; kt->spare[KS_SENS] = 0.5f; kt->spare[KS_CUT] = 0.0f; kt->spare[KS_CHOP] = 0.0f;   /* (new: CHOKE on – tight) */
+  kit_cut(k, idx, 0.5f, 0, (1 << sb_loop_bars) * OF_STEPS);
   sm_pinned[idx] = 1;
   kit_publish(k);
   return k;
 }
+static int sl_track(int l) { int k = PUB.engine[l] == E_SAMPLE ? PUB.kit[l] : 255; return l >= 0 && l < OF_LAYERS && k < (int)kit_n && KIT[k].kind == SM_SLICE; }   /* a SLICES track */
 
 /* a note name in a file name ("PIANO_C3", "Eb4", "A#2"): the MIDI note with C4 = 60, or -1 */
 static int name_note(const char *nm)

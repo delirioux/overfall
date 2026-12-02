@@ -43,6 +43,7 @@ static int lt_build(int l, lt_tab *t)
   }
   int audio = PUB.role[l] == R_AUDIO;
   t[n++] = (lt_tab){ PG_LAYER, 0 };
+  if (sl_track(l)) t[n++] = (lt_tab){ PG_SLICE, 0 };     /* SLICES: its cut and its slices (2 Dec) */
   if (lt_input(l)) {                                     /* the input lane: its pedals (LIVE's board), GATE, LEVELS, SPACE */
     int pn; lt_board(l, &pn);
     if (!pn) t[n++] = (lt_tab){ PG_LIVE, 255 };
@@ -115,6 +116,7 @@ static void lt_name(int l, lt_tab t, char *o)
   case PG_LAYER: if (spg_lane(l)) s = "SAMPLE"; break;
   case PG_SOUND: { int rows, env; const of_prow *R = ptab(PUB.engine[l], &rows, &env); s = R && t.sub < rows ? R[t.sub].title : "SOUND"; break; }
   case PG_LFO: s = lf_tab ? "LFO 2" : "LFO 1"; break;
+  case PG_SLICE: s = "SLICES"; break;
   case PG_ARP: s = t.sub ? "GATE" : "ARP"; break;
   case PG_LIVE: if (t.sub == 255) s = "FX"; else { for (const char *q = "FX "; *q; q++) o[n++] = *q; int pn; const of_pedal *b = lt_board(l, &pn); s = PEDAL_NAME[b[t.sub % BOARD_N].type % PD_COUNT]; } break;
   case PG_SEQ: s = t.sub == 2 ? "PLAYS" : t.sub ? "GENERATE" : "SEQ"; break;

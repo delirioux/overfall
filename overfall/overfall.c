@@ -869,8 +869,21 @@ static void apply_cmd(const of_cmdmsg *m)
     an_from[li] = -1; an_call0[li] = -1;
     break;
   case C_WRITE: {                                        /* WRITE (SEQ): the layer; a = the bar (255 all), b = 0, f = busy 0..10 (11 as it is) | height+2 << 4 | keep yours << 8 */
-    if (!ly->role || ly->role >= R_TAKE) break;
+    int slc = ly->role == R_TAKE && ly->engine == E_SAMPLE && ly->patch.p.sm.mode == SM_SLICE;   /* (SLICES: chopped anew – 2 Dec) */
+    if (!ly->role || (ly->role >= R_TAKE && !slc)) break;
     int pk = (int)m->f, busy = pk & 15, oct = ((pk >> 4) & 7) - 2, keep = (pk >> 8) & 1;
+    if (slc) {
+      int all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
+      { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
+      static of_step sv[RT_STEPS_MAX]; memcpy(sv, ly->part, sizeof sv);
+      float d0 = ly->feel[F_DENSITY]; if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
+      { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }
+      slice_gen(li); ly->feel[F_DENSITY] = d0;
+      if (!all) for (int s = 0; s < RT_STEPS_MAX; s++) if (s < bar * OF_STEPS || s >= (bar + 1) * OF_STEPS) ly->part[s] = sv[s];
+      (void)keep; (void)oct;
+      memset(rc_new, 0, sizeof rc_new); rc_publish(); publish_bar(0); publish_session();
+      break;
+    }
     int drum = ly->role == R_DRUMS || ly->role == R_PERC, all = m->a == 255, bar = all ? 0 : m->a % OF_MAXBARS;
     if (!all && bar >= layer_bars(ly)) break;
     { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
@@ -1266,6 +1279,9 @@ static void apply_cmd(const of_cmdmsg *m)
       publish_session();
     }
     break;
+  case C_SLICE_LAY:                                      /* SLICES re-cut (2 Dec): its steps where the hits are again */
+    if (m->layer < OF_LAYERS && m->a < kit_n) { slice_lay(m->layer, m->a, (int)vd_clamp(m->f, 1.0f, 16.0f)); publish_session(); }
+    break;
   case C_SAMPLE_MAKE: {
     /* a sample as a new layer: m->b low 4 bits = how (0 LOOP, 1 HIT, 2.. a role to PLAY it as), high = the loop's bars */
     if (ly->role) break;
@@ -1293,18 +1309,8 @@ static void apply_cmd(const of_cmdmsg *m)
       layer_setup(li, role, &r, base);
       ly->patch.engine = E_SAMPLE; ly->engine = E_SAMPLE;
       ly->patch.p.sm.smp = m->a; ly->patch.p.sm.mode = (uint8_t)kind; ly->patch.p.sm.root = 60.0f;
-      if (kind == SM_SLICE) {
-        /* the slices where they were in the loop, kept as the player's; a short loop repeats to fill the bars */
-        const of_kit *kt = &KIT[m->a];
-        int lb = (int)vd_clamp(m->f, 1.0f, 16.0f), bars = lb <= 4 ? 4 : lb <= 8 ? 8 : 16;
-        ly->bars = (uint8_t)bars; ly->feel[F_SWING] = 0.0f;
-        for (int rep = 0; rep * lb < bars; rep++) for (int i = 0; i < kt->n; i++) {
-          int st = rep * lb * OF_STEPS + kt->e[i].step;
-          if (st >= bars * OF_STEPS) continue;
-          of_step *sp = &ly->part[st];
-          sp->n = 1; sp->note[0] = (uint8_t)(36 + i); sp->vel = 100; sp->len = 8; sp->hand = 1;
-        }
-      } else gen_layer(li);
+      if (kind == SM_SLICE) { ly->feel[F_SWING] = 0.0f; slice_lay(li, m->a, (int)vd_clamp(m->f, 1.0f, 16.0f)); }
+      else gen_layer(li);
       publish_session();
       break;
     }

@@ -9,6 +9,7 @@
 #define OF_COMP_H
 #include "of_synth.h"
 #include "of_space.h"
+#include "of_samples.h"                             /* (SLICES: its kit – slice_lay, slice_gen) */
 
 /* scale degrees (0 = the key's chord), four bars; the scale makes them major or minor. The first ten are the old ones
  * (the wizard's CHORDS and the songs refer to them by what they are, not by number) */
@@ -1588,11 +1589,55 @@ static void gen_bar_w(int li, int bar, uint32_t *r)
 }
 #include "of_band.h"
 static void gen_layer_w(int li);
+/* SLICES (2 Dec): the slices where they were in the loop, kept as the player's; a short loop repeats to fill the bars */
+static void slice_lay(int li, int k, int lb)
+{
+  of_layer *ly = &S.L[li]; const of_kit *kt = &KIT[k];
+  int bars = lb <= 4 ? 4 : lb <= 8 ? 8 : 16;
+  ly->bars = (uint8_t)bars;
+  memset(ly->part, 0, sizeof ly->part);
+  for (int rep = 0; rep * lb < bars; rep++) for (int i = 0; i < kt->n; i++) {
+    int st = rep * lb * OF_STEPS + kt->e[i].step;
+    if (st >= bars * OF_STEPS) continue;
+    of_step *sp = &ly->part[st];
+    sp->n = 1; sp->note[0] = (uint8_t)(36 + i); sp->vel = 100; sp->len = 8; sp->hand = 1;
+  }
+}
+/* GENERATE on SLICES (2 Dec): the loop chopped anew, as a producer would – the rhythm of the hits kept, bar 1's downbeat
+   its own slice; the others shuffled; with BUSY (DENSITY) a stutter at a bar's end and extra hits between. Each bar new. */
+static void slice_gen(int li)
+{
+  of_layer *ly = &S.L[li]; uint32_t k = ly->patch.p.sm.smp;
+  if (k >= kit_n || KIT[k].n < 2) return;
+  const of_kit *kt = &KIT[k]; int n = kt->n, last = 0;
+  for (int i = 0; i < n; i++) if (kt->e[i].step > last) last = kt->e[i].step;
+  int lsteps = OF_STEPS; while (lsteps <= last && lsteps < 16 * OF_STEPS) lsteps *= 2;   /* the loop: its bars */
+  int on[16 * OF_STEPS] = { 0 };
+  for (int i = 0; i < n; i++) on[kt->e[i].step] = i + 1;
+  float busy = ly->feel[F_DENSITY];
+  uint32_t r = ly->seed * 2654435761u + 0x51C3u;
+  int total = ly->bars * OF_STEPS; if (total > RT_STEPS_MAX) total = RT_STEPS_MAX;
+  memset(ly->part, 0, sizeof ly->part);
+  for (int st = 0; st < total; st++) {
+    int ls = st % lsteps, bs = st % OF_STEPS, sl = -1;
+    if (on[ls]) sl = (ls == 0 || (bs == 0 && of_rf(&r) < 0.7f)) ? on[ls] - 1 : of_ri(&r, n);   /* the downbeats mostly their own */
+    else if (busy > 0.55f && (bs & 1) == 0 && of_rf(&r) < (busy - 0.55f) * 0.5f) sl = of_ri(&r, n);   /* busy: hits between */
+    if (sl < 0) continue;
+    of_step *sp = &ly->part[st]; sp->n = 1; sp->note[0] = (uint8_t)(36 + sl); sp->vel = 100; sp->len = 8; sp->hand = 1;
+  }
+  for (int b = 0; b * OF_STEPS < total; b++) {           /* the stutter: the bar's last beat, one slice again and again */
+    if (of_rf(&r) >= 0.10f + 0.75f * busy) continue;
+    int s0 = b * OF_STEPS + OF_STEPS - 4, sl = of_ri(&r, n), steps = busy > 0.7f ? 4 : 2;
+    for (int i = 0; i < 4; i++) { of_step *sp = &ly->part[s0 + i]; sp->n = 0; }
+    for (int i = 0; i < 4; i += 4 / steps) { of_step *sp = &ly->part[s0 + i]; sp->n = 1; sp->note[0] = (uint8_t)(36 + sl); sp->vel = (uint8_t)(100 - i * 6); sp->len = 4; sp->hand = 1; }
+  }
+}
 static void gen_layer(int li) { int w = gen_as(li); gen_layer_w(li); band_fit_one(li); gen_back(li, w); }   /* written, then fitted to the band (of_band.h) */
 static void gen_layer_w(int li)
 {
   of_layer *ly = &S.L[li]; int rt = ly->rate % RT_COUNT;
   of_frame f;
+  if (ly->role == R_TAKE && ly->engine == E_SAMPLE && ly->patch.p.sm.mode == SM_SLICE) { slice_gen(li); return; }   /* SLICES: chopped anew */
   if (ly->role == R_TAKE || ly->role == R_INPUT || ly->role == R_AUDIO || ly->comp == LC_ANSWER) return;   /* (ANSWERS: what it heard) */
   if (ly->role == R_PAD && !ly->tie_set) { ly->tie = (uint8_t)((ly->seed >> 9) % 100 < (amb() ? 90u : 60u)); ly->tie_set = 1; }   /* TIE: a pad often
                                                             holds the notes chords share – chosen once; after that it stays (yours or this) */

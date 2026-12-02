@@ -23,10 +23,17 @@ static uint32_t sm_top;                 /* the control flow's: the pool's next f
    its roots, a sliced loop by slice. Built by the control flow, published like the samples (kit_n after the kit). --- */
 #define KIT_MAX 16
 #define KIT_E 32
-typedef struct { uint8_t smp, step; uint32_t off, len; float root; } of_kitent;
+typedef struct { uint8_t smp, step; int8_t lvl; uint8_t fl; uint32_t off, len; float root; } of_kitent;   /* (2 Dec, SLICES: lvl a slice's dB, fl 1 reversed, root 60 + its PITCH –
+                                                         in the bytes that were padding: the size stays 16) */
+/* a SLICES kit's settings (2 Dec), in its spare[]: CHOKE on, SENSITIVITY 0..1, CUT (0 hits, 1 8, 2 16, 3 32 equal), CHOP (the slice the keys
+   play at pitch, + 1; 0 off). The keys in CHOP send notes from CHOP_N up: CHOP_C plays it as recorded */
+enum { KS_CHOKE, KS_SENS, KS_CUT, KS_CHOP };
+#define CHOP_N 68
+#define CHOP_C 80
 typedef struct { uint8_t kind, n; of_kitent e[KIT_E]; uint8_t map[128]; float att, rel, spare[4]; } of_kit;   /* kind: SM_KIT, SM_MULTI, SM_SLICE; att / rel: a multisample's envelope (s, 0 = the usual) */
 static of_kit KIT[KIT_MAX];
 static volatile uint32_t kit_n;
+static int sl_choke(uint32_t k) { return k < kit_n && KIT[k].kind == SM_SLICE && KIT[k].spare[KS_CHOKE] >= 0.5f; }
 static int kit_slice(int k) { return k >= 0 && k < (int)kit_n && KIT[k].kind == SM_SLICE; }
 
 /* ---- a bar-locked loop: a CATCH take or a sample, read at the sequencer's position (varispeed) ------------------ */
@@ -138,11 +145,13 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
 {
   const int16_t *d; uint32_t len; double step;
   uint32_t lps = 0, lpe = 0;                              /* the loop, if the sample has one */
+  float sl_gain = 1.0f; int sl_rev = 0;                  /* (a slice's LEVEL and REVERSE) */
   VIBE_ACQUIRE();
   if (p->mode >= SM_KIT) {
     if (p->smp >= kit_n) { v->active = 0; return; }
     const of_kit *kt = &KIT[p->smp];
-    int e = kt->map[v->note & 127];
+    int e = kt->map[v->note & 127], chop = 0;
+    if (p->mode == SM_SLICE && v->note >= CHOP_N && kt->spare[KS_CHOP] >= 1.0f) { e = (int)kt->spare[KS_CHOP] - 1; chop = 1; }   /* CHOP: the keys play one slice at pitch */
     if (e >= kt->n) { v->active = 0; return; }
     const of_kitent *en = &kt->e[e];
     if (en->smp >= sm_n) { v->active = 0; return; }
@@ -150,6 +159,12 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
     d = &sm_pool[s->off + en->off]; len = en->len;
     if (en->off == 0 && s->le > s->ls && s->le <= len) { lps = s->ls; lpe = s->le; }
     step = s->rate / SR * (p->mode == SM_MULTI ? vd_exp2(((float)v->note - en->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
+    if (p->mode == SM_SLICE) {                            /* a slice's own: PITCH, LEVEL, REVERSE (and CHOP's note) */
+      float semi0 = en->root - 60.0f + (chop ? (float)v->note - CHOP_C : 0.0f);
+      if (semi0 != 0.0f) step *= vd_exp2(semi0 / 12.0f);
+      if (en->lvl) sl_gain = vd_exp2((float)en->lvl / 6.0206f);
+      sl_rev = en->fl & 1;
+    }
   } else {
     if (p->smp >= sm_n) { v->active = 0; return; }
     const of_smp *s = &SMP[p->smp];
@@ -168,13 +183,14 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
   if (v->am_sl != 0.0f) v->am_sl *= vd_coef(0.02f + ly->am_slide * 0.5f, SR / m);
   if (semi != 0.0f) step *= vd_exp2(semi / 12.0f);
   int pp = ly->am_pp && (p->mode == SM_PLAY || p->mode == SM_MULTI);
-  int rv = ly->tp_rev;                                   /* REVERSE: from its end to its start */
+  int rv = ly->tp_rev ^ sl_rev;                          /* REVERSE: from its end to its start (a slice: its own too) */
+  if (v->am_dir == 2) v->am_dir = rv ? -2 : 1;           /* (a slice: its way chosen here, where it is known) */
   if (pp || rv || p->mode == SM_KIT || p->mode == SM_SLICE) lpe = 0;
   if (v->am_dir == -2) { v->spos = len > 2 ? (double)len - 2.0 : 0.0; v->am_dir = -1; }   /* (a reversed note starts at the end) */
   float hold = ly->am_rate > 0.01f ? vd_exp2(ly->am_rate * 5.0f) : 0.0f;
   float q = ly->am_bits > 0.01f ? vd_exp2(15.0f - ly->am_bits * 14.0f) : 0.0f;
   int32_t rt = ly->am_retrig ? (int32_t)(a_step_samples * (ly->am_retrig == 1 ? 1.0f : 0.5f)) : 0;
-  float g = v->vel * (1.0f / 32768.0f);
+  float g = v->vel * (1.0f / 32768.0f) * sl_gain;
   float fo = (float)len - 64.0f;                          /* a short fade at the end of a piece */
   for (int k = 0; k < m; k++) {
     if (rt > 0 && ++v->am_rt >= rt) {                    /* retrigger: a held note, or a hit for a beat */

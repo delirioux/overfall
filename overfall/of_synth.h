@@ -289,6 +289,7 @@ enum { D_KICK, D_SNARE, D_CLAP, D_CHH, D_OHH, D_TOMLO, D_TOMHI, D_RIM, D_SHAKER,
        D_CONGAHI, D_CONGALO, D_COWBELL, D_TAMB, D_CLAVE, D_TOMMID, D_COUNT };   /* (24 Nov: the percussion's own – a PERC lane's only) */
 
 static of_voice V[OF_VOICES];
+static int sl_choke(uint32_t k);                   /* (of_samples.h: a SLICES kit's CHOKE) */
 static of_dvoice DV[OF_DVOICES];
 static float SR = 48000.0f;
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
@@ -403,6 +404,11 @@ static void voice_on(int layer, int note, float vel, int32_t gate_samples, int h
     v->am_sl = (ly->am_slide > 0.0f && sm_last[layer]) ? (float)sm_last[layer] - note : 0.0f;
     sm_last[layer] = (uint8_t)note;
     if (ly->patch.p.sm.mode == SM_HIT || ly->patch.p.sm.mode == SM_KIT || ly->patch.p.sm.mode == SM_SLICE) v->gate = -1;   /* plays to its end */
+    if (ly->patch.p.sm.mode == SM_SLICE) {                /* SLICES (2 Dec): its way known where it plays; CHOKE – the slice before stops, quickly */
+      v->am_dir = 2;
+      if (sl_choke(ly->patch.p.sm.smp))
+        for (int j = 0; j < OF_VOICES; j++) { of_voice *w = &V[j]; if (w != v && w->active && w->layer == layer && w->amp.stage && w->amp.stage != 3) { w->amp.r_coef = vd_coef(0.006f, SR); vd_env_gate(&w->amp, 0); } }
+    }
     float att = 0.001f, rel = 0.12f;
     if (ly->patch.p.sm.mode == SM_MULTI) sm_kit_env(ly->patch.p.sm.smp, &att, &rel);   /* the pack's: their own swell and tail */
     vd_env_set(&v->amp, att, 0.05f, 1.0f, rel, SR);

@@ -65,7 +65,7 @@ static void knobs4(const char *const K[4], const char *const Vv[4], int hl)
   }
 }
 
-static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_BROWSE; }
+static int u_on_layer_page(void) { return u_page == PG_LAYER || u_page == PG_SLICE || u_page == PG_SOUND || u_page == PG_ARP || u_page == PG_LFO || u_page == PG_BROWSE; }
 
 /* the next sound that suits the layer's role (page 1 knob 2, main knob 2, MIDI learn) */
 static int instr_ok(int l) { int role = PUB.role[l]; return role && role <= R_TAKE && (PUB.engine[l] != E_SAMPLE || PUB.kit[l] < KIT_MAX); }   /* (a pack instrument may go back to a synth) */
