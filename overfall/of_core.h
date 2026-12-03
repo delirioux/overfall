@@ -591,6 +591,11 @@ static volatile uint32_t wsc_w;
 #define LSC_DIV 4
 static volatile int8_t lsc[OF_LAYERS][LSC_N];
 static volatile uint32_t lsc_w;
+/* the SCOPES' bars (3 Dec): per track 8 bands, 0..255 = -72..0 dB – worked out only while the scopes are on the screen
+   (the UI sets lb_live each frame it draws them; the engine counts it down per block) */
+#define LB_N 8
+static volatile uint8_t lband[OF_LAYERS][LB_N];
+static volatile int lb_live;
 
 /* phase scope: the audio flow writes points, the display reads the newest ones */
 #define SCOPE_N 512

@@ -1258,30 +1258,65 @@ static void draw_scopes_all(void)
   int cols = COLS[n], rows = (n + cols - 1) / cols;
   int cw = 480 / cols, ch = 294 / rows;
   uint32_t w = lsc_w;
+  lb_live = 64;                                          /* (3 Dec: the engine works out the bars while these are drawn) */
   VIBE_ACQUIRE();
+  #define SCB 16                                          /* the bars a cell: 8 bands, one between each two */
+  static float sm[OF_LAYERS][SCB], pk[OF_LAYERS][SCB]; static uint8_t pkt[OF_LAYERS][SCB];
   for (int j = 0; j < n; j++) {
     int i = list[j];
     int cx = (j % cols) * cw, cy = 26 + (j / cols) * ch;
     int sel = i == u_sel;
-    vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 4, sel ? SELBG : PANEL2);
-    char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
-    { int k = 3; for (const char *q = lane_rname(i); *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
     uint32_t col = PUB.mute[i] ? FAINT : ROLE_COLOUR[PUB.role[i] % R_COUNT];
-    vg_text(b, cx + 8, cy + 6, ch >= 90 ? VG_BOLD : VG_SMALL, col, VG_LEFT);
-    if (PUB.mute[i]) vg_text("M", cx + cw - 10, cy + 6, VG_BOLD, WARN, VG_RIGHT);
-    /* the wave across the whole cell */
+    uint32_t base = sel ? SELBG : PANEL2;
+    /* the cell: a soft fall from its colour into the dark, a border in the track's colour when it is the one picked */
+    if (sel) vg_round(cx + 1, cy + 1, cw - 2, ch - 2, 6, sv_mix(col, BG, 0.45f));
+    vg_round(cx + 2, cy + 2, cw - 4, ch - 4, 5, base);
+    for (int g = 0; g < 6; g++) { int gy = cy + 2 + (ch - 4) * g / 6, gh = (ch - 4) / 6 + 1; vg_rect(cx + 4, gy, cw - 8, gh, sv_mix(base, BG, g * 0.12f)); }
     int top = cy + 22, bot = cy + ch - 8, mid = (top + bot) / 2, amp = (bot - top) / 2;
     int x0 = cx + 8, ww = cw - 16;
-    vg_rect(x0, mid, ww, 1, LINE);
-    int px = 0, py = mid;
-    for (int k = 0; k <= ww; k++) {
-      int idx = k * (LSC_N - 1) / (ww ? ww : 1);
-      int v = lsc[i][(w - LSC_N + idx) % LSC_N];
-      int yy = mid - v * amp / 127;
-      if (k) vg_line(x0 + px, py, x0 + k, yy, ch >= 90 ? 2 : 1, col);
-      px = k; py = yy;
+    for (int g = 1; g < 4; g++) vg_rect(x0, top + (bot - top) * g / 4, ww, 1, sv_mix(base, LINE, 0.35f));   /* (a fine grid) */
+    /* the bars: behind, in the track's colour, soft; a peak that hangs a moment, then falls */
+    float bw = (float)ww / SCB;
+    for (int k = 0; k < SCB; k++) {
+      int b0 = k / 2, b1 = (k + 1) / 2 < LB_N ? (k + 1) / 2 : LB_N - 1;
+      float v = (lband[i][b0] + lband[i][b1]) * (0.5f / 255.0f) * 72.0f - 72.0f;   /* dB */
+      v = (v + 42.0f) / 42.0f; v = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
+      v = PUB.mute[i] ? 0.0f : v * vd_sqrt(v);          /* (the top 42 dB, curved: the quiet ones low, the loud ones up) */
+      sm[i][k] = v > sm[i][k] ? v : sm[i][k] * 0.86f;
+      if (sm[i][k] >= pk[i][k]) { pk[i][k] = sm[i][k]; pkt[i][k] = 18; } else if (pkt[i][k]) pkt[i][k]--; else pk[i][k] -= 0.012f;
+      int bx = x0 + (int)(k * bw) + 1, bwi = (int)bw - 2; if (bwi < 1) bwi = 1;
+      int hh = (int)(sm[i][k] * (bot - top));
+      if (hh > 2) {
+        vg_round(bx, bot - hh, bwi, hh, bwi > 6 ? 2 : 1, sv_mix(col, base, 0.78f));
+        vg_rect(bx, bot - hh, bwi, hh > 6 ? 3 : 1, sv_mix(col, base, 0.55f));   /* (a lighter top) */
+      }
+      if (pk[i][k] > 0.03f) vg_rect(bx, bot - (int)(pk[i][k] * (bot - top)) - 2, bwi, 2, sv_mix(col, base, 0.3f));
     }
+    /* the wave, over it: a glow, then the line */
+    vg_rect(x0, mid, ww, 1, sv_mix(base, LINE, 0.6f));
+    int big = ch >= 90;
+    for (int pass = 0; pass < (big ? 3 : 2); pass++) {
+      int th = big ? (pass == 0 ? 6 : pass == 1 ? 3 : 2) : (pass == 0 ? 3 : 1);
+      uint32_t c = pass == 0 ? sv_mix(col, base, 0.82f) : (big && pass == 1) ? sv_mix(col, base, 0.5f) : col;
+      int px = 0, py = mid;
+      for (int k = 0; k <= ww; k++) {
+        int idx = k * (LSC_N - 1) / (ww ? ww : 1);
+        int v = lsc[i][(w - LSC_N + idx) % LSC_N];
+        int yy = mid - v * amp / 127;
+        if (k) vg_line(x0 + px, py, x0 + k, yy, th, c);
+        px = k; py = yy;
+      }
+    }
+    /* its name on a small dark plate */
+    char b[16]; b[0] = (char)('0' + (i + 1) / 10); b[1] = (char)('0' + (i + 1) % 10); b[2] = ' '; b[3] = 0;
+    { int k = 3; for (const char *q = lane_rname(i); *q && k < 12; q++) b[k++] = *q; b[k] = 0; }
+    int tw = vg_text_width(b, big ? VG_BOLD : VG_SMALL);
+    vg_round(cx + 5, cy + 4, tw + 8, big ? 18 : 14, 4, sv_mix(base, BG, 0.6f));
+    vg_rect(cx + 5, cy + 6, 2, big ? 14 : 10, col);
+    vg_text(b, cx + 10, cy + 6, big ? VG_BOLD : VG_SMALL, col, VG_LEFT);
+    if (PUB.mute[i]) vg_text("M", cx + cw - 10, cy + 6, VG_BOLD, WARN, VG_RIGHT);
   }
+  #undef SCB
 }
 
 /* HOME's third page: a fader for every layer that is there, across the whole screen. DATA picks a lane, DATA push

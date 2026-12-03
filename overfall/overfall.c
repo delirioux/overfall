@@ -1798,6 +1798,27 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         for (int i = 0; i < OF_LAYERS; i++) { float x = lbuf[i][k] * 90.0f; lsc[i][p] = (int8_t)(x > 127.0f ? 127 : x < -127.0f ? -127 : x); }
         lsc_w++;
       }
+      if (lb_live > 0) {                                  /* the SCOPES' bars: 7 one-pole splits a track, the 8 bands' peaks */
+        lb_live--;
+        static float lz[OF_LAYERS][LB_N - 1], le[OF_LAYERS][LB_N], lc[LB_N - 1]; static float lsr;
+        if (lsr != SR) { static const float F[LB_N - 1] = { 90, 220, 500, 1100, 2400, 5000, 10000 };
+          for (int b = 0; b < LB_N - 1; b++) lc[b] = 1.0f - vd_exp2(-6.2832f * F[b] / SR * 1.4427f); lsr = SR; }
+        float dec = vd_exp2(-(float)m / (SR * 0.08f) * 1.4427f);
+        for (int i = 0; i < OF_LAYERS; i++) {
+          if (!S.L[i].role) continue;
+          float *z = lz[i], pk[LB_N] = { 0 };
+          for (int k = 0; k < m; k++) {
+            float x = lbuf[i][k], lo = 0.0f;
+            for (int b = 0; b < LB_N - 1; b++) { z[b] += lc[b] * (x - z[b]); float v = z[b] - lo; lo = z[b]; v = v < 0 ? -v : v; if (v > pk[b]) pk[b] = v; }
+            { float v = x - lo; v = v < 0 ? -v : v; if (v > pk[LB_N - 1]) pk[LB_N - 1] = v; }
+          }
+          for (int b = 0; b < LB_N; b++) {
+            le[i][b] = pk[b] > le[i][b] ? pk[b] : le[i][b] * dec;
+            float db = le[i][b] > 1e-5f ? 6.0206f * vd_log2(le[i][b]) : -100.0f;
+            int v = (int)((db + 72.0f) / 72.0f * 255.0f); lband[i][b] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+          }
+        }
+      }
     }
 
     /* the mix */
