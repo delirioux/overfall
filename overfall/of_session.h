@@ -282,6 +282,146 @@ static void ss_host_save(void)
 /* ---- loading -------------------------------------------------------------------------------------------------- */
 static void ss_read_patterns(int slot);
 /* SSF holds a sound "song": the samples, kits and takes into their pools (nothing plays them now) */
+/* ---- the load check (3 Dec): a groove read from the card is looked over before anything plays it – every field that
+   picks from a list, counts, or is a number that must be one, put back in its range. A damaged or hand-made file plays
+   what is left of it, never reads past an array. ss_fixes counts what was put right (a toast says so). ---------------- */
+static int ss_fixes;
+static uint8_t ss_corrupt_pt;            /* a pattern was left out (its toast stays) */
+#define SS_FIX_MAX 256                    /* more damage than this: the file is corrupt (a lost track counts 32) */
+static int ck_u8(uint8_t *v, int lo, int hi, int def) { if (*v < lo || *v > hi) { *v = (uint8_t)def; ss_fixes++; return 1; } return 0; }
+static int ck_i8(int8_t *v, int lo, int hi, int def) { if (*v < lo || *v > hi) { *v = (int8_t)def; ss_fixes++; return 1; } return 0; }
+static void ck_f(float *v, float lo, float hi, float def)
+{
+  float x = *v;
+  if (!(x == x) || x > 1e30f || x < -1e30f) { *v = def; ss_fixes++; return; }   /* (NaN or infinite) */
+  if (x < lo) { *v = lo; ss_fixes++; } else if (x > hi) { *v = hi; ss_fixes++; }
+}
+static void ck_harm(of_harmony *h)
+{
+  ck_u8(&h->root, 0, 11, 0); ck_u8(&h->scale, 0, S_COUNT - 1, S_IONIAN);
+  for (int b = 0; b < OF_MAXBARS; b++) ck_u8(&h->prog[b], 0, 6, 0);
+  if (h->plen && h->plen != 4 && h->plen != 8 && h->plen != 16) { h->plen = 4; ss_fixes++; }
+  ck_u8(&h->user, 0, 1, 0); ck_u8(&h->sevenths, 0, CH_LV_N - 1, 0);
+  if (h->style1 > ST_COUNT && h->style1 < 254) { h->style1 = 0; ss_fixes++; }
+  ck_u8(&h->meter1, 0, MT_COUNT, 0);
+  ck_f(&h->bpm, 40.0f, 240.0f, 120.0f);
+}
+static void ck_layer(of_layer *ly)
+{
+  if (ly->role >= R_COUNT) { memset(ly, 0, sizeof *ly); ss_fixes += 32; return; }   /* (no kind it could be: an empty track) */
+  if (!ly->role) return;
+  if (ly->patch.engine >= E_COUNT) {                     /* (a sound no engine plays: the one its name says, else gone) */
+    ss_fixes++;
+    if (snd_ok(ly->preset)) ly->patch = *snd_patch(ly->preset); else { memset(ly, 0, sizeof *ly); ss_fixes += 31; return; }
+  }
+  if (ly->engine != ly->patch.engine) { ly->engine = ly->patch.engine; ss_fixes++; }
+  if (ly->preset >= N_SOUND) { ly->preset = 0; ss_fixes++; }
+  ck_u8(&ly->mute, 0, 1, 0); ck_u8(&ly->solo, 0, 1, 0);
+  ck_f(&ly->level, 0.0f, 1.0f, 0.62f); ck_f(&ly->pan, -1.0f, 1.0f, 0.0f); ck_f(&ly->pump, 0.0f, 1.0f, 0.0f);
+  ck_f(&ly->rev, 0.0f, 1.0f, 0.2f); ck_f(&ly->width, 0.0f, 1.0f, 0.2f); ck_f(&ly->dly, 0.0f, 1.0f, 0.0f);
+  for (int f = 0; f < F_COUNT; f++) { ck_f(&ly->feel[f], 0.0f, 1.0f, 0.5f); ck_f(&ly->feel_t[f], 0.0f, 1.0f, 0.5f); }
+  ck_u8(&ly->rate, 0, RT_COUNT - 1, RT_16);
+  if (ly->bars != 1 && ly->bars != 2 && ly->bars != 4 && ly->bars != 8 && ly->bars != 16) { ly->bars = OF_BARS; ss_fixes++; }
+  while (ly->bars > 1 && ly->bars * RT_SPB[ly->rate] > RT_STEPS_MAX) { ly->bars /= 2; ss_fixes++; }   /* (the grid fits the part) */
+  for (int s = 0; s < OF_STEPS * OF_MAXBARS; s++) {
+    of_step *st = &ly->part[s];
+    ck_u8(&st->n, 0, OF_POLY, 0);
+    for (int k = 0; k < OF_POLY; k++) ck_u8(&st->note[k], 0, 127, 60);
+    ck_u8(&st->vel, 0, 127, 100); if (st->n && !st->vel) { st->vel = 100; ss_fixes++; }
+    ck_u8(&st->hand, 0, 1, 0);
+  }
+  ck_u8(&ly->au, 0, AU_SLOTS - 1, 0);
+  ck_f(&ly->loop_bpm, 0.0f, 999.0f, 0.0f); ck_f(&ly->expr_cut, 0.0f, 1.0f, 0.0f);
+  ck_i8(&ly->tp_speed, -1, 1, 0); ck_u8(&ly->tp_chop, 0, 3, 0); ck_i8(&ly->tp_pitch, -48, 48, 0);
+  ck_f(&ly->tp_cut, 0.0f, 1.0f, 0.5f); ck_f(&ly->tp_res, 0.0f, 1.0f, 0.0f);
+  ck_f(&ly->am_bits, 0.0f, 1.0f, 0.0f); ck_f(&ly->am_rate, 0.0f, 1.0f, 0.0f); ck_f(&ly->am_slide, 0.0f, 1.0f, 0.0f);
+  ck_u8(&ly->am_arp, 0, 4, 0); ck_u8(&ly->am_retrig, 0, 2, 0);
+  ck_f(&ly->sp_az, -180.0f, 180.0f, 0.0f); ck_f(&ly->sp_dist, 0.0f, 1.0f, 0.15f); ck_f(&ly->sp_h, -1.0f, 1.0f, 0.0f);
+  ck_f(&ly->sp_depth, 0.0f, 1.0f, 0.5f); ck_u8(&ly->sp_move, 0, MV_COUNT - 1, MV_STILL); ck_u8(&ly->sp_bars, 0, 7, 0);
+  ck_u8(&ly->board_n, 0, OF_PEDALS, 0);
+  for (int i = 0; i < OF_PEDALS; i++) {
+    of_pedal_cfg *p = &ly->board[i];
+    if (p->type >= PD_COUNT) { memset(p, 0, sizeof *p); ss_fixes++; }
+    for (int k = 0; k < 4; k++) ck_f(&p->p[k], -1e6f, 1e6f, 0.0f);
+  }
+  ck_i8(&ly->oct, -3, 3, 0);
+  ck_u8(&ly->arp_mode, 0, AM_COUNT - 1, AM_UP); ck_u8(&ly->arp_rate, 0, AR_COUNT - 1, AR_16);
+  if (ly->arp_on && ck_u8(&ly->arp_oct, 1, 4, 1)) {} ck_f(&ly->arp_len, 0.0f, 1.0f, 0.6f);
+  ck_u8(&ly->gt_rate, 0, GR_COUNT - 1, GR_16); ck_u8(&ly->gt_len, 0, 16, 16);
+  ck_f(&ly->gt_depth, 0.0f, 1.0f, 0.9f); ck_f(&ly->gt_smooth, 0.0f, 1.0f, 0.25f);
+  for (int i = 0; i < 2; i++) {
+    of_lfo *o = &ly->lfo[i];
+    ck_u8(&o->shape, 0, LFS_COUNT - 1, LFS_SINE); ck_u8(&o->dest, 0, LFD_COUNT - 1, LFD_NONE);
+    if (o->sync && o->rate == o->rate && (o->rate < 0.0f || o->rate > LF_NSYNC - 1)) { o->rate = 4.0f; ss_fixes++; }
+    ck_f(&o->rate, 0.0f, 100.0f, 1.0f); ck_f(&o->depth, -1.0f, 1.0f, 0.0f);
+    ck_f(&o->lo, -1e6f, 1e6f, 0.0f); ck_f(&o->hi, -1e6f, 1e6f, 1.0f);
+    if (o->off + sizeof(float) > sizeof(of_layer)) { o->dest = LFD_NONE; o->off = 0; ss_fixes++; }
+  }
+  ck_u8(&ly->comp, 0, LC_COUNT - 1, LC_AUTO); ck_u8(&ly->hum, 0, 100, 0);
+  if (ly->once > 1 && ly->once - 2 >= SC_COUNT) { ly->once = 0; ss_fixes++; }
+  ck_u8(&ly->xfade, 0, 2, 0);
+  if (ly->ans_src >= OF_LAYERS && ly->ans_src != 255) { ly->ans_src = 255; ss_fixes++; }
+  ck_u8(&ly->ans_mode, 0, AM2_COUNT - 1, 0); ck_u8(&ly->ans_when, 0, 1, 0); ck_u8(&ly->ans_len, 0, 4, 2);
+  ck_i8(&ly->st_x, -2, 6, 0); ck_u8(&ly->st_smooth, 0, 100, 0); ck_u8(&ly->st_bits, 0, 2, 0);
+  ck_u8(&ly->voices, 0, 2, 0); ck_u8(&ly->pkind, 0, PK_COUNT - 1, PK_AUTO);
+  ck_u8(&ly->tie, 0, 1, 0); ck_u8(&ly->tie_set, 0, 1, 0); ck_u8(&ly->byhand, 0, 1, 0);
+}
+static void ck_session(of_session *s)
+{
+  for (int i = 0; i < OF_LAYERS; i++) ck_layer(&s->L[i]);
+  ck_harm(&s->h);
+  ck_u8(&s->form, 0, FORM_COUNT - 1, FORM_LOOP);
+  ck_u8(&s->nsec, 0, 16, 0); if (s->nsec ? s->sec >= s->nsec : s->sec != 0) { s->sec = 0; ss_fixes++; }
+  for (int i = 0; i < 16; i++) { ck_u8(&s->sec_type[i], 0, SC_COUNT - 1, SC_VERSE); ck_u8(&s->own_type[i], 0, SC_COUNT - 1, SC_VERSE); }
+  ck_u8(&s->own_n, 0, 16, 0);
+  for (int p = 0; p < 3; p++) for (int b = 0; b < OF_BARS; b++) ck_u8(&s->progs[p][b], 0, 6, 0);
+  ck_u8(&s->root0, 0, 11, 0); ck_u8(&s->keychg, 0, 11, 0);
+  ck_u8(&s->dstyle, 0, DS_COUNT - 1, DS_AUTO); ck_u8(&s->bstyle, 0, BS_COUNT - 1, BS_AUTO); ck_u8(&s->style, 0, ST_COUNT - 1, 0);
+  ck_u8(&s->composer, 0, CM_COUNT - 1, CM_EVOLVES);
+  ck_u8(&s->meter, 0, MT_COUNT - 1, MT_44); ck_u8(&s->mvol, 0, 200, 0);
+  if (s->name[sizeof s->name - 1]) { s->name[sizeof s->name - 1] = 0; ss_fixes++; }
+  ck_u8(&s->arc_on, 0, 1, 0); ck_u8(&s->arc_len, 0, 2, 1); ck_u8(&s->arc_peak, 0, 100, 0); ck_u8(&s->free, 0, 1, 0);
+}
+static void ck_file(of_ssfile *f)                       /* the session, and what the pools are filled from */
+{
+  ck_session(&f->s);
+  ck_u8(&f->h.nsmp, 0, SM_MAX, 0); ck_u8(&f->h.nkit, 0, KIT_MAX, 0);
+  for (int i = 0; i < f->h.nkit; i++) {
+    of_kit *k = &f->kit[i].k;
+    ck_u8(&k->n, 0, KIT_E, 0);
+    for (int n = 0; n < 128; n++) if (k->map[n] >= KIT_E && k->map[n] != 255) { k->map[n] = 255; ss_fixes++; }
+    ck_f(&k->att, 0.0f, 10.0f, 0.0f); ck_f(&k->rel, 0.0f, 10.0f, 0.0f);
+    for (int e = 0; e < KIT_E; e++) ck_f(&k->e[e].root, 0.0f, 127.0f, 60.0f);
+  }
+  for (int i = 0; i < AU_SLOTS; i++) {
+    of_au *a = &f->au[i];
+    ck_u8(&a->used, 0, 1, 0);
+    if (a->len > REC_MAX) { a->len = REC_MAX; ss_fixes++; }
+    ck_f(&a->rate, 8000.0f, 192000.0f, 48000.0f); ck_f(&a->bpm, 0.0f, 999.0f, 120.0f);
+  }
+}
+static void ck_patterns(void)                           /* PT and the song chain, as read */
+{
+  for (int k = 0; k < PT_N; k++) {
+    of_pat *p = &PT[k];
+    if (!p->used) continue;
+    ck_u8(&p->used, 0, 1, 1);
+    if (p->bars != 1 && p->bars != 2 && p->bars != 4 && p->bars != 8 && p->bars != 16) { p->bars = 4; ss_fixes++; }
+    if (p->sect >= SC_COUNT && p->sect != 255) { p->sect = 255; ss_fixes++; }
+    int f0 = ss_fixes;
+    ck_harm(&p->h);
+    for (int i = 0; i < OF_LAYERS; i++) ck_layer(&p->L[i]);
+    if (ss_fixes - f0 > SS_FIX_MAX) {                    /* beyond putting right: this pattern is left out */
+      memset(p, 0, sizeof *p); ss_fixes = f0;
+      static char m[40]; const char *t = "PATTERN P   IS CORRUPT: LEFT OUT"; int n = 0; for (; t[n]; n++) m[n] = t[n]; m[n] = 0;
+      m[9] = (char)('0' + (k + 1) / 10); m[10] = (char)('0' + (k + 1) % 10); toast(m); ss_corrupt_pt = 1;
+    }
+  }
+  ck_u8(&SG.n, 0, SG_N, 0); ck_u8(&SG.loop, 0, 1, 1);
+  for (int i = 0; i < SG.n; i++) { ck_u8(&SG.s[i].pat, 0, PT_N - 1, 0); if (!SG.s[i].reps) { SG.s[i].reps = 1; ss_fixes++; } }
+}
+
+static void ss_said_repair(void) { if (ss_repaired && !ss_corrupt_pt) toast("THIS GROOVE HAD DAMAGE: PUT RIGHT"); ss_repaired = 0; }
 static void ss_fill_pools(int slot)
 {
   char nm[48];
@@ -334,6 +474,9 @@ static void ss_read_patterns(int slot)
   }
   SG = hd.sg;
   if (SG.n > SG_N) SG.n = 0;
+  ss_fixes = 0; ss_corrupt_pt = 0; ck_patterns();          /* (3 Dec: looked over before it plays) */
+  if (ss_fixes) ss_repaired = 1;
+  ss_fixes = 0;
   VIBE_RELEASE();
 }
 
@@ -394,8 +537,15 @@ static int ss_read_head(int slot)
 {
   char nm[48];
   ss_name(nm, slot, "song", -1);
-  if (vibe_store_read(nm, &SSF, sizeof SSF) != (int)sizeof SSF) return 0;
-  return ss_head_ok(&SSF.h);
+  ss_corrupt = 0;
+  int got = vibe_store_read(nm, &SSF, sizeof SSF);
+  if (got != (int)sizeof SSF) { if (got > 0 && got >= (int)sizeof SSF.h && ss_head_ok(&SSF.h)) ss_corrupt = 1; return 0; }   /* (this build's, cut short: corrupt) */
+  if (!ss_head_ok(&SSF.h)) return 0;
+  ss_fixes = 0; ss_repaired = 0; ck_file(&SSF);                             /* (3 Dec: looked over before it plays) */
+  if (ss_fixes > SS_FIX_MAX) { ss_corrupt = 1; ss_fixes = 0; return 0; }   /* beyond putting right: not loaded */
+  ss_repaired = ss_fixes > 0;
+  ss_fixes = 0;
+  return 1;
 }
 
 static int gs_hold(void (*f)(int), int a);
@@ -404,7 +554,7 @@ static void ss_load(int slot)
 {
   if (ss_state != SS_IDLE) return;
   if (gs_hold(ss_load, slot)) return;                   /* (the groove now saved first) */
-  if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
+  if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : ss_corrupt ? "FILE CORRUPT: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
   ss_slot = slot; ss_state = SS_LOAD_CLEAR;
   cmd_send(C_PREVIEW, 0, 255, 0, 0.0f);
   ss_cmd(SS_OP_CLEAR);
@@ -506,7 +656,7 @@ static void gx_begin(int slot)
 {
   if (ss_state != SS_IDLE) return;
   if (gs_hold(gx_begin, slot)) return;
-  if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
+  if (!ss_read_head(slot)) { ss_say(ss_info[slot].ok == 2 ? "FROM ANOTHER VERSION: CAN'T LOAD " : ss_corrupt ? "FILE CORRUPT: CAN'T LOAD " : "NOTHING SAVED IN ", slot); return; }
   ss_heavy_bypass_l(SSF.s.L);
   ss_slot = slot; ss_state = SS_GX; gx_seen = PUB.gx_sw;
   cmd_send(C_GX, 0, (uint8_t)gx_bars, 0, SSF.s.h.bpm);
@@ -519,7 +669,7 @@ static void gx_done(void)
   ss_ui_from(&SSF.s);
   u_playing = playing;
   cmd_send(C_GX, 0, 255, 0, 0.0f);                         /* (its sample lanes may sound now) */
-  ss_state = SS_IDLE;
+  ss_state = SS_IDLE; ss_said_repair();
   ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
   ss_cur = gs_ok(ss_slot) ? ss_slot : -1; gs_from0 = ss_slot == 0; gs_touch(ss_slot);
   gs_from_x = 0; gs_user = 0; gs_demo = 0;
@@ -550,7 +700,8 @@ static void ss_work(void)
     int by = ss_heavy_bypass(&SSF.s);
     ss_ui_from(&SSF.s);
     ss_state = SS_IDLE;
-    ss_cmd(SS_OP_APPLY);                                   /* (the answer needs no wait: the ring keeps the order) */
+    ss_cmd(SS_OP_APPLY);
+    ss_said_repair();                                   /* (the answer needs no wait: the ring keeps the order) */
     if (ss_slot == SS_XSLOT && ss_play_after)              /* THE DEMO: each style's own drum kit (it was made with CLUB KIT throughout) */
       for (int st = 0; st < ST_COUNT; st++) for (int j = 0; j < 7; j++) {
         const of_slay *y = &STY[st].lay[j];
@@ -627,7 +778,7 @@ static void ss_resume(void)
   ss_audio_op(SS_OP_APPLY);
   a_playing = play;                                        /* AT START decides, as for a new groove */
   ss_ui_from(&SSF.s);
-  ss_resumed = 1;
+  ss_resumed = 1;                                          /* (damage put right: said on HOME, ui_init) */
   ss_mark = 1;
   ss_cur = gs_ok(ss_resume_set.slot) ? ss_resume_set.slot : -1; gs_from0 = ss_resume_set.slot == 0;
 }

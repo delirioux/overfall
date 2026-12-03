@@ -112,6 +112,8 @@ enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEM
 static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice); 2: COMPOSE A GROOVE's */
+static uint8_t ss_repaired;              /* the last read was put right: said once it has loaded (ss_said_repair) */
+static uint8_t ss_corrupt;               /* 1: the last read was beyond putting right (or cut short): not loaded */
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
 static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
@@ -226,6 +228,10 @@ static void ui_init(void)
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
   else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
+  if (ss_corrupt || ss_repaired) {                       /* the last groove at power-on (3 Dec): damaged – said on HOME, after the splash */
+    u_toast = ss_corrupt ? "FILE CORRUPT: THE LAST GROOVE CAN'T LOAD" : "THIS GROOVE HAD DAMAGE: PUT RIGHT";
+    u_toast_until = (uint64_t)(SR * toast_secs(4.0f)) + (uint64_t)(SR * 2.0f); ss_corrupt = 0; ss_repaired = 0;
+  }
   static const char *const F[6] = { "ADD", "", "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (F2: SAVE on GROOVE, else none – 2 Dec) */
   static const char *const K[6] = { "SOUND", "ENV", "LFO", "ARP", "FX", "SEQ" };
   for (int i = 0; i < 6; i++) { vibe_label(VB_F1 + i, F[i]); vibe_label(VB_K1 + i, K[i]); }   /* (the F keys: then each frame what the page shows, vibe_on_draw) */

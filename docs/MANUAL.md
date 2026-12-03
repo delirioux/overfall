@@ -48,6 +48,10 @@ everything stays on the knobs and keys too:
   last groove – the screen says so as the demo starts.
 - **Grooves keep themselves:** every groove is saved by its name and comes back as you left it. AUTOSAVE keeps the
   latest state every 45 seconds.
+- **A damaged groove:** every groove is looked over as it loads. Anything out of range is put right and the groove
+  plays, with THIS GROOVE HAD DAMAGE: PUT RIGHT. A groove too damaged to repair, or a file cut short, is not loaded:
+  FILE CORRUPT: CAN'T LOAD (at power-on: FILE CORRUPT: THE LAST GROOVE CAN'T LOAD). A badly damaged pattern is left out
+  and the rest loads: PATTERN Pnn IS CORRUPT: LEFT OUT.
 - **Undo / redo:** SHIFT + ◀ ▶, 24 steps back, while the band plays on.
 
 ## The band

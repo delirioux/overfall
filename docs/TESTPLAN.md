@@ -134,6 +134,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
+- [ ] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING
 
 **Then:** fixes, **v0.8.0**.
 
