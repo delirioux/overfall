@@ -35,6 +35,7 @@ static uint16_t wz_find(const char *nm)
 static const char *wz_snd_name(uint16_t c) { return c == TP_NONE ? "ANY" : (c & TP_PACK) ? PK[(c & 0xFF) % PK_N].folder : snd_name(c); }
 
 static uint32_t wz_rng = 0x2545F491u;
+static float wz_warm(int k);
 static int wz_ri(int n) { wz_rng = wz_rng * 1664525u + 1013904223u; return n > 0 ? (int)((wz_rng >> 8) % (uint32_t)n) : 0; }
 
 static void wz_form(int form)
@@ -79,7 +80,10 @@ static void wz_from_style(int st)
     for (int i = 0; i < 6; i++) if (i < 2 || wz_ri(10) < 7) {
       int role = RL[i], c[N_SOUND], n = 0;
       for (int k = 0; k < N_SOUND; k++) if (snd_ok(k) && (snd_roles(k) & RB(role)) && !(snd_roles(k) & RB_DESIGN) && !(k < N_PRESET && (PRESET[k].roles & (RB_INIT | RB_STYLE)))) c[n++] = k;
-      WZ.role[WZ.nl] = (uint8_t)role; WZ.snd[WZ.nl] = n ? (uint16_t)c[wz_ri(n)] : TP_NONE; WZ.nl++;
+      int pk = n ? c[0] : -1;                             /* (warm ones far more likely – 3 Dec) */
+      if (n) { float tot = 0.0f; for (int k = 0; k < n; k++) tot += wz_warm(c[k]); float x = tot * (float)wz_ri(10000) / 10000.0f;
+        for (int k = 0; k < n; k++) { x -= wz_warm(c[k]); if (x <= 0.0f) { pk = c[k]; break; } } }
+      WZ.role[WZ.nl] = (uint8_t)role; WZ.snd[WZ.nl] = pk >= 0 ? (uint16_t)pk : TP_NONE; WZ.nl++;
     }
   }
   wz_roll();
