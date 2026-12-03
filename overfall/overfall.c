@@ -348,7 +348,7 @@ static void rc_bar_line(int bar)
   rc_done++;
   if (rc_done >= rc_bars) {                              /* a whole pass */
     if (!RCS.loop) { rc_stop(); return; }
-    rc_done = 0; rc_pass++;
+    rc_done = 0; if (rc_pass < 255) rc_pass++;   /* (3 Dec: it stops at its top, never back to 0) */
     rc_snapshot();                                       /* UNDO takes back the pass to come */
   }
   (void)bar;

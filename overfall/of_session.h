@@ -433,7 +433,14 @@ static void gs_ord(void)
   for (int s = 0; s < SS_SLOTS; s++) if (gs_order[s] > gs_seq) gs_seq = gs_order[s];
 }
 static unsigned gs_age(int s) { gs_ord(); return s >= 0 && s < SS_SLOTS ? gs_order[s] : 0; }
-static void gs_touch(int s) { if (!gs_ok(s)) return; gs_ord(); gs_order[s] = ++gs_seq; vibe_store_write("gorder", gs_order, sizeof gs_order); }
+static void gs_renum(void)                     /* (3 Dec) the order near its top (16 bits): 1..n again, the same ranks */
+{
+  uint16_t nw[SS_SLOTS]; memset(nw, 0, sizeof nw); uint16_t r = 0;
+  for (;;) { int best = -1; for (int s = 0; s < SS_SLOTS; s++) if (gs_order[s] && !nw[s] && (best < 0 || gs_order[s] < gs_order[best])) best = s;
+    if (best < 0) break; nw[best] = ++r; }
+  memcpy(gs_order, nw, sizeof nw); gs_seq = r;
+}
+static void gs_touch(int s) { if (!gs_ok(s)) return; gs_ord(); if (gs_seq >= 65000u) gs_renum(); gs_order[s] = ++gs_seq; vibe_store_write("gorder", gs_order, sizeof gs_order); }
 /* a place emptied: every file under sessions/<s>/ */
 static void gs_delete(int s)
 {

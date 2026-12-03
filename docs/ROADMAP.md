@@ -230,6 +230,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   the keys); GENERATE chops a SLICES track anew
 - [x] 3 Dec: DENSITY on the drums of every style (the fixed ones too: 80s, synthwave, jazz, big band, fanfare, nu-metal –
   hats, ghosts, comping, the cadence, the double kick); measured 13–60 %, was 0 in seven
+- [x] 3 Dec: counters past their top, checked (a standard check, every release): every 8- and 16-bit counter counted up,
+  the 32-bit ones per sample or step, the rings. Fixed: the grooves' order (16 bits, on every load and save) renumbers
+  1..n before its top, the REC pass count stops at 255. Safe: the bar and section counters reset, the step counter
+  rebases each cycle, the rings are powers of two, the change counters (feedback, pad flashes, store) are only compared
+  equal or not, times are 64-bit frames
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
 - [ ] Measured within budget in the browser and with vibe-check
