@@ -633,6 +633,19 @@ static void gx_swap(void)
 /* the Leslie (GOSPEL ORGAN): LFO 1 the horn's turn on the pitch, LFO 2 the sound going round – marked, so another
    sound takes them away again (and only them) */
 #define LESLIE_MARK 0x4C
+/* (3 Dec) an instrument you choose is the track's: into every pattern of this style that has this track too, so no
+   pattern – no ARC section – puts the old one back. (THE DEMO's own changes of sound are its patterns': untouched.) */
+static void inst_to_patterns(int li)
+{
+  const of_layer *ly = &S.L[li];
+  if (!ly->role || ly->role == R_INPUT || ly->role == R_AUDIO || ly->role == R_TAKE) return;
+  for (int k = 0; k < PT_N; k++) {
+    if (!PT[k].used || PT[k].h.style1 != S.h.style1) continue;
+    of_layer *d = &PT[k].L[li];
+    if (d->role != ly->role) continue;
+    d->preset = ly->preset; d->patch = ly->patch; d->engine = ly->engine; memcpy(d->lfo, ly->lfo, sizeof d->lfo);
+  }
+}
 static void leslie_set(of_layer *ly, int on)
 {
   for (int k = 0; k < 2; k++) {
@@ -794,6 +807,7 @@ static void apply_cmd(const of_cmdmsg *m)
     VIBE_ACQUIRE();
     ly->patch = SV_BACK; ly->engine = ly->patch.engine; ly->preset = (uint16_t)m->f;
     leslie_set(ly, snd_ok((int)m->f) && (snd_roles((int)m->f) & RB_LESLIE) && ly->engine == snd_patch((int)m->f)->engine);
+    inst_to_patterns(li);
     publish_session();
     break; }
   case C_PRESET: {                                       /* another sound for a played layer: f = the sound (snd_*) */
@@ -805,6 +819,7 @@ static void apply_cmd(const of_cmdmsg *m)
     ly->preset = (uint16_t)c; ly->patch = *snd_patch(c); ly->engine = ly->patch.engine;   /* (a sound of your own: SAVE wrote it before) */
     leslie_set(ly, (snd_roles(c) & RB_LESLIE) != 0);      /* GOSPEL ORGAN: its Leslie on the LFOs; another sound: gone again */
     for (int k = 0; k < 2; k++) if (ly->lfo[k].dest == LFD_SOUND && (ly->lfo[k].pid >> 8) != ly->engine) ly->lfo[k].dest = LFD_NONE;   /* its setting is gone */
+    inst_to_patterns(li);
     publish_session();
     break; }
   case C_SPACE:                                          /* Siren Space: a = which, f = the value */
