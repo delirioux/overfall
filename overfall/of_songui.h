@@ -85,6 +85,7 @@ static void pt_ui_work(void)
 }
 
 static uint64_t u_pt_arm;                  /* SAVE (PATTERNS' F1, GROOVE's F2): armed until then – the next pad tapped gets the band */
+static int nx_free_pad(int after);         /* (of_ui.h: the next free pad) */
 static void nx_from_patterns(void);        /* (of_ui.h: NEXT) */
 /* SCENE pads: a saved pattern from the next bar line, an empty pad saves, a held pad saves over */
 static void scene_pad(int pad, int down)
@@ -194,8 +195,11 @@ static int song_event(const vibe_event *e)
   static uint64_t armed; static int armed_k = -1;
   if (u_sg_view == 0) switch (e->id) {
   case VB_F1:                                            /* SAVE: then the pad (F1 again: no) */
-    if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); }
-    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP A PAD - OR PUSH: ON KNOB 1'S"); }
+    if (u_pt_arm && vibe_frames() < u_pt_arm) {           /* (3 Dec) SAVE again: the next free one – as HOME's F2 (RETURN: not) */
+      u_pt_arm = 0; int k = nx_free_pad(-1);
+      if (k < 0) { toast("16 PATTERNS: TAP ONE TO SAVE OVER IT"); u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); } else pt_save(k);
+    }
+    else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP A PAD - F1 AGAIN: THE NEXT FREE ONE"); }
     return 1;
   case VB_F2: {                                          /* CLEAR the pattern knob 1 points at: twice */
     int p = u_psel; if (!pt_used(p)) return 1;
