@@ -232,6 +232,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   hats, ghosts, comping, the cadence, the double kick); measured 13–60 %, was 0 in seven
 - [x] 3 Dec: warm before harsh – a new track or groove picks its sound with warm ones six times as likely, harsh ones
   (BRIGHT, SYNC, VOWEL, WOBBLE, DIGI, PPG, DIST, METAL…) at 0.15; a style's own named sounds as they are
+  – STEP BY STEP too: a track's sound picked so (it took the list's first), and turning SOUND shows the warm ones first
 - [x] 3 Dec: counters past their top, checked (a standard check, every release): every 8- and 16-bit counter counted up,
   the 32-bit ones per sample or step, the rings. Fixed: the grooves' order (16 bits, on every load and save) renumbers
   1..n before its top, the REC pass count stops at 255. Safe: the bar and section counters reset, the step counter

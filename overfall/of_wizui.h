@@ -101,6 +101,15 @@ static void wz_pick_style(int i)
 }
 
 /* the sounds a part can have, in the order the SOUNDS page has them: pack, then the style's, then the rest */
+/* (3 Dec) warm before harsh: a preset by its name (snd_warmth), a library sound by its mood and family */
+static float wz_warm(int k)
+{
+  if (k < N_PRESET) return snd_warmth(k);
+  unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r);
+  if ((m & (MB(MD_BRIGHT) | MB(MD_HARD))) || f == FA_VOWEL || f == FA_DIGI || f == FA_SYNC || f == FA_GROWL) return 0.15f;
+  if (m & (MB(MD_WARM) | MB(MD_DREAMY) | MB(MD_DARK))) return 6.0f;
+  return 1.0f;
+}
 static int wz_snd_step(int role, uint16_t cur, int d)
 {
   int drums = role == R_DRUMS || role == R_PERC;
@@ -114,8 +123,22 @@ static int wz_snd_step(int role, uint16_t cur, int d)
       if (st_real(WZ.style)) { unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r); fits = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }
       if (fits == !pass) L[n++] = (uint16_t)k;
     }
-  for (int i = 0; i < n; i++) if (L[i] == cur) at = i;
   if (!n) return cur;
+  { int p0 = 0; while (p0 < n && (L[p0] & TP_PACK)) p0++;  /* (3 Dec) the sounds: warm first, harsh last (the packs before them) */
+    int nf = 0; for (int i = p0; i < n; i++) { unsigned m; int f; uint16_t r; int fit = 1;
+      if (st_real(WZ.style)) { br_tags(L[i], &m, &f, &r); fit = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }
+      if (fit) nf = i + 1; }                              /* (the style's own sounds first, as before; within them by warmth) */
+    for (int seg = 0; seg < 2; seg++) {
+      int a0 = seg ? (nf > p0 ? nf : p0) : p0, a1 = seg ? n : (nf > p0 ? nf : p0);
+      for (int i = a0 + 1; i < a1; i++) { uint16_t v = L[i]; float w = wz_warm(v); int j = i - 1; while (j >= a0 && wz_warm(L[j]) < w) { L[j + 1] = L[j]; j--; } L[j + 1] = v; }
+    }
+    if (cur == TP_NONE && d == 0) {                       /* a new track's sound: picked, warm ones far more likely */
+      int a1 = nf > p0 ? nf : n; float tot = 0.0f; for (int i = p0; i < a1; i++) tot += wz_warm(L[i]);
+      if (tot > 0.0f) { uint32_t rr = (uint32_t)vibe_frames() * 2654435761u + (uint32_t)role * 40503u; float x = of_rf(&rr) * tot;
+        for (int i = p0; i < a1; i++) { x -= wz_warm(L[i]); if (x <= 0.0f) return L[i]; } }
+    }
+  }
+  for (int i = 0; i < n; i++) if (L[i] == cur) at = i;
   at = at < 0 ? 0 : (at + d + n) % n;
   return L[at];
 }
