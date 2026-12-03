@@ -476,17 +476,18 @@ enum { PO2_SET, PO2_LEN, PO2_SEV, PO2_LOCK, PO2_NEW, PO2_COPY, PO2_COL, PO2_COLO
 enum { AS_AUTO, AS_INIT, AS_ARP, AS_GATE, AS_SPARSE, AS_BUSY, AS_ANSWER, AS_CONGAS, AS_CLAVES, AS_COWBELL, AS_TAMB, AS_TOMS };   /* C_LAYER_ADD: how the new layer plays */
 enum { PK_AUTO, PK_CONGAS, PK_CLAVES, PK_COWBELL, PK_TAMB, PK_TOMS, PK_SHAKER, PK_COUNT };   /* (SHAKER, 24 Nov: shakers and rims, chosen) */
 static const char *const PK_UI[PK_COUNT] = { "AS THE STYLE", "CONGAS", "CLAVES", "COWBELL", "TAMBOURINE", "TOMS", "SHAKERS & RIMS" };
-typedef struct { uint8_t type, layer, a, b; float f; } of_cmdmsg;
+typedef struct { uint8_t type, layer, a, b; float f; uint32_t heard; uint8_t hk; } of_cmdmsg;   /* heard / hk: the frame you heard as you touched it (3 Dec, REC) */
 #define CMD_N 256
 static of_cmdmsg cmd_q[CMD_N];
 static volatile uint32_t cmd_w, cmd_r;
 
+static uint32_t cmd_heard; static uint8_t cmd_hk;  /* the event being handled: the frame that was audible (vibe_event_heard), known */
 static void cmd_send(uint8_t type, uint8_t layer, uint8_t a, uint8_t b, float f)   /* control flow only */
 {
   uint32_t w = cmd_w;
   if (w - cmd_r >= CMD_N) return;                 /* full: dropped */
   of_cmdmsg *m = &cmd_q[w % CMD_N];
-  m->type = type; m->layer = layer; m->a = a; m->b = b; m->f = f;
+  m->type = type; m->layer = layer; m->a = a; m->b = b; m->f = f; m->heard = cmd_heard; m->hk = cmd_hk;
   VIBE_RELEASE();
   cmd_w = w + 1;
 }

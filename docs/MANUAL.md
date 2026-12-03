@@ -186,6 +186,9 @@ The top track is the groove itself. Its pages:
   METER counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
   count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
   nothing (it says so); a recording running, REC stops it anywhere.
+  Notes land where you heard the music as you played them: the device's (or DAW's) delay to your ears is taken off before
+  quantising, so playing along doesn't push notes a step late. Beat 1 hit a hair early (in the count-in's last eighth)
+  counts as beat 1. REC from a stopped band counts in a full bar first.
 - **CATCH / A TAKE** (ADD › A TAKE): sing or play into IN 1 / IN 2 and it becomes a new track. The
   click always plays while you record (RETRY too). A take is one pattern long: it stops by itself at the pattern's
   end, or on the nearest bar when you press REC again, and the notes land where you played them in the pattern. What

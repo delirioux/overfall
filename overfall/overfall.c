@@ -302,10 +302,21 @@ static void rc_clear_part(of_layer *ly, int bars)
 
 /* the band's place in the pattern, in steps */
 static double rc_pos(void) { double p = a_pos - pt_off; if (p < 0) p += OF_CYCLE; return p; }
+/* where the band was as you HEARD it when you touched the key (3 Dec): the command's heard frame (vibe_event_heard), or,
+   when the host doesn't know it, the output's latency. Notes are put where you played them, not where they arrived. */
+static int32_t rc_lag;                          /* frames, for the command being applied (apply_cmd) */
+static double rc_pos_heard(void)
+{
+  double p = rc_pos() - (a_step_samples > 1.0f ? rc_lag / (double)a_step_samples : 0.0);
+  while (p < 0) p += OF_CYCLE;
+  return p;
+}
+static uint8_t rc_early;                        /* the count-in's last eighth: a key played there started the take (its bar 1) */
+static double rc_early_at;                      /* the bar line it belongs on (the pattern's steps) */
 
 static void rc_stop(void)
 {
-  rc_state = RQ_OFF; rc_layer = -1;
+  rc_state = RQ_OFF; rc_layer = -1; rc_early = 0;
   for (int n = 0; n < 128; n++) rc_held_step[n] = -1;
   memset(rc_new, 0, sizeof rc_new);
   rc_publish();
@@ -323,12 +334,13 @@ static void rc_start(int li)
     for (int s = have * spb; s < want * spb && s < RT_STEPS_MAX; s++) ly->part[s] = ly->part[s % (have * spb)];
     ly->bars = (uint8_t)want;
   } else if (want < have) ly->bars = (uint8_t)want;      /* (the bars after it are kept, unheard) */
-  rc_layer = (int8_t)li; rc_bars = (uint8_t)want; rc_pass = 0; rc_done = 0;
+  rc_layer = (int8_t)li; rc_bars = (uint8_t)want; rc_pass = 0; rc_done = 0; rc_early = 0;
   for (int n = 0; n < 128; n++) rc_held_step[n] = -1;
   memset(rc_new, 0, sizeof rc_new);
   rc_snapshot();
-  if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); VIBE_RELEASE(); PUB.rec_startband = (uint8_t)(PUB.rec_startband + 1); }
-  rc_count = RCS.count;
+  int started = 0;
+  if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); VIBE_RELEASE(); PUB.rec_startband = (uint8_t)(PUB.rec_startband + 1); started = 1; }
+  rc_count = (uint8_t)(RCS.count && started ? RCS.count + 1 : RCS.count);   /* (3 Dec: the band's own first bar line is not the count-in's end) */
   rc_state = rc_count ? RQ_COUNT : RQ_REC;
   if (rc_state == RQ_REC && RCS.mode == RM_CLEAN) rc_clear_part(ly, rc_bars);
   rc_publish();
@@ -339,6 +351,7 @@ static void rc_bar_line(int bar)
 {
   if (rc_state == RQ_OFF) return;
   if (rc_layer < 0 || !S.L[rc_layer].role) { rc_stop(); return; }
+  if (rc_early) { rc_early = 0; rc_count = 0; rc_done = 0; rc_publish(); return; }   /* (the take began a moment early: this is its bar 1) */
   if (rc_state == RQ_COUNT) {
     if (rc_count) rc_count--;
     if (!rc_count) { rc_state = RQ_REC; rc_done = 0; if (RCS.mode == RM_CLEAN) rc_clear_part(&S.L[rc_layer], rc_bars); }
@@ -358,14 +371,26 @@ static void rc_bar_line(int bar)
 /* a key went down on the layer being recorded */
 static void rc_note_on(int li, int note, int vel)
 {
-  if (rc_state != RQ_REC || li != rc_layer || note < 0 || note > 127) return;
+  if (li != rc_layer || note < 0 || note > 127) return;
+  if (rc_state == RQ_COUNT && rc_count == 1) {           /* the count-in's last eighth: beat 1 played a hair early (3 Dec) */
+    double hp = rc_pos_heard(), inbar = hp - g_bl * (double)(int64_t)(hp / g_bl);
+    if (inbar >= g_bl * 0.875) {
+      rc_state = RQ_REC; rc_early = 1; rc_early_at = hp - inbar + g_bl;
+      if (RCS.mode == RM_CLEAN) rc_clear_part(&S.L[rc_layer], rc_bars);
+      rc_publish();
+    }
+  }
+  if (rc_state != RQ_REC) return;
   of_layer *ly = &S.L[li];
   int spb = ly_spb(ly), L = rc_bars * spb;
-  double pos = rc_pos() * spb / g_bl;                    /* (in the layer's own steps) */
+  double pos = rc_pos_heard() * spb / g_bl;              /* (in the layer's own steps, where it was heard) */
   static const int G[3] = { 1, 2, 4 };
   int g = spb == g_bl ? G[RCS.quant % 3] : 1;            /* (another grid: its own steps) */
   int q = (int)((pos + g * 0.5) / g) * g;
-  int idx = ((q % L) + L) % L, now = (int)pos % L;
+  int now = (int)(rc_pos() * spb / g_bl) % L;            /* the playhead itself */
+  if (rc_early) q = (int)(rc_early_at * spb / g_bl + 0.5);   /* (early: on the bar line it was meant for) */
+  int idx = ((q % L) + L) % L;
+  int ahead = ((idx - now) % L + L) % L;                 /* ahead of the playhead (not behind it, as a heard note may be) */
   of_step *st = &ly->part[idx];
   if (RCS.mode == RM_REPLACE && !(rc_repl[idx >> 5] & (1u << (idx & 31)))) { st->n = 0; rc_repl[idx >> 5] |= 1u << (idx & 31); }
   int old = st->n, have = 0;
@@ -376,7 +401,7 @@ static void rc_note_on(int li, int note, int vel)
     if (!old) st->len = 3;
   }
   st->hand = 1;                                          /* the composer leaves it alone */
-  if (idx != now && !have) rc_new[idx] = (uint8_t)(old + 1);   /* ahead of the playhead: heard live, not again this pass */
+  if (ahead > 0 && ahead <= L / 2 && !have) rc_new[idx] = (uint8_t)(old + 1);   /* ahead of the playhead: heard live, not again this pass */
   rc_held_step[note] = (int16_t)idx; rc_held_t0[note] = pos;
 }
 
@@ -384,7 +409,7 @@ static void rc_note_off(int li, int note)
 {
   if (li != rc_layer || note < 0 || note > 127 || rc_held_step[note] < 0) return;
   of_step *st = &S.L[li].part[rc_held_step[note]];
-  double d = rc_pos() * ly_spb(&S.L[li]) / g_bl - rc_held_t0[note]; if (d < 0) d += (double)OF_CYCLE * ly_spb(&S.L[li]) / g_bl;
+  double d = rc_pos_heard() * ly_spb(&S.L[li]) / g_bl - rc_held_t0[note]; if (d < 0) d += (double)OF_CYCLE * ly_spb(&S.L[li]) / g_bl;
   int lq = (int)(d * 4.0 + 0.5) - 1; if (lq < 1) lq = 1; if (lq > 255) lq = 255;
   if (lq > st->len || st->n <= 1) st->len = (uint8_t)lq;
   rc_held_step[note] = -1;
@@ -660,6 +685,10 @@ static void apply_cmd(const of_cmdmsg *m)
   int li = m->layer % OF_LAYERS;
   of_layer *ly = &S.L[li];
   ud_before(m);                                          /* UNDO: the session as it was, before this changes it */
+  {                                                      /* REC: how long ago you heard what you played to (3 Dec) */
+    int32_t lag = m->hk ? (int32_t)((uint32_t)vibe_frames() - m->heard) : vibe_latency_out();
+    rc_lag = lag >= 0 && lag <= (int32_t)(SR * 0.25f) ? lag : (vibe_latency_out() > 0 ? vibe_latency_out() : 0);   /* (a stale or odd one: the output's latency) */
+  }
   switch (m->type) {
   case C_UNDO: ud_cmd(m->a); break;
   case C_NOTE_ON:

@@ -920,7 +920,15 @@ static void tz_tap(int x, int y)
     }
   }
 }
-void vibe_on_event(const vibe_event *e)
+static void vibe_on_event_(const vibe_event *e);
+void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was heard as it was touched – REC puts a note there) */
+{
+  uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
+  if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
+  vibe_on_event_(e);
+  cmd_heard = h0; cmd_hk = k0;                           /* (an event made inside another keeps the outer one's) */
+}
+static void vibe_on_event_(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
   if (e->type == VIBE_EV_ENCODER && u_toast_knob >= 0 && e->id == u_toast_knob) { u_toast_until = 0; u_toast_knob = -1; }   /* (the hint done) */

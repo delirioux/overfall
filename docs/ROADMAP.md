@@ -234,6 +234,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   (BRIGHT, SYNC, VOWEL, WOBBLE, DIGI, PPG, DIST, METAL…) at 0.15; a style's own named sounds as they are
   – STEP BY STEP too: a track's sound picked so (it took the list's first), and turning SOUND shows the warm ones first
   – SURPRISE picks the same way (it picked evenly); ADD's KEYS now on E PIANO (was PPG KEYS), ARPEGGIO on HARP (was DIGI PLUCK)
+- [x] 3 Dec: REC timing – a note is placed where it was HEARD (vibe_event_heard; else the output's latency), the count-in's
+  last eighth counts as beat 1, and REC starting the band counts in a full bar (its first bar line ended the count-in)
 - [x] 3 Dec: phases in turns, not growing seconds (after minutes to hours a float can't step 1/SR, the movement stops or
   jumps): REELTAPE wow (per track), flutter, choir drift, the tape's seconds capped at 4096 s; WAVE's LFO; PHYS flute vibrato
   (wrap at 2 s), scratch strokes, vibraphone fans, strike time (stops at 1 s); TRACKER's arp clock (wraps at 1.2 s).
