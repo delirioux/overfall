@@ -315,13 +315,13 @@ static void sp_set(int l, int what, float v);
 static void set_pump(int li, float v);
 static void set_energy(int li, float v);
 static int lv_fade;
-static void daw_name(int j, const char *pre, const char *ln, const char *post, const char *npost)   /* id pre+N+post, name "Lane N"+npost */
+static void daw_name(int j, const char *pre, const char *ln, const char *post, const char *npost)   /* id pre+N+post, name "Track N"+npost */
 {
   char *s = daw_id[j], *n = daw_nm[j]; int k = 0;
   for (const char *q = pre; *q; q++) s[k++] = *q;
   for (const char *q = ln; *q; q++) s[k++] = *q;
   for (const char *q = post; *q; q++) s[k++] = *q; s[k] = 0;
-  k = 0; for (const char *q = "Lane "; *q; q++) n[k++] = *q;
+  k = 0; for (const char *q = "Track "; *q; q++) n[k++] = *q;
   for (const char *q = ln; *q; q++) n[k++] = *q;
   for (const char *q = npost; *q; q++) n[k++] = *q; n[k] = 0;
 }
@@ -338,7 +338,7 @@ static void daw_init(void)
     daw_list[j] = (vibe_param){ daw_id[j], daw_nm[j], w == 1 ? -1.0f : 0.0f, 1.0f, w == 0 ? 0.8f : 0.0f, "", w >= 2 ? 2 : 0, w >= 2 ? ONOFF : 0 };
     daw_grp[j] = G[w];
   }
-  daw_list[DAW_MIX - 1] = (vibe_param){ "mix_select", "Lane", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
+  daw_list[DAW_MIX - 1] = (vibe_param){ "mix_select", "Track", 1.0f, (float)OF_LAYERS, 1.0f, "", OF_LAYERS, LN };
   daw_grp[DAW_MIX - 1] = "MIX \xc2\xb7 TRACK";
   /* the lanes' place, sends, pump, energy */
   static const char *const LP[DAW_LW] = { "space_", "space_", "space_", "space_", "space_", "space_", "space_", "send_", "send_", "lane_", "lane_" };
