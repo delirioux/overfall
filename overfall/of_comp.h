@@ -1674,6 +1674,25 @@ static const char *const AMB_SOUNDS[] = { "HALO PAD", "DEEP DRONE", "CLOUD PAD",
 static int amb_sound(int i) { for (int k = 0; AMB_SOUNDS[k]; k++) if (!strcmp(PRESET[i].name, AMB_SOUNDS[k])) return 1; return 0; }
 /* a sound for lane li's role – not one a lane before it already has (two lanes, two sounds; a kit may be shared) */
 static int pick_used(int i, int li) { for (int j = 0; j < li; j++) if (S.L[j].role && S.L[j].role != R_DRUMS && S.L[j].role != R_PERC && S.L[j].preset == i) return 1; return 0; }
+static int nm_has(const char *s, const char *w)        /* (no strstr here: the word w in s) */
+{
+  for (; *s; s++) { const char *a = s, *b = w; while (*a && *b && *a == *b) { a++; b++; } if (!*b) return 1; }
+  return 0;
+}
+/* (3 Dec) warm before harsh, by a large factor: a warm sound six times as likely as another, a harsh one far less */
+static float snd_warmth(int i)
+{
+  static const char *const WARM[] = { "WARM", "SOFT", "ROUND", "SUB ", "DEEP", "HALO", "CLOUD", "AIR", "CHOIR", "BREATH", "PIANO",
+    "NYLON", "HARP", "MARIMBA", "VIBES", "KALIMBA", "FLUTE", "ORGAN", "STRING", "DRIFT", "MALLET", "CELESTA", "CLEAN GUITAR",
+    "SWEEP PAD", "LOUNGE", "FEATHER", "BRUSHES", "SESSION", "LO-FI", "PICK BASS", "CS BRASS", "REEL", 0 };
+  static const char *const HARSH[] = { "BRIGHT", "SYNC", "VOWEL", "WOBBLE", "DIRTY", "DIGI", "PPG", "GLASS STAB", "GLASS DUST",
+    "DIST", "LEAD GUITAR", "SQUARE", "FM BRASS", "METAL", "SCRATCH", "POLY STAB", 0 };
+  if (i < 0 || i >= N_PRESET) return 1.0f;
+  const char *nm = PRESET[i].name;
+  for (int k = 0; HARSH[k]; k++) if (nm_has(nm, HARSH[k])) return 0.15f;
+  for (int k = 0; WARM[k]; k++) if (nm_has(nm, WARM[k])) return 6.0f;
+  return 1.0f;
+}
 static int pick_preset(int role, uint32_t *r, int li)
 {
   int cand[N_PRESET], n = 0, kit = role == R_DRUMS || role == R_PERC;
@@ -1681,7 +1700,11 @@ static int pick_preset(int role, uint32_t *r, int li)
     if (amb()) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && amb_sound(i) && !snd_bell(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
     if (!n) for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB(role)) && !(PRESET[i].roles & (RB_INIT | RB_STYLE)) && !snd_bell(i) && (pass || kit || !pick_used(i, li))) cand[n++] = i;
   }
-  return n ? cand[of_ri(r, n)] : 0;
+  if (!n) return 0;
+  float tot = 0.0f; for (int k = 0; k < n; k++) tot += snd_warmth(cand[k]);
+  float x = of_rf(r) * tot;
+  for (int k = 0; k < n; k++) { x -= snd_warmth(cand[k]); if (x <= 0.0f) return cand[k]; }
+  return cand[n - 1];
 }
 
 static void layer_setup(int li, int role, uint32_t *r, const float *base)
