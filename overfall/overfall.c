@@ -1736,6 +1736,11 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       else v->active = 0;
     }
     me_clock += m;                                       /* REELTAPE's motor */
+    for (int l = 0; l < OF_LAYERS; l++) {                /* its wow, each track's phases (3 Dec) */
+      float *w = me_wow[l];
+      w[0] += m * 0.55f / SR; if (w[0] >= 1.0f) w[0] -= 1.0f;
+      w[1] += m * 0.23f / SR; if (w[1] >= 1.0f) w[1] -= 1.0f;
+    }
     for (int i = 0; i < OF_DVOICES; i++) {
       of_dvoice *d = &DV[i];
       if (!d->active) continue;

@@ -179,7 +179,7 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
     int at = (int)(v->am_t * 50.0f);                      /* 50 ticks a second, as a tracker */
     semi += ARP[ly->am_arp % 5][ly->am_arp == 4 ? at % 2 : at % 3];
   }
-  v->am_t += m / SR;
+  v->am_t += m / SR; if (v->am_t >= 1.2f) v->am_t -= 1.2f;   /* (60 ticks: the arp's 2 and 3 steps come round the same – no growing seconds, 3 Dec) */
   if (v->am_sl != 0.0f) v->am_sl *= vd_coef(0.02f + ly->am_slide * 0.5f, SR / m);
   if (semi != 0.0f) step *= vd_exp2(semi / 12.0f);
   int pp = ly->am_pp && (p->mode == SM_PLAY || p->mode == SM_MULTI);

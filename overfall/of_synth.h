@@ -295,6 +295,7 @@ static float SR = 48000.0f;
 static float lay_pmul[OF_LAYERS], lay_at[OF_LAYERS];
 static float sec_bright, sec_bright_t;  /* the song form's colour (a build's sweep, a darker intro…), added to every layer's brightness;
                                            gliding to its target over a few seconds (23 Nov: subtle) */
+static float me_wow[OF_LAYERS][2];       /* REELTAPE: the motor's wow, two phases in turns per track (3 Dec: no growing seconds) */
 static double me_clock;                 /* REELTAPE: samples played (one motor drives every tape: its wow is shared) */
 /* GLIDE (25 Nov) for FM, WAVE, PHYS: the voice's pitch on its way to the note, over m samples (analog: its own) */
 static inline void v_glide(of_voice *v, int m)

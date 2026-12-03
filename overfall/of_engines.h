@@ -209,7 +209,7 @@ static void pm_on(of_voice *v, int vi, const pm_patch *p)
       if (!v->nz.s) v->nz.s = 0x9E3779B9u;
       f = 2960.0f * vd_exp2(((float)v->note - 84.0f) / 48.0f) * (1.0f + vd_noise_next(&v->nz) * 0.03f);   /* (any note: a strap of bells; the pitch only leans) */
       v->pm_lp = 0.0f; v->pm_lp2 = 0.0f;                 /* (the pellets: when the next one hits, how loud the hit is now) */
-    }
+    } else v->pm_lp = 0.0f;                              /* (the fans' phase: from the strike, as pm_t was) */
     for (int k = 0; k < 4; k++) {
       float fk = f * MODE_RATIO[t][k] * (k ? 1.0f + p->detune * 0.01f * k : 1.0f);
       v->md[k][0] = v->md[k][1] = 0.0f;
@@ -271,7 +271,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
     } else if (p->type == PM_SCRATCH) {
       /* a scratch: a held "aah" on the record, the hand moving it back and forth (decay: the strokes a second), the fader
          cutting it (body: how often), the needle's dust (hard) */
-      float rate = 1.5f + p->decay * 1.5f, ph = v->pm_t * rate;
+      float rate = 1.5f + p->decay * 1.5f, ph = v->md[3][1];   /* (its own phase in strokes, 0..64: no growing seconds – 3 Dec) */
       float spd = vd_sin(ph);                            /* the record's speed: forward, back */
       float as = vd_absf(spd);
       float fi = pf * (0.15f + 1.85f * as);              /* faster: higher */
@@ -285,7 +285,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
       if (p->body > 0.05f) { float fp = ph * (1.0f + 3.0f * p->body); fp -= (int)fp; cut = fp < 0.5f ? 1.0f : 0.0f; }   /* the fader */
       v->md[2][0] += (cut - v->md[2][0]) * 0.02f;        /* (no click) */
       y = v->md[1][1] * vd_sqrt(as) * v->md[2][0] * 2.2f;
-      v->pm_t += 1.0f / SR; if (v->pm_t > 1000.0f) v->pm_t -= 1000.0f;
+      v->md[3][1] += rate / SR; if (v->md[3][1] >= 64.0f) v->md[3][1] -= 64.0f;
       if (v->amp.stage == 3 && a < 0.0005f) { v->active = 0; return; }
     } else if (p->type == PM_BLOWN) {
       /* a flute: breath into a jet, the jet onto the bore's reflection (STK's model, in short) */
@@ -294,7 +294,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
       float jl = len * 0.32f; if (jl > 500.0f) jl = 500.0f;
       float breath = a * (0.75f + 0.2f * v->vel) * (1.0f + vib * 0.08f * vd_sin(v->pm_t * 5.0f));
       breath *= 1.0f + vd_noise_next(&v->nz) * (0.02f + 0.12f * p->hard);
-      v->pm_t += 1.0f / SR; if (v->pm_t > 1000.0f) v->pm_t -= 1000.0f;
+      v->pm_t += 1.0f / SR; if (v->pm_t >= 2.0f) v->pm_t -= 2.0f;   /* (ten turns of the 5 Hz vibrato: 1/SR steps stay exact – 3 Dec) */
       int bw = v->pm_w % 1536, jw0 = v->pm_w % 512;
       float rb = (float)bw - len; while (rb < 0.0f) rb += 1536.0f;
       int b0 = (int)rb; float bf = rb - b0; int b1 = b0 + 1 >= 1536 ? 0 : b0 + 1;
@@ -329,13 +329,14 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
         x = v->pm_t == 0.0f ? 1.0f : 0.0f;               /* the strike */
         if (v->pm_t < 0.002f) x += vd_noise_next(&v->nz) * p->hard * 0.3f;
       }
-      v->pm_t += 1.0f / SR;
+      if (v->pm_t < 1.0f) v->pm_t += 1.0f / SR;          /* (the strike and the shake: only the first 100 ms count – 3 Dec) */
       for (int k = 0; k < 4; k++) {
         float s = v->mc[k][0] * v->md[k][0] + v->mc[k][1] * v->md[k][1] + x;
         v->md[k][1] = v->md[k][0]; v->md[k][0] = s;
         y += s * v->mg[k] * 4.0f;
       }
-      if (vib > 0.0f) y *= 1.0f - vib * 0.4f * (0.5f + 0.5f * vd_sin(v->pm_t * 5.5f));   /* the vibraphone's fans */
+      if (p->type != PM_SLEIGH) { v->pm_lp += 5.5f / SR; if (v->pm_lp >= 1.0f) v->pm_lp -= 1.0f; }   /* the fans' own phase (3 Dec) */
+      if (vib > 0.0f) y *= 1.0f - vib * 0.4f * (0.5f + 0.5f * vd_sin(v->pm_lp));   /* the vibraphone's fans */
       if (v->amp.stage == 3 && a < 0.0005f) { v->active = 0; return; }
     }
     out[i] += y * a * v->vel * 0.5f;
@@ -429,8 +430,8 @@ static void wt_render(of_voice *v, const wt_patch *p, const float *feel, float *
     v_glide(v, m);
     float pf = v->freq * lay_pmul[v->layer];
     int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
-    v->pm_t += m / SR;
-    float lfo = vd_sin(v->pm_t * p->lfo_rate);
+    v->pm_t += m * p->lfo_rate / SR; if (v->pm_t >= 1.0f || v->pm_t < 0.0f) { v->pm_t -= (float)(int)v->pm_t; if (v->pm_t < 0.0f) v->pm_t += 1.0f; }   /* the LFO's phase in turns (3 Dec) */
+    float lfo = vd_sin(v->pm_t);
     float pos = vd_clamp(p->pos + p->pos_env * v->fenv.level + p->lfo_pos * lfo, 0.0f, 1.0f) * (WT_F - 1);
     int f0 = (int)pos; if (f0 > WT_F - 2) f0 = WT_F - 2; float ff = pos - f0;
     const float *wa = wt_tab[p->table % WT_T][f0][lvl], *wb = wt_tab[p->table % WT_T][f0 + 1][lvl];
@@ -483,7 +484,10 @@ static void me_on(of_voice *v, const me_patch *p)
   float u1 = (float)(h & 1023) / 1023.0f - 0.5f, u2 = (float)((h >> 10) & 1023) / 1023.0f - 0.5f;
   v->mg[0] = vd_exp2(u1 * 8.0f * spread / 1200.0f);      /* up to +-4 cents (+-5 worn) */
   v->mg[1] = vd_exp2(u2 * 0.5f * spread);                /* up to +-1.5 dB */
-  v->pm_lp = (float)(h >> 20 & 255) / 255.0f;            /* its flutter's phase */
+  { float fp = pos * 7.3f, cp = pos * 0.21f;             /* flutter and choir drift: their own phases in turns, from where the tape is (3 Dec) */
+    v->pm_lp = (float)(h >> 20 & 255) / 255.0f + (fp - (float)(int)fp);   /* its flutter's phase */
+    if (v->pm_lp >= 1.0f) v->pm_lp -= 1.0f;
+    v->md[1][0] = cp - (float)(int)cp; }
   v->md[0][0] = 0.0f;                                    /* the head bump's state */
 }
 
@@ -500,7 +504,9 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
   float vel = p->vel ? v->vel : 0.8f;
   for (int s0 = 0; s0 < n; s0 += OF_SUB) {
     int m = n - s0 < OF_SUB ? n - s0 : OF_SUB;
-    v->pm_t += m / SR;
+    if (v->pm_t < 4096.0f) v->pm_t += m / SR;           /* (the tape's seconds: past an hour nothing reads them closely – 3 Dec) */
+    v->pm_lp += m * 7.3f / SR; if (v->pm_lp >= 1.0f) v->pm_lp -= 1.0f;   /* flutter */
+    v->md[1][0] += m * 0.21f / SR; if (v->md[1][0] >= 1.0f) v->md[1][0] -= 1.0f;   /* the choir's drift */
     if (p->length > 0.05f && v->pm_t > p->length && v->amp.stage && v->amp.stage != 3) {   /* the tape ran out */
       vd_env_set(&v->amp, 0.01f, 0.2f, 1.0f, 0.06f, SR); vd_env_gate(&v->amp, 0);
     }
@@ -511,14 +517,14 @@ static void me_render(of_voice *v, const me_patch *p, const float *feel, float *
     }
     /* wow: one motor for every tape (shared, slow); flutter: each tape its own (fast); the pinch roller grabbing:
        the note comes in a little flat and settles */
-    float tm = (float)(me_clock / SR);
-    float wow = 0.0065f * vd_sin(tm * 0.55f + v->layer * 0.13f) + 0.0025f * vd_sin(tm * 0.23f);
-    float flut = 0.0018f * vd_sin(v->pm_t * 7.3f + v->pm_lp);
+    const float *ww = me_wow[v->layer % OF_LAYERS];      /* (the motor's phases in turns, per track: overfall.c – 3 Dec) */
+    float wow = 0.0065f * vd_sin(ww[0] + v->layer * 0.13f) + 0.0025f * vd_sin(ww[1]);
+    float flut = 0.0018f * vd_sin(v->pm_lp);
     float grab = -0.010f * (0.4f + age) * vd_exp2(-v->pm_t / 0.035f * 1.4427f);
     float pf = v->freq * lay_pmul[v->layer] * v->mg[0] * (1.0f + wobble * (wow + flut) + grab);
     int lvl = pf * 64.0f < SR * 0.45f ? 0 : pf * 16.0f < SR * 0.45f ? 1 : 2;
     float fx = FRAME[t] * (WT_F - 1);
-    if (t == ME_CHOIR) fx += 0.4f * vd_sin(v->pm_t * 0.21f);            /* the voices drift between a and o */
+    if (t == ME_CHOIR) fx += 0.4f * vd_sin(v->md[1][0]);            /* the voices drift between a and o */
     int f0 = (int)fx; if (f0 > WT_F - 2) f0 = WT_F - 2; if (f0 < 0) f0 = 0; float ff = fx - f0;
     const float *wa = wt_tab[TAB[t]][f0][lvl], *wb = wt_tab[TAB[t]][f0 + 1][lvl];
     float d = vd_exp2(DET[t] / 1200.0f);
