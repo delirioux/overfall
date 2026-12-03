@@ -1,6 +1,6 @@
 # Test plan: 0.5 to 1.0
 
-Master's test program, one version at a time. Each version is a few sessions of steps to follow, in the Playground
+The test program, one version at a time. Each version is a few sessions of steps to follow, in the Playground
 (play.thefirmwarehub.com) and in the plugin unless a step says otherwise. A version is done when every box is ticked and
 what it found is fixed; then it gets its tag.
 
