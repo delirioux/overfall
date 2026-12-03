@@ -61,11 +61,15 @@ def one(seed, secs):
         a, b = A[k], B[k]
         if len(a) != len(b): diff.append(f'{k}: {len(a)} vs {len(b)} bytes'); continue
         if k.endswith('song') and start is not None:
-            a = bytearray(a)
-            a[HEAD + 0:HEAD + LANES] = start[PAT_L:PAT_L + LANES]                     # the lanes: the start pattern's
-            a[HEAD + LANES:HEAD + LANES + HARM - 4] = start[4:4 + HARM - 4]           # its chords (not its tempo)
-            skip = lambda i: 20 <= i < 36 or HEAD + LANES + HARM - 4 <= i < HEAD + SES   # the head's summary; the tempo (a pattern of
-                                                                                        # another composition brings its own), the form and colour
+            # (3 Dec, patterns keep only what plays): a track's sound, mix, FEEL, ARP / GATE stay the track's, what plays
+            # comes from the start pattern – so each byte of the tracks and chords is either as saved or the pattern's
+            p = bytearray(a)
+            p[HEAD + 0:HEAD + LANES] = start[PAT_L:PAT_L + LANES]                     # the tracks: the start pattern's
+            p[HEAD + LANES:HEAD + LANES + HARM - 4] = start[4:4 + HARM - 4]           # its chords (not its tempo)
+            orig = a; a = bytes(p)
+            skip = lambda i: 20 <= i < 36 or HEAD + LANES + HARM - 4 <= i < HEAD + SES or (HEAD <= i < HEAD + LANES + HARM - 4 and b[i] == orig[i])
+                                                                                        # the head's summary; the tempo (a pattern of another
+                                                                                        # composition brings its own), the form and colour; as saved
         elif k.endswith('song'): skip = lambda i: 32 <= i < 36                         # (the head's save counter)
         elif '/p' in k: skip = lambda i: 28 <= i < 32                                  # (a pattern's tempo)
         else: skip = lambda i: False
