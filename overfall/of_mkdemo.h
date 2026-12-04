@@ -286,6 +286,9 @@ static void mk_tick(void)
   n++;
 }
 #elif defined(OF_TRAPCHK)
+#ifndef OF_TRAPCHK_ST
+#define OF_TRAPCHK_ST ST_TRAP                       /* (the style to check: of_mkdemo_on.h may set another) */
+#endif
 /* TRAP's check (4 Dec): the TRAP style built; per bar the drums (K kick, C clap, h hat, a roll's hits as its count,
  * o open hat, S snare, r rim) and the 808 (the note where it starts, '-' held) – at DENSITY 0.1 and 0.9 */
 static void mk_after(uint16_t *fb) { (void)fb; }
@@ -321,13 +324,15 @@ static void mk_tick(void)
   uint64_t now = vibe_frames();
   if (n < 0) { n = 0; at = now + (uint64_t)SR; return; }
   if (n > 4 || now < at) return;
-  if (n == 0) { wz_from_style(ST_TRAP); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
+  if (n == 0) { wz_from_style(OF_TRAPCHK_ST); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
   else if (n == 1 || n == 3) {
     float dn = n == 1 ? 0.1f : 0.9f;
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { S.L[i].feel[F_DENSITY] = dn; S.L[i].feel[F_COMPLEX] = dn; for (int s = 0; s < RT_STEPS_MAX; s++) S.L[i].part[s].hand = 0; gen_layer(i); }
     for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_BASS) { for (int s = 0; s < RT_STEPS_MAX; s++) S.L[i].part[s].hand = 0; gen_layer(i); }
     at = now + (uint64_t)(SR * 0.2f);
-  } else { tc_dump(n == 2 ? "TRAP LO" : "TRAP HI"); { char t[60] = "TRAP BPM "; vg_itoa((int)S.h.bpm, t + 9); vibe_log(t); } at = now + (uint64_t)(SR * 0.2f); }
+  } else { tc_dump(n == 2 ? "TRAP LO" : "TRAP HI"); { char t[60] = "TRAP BPM "; vg_itoa((int)S.h.bpm, t + 9); vibe_log(t); }
+      for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) { char t[80] = "TRAP SND "; int k = 9; const char *q; for (q = ROLE_NAME[S.L[i].role]; *q; q++) { t[k++] = *q; } t[k++] = ' ';
+        const char *nm = snd_ok(S.L[i].preset) ? snd_name(S.L[i].preset) : "(PACK)"; for (q = nm; *q && k < 78; q++) t[k++] = *q; t[k] = 0; vibe_log(t); } at = now + (uint64_t)(SR * 0.2f); }
   n++;
 }
 #elif defined(OF_FKCHK)

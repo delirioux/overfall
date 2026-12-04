@@ -144,6 +144,11 @@ static const of_sty STY[ST_COUNT] = {
   { 140, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_HARMMINOR), FORM_POP, 0, DS_TRAP, BS_808, 0, 0.60f, 0.55f, 0.45f, 0.40f,
     { { R_DRUMS, "TRAP KIT", 0 }, { R_BASS, "808 BASS", 0 }, { R_PAD, "WARM PAD", 0 },
       { R_CHORDS, "E PIANO", 0 }, { R_PLUCK, "KALIMBA", 0 }, { R_LEAD, "SOFT LEAD", 0 } } },
+  /* MELODIC EDM (4 Dec): slow and heavy at 90 (a stomp on every beat), minor and wistful – a pan flute's melody, a grand
+     piano, a supersaw pad that pumps hard, a pluck, a sub; intro, build and drop */
+  { 90, 0.0f, S3(S_AEOLIAN, S_AEOLIAN, S_HARMMINOR), FORM_CLUB, 0, DS_FOUR, BS_SUSTAIN, 0, 0.70f, 0.50f, 0.35f, 0.55f,
+    { { R_DRUMS, "CLUB KIT", 0 }, { R_BASS, "SUB BASS", 0 }, { R_CHORDS, "GRAND PIANO", 0 },
+      { R_PAD, "TRANCE ANTHEM", 0 }, { R_LEAD, "PAN FLUTE", 0 }, { R_PLUCK, "PLUCK", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -195,6 +200,11 @@ static void comp_tmpl(uint32_t seed)
       of_layer *ly = &S.L[i]; ly->pump = 0.0f;
       if (role == R_BASS) { ly->rev = 0.0f; ly->dly = 0.0f; ly->width = 0.0f; ly->level *= 0.75f; }   /* (the 808 carries the low end: 2.5 dB of room) */
       else if (role != R_DRUMS && ly->rev < 0.30f) ly->rev = 0.30f;
+    }
+    if (t.style == ST_MELODIC) {                           /* MELODIC EDM: the pad pumps hard, the melody and the piano in a big room */
+      of_layer *ly = &S.L[i];
+      if (role == R_PAD) { if (ly->pump < 0.55f) ly->pump = 0.55f; if (ly->width < 0.7f) ly->width = 0.7f; }
+      else if (role == R_LEAD || role == R_CHORDS || role == R_PLUCK) { if (ly->rev < 0.35f) ly->rev = 0.35f; if (role == R_LEAD && ly->dly < 0.20f) ly->dly = 0.20f; }
     }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;

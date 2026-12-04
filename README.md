@@ -31,7 +31,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Sound engines:** analog, FM, drums, PHYS, WAVE, GRAIN, REELTAPE and samples
 - **Sounds:** the built-in ones plus 222 made ones, two LFOs per track, and the Overfall Pack (piano, brass, strings, winds, drum kits)
 - **Drums:** synthesised kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES and METAL KIT
-- **Styles:** over twenty, from house and trance to jazz, bossa nova, nu-metal and trap
+- **Styles:** over twenty, from house and trance to jazz, bossa nova, nu-metal, trap and melodic EDM
 - **Beyond 4/4:** 3/4, 6/8, 12/8, 5/4, 7/8 and odd groupings (5/8 as 2+3 or 3+2, 8/8 as 3+3+2 or 3+2+3, 7/8 three ways), triplet and quintuplet grids
 - **Siren Space:** every track a place around you, on speakers and headphones
 - **The mix:** a stereo hall reverb, a tempo delay, PUMP as a sidechain, a glue compressor and a limiter on the master
