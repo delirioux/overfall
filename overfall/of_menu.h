@@ -387,10 +387,12 @@ static void draw_menu_sections(void)
   int tx = 12 + vg_text("MENU", 12, 31, VG_BOLD, FOAM, VG_LEFT) + 12;
   of_text_fit("DATA: choose  PUSH: open  RETURN: back", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 472 - tx);
   vg_rect(4, 46, 472, 234, PANEL);
-  int y = 50;
+  int y = 50, ns = 0;
+  for (int h = 0; h < M_COUNT; h++) if (MENU_KIND[h] == MI_HEAD && !m_gone(h)) ns++;
+  int rs = ns > 1 ? (228 - 48) / (ns - 1) : 36; if (rs > 36) rs = 36;   /* (4 Dec: all of them in the panel, the last one too – it ran over the F-keys) */
   for (int h = 0; h < M_COUNT; h++) {
     if (MENU_KIND[h] != MI_HEAD || m_gone(h)) continue;
-    int sel = h == m_hsel, rh = sel ? 48 : 36;            /* the one picked opens to say what is in it */
+    int sel = h == m_hsel, rh = sel ? 48 : rs;            /* the one picked opens to say what is in it */
     if (sel) { vg_rect(6, y, 468, rh - 1, PANEL2); vg_rect(6, y, 3, rh - 1, TEAL); }
     vg_text(MENU_LABEL[h], 20, y + 3, OF_SEL(VG_BIG, sel), sel ? FOAM : TEXT2, VG_LEFT);
     if (sel) of_text_fit(sec_what(h), 20, y + 28, VG_SMALL, TEXT2, VG_LEFT, 430);
