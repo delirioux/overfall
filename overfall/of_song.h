@@ -67,6 +67,21 @@ static void song_harmony(void)
   if (!S.h.user) prog_take(SECT_PROG[t]);   /* (yours: every section plays it) */
   int last_chorus = 0;
   if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
+  /* TRUGSCHLUSS (4 Dec): before the last chorus and at the song's end, now and then (more with COMPLEX) the section's last
+     phrase goes V – vi – IV – V: the dominant lands on vi (in minor bVI) instead of home, one more phrase, then home */
+  if (!S.h.user && S.nsec > 1) {
+    int nx = S.sec + 1, before_last = 0, at_end = nx >= S.nsec || (nx == S.nsec - 1 && S.sec_type[nx] == SC_OUTRO);
+    if (nx < S.nsec && S.sec_type[nx] == SC_CHORUS) { before_last = 1; for (int i = nx + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) before_last = 0; }
+    int len = S.h.plen ? S.h.plen : 4;
+    if ((before_last || at_end) && len >= 8 && t != SC_INTRO && t != SC_OUTRO) {
+      float cx = 0.5f; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_CHORDS) { cx = S.L[i].feel[F_COMPLEX]; break; }
+      uint32_t h = (S.seed * 2654435761u) ^ ((uint32_t)(S.sec + 1) * 0x9E3779B9u); h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+      if ((float)(h % 1000u) < 1000.0f * (0.25f + 0.5f * cx)) {
+        static const uint8_t TG[4] = { 4, 5, 3, 4 };      /* V vi IV V (scale degrees: in minor bVI and iv) */
+        for (int k = 0; k < 4; k++) { int b = len - 4 + k; S.h.prog[b] = TG[k]; S.hx[b] = 0; S.hq[b] = (uint8_t)(S.hq[b] & 0xF0); }
+      }
+    }
+  }
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
   for (int i = 0; i < OF_LAYERS; i++) {
     int r = S.L[i].role;
