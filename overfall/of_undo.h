@@ -31,6 +31,9 @@ static inline int ud_ring(int i) { return (ud_base + i) % (UD_N + 1); }
 /* the commands that change the session, and those that change the patterns too */
 static int ud_kind(const of_cmdmsg *m)
 {
+  if (m->type == C_STEP || m->type == C_WRITE || m->type == C_VAR || m->type == C_KEY || m->type == C_SCALE || m->type == C_PROG) {
+    for (int k = 0; k < PT_N; k++) if (PT[k].used) return 2;   /* (CARRY ACROSS does it again in every pattern: they come back too) */
+  }
   switch (m->type) {
   case C_NEW: case C_TMPL: case C_METER: return 2;
   case C_PAT: return m->a == PO_SAVE || m->a == PO_CLEAR || m->a == PO_LEN || m->a == PO_SLOT_PAT || m->a == PO_SLOT_REPS || m->a == PO_TEMPO
@@ -132,6 +135,7 @@ static void ud_restore(int r)
     a_dirty[i] = 1;
   }
   if (UD_BIGF[r]) {
+    ud_was_big = 1;                                      /* (the patterns come back with it: not carried, overfall.c) */
     for (int k = 0; k < PT_N; k++) { int p = UD_PI[r][k]; if (p >= 0) PT[k] = UD_PP[p]; else PT[k].used = 0; }
     SG = UD_SG[r]; memcpy(AU, UD_AU[r], sizeof AU); au_publish();
   }

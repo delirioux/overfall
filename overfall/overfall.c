@@ -661,6 +661,7 @@ static void gx_swap(void)
 }
 
 #include "of_export.h"
+static uint8_t ud_was_big;                               /* UNDO restored the patterns itself (CARRY ACROSS: not carried) */
 #include "of_undo.h"
 
 /* the Leslie (GOSPEL ORGAN): LFO 1 the horn's turn on the pitch, LFO 2 the sound going round – marked, so another
@@ -688,15 +689,201 @@ static void leslie_set(of_layer *ly, int on)
   }
 }
 
+/* ---- CARRY ACROSS (4 Dec): whatever you change in the band – a note, a sound, a setting, the mix, a track added or
+   deleted, the key, the chords, the tempo – is written into every pattern of the groove, so the next pattern (the ARC's
+   next section, the sequence's next slot) never takes it away. Field by field: only what the command changed goes in,
+   each section keeps the rest of its own (its notes, its tracks). A track you add goes in whole (a track of that
+   pattern in its slot moves to a free one); one you delete goes from them all. The commands that make a groove or an
+   arrangement (NEW, STEP BY STEP, ARC, PATTERNS, STYLE, a load) are not carried: they are the arrangement. The
+   pedals' running state, the expression and sustain pedals, PHONES: the moment's, not carried. */
+typedef struct { uint16_t off, size, n; } cy_field;
+static const cy_field CY_LY[] = {
+  { (uint16_t)offsetof(of_layer, role), (uint16_t)sizeof(((const of_layer *)0)->role), 1 },
+  { (uint16_t)offsetof(of_layer, engine), (uint16_t)sizeof(((const of_layer *)0)->engine), 1 },
+  { (uint16_t)offsetof(of_layer, mute), (uint16_t)sizeof(((const of_layer *)0)->mute), 1 },
+  { (uint16_t)offsetof(of_layer, solo), (uint16_t)sizeof(((const of_layer *)0)->solo), 1 },
+  { (uint16_t)offsetof(of_layer, level), (uint16_t)sizeof(((const of_layer *)0)->level), 1 },
+  { (uint16_t)offsetof(of_layer, pan), (uint16_t)sizeof(((const of_layer *)0)->pan), 1 },
+  { (uint16_t)offsetof(of_layer, pump), (uint16_t)sizeof(((const of_layer *)0)->pump), 1 },
+  { (uint16_t)offsetof(of_layer, rev), (uint16_t)sizeof(((const of_layer *)0)->rev), 1 },
+  { (uint16_t)offsetof(of_layer, width), (uint16_t)sizeof(((const of_layer *)0)->width), 1 },
+  { (uint16_t)offsetof(of_layer, dly), (uint16_t)sizeof(((const of_layer *)0)->dly), 1 },
+  { (uint16_t)offsetof(of_layer, feel), (uint16_t)sizeof(((const of_layer *)0)->feel[0]), (uint16_t)(sizeof(((const of_layer *)0)->feel) / sizeof(((const of_layer *)0)->feel[0])) },
+  { (uint16_t)offsetof(of_layer, preset), (uint16_t)sizeof(((const of_layer *)0)->preset), 1 },
+  { (uint16_t)offsetof(of_layer, patch), (uint16_t)sizeof(((const of_layer *)0)->patch), 1 },
+  { (uint16_t)offsetof(of_layer, bars), (uint16_t)sizeof(((const of_layer *)0)->bars), 1 },
+  { (uint16_t)offsetof(of_layer, part), (uint16_t)sizeof(((const of_layer *)0)->part[0]), (uint16_t)(sizeof(((const of_layer *)0)->part) / sizeof(((const of_layer *)0)->part[0])) },
+  { (uint16_t)offsetof(of_layer, seed), (uint16_t)sizeof(((const of_layer *)0)->seed), 1 },
+  { (uint16_t)offsetof(of_layer, au), (uint16_t)sizeof(((const of_layer *)0)->au), 1 },
+  { (uint16_t)offsetof(of_layer, bar0), (uint16_t)sizeof(((const of_layer *)0)->bar0), 1 },
+  { (uint16_t)offsetof(of_layer, smp_src), (uint16_t)sizeof(((const of_layer *)0)->smp_src), 1 },
+  { (uint16_t)offsetof(of_layer, smp), (uint16_t)sizeof(((const of_layer *)0)->smp), 1 },
+  { (uint16_t)offsetof(of_layer, loop_steps), (uint16_t)sizeof(((const of_layer *)0)->loop_steps), 1 },
+  { (uint16_t)offsetof(of_layer, loop_bpm), (uint16_t)sizeof(((const of_layer *)0)->loop_bpm), 1 },
+  { (uint16_t)offsetof(of_layer, feel_t), (uint16_t)sizeof(((const of_layer *)0)->feel_t[0]), (uint16_t)(sizeof(((const of_layer *)0)->feel_t) / sizeof(((const of_layer *)0)->feel_t[0])) },
+  { (uint16_t)offsetof(of_layer, tp_pitch), (uint16_t)sizeof(((const of_layer *)0)->tp_pitch), 1 },
+  { (uint16_t)offsetof(of_layer, tp_keep), (uint16_t)sizeof(((const of_layer *)0)->tp_keep), 1 },
+  { (uint16_t)offsetof(of_layer, tp_speed), (uint16_t)sizeof(((const of_layer *)0)->tp_speed), 1 },
+  { (uint16_t)offsetof(of_layer, tp_rev), (uint16_t)sizeof(((const of_layer *)0)->tp_rev), 1 },
+  { (uint16_t)offsetof(of_layer, tp_chop), (uint16_t)sizeof(((const of_layer *)0)->tp_chop), 1 },
+  { (uint16_t)offsetof(of_layer, tp_cut), (uint16_t)sizeof(((const of_layer *)0)->tp_cut), 1 },
+  { (uint16_t)offsetof(of_layer, tp_res), (uint16_t)sizeof(((const of_layer *)0)->tp_res), 1 },
+  { (uint16_t)offsetof(of_layer, am_bits), (uint16_t)sizeof(((const of_layer *)0)->am_bits), 1 },
+  { (uint16_t)offsetof(of_layer, am_rate), (uint16_t)sizeof(((const of_layer *)0)->am_rate), 1 },
+  { (uint16_t)offsetof(of_layer, am_arp), (uint16_t)sizeof(((const of_layer *)0)->am_arp), 1 },
+  { (uint16_t)offsetof(of_layer, am_slide), (uint16_t)sizeof(((const of_layer *)0)->am_slide), 1 },
+  { (uint16_t)offsetof(of_layer, am_pp), (uint16_t)sizeof(((const of_layer *)0)->am_pp), 1 },
+  { (uint16_t)offsetof(of_layer, am_retrig), (uint16_t)sizeof(((const of_layer *)0)->am_retrig), 1 },
+  { (uint16_t)offsetof(of_layer, sp_az), (uint16_t)sizeof(((const of_layer *)0)->sp_az), 1 },
+  { (uint16_t)offsetof(of_layer, sp_dist), (uint16_t)sizeof(((const of_layer *)0)->sp_dist), 1 },
+  { (uint16_t)offsetof(of_layer, sp_h), (uint16_t)sizeof(((const of_layer *)0)->sp_h), 1 },
+  { (uint16_t)offsetof(of_layer, sp_move), (uint16_t)sizeof(((const of_layer *)0)->sp_move), 1 },
+  { (uint16_t)offsetof(of_layer, sp_bars), (uint16_t)sizeof(((const of_layer *)0)->sp_bars), 1 },
+  { (uint16_t)offsetof(of_layer, sp_depth), (uint16_t)sizeof(((const of_layer *)0)->sp_depth), 1 },
+  { (uint16_t)offsetof(of_layer, board_n), (uint16_t)sizeof(((const of_layer *)0)->board_n), 1 },
+  { (uint16_t)offsetof(of_layer, board), (uint16_t)sizeof(((const of_layer *)0)->board[0]), (uint16_t)(sizeof(((const of_layer *)0)->board) / sizeof(((const of_layer *)0)->board[0])) },
+  { (uint16_t)offsetof(of_layer, oct), (uint16_t)sizeof(((const of_layer *)0)->oct), 1 },
+  { (uint16_t)offsetof(of_layer, var), (uint16_t)sizeof(((const of_layer *)0)->var), 1 },
+  { (uint16_t)offsetof(of_layer, arp_on), (uint16_t)sizeof(((const of_layer *)0)->arp_on), 1 },
+  { (uint16_t)offsetof(of_layer, arp_mode), (uint16_t)sizeof(((const of_layer *)0)->arp_mode), 1 },
+  { (uint16_t)offsetof(of_layer, arp_rate), (uint16_t)sizeof(((const of_layer *)0)->arp_rate), 1 },
+  { (uint16_t)offsetof(of_layer, arp_oct), (uint16_t)sizeof(((const of_layer *)0)->arp_oct), 1 },
+  { (uint16_t)offsetof(of_layer, arp_len), (uint16_t)sizeof(((const of_layer *)0)->arp_len), 1 },
+  { (uint16_t)offsetof(of_layer, gt_on), (uint16_t)sizeof(((const of_layer *)0)->gt_on), 1 },
+  { (uint16_t)offsetof(of_layer, gt_rate), (uint16_t)sizeof(((const of_layer *)0)->gt_rate), 1 },
+  { (uint16_t)offsetof(of_layer, gt_len), (uint16_t)sizeof(((const of_layer *)0)->gt_len), 1 },
+  { (uint16_t)offsetof(of_layer, gt_pat), (uint16_t)sizeof(((const of_layer *)0)->gt_pat), 1 },
+  { (uint16_t)offsetof(of_layer, gt_depth), (uint16_t)sizeof(((const of_layer *)0)->gt_depth), 1 },
+  { (uint16_t)offsetof(of_layer, gt_smooth), (uint16_t)sizeof(((const of_layer *)0)->gt_smooth), 1 },
+  { (uint16_t)offsetof(of_layer, tp_lstart), (uint16_t)sizeof(((const of_layer *)0)->tp_lstart), 1 },
+  { (uint16_t)offsetof(of_layer, tp_llen), (uint16_t)sizeof(((const of_layer *)0)->tp_llen), 1 },
+  { (uint16_t)offsetof(of_layer, lfo), (uint16_t)sizeof(((const of_layer *)0)->lfo[0]), (uint16_t)(sizeof(((const of_layer *)0)->lfo) / sizeof(((const of_layer *)0)->lfo[0])) },
+  { (uint16_t)offsetof(of_layer, swing8), (uint16_t)sizeof(((const of_layer *)0)->swing8), 1 },
+  { (uint16_t)offsetof(of_layer, comp), (uint16_t)sizeof(((const of_layer *)0)->comp), 1 },
+  { (uint16_t)offsetof(of_layer, hum), (uint16_t)sizeof(((const of_layer *)0)->hum), 1 },
+  { (uint16_t)offsetof(of_layer, trim), (uint16_t)sizeof(((const of_layer *)0)->trim), 1 },
+  { (uint16_t)offsetof(of_layer, once), (uint16_t)sizeof(((const of_layer *)0)->once), 1 },
+  { (uint16_t)offsetof(of_layer, rate), (uint16_t)sizeof(((const of_layer *)0)->rate), 1 },
+  { (uint16_t)offsetof(of_layer, xfade), (uint16_t)sizeof(((const of_layer *)0)->xfade), 1 },
+  { (uint16_t)offsetof(of_layer, ans_src), (uint16_t)sizeof(((const of_layer *)0)->ans_src), 1 },
+  { (uint16_t)offsetof(of_layer, ans_mode), (uint16_t)sizeof(((const of_layer *)0)->ans_mode), 1 },
+  { (uint16_t)offsetof(of_layer, ans_when), (uint16_t)sizeof(((const of_layer *)0)->ans_when), 1 },
+  { (uint16_t)offsetof(of_layer, ans_len), (uint16_t)sizeof(((const of_layer *)0)->ans_len), 1 },
+  { (uint16_t)offsetof(of_layer, ans_shift), (uint16_t)sizeof(((const of_layer *)0)->ans_shift), 1 },
+  { (uint16_t)offsetof(of_layer, st_x), (uint16_t)sizeof(((const of_layer *)0)->st_x), 1 },
+  { (uint16_t)offsetof(of_layer, st_grain), (uint16_t)sizeof(((const of_layer *)0)->st_grain), 1 },
+  { (uint16_t)offsetof(of_layer, st_smooth), (uint16_t)sizeof(((const of_layer *)0)->st_smooth), 1 },
+  { (uint16_t)offsetof(of_layer, st_bits), (uint16_t)sizeof(((const of_layer *)0)->st_bits), 1 },
+  { (uint16_t)offsetof(of_layer, voices), (uint16_t)sizeof(((const of_layer *)0)->voices), 1 },
+  { (uint16_t)offsetof(of_layer, pkind), (uint16_t)sizeof(((const of_layer *)0)->pkind), 1 },
+  { (uint16_t)offsetof(of_layer, lglide_b), (uint16_t)sizeof(((const of_layer *)0)->lglide_b), 1 },
+  { (uint16_t)offsetof(of_layer, tie), (uint16_t)sizeof(((const of_layer *)0)->tie), 1 },
+  { (uint16_t)offsetof(of_layer, tie_set), (uint16_t)sizeof(((const of_layer *)0)->tie_set), 1 },
+  { (uint16_t)offsetof(of_layer, byhand), (uint16_t)sizeof(((const of_layer *)0)->byhand), 1 },
+  { (uint16_t)offsetof(of_layer, spare), (uint16_t)sizeof(((const of_layer *)0)->spare[0]), (uint16_t)(sizeof(((const of_layer *)0)->spare) / sizeof(((const of_layer *)0)->spare[0])) },
+};
+static const cy_field CY_H[] = {
+  { (uint16_t)offsetof(of_harmony, root), (uint16_t)sizeof(((const of_harmony *)0)->root), 1 },
+  { (uint16_t)offsetof(of_harmony, scale), (uint16_t)sizeof(((const of_harmony *)0)->scale), 1 },
+  { (uint16_t)offsetof(of_harmony, prog), (uint16_t)sizeof(((const of_harmony *)0)->prog[0]), (uint16_t)(sizeof(((const of_harmony *)0)->prog) / sizeof(((const of_harmony *)0)->prog[0])) },
+  { (uint16_t)offsetof(of_harmony, plen), (uint16_t)sizeof(((const of_harmony *)0)->plen), 1 },
+  { (uint16_t)offsetof(of_harmony, user), (uint16_t)sizeof(((const of_harmony *)0)->user), 1 },
+  { (uint16_t)offsetof(of_harmony, sevenths), (uint16_t)sizeof(((const of_harmony *)0)->sevenths), 1 },
+  { (uint16_t)offsetof(of_harmony, meter1), (uint16_t)sizeof(((const of_harmony *)0)->meter1), 1 },
+  { (uint16_t)offsetof(of_harmony, bpm), (uint16_t)sizeof(((const of_harmony *)0)->bpm), 1 },
+};
+static of_layer cy_before[OF_LAYERS]; static of_harmony cy_hbefore;
+static int cy_wants(const of_cmdmsg *m)
+{
+  switch (m->type) {
+  case C_NEW: case C_TMPL: case C_ARC: case C_PAT: case C_STYLE: case C_SEED_KEY: case C_SEED_PROG: case C_RESEED:
+  case C_SESSION: case C_GX: case C_METER: case C_DEMO_KIT: case C_FORM: case C_NEXTSEC: case C_FREE: case C_COMPOSER:
+  case C_EXPORT: case C_PLAY: case C_RATE: case C_CLK_PULSE: case C_MIDI_RAW: case C_BEND: case C_MOD: case C_AT:
+  case C_EXPR: case C_SUSTAIN: case C_CUE: case C_PREVIEW: case C_WATCH: case C_ALL_OFF: case C_SOUND_OFF: case C_NOTES_OFF:
+  case C_CTL_RESET:
+    return 0;
+  case C_NOTE_ON: case C_NOTE_OFF: case C_TAKE_NOTE: return rc_state == RQ_REC;   /* (a note into REC: a change) */
+  default: return 1;
+  }
+}
+static int cy_differs(const uint8_t *a, const uint8_t *b, const cy_field *f, int k) { a += f->off + k * f->size; b += f->off + k * f->size; for (int j = 0; j < f->size; j++) if (a[j] != b[j]) return 1; return 0; }
+static void cy_put(uint8_t *d, const uint8_t *a, const cy_field *f, int k) { memcpy(d + f->off + k * f->size, a + f->off + k * f->size, f->size); }
+static void cy_whole(of_layer *d, const of_layer *a) { *d = *a; d->pb = 0; d->expr_cut = 0.0f; d->sustain = 0; d->cue = 0; }
+static void cy_carry(int notes)
+{
+  for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *b = &cy_before[i], *a = &S.L[i];
+    if (a->role == R_INPUT || b->role == R_INPUT) continue;
+    int nf = (int)(sizeof CY_LY / sizeof CY_LY[0]), any = 0;
+    for (int f = 0; f < nf && !any; f++) for (int k = 0; k < CY_LY[f].n && !any; k++) any = cy_differs((const uint8_t *)a, (const uint8_t *)b, &CY_LY[f], k);
+    if (!any) continue;
+    for (int p = 0; p < PT_N; p++) {
+      of_pat *pt = &PT[p];
+      if (!pt->used || pt->h.style1 != S.h.style1) continue;   /* (a pattern of another style – THE DEMO's – is another band) */
+      of_layer *d = &pt->L[i];
+      if (d->role == R_INPUT) continue;
+      if (!a->role) { if (b->role && d->role == b->role) memset(d, 0, sizeof *d); continue; }   /* deleted: gone from them all */
+      if (!b->role || b->role != a->role) {              /* added (or another kind now): whole – a track of this pattern in the slot moves */
+        if (d->role && d->role != b->role) {
+          int j = -1; for (int q = 0; q < OF_LAYERS; q++) if (!pt->L[q].role && !S.L[q].role) { j = q; break; }
+          if (j >= 0) pt->L[j] = *d;
+        }
+        cy_whole(d, a); continue;
+      }
+      if (d->role != a->role) continue;                  /* (this pattern hasn't this track: the arrangement's) */
+      for (int f = 0; f < nf; f++) for (int k = 0; k < CY_LY[f].n; k++)
+        if ((notes || CY_LY[f].off != offsetof(of_layer, part)) && cy_differs((const uint8_t *)a, (const uint8_t *)b, &CY_LY[f], k)) cy_put((uint8_t *)d, (const uint8_t *)a, &CY_LY[f], k);
+    }
+  }
+  int nh = (int)(sizeof CY_H / sizeof CY_H[0]);
+  for (int f = 0; f < nh; f++) for (int k = 0; k < CY_H[f].n; k++)
+    if (cy_differs((const uint8_t *)&S.h, (const uint8_t *)&cy_hbefore, &CY_H[f], k))
+      for (int p = 0; p < PT_N; p++) if (PT[p].used && PT[p].h.style1 == S.h.style1) {
+        cy_put((uint8_t *)&PT[p].h, (const uint8_t *)&S.h, &CY_H[f], k);
+        if (CY_H[f].off == offsetof(of_harmony, bpm)) PT[p]._r &= (uint8_t)~PT_TEMPO;   /* (your tempo: theirs too) */
+      }
+}
+static void apply_cmd_(const of_cmdmsg *m);
+/* what changes notes by a rule – EDIT's steps, GENERATE, VARIATION, KEY, SCALE, CHORDS – is done again in every pattern
+   (each section its own notes, the same change); its UNDO keeps the patterns (of_undo.h ud_kind) */
+static int cy_replays(int t) { return t == C_STEP || t == C_WRITE || t == C_VAR || t == C_KEY || t == C_SCALE || t == C_PROG; }
+static int cy_track_cmd(int t) { return t == C_STEP || t == C_WRITE || t == C_VAR; }
+static of_session cy_live;
+static void cy_replay(const of_cmdmsg *m)
+{
+  int li = m->layer % OF_LAYERS, role = cy_before[li].role;
+  cy_live = S;
+  for (int p = 0; p < PT_N; p++) {
+    of_pat *pt = &PT[p];
+    if (!pt->used || pt->h.style1 != S.h.style1) continue;
+    if (cy_track_cmd(m->type) && (!role || pt->L[li].role != role)) continue;   /* (this pattern hasn't the track) */
+    memcpy(S.L, pt->L, sizeof S.L); S.h = pt->h;
+    apply_cmd_(m);
+    memcpy(pt->L, S.L, sizeof pt->L); pt->h = S.h;
+    S = cy_live;
+  }
+}
 static void apply_cmd(const of_cmdmsg *m)
 {
-  int li = m->layer % OF_LAYERS;
-  of_layer *ly = &S.L[li];
+  int cy = 0; for (int p = 0; p < PT_N && !cy; p++) cy = PT[p].used;   /* (no patterns: nothing to carry into) */
+  cy = cy && cy_wants(m);
   ud_before(m);                                          /* UNDO: the session as it was, before this changes it */
   {                                                      /* REC: how long ago you heard what you played to (3 Dec) */
     int32_t lag = m->hk ? (int32_t)((uint32_t)vibe_frames() - m->heard) : vibe_latency_out();
     rc_lag = lag >= 0 && lag <= (int32_t)(SR * 0.25f) ? lag : (vibe_latency_out() > 0 ? vibe_latency_out() : 0);   /* (a stale or odd one: the output's latency) */
   }
+  if (cy) { memcpy(cy_before, S.L, sizeof cy_before); cy_hbefore = S.h; }
+  ud_was_big = 0;
+  apply_cmd_(m);
+  if (!cy) return;
+  if (cy_replays(m->type)) { cy_replay(m); publish_session(); return; }
+  if (m->type == C_UNDO && ud_was_big) return;           /* (the patterns came back with it) */
+  cy_carry(m->type != C_UNDO);                           /* (an UNDO whose patterns are gone: its settings, not its notes) */
+}
+static void apply_cmd_(const of_cmdmsg *m)
+{
+  int li = m->layer % OF_LAYERS;
+  of_layer *ly = &S.L[li];
   switch (m->type) {
   case C_UNDO: ud_cmd(m->a); break;
   case C_NOTE_ON:

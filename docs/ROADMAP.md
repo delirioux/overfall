@@ -234,6 +234,10 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   (BRIGHT, SYNC, VOWEL, WOBBLE, DIGI, PPG, DIST, METAL…) at 0.15; a style's own named sounds as they are
   – STEP BY STEP too: a track's sound picked so (it took the list's first), and turning SOUND shows the warm ones first
   – SURPRISE picks the same way (it picked evenly); ADD's KEYS now on E PIANO (was PPG KEYS), ARPEGGIO on HARP (was DIGI PLUCK)
+- [x] 4 Dec: CARRY ACROSS – whatever you change goes into every pattern of the groove (an added track vanished at the
+  next pattern): field by field after each command (the sound, settings, mix, a track added or deleted, tempo, key);
+  EDIT's steps, GENERATE, VARIATION, KEY, SCALE, CHORDS done again in every pattern (each section's notes stay its own);
+  UNDO takes it back out (those keep the patterns); NEW, STEP BY STEP, ARC, PATTERNS, STYLE, a load: the arrangement
 - [x] 4 Dec: MELODIC EDM – 90 BPM, minor, i bVI bIII bVII, FOUR and SUSTAIN, PAN FLUTE, GRAND PIANO, TRANCE ANTHEM pumping hard, PLUCK, SUB BASS, the club form (intro, build, drop)
 - [x] 4 Dec: TRAP – a ROLL per step (X2 X3 X4 X6: the 1/32 and 1/64 hats; in the step's spare bits, the size stays; EDIT: F2,
   drums knob 2), BEAT TRAP (half time, rolls with DENSITY and COMPLEX, a snare roll into the next), BASS LINE 808 (on the

@@ -285,6 +285,44 @@ static void mk_tick(void)
   else { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) kc_track(i); at = now + (uint64_t)(SR * 0.5f); }
   n++;
 }
+#elif defined(OF_CARRYCHK)
+/* CARRY ACROSS's check (4 Dec): a STEP BY STEP groove with its ARC, playing; a track added, a level, a note set, the key –
+ * then in every pattern? and after another pattern came in, still in the band? */
+static void mk_after(uint16_t *fb) { (void)fb; }
+static int cc_new = -1;
+static void cc_log(const char *what)
+{
+  char t[160]; int k = 0; const char *q; int np = 0, hasn = 0, lv = 0, nt = 0, key = 0;
+  for (int p = 0; p < PT_N; p++) if (PT[p].used) { np++; if (cc_new >= 0 && PT[p].L[cc_new].role == R_LEAD) hasn++;
+    if ((int)(PT[p].L[0].level * 100 + 0.5f) == 33) lv++; if (st_has(&PT[p].L[1].part[3], 78)) nt++; if (PT[p].h.root == S.h.root) key++; }
+  for (q = what; *q; q++) t[k++] = *q;
+  #define CC_N(lbl, v) { for (q = lbl; *q; q++) t[k++] = *q; char nb[12]; vg_itoa(v, nb); for (q = nb; *q; q++) t[k++] = *q; }
+  CC_N(" patterns=", np) CC_N(" withNewTrack=", hasn) CC_N(" level33=", lv) CC_N(" note=", nt) CC_N(" sameKey=", key)
+  CC_N(" | band: newTrack=", cc_new >= 0 && S.L[cc_new].role == R_LEAD) CC_N(" level33=", (int)(S.L[0].level * 100 + 0.5f) == 33)
+  CC_N(" note=", st_has(&S.L[1].part[3], 77)) CC_N(" root=", S.h.root) CC_N(" pattern=", pt_cur) CC_N(" L1role=", S.L[1].role) CC_N(" L1s3n=", S.L[1].part[3].n) CC_N(" L1s3note=", S.L[1].part[3].note[0])
+  t[k] = 0; vibe_log(t);
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at; uint64_t now = vibe_frames();
+  if (n < 0) { n = 0; at = now + (uint64_t)SR; return; }
+  if (n > 8 || now < at) return;
+  if (n == 0) { wz_from_style(ST_MELODIC); wz_form(FORM_POP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 2.0f); }
+  else if (n == 1) { cmd_send(C_PLAY, 0, 1, 0, 0.0f); at = now + (uint64_t)(SR * 1.0f); }
+  else if (n == 2) {
+    for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { cc_new = i; break; }
+    cmd_send(C_LAYER_ADD, (uint8_t)cc_new, R_LEAD, 0, 0.0f);
+    cmd_send(C_LEVEL, 0, 0, 0, 0.33f);
+    cmd_send(C_STEP, 1, 3, SO_ADD, 77.0f);
+    cmd_send(C_KEY, 0, 4, 0, 0.0f);
+    at = now + (uint64_t)(SR * 0.5f);
+  } else if (n == 3) { cc_log("CARRY after the edits:"); at = now + (uint64_t)(SR * 0.1f); }
+  else if (n == 4) { int k = -1; for (int p = 0; p < PT_N; p++) if (PT[p].used && p != pt_cur) { k = p; break; } if (k >= 0) cmd_send(C_PAT, 0, PO_CUE, (uint8_t)k, 0.0f); at = now + (uint64_t)(SR * 4.0f); }
+  else if (n == 5) { cc_log("CARRY another pattern in:"); at = now + (uint64_t)(SR * 0.1f); }
+  else if (n == 6) { cmd_send(C_UNDO, 0, 0, 0, 0.0f); cmd_send(C_UNDO, 0, 0, 0, 0.0f); cmd_send(C_UNDO, 0, 0, 0, 0.0f); cmd_send(C_UNDO, 0, 0, 0, 0.0f); at = now + (uint64_t)(SR * 0.5f); }
+  else if (n == 7) { cc_log("CARRY four UNDOs:"); }
+  n++;
+}
 #elif defined(OF_TRAPCHK)
 #ifndef OF_TRAPCHK_ST
 #define OF_TRAPCHK_ST ST_TRAP                       /* (the style to check: of_mkdemo_on.h may set another) */

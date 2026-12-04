@@ -101,10 +101,12 @@ The top track is the groove itself. Its pages:
 - **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
 - **SAVE (F2 with GROOVE picked):** the band as it is now into a pattern – tap a pad (the taken ones light in their
   colours), or F2 again for the next free one; RETURN: not. A pattern is **what plays**: which tracks, their notes,
-  how long – exactly as you saved it, nothing else ever goes into it. A track's **sound and mix** are the track's own
-  (instrument, its knobs, FEEL, FX, volume, pan, mute, solo, sends): they stay as you set them from pattern to pattern,
-  and a track a pattern hasn't keeps its sound for the next one that has it. An instrument you choose goes into every
-  pattern of the groove's style that has that track – no pattern, no ARC section puts the old one back. (A pattern of another style – THE DEMO's
+  how long. **What you change is carried across:** whatever you change while the groove plays – a note (EDIT, REC), a
+  track added or deleted, an instrument, a setting, FEEL, the mix, GENERATE on a track, the key, the scale, the chords,
+  the tempo – goes into every pattern of the groove at once, so the next pattern or ARC section never takes it away.
+  Each section keeps the rest of its own: a note you add goes into every section's part beside its own notes, a key
+  change moves every section's notes, a volume goes on every section's track. A track you add goes into all of them,
+  one you delete leaves all of them. UNDO takes it back out of them too. (A pattern of another style – THE DEMO's
   fifteen – is another band: it comes as it was saved.) A song: build it up and SAVE after each step, then tap the pads
   in order on CHAIN (F6 on HOME). On PATTERNS, F1 SAVE works the same: a pad, or F1 again for the next free one. Changed and not saved: a dot after P01 in the top bar, and NOT SAVED on the
   GROOVE row (the tracks there are, their notes) – F2 SAVE on its pad keeps it. A playing chain says CHAIN on the GROOVE
