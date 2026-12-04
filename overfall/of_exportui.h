@@ -400,27 +400,30 @@ static void xi_start(const char *path)
 }
 /* the demo, built in (of_demo.h): unpacked at the end of the import buffer, read from there as a file would be */
 #include "of_demo.h"
-#define DEMO_AT (sizeof xi_mem - DEMO_RAW)
-_Static_assert(DEMO_RAW + 2u * sizeof(of_ssfile) <= sizeof xp_mem.imp, "the demo must fit the import buffer");
+#define DZ_MAX (DEMO_RAW > SONG_RAW ? DEMO_RAW : SONG_RAW)
+#define DEMO_AT (sizeof xi_mem - DZ_MAX)
+_Static_assert(DZ_MAX + 2u * sizeof(of_ssfile) <= sizeof xp_mem.imp, "the built-in songs must fit the import buffer");
+static uint32_t dz_raw(void) { return dz_which ? SONG_RAW : DEMO_RAW; }
 static int xi_take(void *d, uint64_t off, int n)       /* as vibe_media_read: from the media, or the demo */
 {
   if (!XI.mem) return vibe_media_read(XI.path, off, d, n);
-  if (off >= DEMO_RAW) return 0;
-  if ((uint64_t)n > DEMO_RAW - off) n = (int)(DEMO_RAW - off);
+  if (off >= dz_raw()) return 0;
+  if ((uint64_t)n > dz_raw() - off) n = (int)(dz_raw() - off);
   memcpy(d, xi_mem + DEMO_AT + off, (size_t)n);
   return n;
 }
 static void demo_go(int a) { (void)a; demo_start(); }
 /* THE DEMO unpacked into the import's memory (tools/mkdemo.py packed it): 1 = whole */
-static int demo_unpack(void)
+static int demo_unpack(void)                           /* (dz_which: THE DEMO or THE OVERFALL SONG) */
 {
+  const uint8_t *Z = dz_which ? SONG_Z : DEMO_Z; const uint32_t ZP = dz_which ? SONG_PACKED : DEMO_PACKED, ZR = dz_raw();
   uint8_t *o = xi_mem + DEMO_AT; uint32_t n = 0, p = 0;
-  while (p < DEMO_PACKED && n < DEMO_RAW) {             /* the packing: tools/mkdemo.py */
-    uint32_t t = DEMO_Z[p++];
-    if (t < 0x80) { for (uint32_t k = 0; k <= t && n < DEMO_RAW; k++) o[n++] = DEMO_Z[p++]; }
-    else { uint32_t l = (t & 0x7F) + 3, off = DEMO_Z[p] | (uint32_t)DEMO_Z[p + 1] << 8; p += 2; if (!off || off > n) break; for (uint32_t k = 0; k < l && n < DEMO_RAW; k++, n++) o[n] = o[n - off]; }
+  while (p < ZP && n < ZR) {                             /* the packing: tools/mkdemo.py */
+    uint32_t t = Z[p++];
+    if (t < 0x80) { for (uint32_t k = 0; k <= t && n < ZR && p < ZP; k++) o[n++] = Z[p++]; }
+    else { if (p + 1 >= ZP) break; uint32_t l = (t & 0x7F) + 3, off = Z[p] | (uint32_t)Z[p + 1] << 8; p += 2; if (!off || off > n) break; for (uint32_t k = 0; k < l && n < ZR; k++, n++) o[n] = o[n - off]; }
   }
-  if (n != DEMO_RAW) return 0;
+  if (n != ZR) return 0;
   memset(&XI, 0, sizeof XI);
   XI.on = 1; XI.mem = 1; XI.stage = 0; xi_data = xi_mem; xi_cap = (uint32_t)DEMO_AT;
   return 1;
@@ -429,9 +432,22 @@ static void demo_start(void)
 {
   if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
   if (gs_hold(demo_go, 0)) return;                       /* (the groove now saved first) */
+  dz_which = 0;
   if (!demo_unpack()) { toast("THE DEMO IS DAMAGED"); return; }
   ss_play_after = 1;
   toast("THE DEMO IS ON ITS WAY ...");
+}
+/* THE OVERFALL SONG (4 Dec): THE DEMO's opening as a whole song of 3:25, built in – it comes in as a groove of yours
+   (change it, save it), playing at once */
+static void song_go(int a) { (void)a; song_start(); }
+static void song_start(void)
+{
+  if (XI.on || xu_busy()) { toast("STILL BUSY"); return; }
+  if (gs_hold(song_go, 0)) return;
+  dz_which = 1;
+  if (!demo_unpack()) { dz_which = 0; toast("THE SONG IS DAMAGED"); return; }
+  ss_play_after = 1;
+  toast("THE OVERFALL SONG IS ON ITS WAY ...");
 }
 /* power-on with AT POWER-ON: THE DEMO (25 Nov): unpacked and stored in one go, in vibe_on_init – it plays whether the
    host draws or not (the plugin with its window closed); of_session.h loads it as the last session would be */
@@ -439,6 +455,7 @@ static int xi_sync, xi_sync_ok;
 static void xi_work(void);
 static int demo_unpack_sync(void)
 {
+  dz_which = 0;
   if (!demo_unpack()) return 0;
   xi_sync = 1; xi_sync_ok = 0;
   for (int g = 0; g < 100000 && XI.on; g++) xi_work();

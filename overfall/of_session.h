@@ -713,7 +713,7 @@ static void ss_work(void)
     cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);                  /* a song of patterns in it: ready to play from slot 1 (none: nothing) */
     ss_resume_set.slot = (uint8_t)ss_slot; ss_resume_save();
     if (u_page == PG_START) u_page = PG_MAIN;
-    gs_demo = ss_slot == SS_XSLOT && ss_play_after;     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
+    gs_demo = ss_slot == SS_XSLOT && ss_play_after && !dz_which;   /* (THE OVERFALL SONG: a groove of yours) */     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
       if (ss_play_after) { ss_play_after = 0; demo_msg(); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */

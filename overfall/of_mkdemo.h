@@ -393,6 +393,64 @@ static void mk_after(uint16_t *fb)
   if (ns < 512) seen[ns++] = h;
   vibe_log(t);
 }
+#elif defined(OF_MKSONG)
+/* THE OVERFALL SONG's maker (4 Dec): THE DEMO's opening (its pad 0: COSMIC SYNTH, C# lydian, 5/4, 100) as it is – its notes,
+ * sounds and dressing – arranged into a whole groove of 3:25 (68 bars of 3 s and the tail): tracks in and out per section,
+ * fades at both ends, the opening itself twice as the theme; the song ends (no loop). Then the song file out. */
+static void mk_after(uint16_t *fb) { (void)fb; }
+static of_pat ms_base;
+static void ms_sec(int k, int bars, uint32_t keep, int fade)   /* keep: bit per role; fade: 2 in, 1 out (the kept tracks) */
+{
+  PT[k] = ms_base; PT[k].bars = (uint8_t)bars; PT[k].sect = 255; PT[k]._r = (uint8_t)((ms_base._r & 0x0F) | 0x80);
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &PT[k].L[i];
+    if (!ly->role) continue;
+    if (!(keep >> ly->role & 1)) { memset(ly, 0, sizeof *ly); continue; }
+    ly->xfade = (uint8_t)fade;
+  }
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at; uint64_t now = vibe_frames();
+  if (n < 0) { n = 0; at = now + (uint64_t)(SR * 2.0f); return; }
+  if (now < at || n > 4) return;
+  if (n == 0) {
+    cmd_send(C_PLAY, 0, 0, 0, 0.0f); u_playing = 0;
+    { char t[90] = "MKSONG BASE bars ", b[12]; int q = 17; const char *c;
+      #define MS_N(v) { vg_itoa((int)(v), b); for (c = b; *c; c++) t[q++] = *c; t[q++] = ' '; }
+      MS_N(PT[0].bars) MS_N(PT[0].h.bpm) MS_N(PT[0].h.meter1) MS_N(PT[0].h.style1) MS_N(PT[0].h.root) MS_N(SG.n) MS_N(SG.s[0].pat) MS_N(SG.s[0].reps) MS_N(S.composer)
+      t[q] = 0; vibe_log(t); }
+    ms_base = PT[0];
+    #define RB_(r) (1u << (r))
+    const uint32_t ALL = RB_(R_DRUMS) | RB_(R_BASS) | RB_(R_PAD) | RB_(R_LEAD) | RB_(R_PLUCK) | RB_(R_CHORDS);
+    for (int k = 0; k < PT_N; k++) PT[k].used = 0;
+    ms_sec(0, 8, ALL, 0);                                                                  /* THEME: the opening */
+    ms_sec(1, 4, RB_(R_PAD) | RB_(R_CHORDS), 2);                                           /* INTRO: in out of nothing */
+    ms_sec(2, 8, RB_(R_PAD) | RB_(R_CHORDS) | RB_(R_PLUCK) | RB_(R_BASS), 0);              /* RISE */
+    ms_sec(3, 8, ALL & ~RB_(R_LEAD), 0);                                                   /* GROOVE: no melody yet */
+    ms_sec(4, 8, RB_(R_PAD) | RB_(R_PLUCK) | RB_(R_LEAD), 0);                              /* BREAK: the melody alone */
+    ms_sec(5, 4, RB_(R_DRUMS) | RB_(R_BASS) | RB_(R_CHORDS) | RB_(R_PLUCK), 0);            /* BUILD */
+    ms_sec(6, 4, RB_(R_PAD) | RB_(R_CHORDS) | RB_(R_PLUCK), 1);                            /* OUTRO: away */
+    static const uint8_t SL[][2] = { { 1, 1 }, { 2, 1 }, { 3, 1 }, { 0, 2 }, { 4, 1 }, { 5, 1 }, { 0, 2 }, { 6, 1 } };
+    SG.n = 0; for (int i = 0; i < (int)(sizeof SL / sizeof SL[0]); i++) { SG.s[i].pat = SL[i][0]; SG.s[i].reps = SL[i][1]; SG.n++; }
+    SG.loop = 0;
+    cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f);
+    { const char *nm = "OVERFALL SONG"; for (int i = 0; i < 13; i++) cmd_send(C_GNAME, 0, (uint8_t)i, (uint8_t)nm[i], 0.0f); }
+    cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
+    n = 1; at = now + (uint64_t)(SR * 1.0f); return;
+  }
+  if (n == 1) { int bars = 0; for (int i = 0; i < SG.n; i++) bars += pt_bars_of(SG.s[i].pat) * SG.s[i].reps;
+    mk_log("MKSONG BARS", bars); n = 2; at = now + (uint64_t)(SR * 0.5f); return; }
+  if (n == 2) { gs_demo = 0; xu_what = XW_SONG; xu_start(); mk_log("MKSONG EXPORT", -1); n = 3; at = now + (uint64_t)SR; return; }
+  if (n == 3 && !xu_busy()) { mk_log("MKSONG DONE", -1); n = 4; at = now + (uint64_t)(SR * 0.5f); return; }
+  if (n == 4) {                                          /* OF_MKSONG 2: play it through, a line per slot */
+    if (OF_MKSONG < 2) { n = 9; return; }
+    static int started, last = -1; static uint64_t t0;
+    if (!started) { cmd_send(C_PLAY, 0, 1, 0, 0.0f); u_playing = 1; started = 1; t0 = now; mk_log("MKSONG PLAY", -1); }
+    if (PUB.pt_cur != last) { last = PUB.pt_cur; mk_log("MKSONG PAT AT DS", (int)((now - t0) * 10 / SR) * 100 + (last < 0 ? 99 : last)); }
+    at = now + (uint64_t)(SR * 0.1f);
+  }
+}
 #elif defined(OF_MKEDIT)
 static void mk_after(uint16_t *fb) { (void)fb; }
 /* the demo edited in place (27 Nov): THE DEMO as it loads, a lane's sound swapped in a few patterns, the song file out –

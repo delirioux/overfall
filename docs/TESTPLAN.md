@@ -134,6 +134,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
+- [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
 - [ ] CARRY ACROSS (4 Dec): STEP BY STEP with ARC, playing – ADD a track, change an instrument, a volume, a note on EDIT, the key: at every next section it all stays; UNDO takes it back everywhere
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
 - [ ] TRAP and ROLL (4 Dec): STYLE TRAP, GENERATE – half time at 140, the hats rolling here and there (more with DENSITY), the 808 on the kick and sliding; EDIT: hold a pad, F2 (drums: knob 2) ROLL OFF/X2/X3/X4/X6 – the kick under a roll plays once; BEAT TRAP and BASS LINE 808 under another style

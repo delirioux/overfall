@@ -1,5 +1,28 @@
 # Songs
 
+`OVERFALL_SONG.overfall` – THE OVERFALL SONG (4 Dec): THE DEMO's opening (its pad 0: COSMIC SYNTH, C# lydian, 5/4, 100,
+a bar of 3 s) as it is – its notes, sounds and dressing – arranged into a whole song of 3:25 (68 bars), ending by itself:
+
+| Section | Bars | What plays |
+|---------|------|------------|
+| INTRO | 4 | the pad and the chords, fading in |
+| RISE | 8 | and the pluck and the bass |
+| GROOVE | 8 | and the drums – no melody yet |
+| THEME | 16 | the opening, all of it |
+| BREAK | 8 | the pad, the pluck and the melody alone |
+| BUILD | 4 | the drums, the bass, the chords, the pluck |
+| THEME | 16 | the opening again |
+| OUTRO | 4 | the pad, the chords and the pluck, fading out |
+
+Built in as well (packed: 369 KB in 12 KB), second in LOAD A GROOVE. Made by `overfall/of_mkdemo.h` (OF_MKSONG) from THE
+DEMO as it loads:
+
+    echo '#define OF_MKSONG 1' > overfall/of_mkdemo_on.h && sh tools/build.sh   # (2: and play it through, a line per slot)
+    node .sdk/tools/wasmtest.mjs build/overfall.wasm song.json out   # song.json: {"seconds": 12, "store": "<an empty folder>", "media": {"sd": {"dir": "@out", "write": true}}}
+    cp "out/media-sd/VIBE FM/overfall/"OVERFALL_SONG*.overfall songs/OVERFALL_SONG.overfall
+    rm overfall/of_mkdemo_on.h && python3 tools/mkdemo.py && sh tools/build.sh
+
+
 `OVERFALL_DEMO_TOUR.overfall` – the demo (25 Nov): a tour that shows what Overfall does, as a song of patterns, about 7
 minutes, then round again. It plays at once on a fresh device (AT POWER-ON: THE DEMO).
 

@@ -46,6 +46,10 @@ everything stays on the knobs and keys too:
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
   at power-on (four clicks first, then the band); MENU › SYSTEM › AT POWER-ON switches that to the start page or the
   last groove – the screen says so as the demo starts.
+- **THE OVERFALL SONG:** the firmware's own song – THE DEMO's opening (COSMIC SYNTH, C# lydian, 5/4, 100) grown into a
+  whole song of 3:25: an intro out of nothing, the pluck and the bass rising, the groove, the theme, a break with the
+  melody alone, a build, the theme again, the way out. Second in LOAD A GROOVE; it plays at once and ends by itself.
+  It comes in as a groove of yours: change it (what you change goes into all its sections) and save it.
 - **Grooves keep themselves:** every groove is saved by its name and comes back as you left it. AUTOSAVE keeps the
   latest state every 45 seconds.
 - **A damaged groove:** every groove is looked over as it loads. Anything out of range is put right and the groove

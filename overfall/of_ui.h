@@ -117,6 +117,7 @@ static uint8_t ss_corrupt;               /* 1: the last read was beyond putting 
 static uint8_t ss_resumed;                /* the last session was loaded at power-on */
 static uint8_t u_from_start;              /* LOAD A GROOVE / STEP BY STEP opened from the start page: RETURN goes back there */
 static uint8_t gs_demo;                   /* (of_session.h: THE DEMO is in) */
+static uint8_t dz_which;                  /* the built-in song being unpacked: 0 THE DEMO, 1 THE OVERFALL SONG (of_exportui.h) */
 static uint8_t ss_play_after;             /* PLAY THE DEMO: the band starts once it is in */
 static void pw_save(void) { vibe_store_write("power", &pw_mode, 1); }
 static int u_sel;                         /* selected layer (slot) */
@@ -127,6 +128,7 @@ static int u_ret_from_midi;               /* CLK IN opened from the MIDI page: R
 static uint64_t u_ret_down;               /* RETURN pressed at (0: up); held 0.6 s: back to the layers */
 static void go_home(void);
 static void demo_start(void);              /* (of_exportui.h) */
+static void song_start(void);              /* (of_exportui.h: THE OVERFALL SONG) */
 static void xu_wav(void);                  /* (of_exportui.h) */
 static void empty_groove(void);            /* (of_menu.h) */
 static void by_hand(void);                 /* (of_menu.h) */

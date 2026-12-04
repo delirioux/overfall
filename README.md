@@ -37,6 +37,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **The mix:** a stereo hall reverb, a tempo delay, PUMP as a sidechain, a glue compressor and a limiter on the master
 - **Samples:** loops, slices, hits, kits and grain clouds from your media
 - **A start page:** a new groove, generated, step by step, or the demo (nearly seven minutes)
+- **The Overfall Song:** the firmware's own song, 3:25 – the demo's opening grown into a whole song (LOAD A GROOVE)
 - **Undo / redo:** 24 steps, while the band plays on
 - **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the tracks' mix automatable in your DAW and on a mixer controller

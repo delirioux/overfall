@@ -778,9 +778,11 @@ static const char *sf_slot_name(int slot, const char *dflt);   /* (of_menu.h: it
 static void ss_load(int slot);                   /* (of_session.h) */
 static unsigned gs_age(int s);                   /* (of_session.h: the groove's order, newest highest) */
 static void gs_delete(int s);
+#define SF_SONG (-999)                          /* THE OVERFALL SONG's row (4 Dec): built in, after THE DEMO */
+static int sf_slot(int i) { return i < -1 && i != SF_SONG; }   /* (a saved groove's row: -2 - its slot) */
 static int sf_rows(int *r)
 {
-  int n = 0; r[n++] = -1;
+  int n = 0; r[n++] = -1; r[n++] = SF_SONG;
   int m = n;
   for (int k = 1; k < SS_SLOTS; k++) if (sf_slot_ok(k)) {   /* (newest first: put in by its order) */
     int j = n++; while (j > m && gs_age(-2 - r[j - 1]) < gs_age(k)) { r[j] = r[j - 1]; j--; } r[j] = -2 - k;
@@ -800,7 +802,7 @@ static int songfile_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   static int del_armed = -99;
-  if (e->id == VB_F2 && r[sf_sel % n] < -1) {             /* DELETE a groove: pushed twice */
+  if (e->id == VB_F2 && sf_slot(r[sf_sel % n])) {             /* DELETE a groove: pushed twice */
     int i = r[sf_sel % n];
     if (-2 - i == ss_cur) { toast("CAN'T DELETE CURRENT GROOVE"); return 1; }   /* (it plays on, and AUTOSAVE would bring it back – 26 Nov) */
     if (del_armed != i) { del_armed = i; toast("F2 AGAIN: DELETE THIS GROOVE"); return 1; }
@@ -810,7 +812,8 @@ static int songfile_event(const vibe_event *e)
   if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1) {
     int i = r[sf_sel % n];
     if (i == -1) { go_home(); demo_start(); return 1; }
-    if (i < -1) { go_home(); ss_load(-2 - i); return 1; }   /* a saved slot */
+    if (i == SF_SONG) { go_home(); song_start(); return 1; }
+    if (sf_slot(i)) { go_home(); ss_load(-2 - i); return 1; }   /* a saved slot */
     sb_sel = i; sb_enter(); sf_sel = 0; return 1;
   }
   return e->id >= VB_F2 && e->id <= VB_F6;               /* (none of the sample tools here) */
@@ -874,7 +877,7 @@ static void sb_fmt1(char *o, float v)   /* one decimal */
 static int sb_cat(char *o, const char *s) { int n = (int)strlen(o); while (*s) o[n++] = *s++; o[n] = 0; return n; }
 
 static void fkeys(const char *const F[6], int lit);   /* (of_layerui.h) */
-static int sf_nslots(const int *r, int n) { int k = 0; for (int j = 0; j < n; j++) if (r[j] < -1) k++; return k; }
+static int sf_nslots(const int *r, int n) { int k = 0; for (int j = 0; j < n; j++) if (sf_slot(r[j])) k++; return k; }
 static void draw_songfiles(void)
 {
   vg_text("LOAD A GROOVE", 12, 31, VG_BOLD, FOAM, VG_LEFT);
@@ -887,17 +890,17 @@ static void draw_songfiles(void)
     tz_add(4, y, 472, 32, TZ_FILE, row);                /* (TOUCH) */
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
-    char sl[8] = "SLOT 0"; if (i < -1) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */
-    const char *src = i == -1 ? "PLAY THE DEMO" : i == -2 ? "THE LAST SESSION" : i < -1 ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
+    char sl[8] = "SLOT 0"; if (sf_slot(i)) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */
+    const char *src = i == -1 ? "PLAY THE DEMO" : i == SF_SONG ? "THE OVERFALL SONG" : i == -2 ? "THE LAST SESSION" : sf_slot(i) ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
     for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(i >= 0 && *q >= 'a' && *q <= 'z' ? *q - 32 : *q);   /* (a file in capitals; a groove as it was named) */
     nm[m] = 0;
     of_text_fit(nm, 24, y + (sel ? 1 : 4), sel ? VG_BIG : VG_MED, sel ? FOAM : i < 0 ? TEAL : TEXT2, VG_LEFT, 420);
     if (i >= 0 && sb_e[i].kind != 0) vg_text(">", 462, y + 4, VG_MED, sel ? TEAL : DIM, VG_RIGHT);   /* a source or a folder */
-    if (i < -1) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
+    if (sf_slot(i)) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
-  if (n == 1 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO GROOVE FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
+  if (n == 2 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO GROOVE FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
   static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "" }, *const G[6] = { "LOAD", "", "", "", "", "" };
-  fkeys(n && r[sf_sel % n] < -1 ? F : G, 0);
+  fkeys(n && sf_slot(r[sf_sel % n]) ? F : G, 0);
 }
 
 static void draw_samples(void)

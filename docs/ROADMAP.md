@@ -234,6 +234,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   (BRIGHT, SYNC, VOWEL, WOBBLE, DIGI, PPG, DIST, METAL…) at 0.15; a style's own named sounds as they are
   – STEP BY STEP too: a track's sound picked so (it took the list's first), and turning SOUND shows the warm ones first
   – SURPRISE picks the same way (it picked evenly); ADD's KEYS now on E PIANO (was PPG KEYS), ARPEGGIO on HARP (was DIGI PLUCK)
+- [x] 4 Dec: THE OVERFALL SONG – THE DEMO's opening arranged into a whole song of 3:25 (68 bars of 5/4 at 100, ending by
+  itself), built in (packed in 12 KB beside THE DEMO), second in LOAD A GROOVE, a groove of yours once in
+- [x] 4 Dec: the MENU's sections fit the panel (the last one and its line ran over the F-keys)
 - [x] 4 Dec: CARRY ACROSS – whatever you change in a generated piece goes into every pattern the composer made (one you
   SAVEd stays as saved, 3 Dec) (an added track vanished at the
   next pattern): field by field after each command (the sound, settings, mix, a track added or deleted, tempo, key);
