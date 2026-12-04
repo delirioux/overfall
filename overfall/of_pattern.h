@@ -27,6 +27,7 @@ static int8_t pt_cur = -1, pt_cue = -1;
 static uint8_t pt_bar;                   /* bars played of this pass of the pattern */
 static uint8_t sg_slot, sg_rep, sg_start;
 static int32_t pt_off;                   /* the cycle's step the pattern's bar 1 began on */
+static uint8_t pt_end_hold;              /* the song ended: its last pattern's fades stay at their end (no jump back to full on the tails) */
 static uint8_t pt_stop_now;              /* the song is over: the sequencer stops the band */
 static double a_pos_now(void);           /* (overfall.c) */        /* the tempo the last pattern was made at: another one's brings its own */
 #define PT_TEMPO 0x20                    /* (_r) TEMPO (26 Nov): the pattern sets its own tempo (h.bpm) when it comes in */
@@ -289,7 +290,7 @@ static int pt_bar_line(int step)
           sg_rep = 0;
           int nx = sg_slot + 1;
           if (nx >= SG.n && !SG.loop) {                      /* the end: the band stops, ready to play the song again */
-            sg_slot = sg_start; pt_stop_now = 1;
+            sg_slot = sg_start; pt_stop_now = 1; pt_end_hold = 1;
             int q = sg_next_used(sg_slot); if (q >= 0) { sg_slot = (uint8_t)q; pt_cue = (int8_t)SG.s[q].pat; }
             pt_publish();
             return 0;
@@ -305,7 +306,7 @@ static int pt_bar_line(int step)
     int q = sg_next_used((sg_slot + 1) % SG.n);
     if (q >= 0) { sg_slot = (uint8_t)q; sg_rep = 0; in = SG.s[q].pat; }
   }
-  if (in >= 0) { pt_apply(in); pt_off = step; }
+  if (in >= 0) { pt_apply(in); pt_off = step; pt_end_hold = 0; }
   if (pt_mode != PT_FREE && pt_cur >= 0 && PT[pt_cur].sect < SC_COUNT) { S.sec_bar = pt_bar; song_bright(PT[pt_cur].sect, pt_bar, pt_bars_of(pt_cur)); }
   pt_publish();
   return in >= 0;
@@ -356,6 +357,7 @@ static int pt_rep_info(int *bar_in_slot, int *slot_bars)
 static float pt_progress(void)
 {
   if (pt_mode == PT_FREE || pt_cur < 0) return 0.0f;
+  if (pt_end_hold) return 1.0f;
   double rp = a_pos_now() - pt_off; if (rp < 0) rp += OF_CYCLE;
   float p = (float)(rp / (double)(pt_bars_of(pt_cur) * g_bl));
   return p < 0.0f ? 0.0f : p > 1.0f ? 1.0f : p;
@@ -532,7 +534,7 @@ static void pt_from_form(int playing)
 /* a session cleared or loaded, a new groove: no pattern holds the band */
 static void pt_reset(int clear)
 {
-  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1; pt_off = 0; pt_bar = 0; pt_form_kept = 0; pt_stop_now = 0; sec_loop = 0;
+  pt_mode = PT_FREE; pt_cur = -1; pt_cue = -1; pt_off = 0; pt_bar = 0; pt_form_kept = 0; pt_stop_now = 0; pt_end_hold = 0; sec_loop = 0;
   sg_slot = sg_rep = sg_start = 0;
   if (clear) { for (int k = 0; k < PT_N; k++) PT[k].used = 0; SG.n = 0; SG.loop = 1; }
   pt_publish();
