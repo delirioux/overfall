@@ -170,6 +170,7 @@ static int a_idle_n, a_work_n;                           /* IDLE: this block's s
 static float lpeak[OF_LAYERS];
 static float m_pl, m_pr, c_lr, c_ll, c_rr;
 static uint32_t scope_div;
+static int lb_rst;                                      /* (4 Dec) IDLE cleared the SCOPES' bars: start their filters from silence */
 
 static void publish_session(void)
 {
@@ -1790,6 +1791,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       if (quiet) {
         for (int k = 0; k < m; k++) { out_l[s0 + k] = out_r[s0 + k] = 0.0f; if (a_cue_ok) cue_l[s0 + k] = cue_r[s0 + k] = 0.0f; }
         { const float *gsrc = (LV.on && LV.mode == 1) ? in2 : in; if (gsrc) for (int k = 0; k < m; k++) gr_tick(gsrc[s0 + k]); }   /* (the tuner still listens) */
+        if (lb_live > 0) { lb_live--; for (int i = 0; i < OF_LAYERS; i++) for (int b = 0; b < LB_N; b++) lband[i][b] = 0; lb_rst = 1; }   /* (4 Dec: the SCOPES' bars fall, not hang) */
         a_idle_n += m; continue;
       }
     }
@@ -2050,6 +2052,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (lsr != SR) { static const float F[LB_N - 1] = { 90, 220, 500, 1100, 2400, 5000, 10000 };
           for (int b = 0; b < LB_N - 1; b++) lc[b] = 1.0f - vd_exp2(-6.2832f * F[b] / SR * 1.4427f); lsr = SR; }
         float dec = vd_exp2(-(float)m / (SR * 0.08f) * 1.4427f);
+        if (lb_rst) { lb_rst = 0; for (int i = 0; i < OF_LAYERS; i++) { for (int b = 0; b < LB_N; b++) le[i][b] = 0.0f; for (int b = 0; b < LB_N - 1; b++) lz[i][b] = 0.0f; } }
         for (int i = 0; i < OF_LAYERS; i++) {
           if (!S.L[i].role) continue;
           float *z = lz[i], pk[LB_N] = { 0 };
