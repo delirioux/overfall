@@ -1798,7 +1798,7 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   for (int f = 0; f < F_COUNT; f++) ly->feel[f] = vd_clamp(base[f] + (of_rf(r) - 0.5f) * 0.2f, 0.0f, 1.0f);
   if (role != R_DRUMS && role != R_PERC) ly->feel[F_SWING] *= 0.6f;
   ly->swing8 = S.dstyle == DS_SWING;
-  static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.58f, 0.46f, 0.45f, 0.36f, 0.62f, 0.70f, 0.66f };
+  static const float LEVEL[R_COUNT] = { 0, 0.82f, 0.74f, 0.55f, 0.48f, 0.70f, 0.46f, 0.45f, 0.36f, 0.62f, 0.70f, 0.66f };   /* (LEAD 0.58 -> 0.70, 4 Dec: +3.3 dB, the melody on top) */
   static const float REV[R_COUNT]   = { 0, 0.06f, 0.00f, 0.22f, 0.40f, 0.25f, 0.28f, 0.10f, 0.55f, 0.25f, 0.15f, 0.18f };
   static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f, 0.10f, 0.00f, 0.10f };
   static const float WIDTH[R_COUNT] = { 0, 0.00f, 0.00f, 0.55f, 0.85f, 0.25f, 0.45f, 0.20f, 0.90f, 0.20f, 0.00f, 0.15f };
