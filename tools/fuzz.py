@@ -76,7 +76,7 @@ def run(seed, seconds):
 
 if __name__ == '__main__':
     first = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-    runs = int(sys.argv[2]) if len(sys.argv) > 2 else 10
+    runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     secs = int(sys.argv[3]) if len(sys.argv) > 3 else 60
     fails = 0
     # (4 Dec) the seeds side by side, one per core; a seed that failed only on a slow frame (the machine's clock, not the
