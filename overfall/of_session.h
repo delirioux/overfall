@@ -328,7 +328,7 @@ static void ck_layer(of_layer *ly)
     ck_u8(&st->n, 0, OF_POLY, 0);
     for (int k = 0; k < OF_POLY; k++) ck_u8(&st->note[k], 0, 127, 60);
     ck_u8(&st->vel, 0, 127, 100); if (st->n && !st->vel) { st->vel = 100; ss_fixes++; }
-    ck_u8(&st->hand, 0, 1, 0);
+    if (st->roll > 4) { st->roll = 0; ss_fixes++; }
   }
   ck_u8(&ly->au, 0, AU_SLOTS - 1, 0);
   ck_f(&ly->loop_bpm, 0.0f, 999.0f, 0.0f); ck_f(&ly->expr_cut, 0.0f, 1.0f, 0.0f);

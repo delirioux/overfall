@@ -147,7 +147,7 @@ static int an_make(const of_layer *ly, int bar0, an_note *in, int n, float len, 
 static void an_write(of_layer *ly, int pb, int bars, const an_note *o, int n)
 {
   int spb = ly_spb(ly);
-  for (int b = 0; b < bars; b++) for (int s = 0; s < spb; s++) { int q = ((pb + b) % 16) * spb + s; if (q < RT_STEPS_MAX) { ly->part[q].n = 0; ly->part[q].hand = 0; } }
+  for (int b = 0; b < bars; b++) for (int s = 0; s < spb; s++) { int q = ((pb + b) % 16) * spb + s; if (q < RT_STEPS_MAX) { ly->part[q].n = 0; ly->part[q].hand = 0; ly->part[q].roll = 0; } }
   for (int i = 0; i < n; i++) {
     int st = (int)(o[i].at * spb / g_bl + 0.5f); if (st >= bars * spb) continue;
     int q = (((pb + st / spb) % 16) * spb + st % spb); if (q >= RT_STEPS_MAX) continue;

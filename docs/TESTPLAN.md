@@ -134,6 +134,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
+- [ ] TRAP and ROLL (4 Dec): STYLE TRAP, GENERATE – half time at 140, the hats rolling here and there (more with DENSITY), the 808 on the kick and sliding; EDIT: hold a pad, F2 (drums: knob 2) ROLL OFF/X2/X3/X4/X6 – the kick under a roll plays once; BEAT TRAP and BASS LINE 808 under another style
 - [ ] REC timing (3 Dec): play along with the band (plugin in a DAW too) – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar
 - [ ] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING
 

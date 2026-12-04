@@ -54,7 +54,7 @@ static const char *gname_or_style(char *o)
 #define GN_SONG GN_GROOVE                 /* (COMPOSE A GROOVE: Groove001 too – 24 Nov: everything is a groove) */
 static const char *const ST_SHORT[ST_COUNT] = { "House", "TechHouse", "DeepHouse", "Disco", "Eurodance", "Trance", "AmbTechno",
   "Oldskool", "80sPop", "Synthwave", "LoFi", "Latin", "Jazz", "Chamber", "DnB", "", "BigBand", "Fanfare", "Lounge", "Ambient",
-  "Cosmic", "BossaNova", "Downtempo", "NuMetal", "NuBallad" };
+  "Cosmic", "BossaNova", "Downtempo", "NuMetal", "NuBallad", "Trap" };
 static int gn_kind(int style) { return style >= 0 && style < ST_COUNT && ST_SHORT[style][0] ? style : GN_GROOVE; }
 /* the next number (24 Nov): one past the highest among your saved grooves of that name (and the one playing) – a
    groove you never kept takes no number. (take: kept for the callers; nothing is counted any more) */

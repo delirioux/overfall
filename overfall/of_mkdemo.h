@@ -285,6 +285,51 @@ static void mk_tick(void)
   else { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role < R_TAKE) kc_track(i); at = now + (uint64_t)(SR * 0.5f); }
   n++;
 }
+#elif defined(OF_TRAPCHK)
+/* TRAP's check (4 Dec): the TRAP style built; per bar the drums (K kick, C clap, h hat, a roll's hits as its count,
+ * o open hat, S snare, r rim) and the 808 (the note where it starts, '-' held) – at DENSITY 0.1 and 0.9 */
+static void mk_after(uint16_t *fb) { (void)fb; }
+static void tc_dump(const char *tag)
+{
+  for (int li = 0; li < OF_LAYERS; li++) {
+    of_layer *ly = &S.L[li];
+    if (ly->role != R_DRUMS && ly->role != R_BASS) continue;
+    int W = ly_spb(ly), nb = layer_bars(ly); if (nb > 4) nb = 4;
+    for (int b = 0; b < nb; b++) {
+      char t[120]; int k = 0; const char *q;
+      for (q = tag; *q; q++) t[k++] = *q; t[k++] = ' '; for (q = ROLE_NAME[ly->role]; *q; q++) t[k++] = *q; t[k++] = ' '; t[k++] = (char)('1' + b); t[k++] = ' ';
+      int hold = 0;
+      for (int s = 0; s < W && k < 110; s++) {
+        const of_step *st = &ly->part[b * W + s]; char c = '.';
+        if (ly->role == R_DRUMS) {
+          int K = st_has(st, 36), C = st_has(st, 39), H = st_has(st, 42), O = st_has(st, 46), Sn = st_has(st, 38), R = st_has(st, 37);
+          c = K ? 'K' : C ? 'C' : Sn ? 'S' : O ? 'o' : H ? 'h' : R ? 'r' : '.';
+          if (st->roll && (H || Sn)) c = (char)('0' + ROLL_N[st->roll]);
+        } else {
+          if (st->n) { c = (char)('a' + st->note[0] % 12); if (st->note[0] >= 40) c = (char)(c - 32); hold = st->len / 4; }
+          else if (hold > 0) { c = '-'; hold--; }
+        }
+        t[k++] = c;
+      }
+      t[k] = 0; vibe_log(t);
+    }
+  }
+}
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at;
+  uint64_t now = vibe_frames();
+  if (n < 0) { n = 0; at = now + (uint64_t)SR; return; }
+  if (n > 4 || now < at) return;
+  if (n == 0) { wz_from_style(ST_TRAP); wz_form(FORM_LOOP); wz_roll(); wz_build(); at = now + (uint64_t)(SR * 1.5f); }
+  else if (n == 1 || n == 3) {
+    float dn = n == 1 ? 0.1f : 0.9f;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { S.L[i].feel[F_DENSITY] = dn; S.L[i].feel[F_COMPLEX] = dn; for (int s = 0; s < RT_STEPS_MAX; s++) S.L[i].part[s].hand = 0; gen_layer(i); }
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_BASS) { for (int s = 0; s < RT_STEPS_MAX; s++) S.L[i].part[s].hand = 0; gen_layer(i); }
+    at = now + (uint64_t)(SR * 0.2f);
+  } else { tc_dump(n == 2 ? "TRAP LO" : "TRAP HI"); { char t[60] = "TRAP BPM "; vg_itoa((int)S.h.bpm, t + 9); vibe_log(t); } at = now + (uint64_t)(SR * 0.2f); }
+  n++;
+}
 #elif defined(OF_FKCHK)
 /* F1–F4 under the knobs (2 Dec): per page and tab, which knobs work while the F-key under them says nothing */
 static void mk_tick(void) { }

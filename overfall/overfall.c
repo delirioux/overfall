@@ -297,7 +297,7 @@ static void rc_snapshot(void)
 
 static void rc_clear_part(of_layer *ly, int bars)
 {
-  for (int s = 0; s < bars * ly_spb(ly) && s < RT_STEPS_MAX; s++) { ly->part[s].n = 0; ly->part[s].hand = 1; }   /* kept empty */
+  for (int s = 0; s < bars * ly_spb(ly) && s < RT_STEPS_MAX; s++) { ly->part[s].n = 0; ly->part[s].hand = 1; ly->part[s].roll = 0; }   /* kept empty */
 }
 
 /* the band's place in the pattern, in steps */
@@ -531,9 +531,17 @@ static void step_fire(int gstep, float sps, int any_solo)
       int32_t gate = (int32_t)(len16 * sps * hg);
       if (ly->comp != LC_ANSWER) an_hear_part(i, st->note, nplay < OF_POLY ? nplay : OF_POLY, (double)a_barno * g_bl + jb * sx, len16);   /* (heard by an ANSWER on this lane) */
       if (arp_active(ly)) { arp_part(i, st, (int)vel, len16 + d / sps); continue; }   /* ARP plays the chord */
-      for (int k = 0; k < nplay; k++) {
-        if (df_cutmask && (ly->role == R_DRUMS || ly->role == R_PERC) && (df_cutmask & df_part(st->note[k]))) continue;   /* LIVE: a drum part out */
-        schedule(i, tr_note(i, st->note[k]), (int)vel, (int32_t)(d + k * hs), gate);
+      int nr = ROLL_N[st->roll <= 4 ? st->roll : 0];        /* ROLL (4 Dec): the step's hits, evenly inside it, rising into the next */
+      float rsp = sx * sps / (float)nr;
+      if (nr > 1 && gate > (int32_t)(rsp * 0.8f)) gate = (int32_t)(rsp * 0.8f);
+      for (int r = 0; r < nr; r++) {
+        int rv = r ? (int)(vel * (0.72f + 0.28f * (float)r / (float)(nr - 1))) : (int)vel;
+        if (rv < 1) rv = 1;
+        for (int k = 0; k < nplay; k++) {
+          if (df_cutmask && (ly->role == R_DRUMS || ly->role == R_PERC) && (df_cutmask & df_part(st->note[k]))) continue;   /* LIVE: a drum part out */
+          if (r && ly->role == R_DRUMS && (st->note[k] == 35 || st->note[k] == 36)) continue;   /* (a roll leaves the kick once) */
+          schedule(i, tr_note(i, st->note[k]), rv, (int32_t)(d + r * rsp + k * hs), gate);
+        }
       }
     }
   }
@@ -896,7 +904,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (!ly->role || ly->role >= R_TAKE) break;
     ly->comp = (uint8_t)(m->a % LC_COUNT);
     if (ly->comp == LC_ANSWER) {                         /* it waits for you: its part empty, set to listen */
-      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 0; }
+      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 0; ly->part[s2].roll = 0; }
       ly->bars = 16; an_from[li] = -1; an_call0[li] = -1;
       if (!ly->ans_len) { ly->ans_len = 2; ly->ans_src = 255; }
     }
@@ -933,7 +941,7 @@ static void apply_cmd(const of_cmdmsg *m)
     { int kl = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)kl; }   /* UNDO takes it back */
     int spb = ly_spb(ly), s0 = all ? 0 : bar * spb, s1 = all ? RT_STEPS_MAX : s0 + spb;   /* (the layer's own grid, in its METER) */
     if (s1 > RT_STEPS_MAX) s1 = RT_STEPS_MAX;
-    for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; }   /* yours stay (KEEP); a cleared step is free again */
+    for (int s = s0; s < s1; s++) { of_step *st = &ly->part[s]; if (!keep || !st->n) st->hand = 0; if (!st->n) st->roll = 0; }   /* yours stay (KEEP); a cleared step is free again */
     float d0 = ly->feel[F_DENSITY];
     if (busy <= 10) ly->feel[F_DENSITY] = busy * 0.1f;
     { static uint32_t wn; uint32_t t = ly->seed ^ (++wn * 0x9E3779B9u) ^ (uint32_t)a_next; ly->seed = of_rng(&t); }   /* a new take every time */
@@ -1116,7 +1124,7 @@ static void apply_cmd(const of_cmdmsg *m)
       int spb = ly_spb(ly), from = m->a * spb, to = (int)m->f * spb;
       for (int k = 0; k < spb; k++) {
         if (from + k >= RT_STEPS_MAX || (m->b == SO_COPY && to + k >= RT_STEPS_MAX)) break;
-        if (m->b == SO_COPY) ly->part[to + k] = ly->part[from + k]; else ly->part[from + k].n = 0;
+        if (m->b == SO_COPY) ly->part[to + k] = ly->part[from + k]; else { ly->part[from + k].n = 0; ly->part[from + k].roll = 0; }
         ly->part[(m->b == SO_COPY ? to : from) + k].hand = 1;
       }
       break;
@@ -1134,8 +1142,9 @@ static void apply_cmd(const of_cmdmsg *m)
       st->n = (uint8_t)j; st->hand = 1; break;
     }
     if (m->b == SO_VEL) { st->vel = (uint8_t)vd_clamp(m->f, 1.0f, 127.0f); st->hand = 1; break; }
+    if (m->b == SO_ROLL) { int v = (int)m->f; st->roll = (uint8_t)(v < 0 ? 0 : v > 4 ? 4 : v); st->hand = 1; break; }
     if (m->b == SO_LEN) { st->len = (uint8_t)vd_clamp(m->f, 1.0f, 255.0f); st->hand = 1; break; }
-    if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; }
+    if (m->b == SO_CLEAR) { st->n = 0; st->hand = 1; st->roll = 0; }
     else { int v = (int)m->f; st->n = 1; st->note[0] = (uint8_t)(v & 127); st->vel = (uint8_t)((v >> 8) & 127); st->len = (uint8_t)((v >> 16) & 255); if (!st->vel) st->vel = 100; if (!st->len) st->len = 3; st->hand = 1; }
     break; }
   case C_PAT:                                            /* patterns and the song (of_pattern.h) */
@@ -1444,7 +1453,7 @@ static void apply_cmd(const of_cmdmsg *m)
     if (m->b == 1) {                                     /* to design: a plain sound, nothing written */
       ly->voices = 1;                                    /* (YOUR OWN SYNTH: chords – wide instruments of your own) */
       for (int i = 0; i < N_PRESET; i++) if ((PRESET[i].roles & RB_INIT) && (PRESET[i].roles & RB(role))) { ly->preset = (uint8_t)i; ly->patch = PRESET[i].patch; ly->engine = ly->patch.engine; break; }
-      for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
+      for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; ly->part[s2].roll = 0; }
     } else {
       /* a ready-made kind (ADD's PLAYS ALONG): f = its sound + 1, b = how it plays (AS_*) */
       int pr = (int)m->f - 1;
@@ -1460,7 +1469,7 @@ static void apply_cmd(const of_cmdmsg *m)
       default: break;
       }
       if (S.h.style1 == 254 || ly->comp == LC_ANSWER) {  /* MANUAL (and ANSWERS): its sound and its way of playing, no notes; WRITE when you want them */
-        for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; }
+        for (int s2 = 0; s2 < OF_STEPS * OF_MAXBARS; s2++) { ly->part[s2].n = 0; ly->part[s2].hand = 1; ly->part[s2].roll = 0; }
         if (ly->comp != LC_ANSWER) ly->comp = LC_REQUEST;
         if (ly->comp == LC_ANSWER) ly->bars = 16;
       } else gen_layer(li);                              /* the composer writes its part, to the chords there are */

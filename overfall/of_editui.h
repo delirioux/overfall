@@ -21,6 +21,7 @@ static void ed_open(void) { ed_hold = -1; sq_half = 0; if (sq_bar >= sq_bars(u_s
 static int ed_dnote(int l) { int n = sq_dn_n(l); if (ed_dk >= n) ed_dk = 0; return sq_dn_at(l, ed_dk); }
 static of_step *ed_ul(int l, int step) { return ul_for == l && step >= 0 && step < RT_STEPS_MAX ? &UL.part[step] : 0; }
 static void ed_touch(void) { ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
+static void ed_roll(int l, of_step *st, int v);
 static int ed_has(const of_step *st, int nt) { if (!st) return 0; for (int k = 0; k < st->n && k < OF_POLY; k++) if (st->note[k] == nt) return 1; return 0; }
 static int ed_inkey(int n) { int pc = ((n - PUB.root) % 12 + 12) % 12; for (int k = 0; k < 7; k++) if (SCALE[PUB.scale % S_COUNT][k] == pc) return 1; return 0; }
 static int ed_move(int n, int d) { if (PUB.free) { n += d; return n < 0 ? 0 : n > 127 ? 127 : n; } for (int i = 0; i < 12; i++) { n += d; if (n < 0 || n > 127) return n - d; if (ed_inkey(n)) return n; } return n; }
@@ -42,7 +43,7 @@ static void ed_del(int l, int step, int nt)
 static void ed_clear(int l, int step)
 {
   cmd_send(C_STEP, (uint8_t)l, (uint8_t)step, SO_CLEAR, 0.0f);
-  of_step *st = ed_ul(l, step); if (st) { st->n = 0; st->hand = 1; }
+  of_step *st = ed_ul(l, step); if (st) { st->n = 0; st->hand = 1; st->roll = 0; }
   ed_touch();
 }
 static void ed_toggle(int l, int step)
@@ -52,6 +53,11 @@ static void ed_toggle(int l, int step)
   if (st && st->n) ed_clear(l, step); else ed_add(l, step, sq_pen_note(l), 100, 3);
 }
 /* the held step's notes moved: d scale steps (NOTE) or d octaves (OCTAVE) */
+static void ed_roll(int l, of_step *st, int v)          /* ROLL (4 Dec): the held step's hits, OFF X2 X3 X4 X6 */
+{
+  if (v < 0) v = 0; if (v > 4) v = 4;
+  st->roll = (uint8_t)v; cmd_send(C_STEP, (uint8_t)l, (uint8_t)ed_step, SO_ROLL, (float)v); ed_touch();
+}
 static void ed_shift(int l, int step, int d, int oct)
 {
   of_step *st = ed_ul(l, step);
@@ -110,6 +116,7 @@ static int edit_event(const vibe_event *e)
       ed_used = 1;
       if (e->id == VE_1 && !dr) ed_shift(l, ed_step, d, 0);
       else if (e->id == VE_2 && !dr) ed_shift(l, ed_step, d, 1);
+      else if (e->id == VE_2 && dr && st && st->n) ed_roll(l, st, st->roll + d);   /* ROLL (4 Dec) */
       else if (e->id == VE_3 && st && st->n) { int v = st->len + d * 4; if (v < 1) v = 1; if (v > 64) v = 64; st->len = (uint8_t)v; cmd_send(C_STEP, (uint8_t)l, (uint8_t)ed_step, SO_LEN, (float)v); ed_touch(); }
       else if (e->id == VE_4 && st && st->n) { int v = st->vel + d * 8; if (v < 1) v = 1; if (v > 127) v = 127; st->vel = (uint8_t)v; cmd_send(C_STEP, (uint8_t)l, (uint8_t)ed_step, SO_VEL, (float)v); ed_touch(); }
       return 1;
@@ -138,6 +145,7 @@ static int edit_event(const vibe_event *e)
     if (ul_for == l) { int spb = sq_spb(l); for (int k = 0; k < spb; k++) { int a = sq_bar * spb + k; if (a < RT_STEPS_MAX) UL.part[a].n = 0; } ed_touch(); }
     toast("THE BAR CLEARED (F4: UNDO)");
     return 1;
+  case VB_F2: if (ed_hold >= 0) { of_step *st = ed_ul(l, ed_step); ed_used = 1; if (st && st->n) ed_roll(l, st, (st->roll + 1) % 5); else toast("ROLL: A STEP WITH A NOTE"); } return 1;
   case VB_F4: ud_ask(0); return 1;
   case VB_F6: case VB_RETURN: ed_hold = -1; u_page = PG_MAIN; return 1;
   default: return 1;
@@ -196,7 +204,10 @@ static void draw_edit(void)
         if (!ed_has(st, nt)) continue;
         int x = X0 + (int)(c * cw) + 2, w = (int)cw - 4, h = (int)rh - 2; if (h < 2) h = 2;
         float a = st->vel / 127.0f;
-        vg_rect(x, y + 1, w, h, nt == dn ? col : ((col & 0xFEFEFE) >> 1));
+        int nr = ROLL_N[st->roll <= 4 ? st->roll : 0];
+        if (nr > 1 && !(PUB.role[l] == R_DRUMS && (nt == 35 || nt == 36)) && w >= nr * 3) {   /* a ROLL: its hits */
+          for (int r = 0; r < nr; r++) { int x0 = x + r * w / nr, x1 = x + (r + 1) * w / nr - 1; vg_rect(x0, y + 1, x1 - x0, h, nt == dn ? col : ((col & 0xFEFEFE) >> 1)); }
+        } else vg_rect(x, y + 1, w, h, nt == dn ? col : ((col & 0xFEFEFE) >> 1));
         if (a < 0.9f && h > 3) vg_rect_a(x, y + 1, w, (int)(h * (1.0f - a)), WELL, 0.6f);
       }
     }
@@ -221,6 +232,7 @@ static void draw_edit(void)
         int w = (int)((st->len + 1) / 4.0f * cw) - 2; if (w < 3) w = 3; if (x + w > X0 + W) w = X0 + W - x;
         int h = (int)rh - 1; if (h < 3) h = 3;
         vg_rect(x, y, w, h, st->hand ? col : ((col & 0xFEFEFE) >> 1));
+        { int nr = ROLL_N[st->roll <= 4 ? st->roll : 0]; for (int r = 1; r < nr; r++) vg_rect(x + (int)(r * cw / nr), y, 1, h, WELL); }   /* a ROLL: its hits */
       }
     }
     int y = Y0 + H - (int)((pen - lo + 1) * rh);           /* the note a tap puts in */
@@ -238,7 +250,7 @@ static void draw_edit(void)
         if (st->n > 1) { n = (int)strlen(kv[0]); kv[0][n++] = ' '; kv[0][n++] = '+'; vg_itoa(st->n - 1, kv[0] + n); }
         vg_itoa(st->note[0] / 12 - 1, kv[1]); }
       else { md_cpy(kv[0], "-"); md_cpy(kv[1], "-"); }
-    } else { K[0] = "INSTRUMENT"; md_cpy(kv[0], sq_dn_name(l, ed_dk)); }
+    } else { K[0] = "INSTRUMENT"; md_cpy(kv[0], sq_dn_name(l, ed_dk)); K[1] = "ROLL"; md_cpy(kv[1], st && st->n ? ROLL_NAME[st->roll <= 4 ? st->roll : 0] : "-"); }
     K[2] = "LENGTH"; K[3] = "VELOCITY";
     if (st && st->n) { int s = (st->len + 1) / 4; vg_itoa(s ? s : 1, kv[2]); int n = (int)strlen(kv[2]); const char *q = s > 1 ? " STEPS" : " STEP"; while (*q) kv[2][n++] = *q++; kv[2][n] = 0; vg_itoa(st->vel, kv[3]); }
     else { md_cpy(kv[2], "-"); md_cpy(kv[3], "-"); }
@@ -248,7 +260,7 @@ static void draw_edit(void)
     else { K[1] = "TAP PUTS IN"; { int p = sq_pen_note(l); const char *q = NOTE_NAME[p % 12]; int n = 0; while (*q) kv[1][n++] = *q++; vg_itoa(p / 12 - 1, kv[1] + n); } }
   }
   knobs4(K, Vv, ed_hold >= 0 ? 0xF : 0x3);
-  static const char *const F[6] = { "COPY", 0, "CLEAR", "UNDO", 0, "DONE" };
+  const char *F[6] = { "COPY", ed_hold >= 0 ? "ROLL" : 0, "CLEAR", "UNDO", 0, "DONE" };
   fkeys(F, 0);
   if (ed_hold < 0) of_text_fit(dr ? "TAP A PAD: ON / OFF  -  A KEY PICKS THE DRUM  -  HOLD A PAD: ITS STEP" : "TAP A PAD: ON / OFF  -  HOLD IT + KEYS: ITS NOTES, + KNOBS: NOTE, LENGTH",
                            240, 221, VG_SMALL, FAINT, VG_CENTER, 470);

@@ -64,11 +64,11 @@ everything stays on the knobs and keys too:
   groove from here: the chain stops).
 - **EVOLVE (F5):** the band keeps varying as it plays, a little every few bars. In a chain it stops the chain and
   varies the part you are in; PATTERNS (F6), F1 plays the chain again.
-- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band and nu-metal. A style
+- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal and trap. A style
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
-  keys; COSMIC SYNTH a MOOG ROUND bass. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
+  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
 - **The band listens:** each track is fitted to the others – the bass to the kick, the chords out of the melody's way.
 - **Held notes:** a pad often holds the notes two chords share and only moves the ones that change, as a string
   section or an organist would (TIE: the composer's choice per pad, more often in calm styles; yours on ENV).
@@ -142,11 +142,13 @@ The top track is the groove itself. Its pages:
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). ▶ is its GENERATE
   page: knob 1 this bar or ALL BARS, knob 2 BUSY (0–100 %, AS IT IS: the track's DENSITY), knob 3 HEIGHT (up to two
   octaves down or up; not on drums); knob 4 on a drums track BEAT (AUTO as the style has it, FOUR, DISCO, BREAK, 80S,
-  LATIN, SPARSE, DNB, SWING, MARCH, BOSSA, METAL), on a bass BASS LINE (AUTO, OFFBEAT, OCTAVE, ROLL, TUMBAO, SUSTAIN, WALK,
-  OOMPAH, BOSSA, RIFF) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). F1
+  LATIN, SPARSE, DNB, SWING, MARCH, BOSSA, METAL, TRAP), on a bass BASS LINE (AUTO, OFFBEAT, OCTAVE, ROLL, TUMBAO, SUSTAIN,
+  WALK, OOMPAH, BOSSA, RIFF, 808) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). F1
   GENERATE writes it, F2 KEEP MINE / REPLACE MINE (the notes you set), F3 UNDO. A pad and SFX have no BUSY.
 - **EDIT (F2 with a track picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
-  and length; copy, shift and clear bars.
+  and length; copy, shift and clear bars. **ROLL:** hold a pad and press F2 (or turn knob 2 on drums): the step plays
+  2, 3, 4 or 6 quick hits instead of one (OFF, X2, X3, X4, X6) – the 1/32 and 1/64 hi-hats of trap; on a drums track
+  the kick plays once, the rest rolls.
 - **SPACE:** where the track is in Siren Space (see The mix). ENTER shows only this track, or all of them again.
 - **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar

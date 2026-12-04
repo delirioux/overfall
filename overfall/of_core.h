@@ -195,8 +195,12 @@ typedef struct {
   uint8_t note[OF_POLY];
   uint8_t vel;                   /* 1..127 */
   uint8_t len;                   /* in 1/4 steps (4 = one 16th) */
-  uint8_t hand;                  /* 1 = a hand edit: kept when the part evolves */
-} of_step;
+  uint8_t hand : 1;              /* 1 = a hand edit: kept when the part evolves */
+  uint8_t roll : 3;              /* ROLL (4 Dec): the step's hits, 0 one, 1..4 = x2 x3 x4 x6, evenly inside the step (ROLL_N) */
+  uint8_t      : 4;
+} of_step;                       /* (still 8 bytes: hand and roll share the byte hand had, an older save reads roll 0) */
+static const uint8_t ROLL_N[5] = { 1, 2, 3, 4, 6 };
+static const char *const ROLL_NAME[5] = { "OFF", "X2", "X3", "X4", "X6" };
 
 typedef struct {
   uint8_t role, engine;
@@ -305,7 +309,7 @@ static void rt_convert(of_layer *ly, int to)
     *dst = *src;
     if (src->n) { int l = (src->len * ts + fs / 2) / fs; dst->len = (uint8_t)(l < 1 ? 1 : l > 255 ? 255 : l); }
   }
-  for (int t = 0; t < bars * ts; t++) if (!tmp[t].n) tmp[t].hand = 0;
+  for (int t = 0; t < bars * ts; t++) if (!tmp[t].n) { tmp[t].hand = 0; tmp[t].roll = 0; }
   memcpy(ly->part, tmp, sizeof tmp);
   ly->bars = (uint8_t)bars; ly->rate = (uint8_t)to;
 }
@@ -636,7 +640,7 @@ typedef struct {
 } of_recset;
 static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
 enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
-enum { SO_SET, SO_CLEAR, SO_ADD, SO_DEL, SO_VEL, SO_LEN, SO_COPY, SO_CLRBAR };   /* C_STEP (25 Nov, EDIT: a note in or out of a step, its velocity / length; a bar copied / cleared: a = the bar) */
+enum { SO_SET, SO_CLEAR, SO_ADD, SO_DEL, SO_VEL, SO_LEN, SO_COPY, SO_CLRBAR, SO_ROLL };   /* (SO_ROLL, 4 Dec: f = 0..4) */   /* C_STEP (25 Nov, EDIT: a note in or out of a step, its velocity / length; a bar copied / cleared: a = the bar) */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 0, 0, 0 };   /* (KEY CHANGE off until asked for) */
 

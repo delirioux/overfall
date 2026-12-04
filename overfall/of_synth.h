@@ -166,6 +166,8 @@ static const of_preset PRESET[] = {
                                 0.0f, 0.0f, 0.0f, 0.0f, 0.05f, 0.001f, 0.40f, 0.7f) },
   { "DIRTY BASS",      RB_STYLE | RB(R_BASS), AN(0, 1, -12.0f, 4.0f, 0.40f, 0.0f, 1100.0f, 0.20f, 1.5f, 0.001f, 0.20f, 0.40f, 0.10f,
                                 0.002f, 0.30f, 0.90f, 0.08f, 0.95f, 0.0f) },
+  { "808 BASS",        RB(R_BASS), AN(3, 3, 12.0f, 0.0f, 0.08f, 0.0f, 2400.0f, 0.0f, 0.0f, 0.001f, 0.20f, 1.0f, 0.10f,   /* (4 Dec, TRAP) */
+                                0.002f, 1.80f, 0.10f, 0.30f, 0.35f, 0.045f) },
 };
 #define N_PRESET (int)(sizeof PRESET / sizeof PRESET[0])
 /* the Christmas joke's own (SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA): only PLAY JINGLE BELLS plays them – never

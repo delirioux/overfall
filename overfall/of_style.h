@@ -139,6 +139,11 @@ static const of_sty STY[ST_COUNT] = {
   { 70, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_POP, 0, DS_METAL, BS_RIFF, 0, 0.45f, 0.40f, 0.40f, 0.45f,
     { { R_DRUMS, "METAL KIT", 0 }, { R_BASS, "PICK BASS", 0 }, { R_CHORDS, "GRAND PIANO", 0 },
       { R_PLUCK, "CLEAN GUITAR", 0 }, { R_PAD, "REEL STRINGS", 0 }, { R_CHORDS, "DIST GUITAR", 0 } } },
+  /* TRAP (4 Dec): half time at 140, the hats in sixteenths with rolls, an 808 on the kick that slides, a dark warm pad,
+     an electric piano, a kalimba's figure, a soft lead – the trap beat pop took up around 2017 */
+  { 140, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_HARMMINOR), FORM_POP, 0, DS_TRAP, BS_808, 0, 0.60f, 0.55f, 0.45f, 0.40f,
+    { { R_DRUMS, "TRAP KIT", 0 }, { R_BASS, "808 BASS", 0 }, { R_PAD, "WARM PAD", 0 },
+      { R_CHORDS, "E PIANO", 0 }, { R_PLUCK, "KALIMBA", 0 }, { R_LEAD, "SOFT LEAD", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -185,6 +190,11 @@ static void comp_tmpl(uint32_t seed)
       if (role == R_CHORDS && nm_amp(ly)) { ly->width = 0.85f; if (ly->rev > 0.12f) ly->rev = 0.12f; ly->dly = 0.0f; }
       else if (role == R_PLUCK) { if (ly->dly < 0.22f) ly->dly = 0.22f; if (ly->rev < 0.30f) ly->rev = 0.30f; }
       else if (role != R_DRUMS && role != R_BASS) { if (ly->rev < (t.style == ST_NUBALLAD ? 0.40f : 0.25f)) ly->rev = t.style == ST_NUBALLAD ? 0.40f : 0.25f; }
+    }
+    if (t.style == ST_TRAP) {                              /* TRAP: no pumping (the 808 is the low end), the bass dry and centred */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role == R_BASS) { ly->rev = 0.0f; ly->dly = 0.0f; ly->width = 0.0f; ly->level *= 0.75f; }   /* (the 808 carries the low end: 2.5 dB of room) */
+      else if (role != R_DRUMS && ly->rev < 0.30f) ly->rev = 0.30f;
     }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;

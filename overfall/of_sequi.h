@@ -94,7 +94,7 @@ static int seq_event(const vibe_event *e)
     int has = ul_for == l && UL.part[step].n;
     if (has) cmd_send(C_STEP, (uint8_t)l, (uint8_t)step, SO_CLEAR, 0.0f);
     else cmd_send(C_STEP, (uint8_t)l, (uint8_t)step, SO_SET, (float)(sq_pen_note(l) | sq_vel << 8 | sq_len << 16));
-    if (ul_for == l) { of_step *st = &UL.part[step]; if (has) st->n = 0; else { st->n = 1; st->note[0] = (uint8_t)sq_pen_note(l); st->vel = (uint8_t)sq_vel; st->len = (uint8_t)sq_len; } st->hand = 1; ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
+    if (ul_for == l) { of_step *st = &UL.part[step]; if (has) { st->n = 0; st->roll = 0; } else { st->n = 1; st->note[0] = (uint8_t)sq_pen_note(l); st->vel = (uint8_t)sq_vel; st->len = (uint8_t)sq_len; } st->hand = 1; ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }
     return 1;
   }
   if (sq_tab == 2 && e->type == VIBE_EV_ENCODER && e->id == VE_1) {   /* PLAYS */
