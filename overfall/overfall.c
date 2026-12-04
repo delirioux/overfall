@@ -689,8 +689,9 @@ static void leslie_set(of_layer *ly, int on)
   }
 }
 
-/* ---- CARRY ACROSS (4 Dec): whatever you change in the band – a note, a sound, a setting, the mix, a track added or
-   deleted, the key, the chords, the tempo – is written into every pattern of the groove, so the next pattern (the ARC's
+/* ---- CARRY ACROSS (4 Dec): whatever you change in a generated piece – a note, a sound, a setting, the mix, a track added
+   or deleted, the key, the chords, the tempo – is written into every pattern the composer made (ARC, STEP BY STEP,
+   COMPOSE A SONG: _r 0x80); a pattern you SAVEd yourself stays exactly as you saved it (3 Dec), so the next pattern (the ARC's
    next section, the sequence's next slot) never takes it away. Field by field: only what the command changed goes in,
    each section keeps the rest of its own (its notes, its tracks). A track you add goes in whole (a track of that
    pattern in its slot moves to a free one); one you delete goes from them all. The commands that make a groove or an
@@ -819,7 +820,7 @@ static void cy_carry(int notes)
     if (!any) continue;
     for (int p = 0; p < PT_N; p++) {
       of_pat *pt = &PT[p];
-      if (!pt->used || pt->h.style1 != S.h.style1) continue;   /* (a pattern of another style – THE DEMO's – is another band) */
+      if (!pt->used || !(pt->_r & 0x80) || pt->h.style1 != S.h.style1) continue;   /* (the composer's only: one you SAVEd stays as you saved it; another style's is another band) */
       of_layer *d = &pt->L[i];
       if (d->role == R_INPUT) continue;
       if (!a->role) { if (b->role && d->role == b->role) memset(d, 0, sizeof *d); continue; }   /* deleted: gone from them all */
@@ -838,7 +839,7 @@ static void cy_carry(int notes)
   int nh = (int)(sizeof CY_H / sizeof CY_H[0]);
   for (int f = 0; f < nh; f++) for (int k = 0; k < CY_H[f].n; k++)
     if (cy_differs((const uint8_t *)&S.h, (const uint8_t *)&cy_hbefore, &CY_H[f], k))
-      for (int p = 0; p < PT_N; p++) if (PT[p].used && PT[p].h.style1 == S.h.style1) {
+      for (int p = 0; p < PT_N; p++) if (PT[p].used && (PT[p]._r & 0x80) && PT[p].h.style1 == S.h.style1) {
         cy_put((uint8_t *)&PT[p].h, (const uint8_t *)&S.h, &CY_H[f], k);
         if (CY_H[f].off == offsetof(of_harmony, bpm)) PT[p]._r &= (uint8_t)~PT_TEMPO;   /* (your tempo: theirs too) */
       }
@@ -855,7 +856,7 @@ static void cy_replay(const of_cmdmsg *m)
   cy_live = S;
   for (int p = 0; p < PT_N; p++) {
     of_pat *pt = &PT[p];
-    if (!pt->used || pt->h.style1 != S.h.style1) continue;
+    if (!pt->used || !(pt->_r & 0x80) || pt->h.style1 != S.h.style1) continue;
     if (cy_track_cmd(m->type) && (!role || pt->L[li].role != role)) continue;   /* (this pattern hasn't the track) */
     memcpy(S.L, pt->L, sizeof S.L); S.h = pt->h;
     apply_cmd_(m);
@@ -865,7 +866,7 @@ static void cy_replay(const of_cmdmsg *m)
 }
 static void apply_cmd(const of_cmdmsg *m)
 {
-  int cy = 0; for (int p = 0; p < PT_N && !cy; p++) cy = PT[p].used;   /* (no patterns: nothing to carry into) */
+  int cy = 0; for (int p = 0; p < PT_N && !cy; p++) cy = PT[p].used && (PT[p]._r & 0x80);   /* (none of the composer's: nothing to carry into) */
   cy = cy && cy_wants(m);
   ud_before(m);                                          /* UNDO: the session as it was, before this changes it */
   {                                                      /* REC: how long ago you heard what you played to (3 Dec) */

@@ -101,9 +101,10 @@ The top track is the groove itself. Its pages:
 - **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
 - **SAVE (F2 with GROOVE picked):** the band as it is now into a pattern – tap a pad (the taken ones light in their
   colours), or F2 again for the next free one; RETURN: not. A pattern is **what plays**: which tracks, their notes,
-  how long. **What you change is carried across:** whatever you change while the groove plays – a note (EDIT, REC), a
-  track added or deleted, an instrument, a setting, FEEL, the mix, GENERATE on a track, the key, the scale, the chords,
-  the tempo – goes into every pattern of the groove at once, so the next pattern or ARC section never takes it away.
+  how long – a pattern you SAVE stays exactly as you saved it. **In a generated piece what you change is carried
+  across:** whatever you change while it plays – a note (EDIT, REC), a track added or deleted, an instrument, a
+  setting, FEEL, the mix, GENERATE on a track, the key, the scale, the chords, the tempo – goes into every pattern the
+  composer made (STEP BY STEP, COMPOSE A SONG, the ARC) at once, so the next section never takes it away.
   Each section keeps the rest of its own: a note you add goes into every section's part beside its own notes, a key
   change moves every section's notes, a volume goes on every section's track. A track you add goes into all of them,
   one you delete leaves all of them. UNDO takes it back out of them too. (A pattern of another style – THE DEMO's

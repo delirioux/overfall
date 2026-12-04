@@ -32,7 +32,7 @@ static inline int ud_ring(int i) { return (ud_base + i) % (UD_N + 1); }
 static int ud_kind(const of_cmdmsg *m)
 {
   if (m->type == C_STEP || m->type == C_WRITE || m->type == C_VAR || m->type == C_KEY || m->type == C_SCALE || m->type == C_PROG) {
-    for (int k = 0; k < PT_N; k++) if (PT[k].used) return 2;   /* (CARRY ACROSS does it again in every pattern: they come back too) */
+    for (int k = 0; k < PT_N; k++) if (PT[k].used && (PT[k]._r & 0x80)) return 2;   /* (CARRY ACROSS does it again in the composer's patterns: they come back too) */
   }
   switch (m->type) {
   case C_NEW: case C_TMPL: case C_METER: return 2;
