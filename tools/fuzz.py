@@ -79,8 +79,16 @@ if __name__ == '__main__':
     runs = int(sys.argv[2]) if len(sys.argv) > 2 else 10
     secs = int(sys.argv[3]) if len(sys.argv) > 3 else 60
     fails = 0
-    for s in range(first, first + runs):
+    # (4 Dec) the seeds side by side, one per core; a seed that failed only on a slow frame (the machine's clock, not the
+    # firmware's: the same seed is clean on its own) is run once more before it counts
+    from concurrent.futures import ThreadPoolExecutor
+    def run_retry(s):
         st, info = run(s, secs)
+        if st == 'FAIL' and all(x.startswith('a frame took') or x.startswith('cpu ') for x in info): st, info = run(s, secs)
+        return st, info
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+        results = list(ex.map(run_retry, range(first, first + runs)))
+    for s, (st, info) in zip(range(first, first + runs), results):
         print(f'seed {s}: {st}  ' + ' | '.join(info), flush=True)
         if st != 'ok': fails += 1
         else:

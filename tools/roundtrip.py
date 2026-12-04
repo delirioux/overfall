@@ -82,8 +82,10 @@ if __name__ == '__main__':
     runs = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     secs = int(sys.argv[3]) if len(sys.argv) > 3 else 40
     bad = 0
-    for s in range(first, first + runs):
-        st, info = one(s, secs)
+    from concurrent.futures import ThreadPoolExecutor   # (4 Dec: the seeds side by side, one per core)
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as ex:
+        results = list(ex.map(lambda s: one(s, secs), range(first, first + runs)))
+    for s, (st, info) in zip(range(first, first + runs), results):
         print(f'seed {s}: {st}  ' + ' | '.join(info[:8]), flush=True)
         bad += st != 'ok'
     sys.exit(1 if bad else 0)
