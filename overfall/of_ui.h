@@ -1004,6 +1004,11 @@ static void vibe_on_event_(const vibe_event *e)
       if (u_roll_play == 2) { cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; }
     }
     u_roll_play = 0;
+    if (e->id == VB_STOP && (XM_PLAYING || XM_REQ || xm_wait >= 0)) {   /* (5 Dec) the power-on jingle: STOP stops it (it only bowed out to PLAY) */
+      XM_REQ = 2;
+      if (!u_playing && !PUB.playing) return;
+    }
+    if (e->id == VB_STOP && PUB.playing) u_playing = 1;   /* (5 Dec) the band runs, whatever the view thought: STOP pauses it, not back to the top */
     if (e->id == VB_STOP && !u_playing) {               /* STOP when stopped: back to the top */
       cmd_send(C_PLAY, 0, 2, 0, 0.0f); toast("BACK TO THE START");
       return;

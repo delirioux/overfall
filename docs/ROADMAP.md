@@ -237,6 +237,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] 4 Dec: TRUGSCHLUSS – the deceptive cadence before the last chorus and at the song's end (V vi IV V), more with COMPLEX
 - [x] 4 Dec: THE OVERFALL SONG – THE DEMO's opening arranged into a whole song of 3:25 (68 bars of 5/4 at 100, ending by
   itself), built in (packed in 12 KB beside THE DEMO), second in LOAD A GROOVE, a groove of yours once in
+- [x] 5 Dec: STOP at power-on – it stops the Christmas jingle (only PLAY did), and it pauses a band that runs even when the view thought it stopped (it went back to the top and played on)
 - [x] 4 Dec: the SCOPES' bars fall when the music stops (resting, the engine left them as they were: they hung)
 - [x] 4 Dec: the LEAD sits on top – the composer gives it 0.70 (was 0.58: +3.3 dB; ~3 dB under the drums, 1 under the bass, 4 over the chords)
 - [x] 4 Dec: the MENU's sections fit the panel (the last one and its line ran over the F-keys)

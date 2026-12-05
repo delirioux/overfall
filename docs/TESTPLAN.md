@@ -136,6 +136,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
 - [ ] CARRY ACROSS (4 Dec): STEP BY STEP with ARC, playing – ADD a track, change an instrument, a volume, a note on EDIT, the key: at every next section it all stays; UNDO takes it back everywhere
+- [ ] STOP at power-on (5 Dec): CHRISTMAS on, START BY ITSELF off – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
 - [ ] LEAD on top (4 Dec): GENERATE in a few styles (MELODIC EDM first) – the melody stands just over the band, not buried, not shouting
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
