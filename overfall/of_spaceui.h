@@ -10,6 +10,10 @@
 #define OF_SPACEUI_H
 
 static int sp_room;                     /* the knobs work the room */
+/* (6 Dec) shown where they act: SPEED with a MOVE, DEPTH with SWAY or FLY-BY (an ORBIT goes all round), HEIGHT with the room's AMOUNT */
+static int sp_spd_ok(int l) { return PUB.spb_move[l] % MV_COUNT != MV_STILL; }
+static int sp_dep_ok(int l) { int m = PUB.spb_move[l] % MV_COUNT; return m == MV_SWAY || m == MV_FLYBY; }
+static int sp_h_ok(void) { return SP_AMT > 0.005f; }
 static int sp_clip_has; static float sp_clip[6];
 
 static void sp_set(int l, int what, float v) { cmd_send(C_SPACE, (uint8_t)l, (uint8_t)what, 0, v); }
@@ -57,15 +61,15 @@ static int space_event(const vibe_event *e)
     }
     if (!PUB.role[l]) return 1;
     if (u_shift) {
-      if (e->id == VE_1 && d) { int r = 0; for (int q = 0; q < 8; q++) if (SP_ORDER[q] == PUB.spb_bars[l] % 8) r = q;   /* (right: faster) */
+      if (e->id == VE_1 && d && sp_spd_ok(l)) { int r = 0; for (int q = 0; q < 8; q++) if (SP_ORDER[q] == PUB.spb_bars[l] % 8) r = q;   /* (right: faster) */
         r += d; if (r < 0) r = 0; if (r > 7) r = 7; sp_set(l, 4, (float)SP_ORDER[r]); }
-      else if (e->id == VE_2) sp_set(l, 5, PUB.spb_depth[l] + t * 0.01f);
+      else if (e->id == VE_2 && sp_dep_ok(l)) sp_set(l, 5, PUB.spb_depth[l] + t * 0.01f);
       else return 0;
       return 1;
     }
     if (e->id == VE_1) sp_set(l, 0, PUB.spb_az[l] + t * 2.0f);
     else if (e->id == VE_2) sp_set(l, 1, PUB.spb_dist[l] + t * 0.01f);
-    else if (e->id == VE_3) sp_set(l, 2, PUB.spb_h[l] + t * 0.02f);
+    else if (e->id == VE_3 && sp_h_ok()) sp_set(l, 2, PUB.spb_h[l] + t * 0.02f);
     else if (e->id == VE_4) { u_width_set(l, t); }
     else return 0;
     return 1;
@@ -164,8 +168,8 @@ static void draw_space(void)
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f + 0.5f), vp); { int n = (int)strlen(vp); vp[n++] = ' '; vp[n++] = '%'; vp[n] = 0; }
     vg_itoa((int)(u_width_get(l) * 100.0f + 0.5f), vw); { int n = (int)strlen(vw); vw[n++] = ' '; vw[n++] = '%'; vw[n] = 0; }
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
-    ROWV("ANGLE", va); ROWV("DISTANCE", vd2); ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
-    ROWV("SPEED", vs); ROWV("DEPTH", vp);
+    ROWV("ANGLE", va); ROWV("DISTANCE", vd2); if (sp_h_ok()) ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
+    if (sp_spd_ok(l)) ROWV("SPEED", vs); if (sp_dep_ok(l)) ROWV("DEPTH", vp);
     vg_text("PADS = FLOOR PLAN", 312, 196, VG_SMALL, FAINT, VG_LEFT);
     vg_text("SHIFT: SPEED, DEPTH", 312, 213, VG_SMALL, mv ? TEXT2 : FAINT, VG_LEFT);
   }
@@ -177,12 +181,14 @@ static void draw_space(void)
     K[0] = "ROOM SIZE"; K[1] = "TONE"; K[2] = "AMOUNT"; K[3] = "";
     vg_itoa((int)(ROOM_SIZE * 100), k1); vg_itoa((int)(ROOM_TONE * 100), k2); vg_itoa((int)(SP_AMT * 100), k3); k4[0] = 0;
   } else if (u_shift) {
-    K[0] = "SPEED"; K[1] = "DEPTH"; K[2] = ""; K[3] = "";
+    K[0] = sp_spd_ok(l) ? "SPEED" : ""; K[1] = sp_dep_ok(l) ? "DEPTH" : ""; K[2] = ""; K[3] = "";
     { int n = 0; for (const char *q = SP_BNAME[PUB.spb_bars[l] % 8]; *q; q++) k1[n++] = *q; k1[n] = 0; }
     vg_itoa((int)(PUB.spb_depth[l] * 100.0f), k2); k3[0] = k4[0] = 0;
+    if (!*K[0]) k1[0] = 0; if (!*K[1]) k2[0] = 0;
   } else {
-    K[0] = "ANGLE"; K[1] = "DISTANCE"; K[2] = "HEIGHT"; K[3] = "WIDTH";
+    K[0] = "ANGLE"; K[1] = "DISTANCE"; K[2] = sp_h_ok() ? "HEIGHT" : ""; K[3] = "WIDTH";
     vg_itoa((int)PUB.spb_az[l], k1); vg_itoa((int)(PUB.spb_dist[l] * 100), k2); vg_itoa((int)(PUB.spb_h[l] * 100), k3); vg_itoa((int)(u_width_get(l) * 100), k4);
+    if (!*K[2]) k3[0] = 0;
   }
   c_encoders(K, Vv);
   static const char *const F[6] = { "MOVE", "ROOM", "CENTER", "COPY", "SPREAD", "ON / OFF" };

@@ -141,18 +141,48 @@ static void ul_sync(void)
 static int par_shown(const of_par *p, int l)
 {
   if (!p->name) return 0;
-  if (PUB.engine[l] != E_PHYS || ul_for != l || UL.engine != E_PHYS) return 1;
+  if (ul_for != l || UL.engine != PUB.engine[l]) return 1;
+  /* (6 Dec) a setting that only acts through another is shown when that one lets it: what it would change, it changes */
+  size_t o = p->off; int e = UL.engine;
+  int mono = UL.voices == 2 || (UL.voices != 1 && (UL.role == R_BASS || UL.role == R_LEAD));   /* (as the voices are taken: of_synth.h) */
+  if (o == LO(tie)) return !mono;                        /* TIE: the next chord shares a note – chords only */
+  if (e == E_ANALOG) {
+    const an_patch *a = &UL.patch.p.an;
+    if (o == LO(patch.p.an.wave2) || o == LO(patch.p.an.tune2) || o == LO(patch.p.an.detune)) return a->mix2 > 0.0f;   /* the second oscillator: heard with BLEND */
+    if (o == LO(patch.p.an.fa) || o == LO(patch.p.an.fd) || o == LO(patch.p.an.fs) || o == LO(patch.p.an.fr)) return a->env_amt > 0.0f;   /* FILTER ENV: through ENV > CUT */
+    if (o == LO(patch.p.an.glide)) return mono;          /* GLIDE: legato, one note at a time */
+    return 1;
+  }
+  if (e == E_FM) {
+    const fm_patch *f = &UL.patch.p.fm;
+    for (int k = 0; k < 4; k++) {
+      if (o == LO(patch.p.fm.level[k]) || o == LO(patch.p.fm.decay[k]) || o == LO(patch.p.fm.sustain[k])) { if (!k) return 0; if (o == LO(patch.p.fm.level[k])) return 1; return f->level[k] > 0.0f; }   /* (OP 1 is the carrier: its loudness is the AMP's) */
+      if (k && o == LO(patch.p.fm.ratio[k])) return f->level[k] > 0.0f;
+    }
+    if (o == LO(patch.p.fm.feedback)) return f->level[3] > 0.0f;   /* (OP 4 feeds back on itself) */
+    if (o == LO(patch.p.fm.vel_bright)) return f->level[1] > 0.0f || f->level[2] > 0.0f || f->level[3] > 0.0f;
+    if (o == LO(lglide_b)) return mono;
+    return 1;
+  }
+  if (e == E_WAVE) {
+    const wt_patch *w = &UL.patch.p.wt;
+    if (o == LO(patch.p.wt.pos_decay)) return w->pos_env != 0.0f || w->env_amt > 0.0f;   /* ITS TIME: the envelope ENV > POS and ENV > CUT ride */
+    if (o == LO(patch.p.wt.lfo_rate)) return w->lfo_pos > 0.0f;
+    if (o == LO(lglide_b)) return mono;
+    return 1;
+  }
+  if (e != E_PHYS) return 1;
   int m = UL.patch.p.pm.type, modal = m >= PM_MARIMBA && !pm_nature(m) && m <= PM_CELESTA;
-  size_t o = p->off;
+  if (o == LO(lglide_b)) return mono && (pm_str(m) || m == PM_BLOWN || m == PM_SCRATCH);   /* (a bar, a bell, nature: tuned when struck) */
   if (pm_nature(m)) {                                    /* nature: SPREAD for the drops, DROP / ROLL for drops and thunder */
     if (o == LO(patch.p.pm.vib)) return 0;
     if (o == LO(patch.p.pm.detune)) return m == PM_DROPS;
     if (o == LO(patch.p.pm.decay)) return m == PM_DROPS || m == PM_THUNDER;
     return 1;
   }
-  if (o == LO(patch.p.pm.body)) return pm_str(m) || m == PM_SCRATCH;   /* (AMP GUITAR: how tight; SCRATCH: the fader) */
+  if (o == LO(patch.p.pm.body)) return (pm_str(m) && m != PM_EGTR) || m == PM_SCRATCH;   /* (AMP GUITAR: how tight; SCRATCH: the fader; E-GUITAR: no box) */
   if (o == LO(patch.p.pm.detune)) return modal;
-  if (o == LO(patch.p.pm.vib)) return !pm_str(m) && m != PM_SCRATCH;
+  if (o == LO(patch.p.pm.vib)) return m == PM_BLOWN;     /* (6 Dec: the breath's vibrato – the bars and bells have none) */
   if (o == LO(patch.p.pm.decay)) return m != PM_BLOWN;
   return 1;
 }

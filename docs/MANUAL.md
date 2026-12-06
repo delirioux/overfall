@@ -142,6 +142,12 @@ The top track is the groove itself. Its pages:
 - **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
   own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio track (a recorded
   sample) SOUND is its SAMPLE page, on a sample-kit track TRACKER.
+  A setting that only acts through another shows when that one lets it (its place stays empty until then): WAVE 2,
+  TUNE 2 and DETUNE with BLEND up; the FILTER ENV with ENV > CUT; on FM an operator's RATIO, DECAY, SUSTAIN with its
+  LEVEL, FEEDBACK with OP 4's, VEL > BRIGHT with any modulator (OP 1 has no LEVEL, DECAY, SUSTAIN: the AMP is its);
+  on WAVE ITS TIME with ENV > POS or ENV > CUT, LFO RATE with LFO > POS; GLIDE where one note plays at a time (VOICES
+  ONE NOTE, or a bass or a lead AS THE PART – not on bars, bells or nature), TIE where chords do; on PHYS VIBRATO only
+  BLOWN, no BODY on the E-GUITAR. SPACE: SPEED with a MOVE, DEPTH with SWAY or FLY-BY, HEIGHT with the room's AMOUNT.
 - **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
   again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
 - **LFO (K3):** two LFOs per track, in time or in Hz, on the level, the place, the pitch or any SOUND setting.

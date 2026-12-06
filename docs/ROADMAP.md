@@ -237,6 +237,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] 4 Dec: TRUGSCHLUSS – the deceptive cadence before the last chorus and at the song's end (V vi IV V), more with COMPLEX
 - [x] 4 Dec: THE OVERFALL SONG – THE DEMO's opening arranged into a whole song of 3:25 (68 bars of 5/4 at 100, ending by
   itself), built in (packed in 12 KB beside THE DEMO), second in LOAD A GROOVE, a groove of yours once in
+- [x] 6 Dec: a setting that depends on another shows when that one lets it (SOUND: BLEND, ENV > CUT, FM levels,
+  WAVE's envelope and LFO, GLIDE / TIE by VOICES, PHYS VIBRATO and BODY; SPACE: SPEED, DEPTH, HEIGHT)
 - [x] 6 Dec: YOURS NOW – a composer's track edited by hand says it turned ON REQUEST (and how to give it back)
 - [x] 6 Dec: settings shown where they do something – no DENSITY on TAKE/ANSWERS, no BRIGHT/TONE on a drum kit, a
   sample, grains, no SWING on triplets/fives/32nds, nothing on INPUT/AUDIO, PUMP only with a kick; DENSITY in a

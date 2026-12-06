@@ -429,7 +429,7 @@ static void pm_model_defaults(int l)
   }
   for (int i = 0; i < ML_N; ) {                         /* and the CCs learned onto what this model doesn't use */
     const of_par *q = ML[i].param == MLP_PAR && ML[i].layer == l ? par_of(ML[i].pid) : 0;
-    if (q && (ML[i].pid >> 8) == E_PHYS && !par_shown(q, l)) ml_clear(i); else i++;
+    if (q && (ML[i].pid >> 8) == E_PHYS && q->off != LO(tie) && q->off != LO(lglide_b) && !par_shown(q, l)) ml_clear(i); else i++;   /* (TIE, GLIDE: by VOICES, not the model – kept) */
   }
 }
 
