@@ -273,7 +273,8 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   equal or not, times are 64-bit frames
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
-- [ ] Measured within budget in the browser and with vibe-check
+- [x] Measured within budget with vibe-check (6 Dec: mean 6 %, 99.9th 26 %; the peaks were the machine – no block slow twice)
+- [ ] Measured within budget in the browser (Try-Overfall: LOAD bar, no crackles)
 
 ## 0.9 Release candidate (by 10 December)
 
