@@ -47,9 +47,9 @@ static const of_prow PR_AN[] = {
 static const of_prow PR_FM[] = {
   { "ALGO",       { EN("ALGO", patch.p.fm.algo, PT_U8, 0, 3, ALGO_N), FV("FEEDBACK", patch.p.fm.feedback, UN_PCT, 0.0f, 1.0f), FV("VEL > BRIGHT", patch.p.fm.vel_bright, UN_PCT, 0.0f, 1.0f), EN("VOICES", voices, PT_U8, 0, 2, VOICES_N) } },
   { "RATIOS",     { FV("OP 1", patch.p.fm.ratio[0], UN_X, 0.25f, 16.0f), FV("OP 2", patch.p.fm.ratio[1], UN_X, 0.25f, 16.0f), FV("OP 3", patch.p.fm.ratio[2], UN_X, 0.25f, 16.0f), FV("OP 4", patch.p.fm.ratio[3], UN_X, 0.25f, 16.0f) } },
-  { "LEVELS",     { NOPAR, FV("OP 2", patch.p.fm.level[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.level[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.level[3], UN_PCT, 0.0f, 1.0f) } },
-  { "DECAYS",     { NOPAR, FV("OP 2", patch.p.fm.decay[1], UN_S, 0.01f, 8.0f), FV("OP 3", patch.p.fm.decay[2], UN_S, 0.01f, 8.0f), FV("OP 4", patch.p.fm.decay[3], UN_S, 0.01f, 8.0f) } },
-  { "SUSTAINS",   { NOPAR, FV("OP 2", patch.p.fm.sustain[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.sustain[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.sustain[3], UN_PCT, 0.0f, 1.0f) } },
+  { "LEVELS",     { FV("OP 1", patch.p.fm.level[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.level[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.level[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.level[3], UN_PCT, 0.0f, 1.0f) } },
+  { "DECAYS",     { FV("OP 1", patch.p.fm.decay[0], UN_S, 0.01f, 8.0f), FV("OP 2", patch.p.fm.decay[1], UN_S, 0.01f, 8.0f), FV("OP 3", patch.p.fm.decay[2], UN_S, 0.01f, 8.0f), FV("OP 4", patch.p.fm.decay[3], UN_S, 0.01f, 8.0f) } },
+  { "SUSTAINS",   { FV("OP 1", patch.p.fm.sustain[0], UN_PCT, 0.0f, 1.0f), FV("OP 2", patch.p.fm.sustain[1], UN_PCT, 0.0f, 1.0f), FV("OP 3", patch.p.fm.sustain[2], UN_PCT, 0.0f, 1.0f), FV("OP 4", patch.p.fm.sustain[3], UN_PCT, 0.0f, 1.0f) } },
   { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N) } },   /* (GLIDE: the lane's, 25 Nov; TIE 26 Nov) */
 };
 static const of_prow PR_DR[] = {
@@ -156,7 +156,7 @@ static int par_shown(const of_par *p, int l)
   if (e == E_FM) {
     const fm_patch *f = &UL.patch.p.fm;
     for (int k = 0; k < 4; k++) {
-      if (k && (o == LO(patch.p.fm.decay[k]) || o == LO(patch.p.fm.sustain[k]))) return f->level[k] > 0.0f;   /* (OP 1 has none: it is the carrier, its loudness the AMP's and the MIXER's VOL – 7 Dec) */
+      if (o == LO(patch.p.fm.decay[k]) || o == LO(patch.p.fm.sustain[k])) return f->level[k] > 0.0f;   /* (OP 1's: its loudness over the note – 7 Dec) */
       if (k && o == LO(patch.p.fm.ratio[k])) return f->level[k] > 0.0f;
     }
     if (o == LO(patch.p.fm.feedback)) return f->level[3] > 0.0f;   /* (OP 4 feeds back on itself) */

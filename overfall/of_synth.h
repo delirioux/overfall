@@ -771,11 +771,12 @@ static void fm_render(of_voice *v, const fm_patch *p, const float *feel, float *
       v->fb_prev = o4;
       float o1, o2, o3, y;
       switch (p->algo) {
-      case 0:  o3 = vd_sin(v->oph[2] + o4) * l[2]; o2 = vd_sin(v->oph[1] + o3) * l[1]; o1 = vd_sin(v->oph[0] + o2); y = o1; break;
-      case 1:  o2 = vd_sin(v->oph[1]) * l[1]; o1 = vd_sin(v->oph[0] + o2); o3 = vd_sin(v->oph[2] + o4); y = (o1 + o3 * l[2]) * 0.7f; break;
-      case 2:  o2 = vd_sin(v->oph[1]) * l[1]; o3 = vd_sin(v->oph[2]) * l[2]; o1 = vd_sin(v->oph[0] + o2 + o3 + o4); y = o1; break;
-      default: o1 = vd_sin(v->oph[0] + o4); o2 = vd_sin(v->oph[1] + o4); o3 = vd_sin(v->oph[2] + o4); y = (o1 + o2 * l[1] + o3 * l[2]) * 0.6f; break;
+      case 0:  o3 = vd_sin(v->oph[2] + o4) * l[2]; o2 = vd_sin(v->oph[1] + o3) * l[1]; o1 = vd_sin(v->oph[0] + o2) * l[0]; y = o1; break;
+      case 1:  o2 = vd_sin(v->oph[1]) * l[1]; o1 = vd_sin(v->oph[0] + o2) * l[0]; o3 = vd_sin(v->oph[2] + o4); y = (o1 + o3 * l[2]) * 0.7f; break;
+      case 2:  o2 = vd_sin(v->oph[1]) * l[1]; o3 = vd_sin(v->oph[2]) * l[2]; o1 = vd_sin(v->oph[0] + o2 + o3 + o4) * l[0]; y = o1; break;
+      default: o1 = vd_sin(v->oph[0] + o4) * l[0]; o2 = vd_sin(v->oph[1] + o4); o3 = vd_sin(v->oph[2] + o4); y = (o1 + o2 * l[1] + o3 * l[2]) * 0.6f; break;
       }
+      /* (7 Dec) OP 1 – the one heard – by its LEVEL and its own envelope (DECAY, SUSTAIN) as the presets meant: it was left out */
       for (int k = 0; k < 4; k++) { v->oph[k] += dts[k]; if (v->oph[k] >= 1.0f) v->oph[k] -= 1.0f; }
       float a = vd_env_next(&v->amp);
       out[s0 + i] += y * a * v->vel * 0.36f;
