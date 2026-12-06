@@ -1426,8 +1426,10 @@ static void draw_mixer(void)
   lane_db(l, a);
   vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d); vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), e4);
   vg_rect(0, 282, 480, 38, PANEL);
-  static const char *const K[4] = { "VOL", "PUMP", "ENERGY", "WIDTH" };
+  static const char *const K0[4] = { "VOL", "PUMP", "ENERGY", "WIDTH" }, *const KS[4] = { "COMP (ALL)", "", "", "" };
+  const char *const *K = u_shift ? KS : K0;
   if (!has_kick()) c[0] = 0;                             /* (6 Dec: no kick, no PUMP) */
+  if (u_shift) { vg_itoa((int)(MC_AMT * 100.0f + 0.5f), a); { int k = (int)strlen(a); a[k] = ' '; a[k + 1] = '%'; a[k + 2] = 0; } c[0] = d[0] = e4[0] = 0; }   /* (7 Dec: SHIFT – the bus's COMP, 50 % as always) */
   const char *Vv[4] = { a, c, d, e4 };
   for (int i = 0; i < 4; i++) { int x = i * 120; if (!*Vv[i]) continue; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
 }
@@ -1452,6 +1454,9 @@ static int mixer_event(const vibe_event *e)
     return 1;
   }
   if (!PUB.role[l]) return 1;
+  if (u_shift && e->id == VE_1) {                       /* (7 Dec) SHIFT + knob 1: COMP, the master bus's glue – the band's, not the track's */
+    MC_AMT = vd_clamp(MC_AMT + t * 0.01f, 0.0f, 1.0f); return 1; }
+  if (u_shift && e->id >= VE_2 && e->id <= VE_4) return 1;
   if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
   else if (e->id == VE_2) { if (has_kick()) set_pump(l, u_pump[l] + t * 0.01f); }
   else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);

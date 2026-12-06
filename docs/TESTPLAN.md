@@ -136,6 +136,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
 - [ ] CARRY ACROSS (4 Dec): STEP BY STEP with ARC, playing – ADD a track, change an instrument, a volume, a note on EDIT, the key: at every next section it all stays; UNDO takes it back everywhere
+- [ ] COMP (7 Dec): MIXER, hold SHIFT – COMP (ALL) 50 %; knob 1 down to 0: more dynamic, not louder; up to 100: denser, not louder; no crackle at either end; power off and on: 50 % again; save and load a groove: COMP stays as it is
 - [ ] Depending settings (6 Dec): ANALOG BLEND 0 – WAVE 2, TUNE 2, DETUNE empty, BLEND up: there; ENV > CUT 0 – the FILTER ENV row empty; FM OP 3 LEVEL 0 – its RATIO/DECAY/SUSTAIN empty; a PAD: TIE, no GLIDE; a LEAD: GLIDE, no TIE; SPACE MOVE STILL – SHIFT: no SPEED/DEPTH; ORBIT: SPEED only; AMOUNT 0: no HEIGHT
 - [ ] YOURS NOW (6 Dec): a GENERATEd groove, SEQ: set a step on the BASS – the message, once; the others still vary; WRITE on the BASS: AUTO again
 - [ ] Settings that do something (6 Dec): FEEL on a drum kit – no BRIGHT; on a sample / grain track – no BRIGHT, SOUND's TONE place empty; a TAKE – no DENSITY; an INPUT – NOTHING TO SHAPE; a 16T or 8T track – no SWING

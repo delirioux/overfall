@@ -294,6 +294,9 @@ The top track is the groove itself. Its pages:
   ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
 - **The reverb:** a stereo hall – each track goes in where Siren Space puts it, with a short pre-delay in a big room.
 - **The delay:** in time with the tempo, a send per track.
+- **COMP (MIXER, SHIFT + knob 1):** how hard the master bus's glue compressor works, for the whole band – 50 % is
+  the bus as always (3:1 above -16 dBFS); down: gentler, up to 5:1 from -22 dBFS. More never makes it louder than 50 %,
+  and the limiter at -1 dBFS after it stays whatever you set. Back to 50 % at every power-on; not kept in a groove.
 - **PUMP:** a real sidechain – the kick makes the track breathe. Without a DRUMS track or a drum kit there is no kick: the PUMP knob is not shown until one is added.
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
