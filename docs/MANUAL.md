@@ -144,7 +144,8 @@ The top track is the groove itself. Its pages:
   sample) SOUND is its SAMPLE page, on a sample-kit track TRACKER.
   A setting that only acts through another shows when that one lets it (its place stays empty until then): WAVE 2,
   TUNE 2 and DETUNE with BLEND up; the FILTER ENV with ENV > CUT; on FM an operator's RATIO, DECAY, SUSTAIN with its
-  LEVEL, FEEDBACK with OP 4's, VEL > BRIGHT with any modulator (OP 1 has no LEVEL, DECAY, SUSTAIN: the AMP is its);
+  LEVEL, FEEDBACK with OP 4's, VEL > BRIGHT with any modulator (OP 1, the one you hear, has no LEVEL, DECAY, SUSTAIN: its loudness is the AMP and the
+  MIXER's VOL);
   on WAVE ITS TIME with ENV > POS or ENV > CUT, LFO RATE with LFO > POS; GLIDE where one note plays at a time (VOICES
   ONE NOTE, or a bass or a lead AS THE PART – not on bars, bells or nature), TIE where chords do; on PHYS VIBRATO only
   BLOWN, no BODY on the E-GUITAR. SPACE: SPEED with a MOVE, DEPTH with SWAY or FLY-BY, HEIGHT with the room's AMOUNT.
