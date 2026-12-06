@@ -167,6 +167,9 @@ The top track is the groove itself. Its pages:
   track rewrites it in a pattern too – the pattern shows NOT SAVED. SWING swings the sixteenths in every METER (6/8,
   12/8, 5/8, 7/8 too), the eighths in a simple one. GENERATE gives each track a little HUMAN (LEAD 20; CHORDS, PLUCK,
   PERC 15; DRUMS, BASS 10; PAD and SFX none).
+- **Yours or the composer's:** each track is AUTO (the composer writes and varies it) or ON REQUEST (its notes stay
+  until WRITE). Set a step by hand or record into a track and that one track turns ON REQUEST – the others stay AUTO;
+  the message YOURS NOW says so. WRITE on SEQ, or a GENERATE of the groove, gives it back to the composer.
 - **SOUNDS (F6 on TRACK):** every sound in one list, found by mood, kind, style and part; each plays as you pass it.
 - **Delete a track:** SHIFT + F6, twice.
 

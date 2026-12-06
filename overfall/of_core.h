@@ -486,8 +486,10 @@ static of_cmdmsg cmd_q[CMD_N];
 static volatile uint32_t cmd_w, cmd_r;
 
 static uint32_t cmd_heard; static uint8_t cmd_hk;  /* the event being handled: the frame that was audible (vibe_event_heard), known */
+static int8_t cmd_yours = -1;          /* (6 Dec) the lane last edited by hand (a step, a take into it): its turn to ON REQUEST is said */
 static void cmd_send(uint8_t type, uint8_t layer, uint8_t a, uint8_t b, float f)   /* control flow only */
 {
+  if (type == C_STEP || type == C_TAKE_INTO) cmd_yours = (int8_t)layer;
   uint32_t w = cmd_w;
   if (w - cmd_r >= CMD_N) return;                 /* full: dropped */
   of_cmdmsg *m = &cmd_q[w % CMD_N];

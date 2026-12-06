@@ -169,12 +169,20 @@ static int u_lboard_n[OF_LAYERS];
 static uint8_t u_slices[OF_LAYERS];             /* ADD › SLICES (29 Nov): a sample lane that OKAY cuts into slices */
 static void tape_ui_new(int l);
 
+static void toast(const char *s);
 static void u_sync(void)
 {
   uint32_t g = PUB.gen;
   if (g == u_gen) return;
   VIBE_ACQUIRE();
   u_gen = g;
+  { static uint8_t was[OF_LAYERS];                       /* (6 Dec) a composer's lane edited by hand turns ON REQUEST: said once, as it turns */
+    for (int i = 0; i < OF_LAYERS; i++) {
+      uint8_t c = PUB.comp[i];
+      if (was[i] == LC_AUTO && c == LC_REQUEST && cmd_yours == i && PUB.role[i] && PUB.role[i] < R_TAKE) toast("YOURS NOW: THE COMPOSER LEAVES IT - WRITE GIVES IT BACK");
+      was[i] = c;
+    }
+  }
   for (int i = 0; i < OF_LAYERS; i++) {
     u_level[i] = PUB.level[i]; u_pan[i] = PUB.pan[i]; u_pump[i] = PUB.pump[i]; u_energy[i] = PUB.energy[i];
     u_mute[i] = PUB.mute[i]; u_solo[i] = PUB.solo[i];

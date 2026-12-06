@@ -136,6 +136,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
 - [ ] CARRY ACROSS (4 Dec): STEP BY STEP with ARC, playing – ADD a track, change an instrument, a volume, a note on EDIT, the key: at every next section it all stays; UNDO takes it back everywhere
+- [ ] YOURS NOW (6 Dec): a GENERATEd groove, SEQ: set a step on the BASS – the message, once; the others still vary; WRITE on the BASS: AUTO again
 - [ ] Settings that do something (6 Dec): FEEL on a drum kit – no BRIGHT; on a sample / grain track – no BRIGHT, SOUND's TONE place empty; a TAKE – no DENSITY; an INPUT – NOTHING TO SHAPE; a 16T or 8T track – no SWING
 - [ ] PUMP and the kick (6 Dec): STYLE AMBIENT or a groove without drums – MIXER: no PUMP; ADD DRUMS: PUMP is there
 - [ ] DENSITY in a pattern (6 Dec): PATTERNS, a held pattern, a composer's track: DENSITY up – at the bar line more notes, NOT SAVED; load the pattern again: back as saved
