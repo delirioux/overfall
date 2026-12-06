@@ -4,7 +4,8 @@
  * Overfall – the layer's parameters as the pages show them: SOUND (K1, per engine, rows of four; ENV, K2, is its
  * envelope row), ARP / GATE (K4), and page 1's TRANSPOSE. A parameter is a field of the layer (an offset into of_layer
  * and its type) with a range and a unit; the control flow keeps a copy of the watched layer (UL, from WL) and sends
- * a change as C_PARAM. TONE is the layer's BRIGHT feel (as CC 74), so it works the same on every engine.
+ * a change as C_PARAM. TONE is the layer's BRIGHT feel (as CC 74), on the engines whose tone takes it (6 Dec: not the
+ * drum kit's or the grains' – there its place is empty, so a learned knob's number stays).
  * A parameter's number (pid: its table and place) is what MIDI learn keeps.
  */
 #ifndef OF_PARAMS_H
@@ -52,7 +53,7 @@ static const of_prow PR_FM[] = {
   { "AMP",        { FV("ATTACK", patch.p.fm.attack, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.fm.release, UN_S, 0.01f, 6.0f), FV("GLIDE", lglide_b, UN_S, 0.0f, 1.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N) } },   /* (GLIDE: the lane's, 25 Nov; TIE 26 Nov) */
 };
 static const of_prow PR_DR[] = {
-  { "KIT",        { TONE, FV("TUNE", patch.p.dr.tune, UN_ST, -12.0f, 12.0f), FV("DRIVE", patch.p.dr.drive, UN_PCT, 0.0f, 1.0f), NOPAR } },
+  { "KIT",        { NOPAR, FV("TUNE", patch.p.dr.tune, UN_ST, -12.0f, 12.0f), FV("DRIVE", patch.p.dr.drive, UN_PCT, 0.0f, 1.0f), NOPAR } },
   { "KICK",       { EN("TYPE", patch.p.dr.kick_kind, PT_U8, 0, KK_N - 1, KICK_N), FV("DECAY", patch.p.dr.kick_decay, UN_S, 0.05f, 2.0f), FV("PUNCH", patch.p.dr.kick_punch, UN_PCT, 0.0f, 1.0f), NOPAR } },
   { "SNARE",      { EN("TYPE", patch.p.dr.snare_kind, PT_U8, 0, SK_N - 1, SNARE_N), FV("TONE", patch.p.dr.snare_tone, UN_PCT, 0.0f, 1.0f), FV("SNAP", patch.p.dr.snare_snap, UN_PCT, 0.0f, 1.0f), NOPAR } },
   { "HATS",       { EN("TYPE", patch.p.dr.hat_kind, PT_U8, 0, HK_N - 1, HAT_N), FV("DECAY", patch.p.dr.hat_decay, UN_S, 0.01f, 1.0f), FV("TONE", patch.p.dr.hat_tone, UN_PCT, 0.0f, 1.0f), NOPAR } },
@@ -70,7 +71,7 @@ static const of_prow PR_WT[] = {
   { "NOTES",      { EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR, NOPAR, NOPAR } },   /* (TIE, 26 Nov: appended – the rows before keep their numbers) */
 };
 static const of_prow PR_GR[] = {
-  { "TONE",       { TONE, EN("SOURCE", patch.p.gr.src, PT_U8, 0, 2, GSRC_N), FV("GRAIN", patch.p.gr.size, UN_S, 0.01f, 0.5f), FV("DENSITY", patch.p.gr.density, UN_NUM, 2.0f, 200.0f) } },
+  { "TONE",       { NOPAR, EN("SOURCE", patch.p.gr.src, PT_U8, 0, 2, GSRC_N), FV("GRAIN", patch.p.gr.size, UN_S, 0.01f, 0.5f), FV("DENSITY", patch.p.gr.density, UN_NUM, 2.0f, 200.0f) } },
   { "CLOUD",      { FV("SPRAY", patch.p.gr.spray, UN_PCT, 0.0f, 1.0f), FV("POSITION", patch.p.gr.pos, UN_PCT, 0.0f, 1.0f), FV("SCAN", patch.p.gr.scan, UN_HZ, 0.0f, 2.0f), FV("DETUNE", patch.p.gr.detune, UN_CT, 0.0f, 100.0f) } },
   { "AMP",        { FV("ATTACK", patch.p.gr.aa, UN_S, 0.001f, 4.0f), FV("RELEASE", patch.p.gr.ar, UN_S, 0.01f, 8.0f), EN("TIE", tie, PT_U8, 0, 1, ONOFF_N), NOPAR } },
 };

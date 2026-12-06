@@ -1803,7 +1803,9 @@ static void layer_setup(int li, int role, uint32_t *r, const float *base)
   static const float PUMP[R_COUNT]  = { 0, 0.00f, 0.30f, 0.35f, 0.45f, 0.15f, 0.25f, 0.00f, 0.40f, 0.10f, 0.00f, 0.10f };
   static const float WIDTH[R_COUNT] = { 0, 0.00f, 0.00f, 0.55f, 0.85f, 0.25f, 0.45f, 0.20f, 0.90f, 0.20f, 0.00f, 0.15f };
   static const float DLY[R_COUNT]   = { 0, 0.00f, 0.00f, 0.10f, 0.08f, 0.22f, 0.26f, 0.06f, 0.15f, 0.18f, 0.10f, 0.10f };
-  ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role]; ly->width = WIDTH[role]; ly->dly = DLY[role];
+  /* (6 Dec) HUMANIZE a little: the hands' touch on what the composer writes – not on a pad's or an SFX's long notes, least on the beat's backbone */
+  static const uint8_t HUM[R_COUNT] = { 0, 10, 10, 15, 0, 20, 15, 15, 0, 0, 0, 0 };
+  ly->level = LEVEL[role]; ly->rev = REV[role]; ly->pump = PUMP[role]; ly->width = WIDTH[role]; ly->dly = DLY[role]; ly->hum = HUM[role];
   /* places: drums and bass in the middle, the rest spread */
   ly->pan = (role == R_DRUMS || role == R_BASS) ? 0.0f : (of_rf(r) - 0.5f) * 1.1f;
   /* Siren Space, by role: the rhythm close and in the middle, the harmony wider and further, the air above and moving */

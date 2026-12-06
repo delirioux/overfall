@@ -161,7 +161,12 @@ The top track is the groove itself. Its pages:
 - **SPACE:** where the track is in Siren Space (see The mix). ENTER shows only this track, or all of them again.
 - **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar
-  (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it.
+  (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it. A slider is only
+  there where it does something: no DENSITY on a TAKE or an ANSWERS track, no BRIGHT on a drum kit, a sample or grains,
+  no SWING on triplets, fives or 32nds; an INPUT or AUDIO track has none. DENSITY (and ENERGY's part) on a composer's
+  track rewrites it in a pattern too – the pattern shows NOT SAVED. SWING swings the sixteenths in every METER (6/8,
+  12/8, 5/8, 7/8 too), the eighths in a simple one. GENERATE gives each track a little HUMAN (LEAD 20; CHORDS, PLUCK,
+  PERC 15; DRUMS, BASS 10; PAD and SFX none).
 - **SOUNDS (F6 on TRACK):** every sound in one list, found by mood, kind, style and part; each plays as you pass it.
 - **Delete a track:** SHIFT + F6, twice.
 
@@ -279,7 +284,7 @@ The top track is the groove itself. Its pages:
   ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
 - **The reverb:** a stereo hall – each track goes in where Siren Space puts it, with a short pre-delay in a big room.
 - **The delay:** in time with the tempo, a send per track.
-- **PUMP:** a real sidechain – the kick makes the track breathe.
+- **PUMP:** a real sidechain – the kick makes the track breathe. Without a DRUMS track or a drum kit there is no kick: the PUMP knob is not shown until one is added.
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
 - **Meters:** HOME again shows the controls, then the SCOPES – every track's wave over its sound in eight bands, in its

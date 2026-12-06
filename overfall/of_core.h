@@ -544,6 +544,7 @@ typedef struct {
   volatile uint8_t style;                 /* S.style: the style GENERATE follows (KEY page's STYLE, 29 Nov) */
   volatile uint8_t dstyle, bstyle;        /* S.dstyle, S.bstyle: BEAT and BASS LINE (the GENERATE page's knob 4, 2 Dec) */
   volatile char gname[14];                /* the groove's name, as S.name (empty: none) */
+  volatile uint8_t rate[OF_LAYERS];       /* (6 Dec) each lane's grid (RT_*): SWING shown where it swings */
   volatile uint8_t comp[OF_LAYERS];       /* each lane: LC_AUTO (the composer's), LC_REQUEST (yours), LC_ANSWER */
   volatile uint8_t pk[OF_LAYERS];         /* a PERC lane: the instrument in the kit it plays (PK_*, never AUTO: the style's own) */
   volatile uint8_t an_bars[OF_LAYERS];   /* COMPOSER ANSWERS: how long the answer playing now is */

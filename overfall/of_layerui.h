@@ -1427,8 +1427,9 @@ static void draw_mixer(void)
   vg_itoa((int)(u_pump[l] * 100.0f + 0.5f), c); vg_itoa((int)(u_energy[l] * 100.0f + 0.5f), d); vg_itoa((int)(PUB.width[l] * 100.0f + 0.5f), e4);
   vg_rect(0, 282, 480, 38, PANEL);
   static const char *const K[4] = { "VOL", "PUMP", "ENERGY", "WIDTH" };
+  if (!has_kick()) c[0] = 0;                             /* (6 Dec: no kick, no PUMP) */
   const char *Vv[4] = { a, c, d, e4 };
-  for (int i = 0; i < 4; i++) { int x = i * 120; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
+  for (int i = 0; i < 4; i++) { int x = i * 120; if (!*Vv[i]) continue; vg_text(K[i], x + 10, 285, VG_SMALL, DIM, VG_LEFT); vg_text(Vv[i], x + 10, 299, VG_BOLD, FOAM, VG_LEFT); }
 }
 
 static int mixer_event(const vibe_event *e)
@@ -1452,7 +1453,7 @@ static int mixer_event(const vibe_event *e)
   }
   if (!PUB.role[l]) return 1;
   if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
-  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  else if (e->id == VE_2) { if (has_kick()) set_pump(l, u_pump[l] + t * 0.01f); }
   else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
   else if (e->id == VE_4) u_width_set(l, t);
   else return 0;

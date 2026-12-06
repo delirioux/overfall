@@ -179,7 +179,7 @@ static void publish_session(void)
   for (int i = 0; i < 14; i++) PUB.gname[i] = S.name[i];
   for (int i = 0; i < OF_LAYERS; i++) {
     const of_layer *ly = &S.L[i];
-    PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset; PUB.comp[i] = ly->comp;
+    PUB.role[i] = ly->role; PUB.engine[i] = ly->engine; PUB.preset[i] = ly->preset; PUB.comp[i] = ly->comp; PUB.rate[i] = ly->rate;
     PUB.smp[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode < SM_KIT) ? ly->patch.p.sm.smp : (ly->role == R_AUDIO && ly->smp_src) ? ly->smp
                : (ly->engine == E_GRAIN && ly->patch.p.gr.src == 3) ? ly->patch.p.gr.smp : 255;
     PUB.kit[i] = (ly->engine == E_SAMPLE && ly->patch.p.sm.mode >= SM_KIT) ? ly->patch.p.sm.smp : 255;
@@ -503,10 +503,12 @@ static void step_fire(int gstep, float sps, int any_solo)
         if (!(core && ly->role == R_DRUMS) && x % 100u < 15u) continue;
       }
       float d = base + (ly->feel[F_GROOVE] - 0.5f) * 2.0f * 0.012f * SR + (jb * sx - s16) * sps;   /* (where it falls in this sixteenth) */
-      if (spb == g_bl && g_bl % 4 == 0 && g_meter != MT_68 && g_meter != MT_128) {   /* (a compound METER swings by itself) */
+      if (spb == g_bl && g_bl % 2 == 0) {                  /* (6 Dec: every METER's sixteenths swing – 6/8, 12/8, 5/8, 7/8 did not;
+                                                            the eighths only in a simple one: in the others they are the beat's parts already) */
+        int cmp = mt_eighths(g_meter) || g_bl % 4;
         if (step & 1) d += ly->feel[F_SWING] * 0.5f * sps;
-        else if (ly->swing8 && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
-      } else if (spb == 8 && (jb & 1)) d += ly->feel[F_SWING] * 1.33f * sps;   /* (a grid of eighths: its ands) */
+        else if (ly->swing8 && !cmp && (step & 3) == 2) d += ly->feel[F_SWING] * 1.33f * sps;   /* SWING: eighths, toward the triplet */
+      } else if ((spb == 8 || (spb * 2 == g_bl && !mt_eighths(g_meter))) && (jb & 1)) d +=   /* (6 Dec: eighths in 3/4, 5/4 too) */ ly->feel[F_SWING] * 1.33f * sps;   /* (a grid of eighths: its ands) */
       float vel = st->vel * (0.75f + 0.5f * ly->feel[F_ENERGY]);
       float sg = song_step(i, ly, p16, st->note[0]);
       if (sg <= 0.0f) continue;
@@ -1215,7 +1217,7 @@ static void apply_cmd_(const of_cmdmsg *m)
       if (m->a == F_ENERGY) { PUB.energy[li] = v; midi_cc(li, 16, v); }
       if (!a_playing) {                                  /* stopped: no bar line to wait for – now (the part written again as a bar line would) */
         int f = m->a; ly->feel[f] = v; ly->feel_pend &= (uint8_t)~(1u << f);
-        if (f != F_BRIGHT && f != F_GROOVE && f != F_SWING && pt_mode == PT_FREE && ly->comp == LC_AUTO && ly->role && ly->role < R_TAKE) gen_layer(li);
+        if (f != F_BRIGHT && f != F_GROOVE && f != F_SWING && ly->comp == LC_AUTO && ly->role && ly->role < R_TAKE) gen_layer(li);   /* (6 Dec: in a pattern too – it shows NOT SAVED) */
         publish_session();
       }
     }
@@ -1911,7 +1913,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           else { l2->feel[f] = l2->feel_t[f]; l2->feel_pend &= (uint8_t)~(1u << f); if (f != F_BRIGHT && f != F_GROOVE && f != F_SWING) regen = 1; }
           PUB.feel[i][f] = l2->feel[f];                    /* (the levers follow as it moves) */
         }
-        if (regen && pt_mode == PT_FREE && l2->comp == LC_AUTO && l2->role && l2->role < R_TAKE) gen_layer(i);   /* arrived: its part written on it */
+        if (regen && l2->comp == LC_AUTO && l2->role && l2->role < R_TAKE) gen_layer(i);   /* arrived: its part written on it */
       }
     }
     /* the voices, into their layers */

@@ -321,6 +321,8 @@ static char daw_id[DAW_N][20], daw_nm[DAW_N][24];
 static const char *daw_grp[DAW_N];
 static void sp_set(int l, int what, float v);
 static void set_pump(int li, float v);
+/* (6 Dec) PUMP ducks to a kick: a lane that can play one – a DRUMS lane or a drum kit; none, and the knob is not shown */
+static int has_kick(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] == R_DRUMS || PUB.engine[l] == E_DRUM) return 1; return 0; }
 static void set_energy(int li, float v);
 static int lv_fade;
 static void daw_name(int j, const char *pre, const char *ln, const char *post, const char *npost)   /* id pre+N+post, name "Track N"+npost */

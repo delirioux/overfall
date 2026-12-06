@@ -197,7 +197,7 @@ static void draw_mix(void)
   wz_kw = 120;
   float lv = vd_clamp((of_db(u_level[l] * u_level[l] * 1.4f) + 40.0f) / 46.0f, 0.0f, 1.0f);
   wz_knob(0, "VOLUME", a, u_level[l] <= 0.001f ? 0.0f : lv, 0);
-  wz_knob(1, "PUMP", c, u_pump[l], 0);
+  if (has_kick()) wz_knob(1, "PUMP", c, u_pump[l], 0); else vg_rect(wz_kw, 84, 1, 186, LINE);   /* (6 Dec: no kick, no PUMP) */
   wz_knob(2, "ENERGY", d, u_energy[l], 0);
   wz_knob(3, "WIDTH", w, PUB.width[l], 0);
   static const char *const F[6] = { 0, 0, 0, 0, 0, 0 };
@@ -209,7 +209,7 @@ static int mix_event(const vibe_event *e)
   if (e->type != VIBE_EV_ENCODER || !PUB.role[l]) return 0;
   float t = e->value;
   if (e->id == VE_1) set_level(l, u_level[l] + t * 0.01f);
-  else if (e->id == VE_2) set_pump(l, u_pump[l] + t * 0.01f);
+  else if (e->id == VE_2) { if (has_kick()) set_pump(l, u_pump[l] + t * 0.01f); }
   else if (e->id == VE_3) set_energy(l, u_energy[l] + t * 0.01f);
   else if (e->id == VE_4) u_width_set(l, t);
   else return 0;

@@ -23,8 +23,15 @@ static int fl_user(int f) { return f != F_MOOD && f != F_COMPLEX; }
 static int fl_list(int *o)
 {
   static const int A[6] = { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_COUNT };
-  int n = 0, ro = PUB.role[u_sel], nod = !u_song && (ro == R_PAD || ro == R_TEXTURE);
-  for (int i = 0; i < 6; i++) if (!(nod && A[i] == F_DENSITY)) o[n++] = A[i];
+  int n = 0, l = u_sel, ro = PUB.role[l], en = PUB.engine[l];
+  if (!u_song && (ro == R_INPUT || ro == R_AUDIO)) return 0;   /* (6 Dec) live sound and a recording: no notes to shape */
+  /* (6 Dec) a control is shown where it does something: DENSITY where the composer writes the part by it,
+     BRIGHT where the engine's tone takes it (a drum kit, a sample, grains do not) */
+  int nod = !u_song && (ro == R_PAD || ro == R_TEXTURE || ro >= R_TAKE || PUB.comp[l] == LC_ANSWER);
+  int nob = !u_song && !(en == E_ANALOG || en == E_FM || en == E_WAVE || en == E_PHYS || en == E_REEL);
+  /* SWING where the grid swings: sixteenths, or eighths in a simple METER (triplets, fives, 32nds do not) */
+  int rt = PUB.rate[l], nos = !u_song && !(rt == RT_16 || (rt == RT_8 && (MT_BL[g_meter % MT_COUNT] == 16 || !mt_eighths(g_meter))));
+  for (int i = 0; i < 6; i++) if (!(nod && A[i] == F_DENSITY) && !(nob && A[i] == F_BRIGHT) && !(nos && A[i] == F_SWING)) o[n++] = A[i];
   return n;
 }
 static int fl_at(int i) { int o[6], n = fl_list(o); return i >= 0 && i < n ? o[i] : -1; }
@@ -156,7 +163,8 @@ static void draw_feel(void)
     of_text_fit(lane_rname(l), x + 28, 46, VG_SMALL, sel ? FOAM : DIM, VG_CENTER, 54);
   }
   /* the sliders: the controls shown */
-  int fo[6], fn = fl_list(fo), cw = 468 / fn;
+  int fo[6], fn = fl_list(fo), cw = 468 / (fn ? fn : 1);
+  if (!fn) vg_text("NOTHING TO SHAPE: LIVE SOUND OR A RECORDING", 240, 170, VG_BOLD, FAINT, VG_CENTER);
   for (int i = 0; i < fn; i++) {
     int f = fo[i], x = 6 + i * cw, w = cw - 4, y0 = 70, h = 160;
     int act = (i >= fl_bank * 4 && i < fl_bank * 4 + 4);
