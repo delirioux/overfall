@@ -1056,7 +1056,7 @@ static void apply_cmd_(const of_cmdmsg *m)
         for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_DRUMS) { e = S.L[i].feel[F_ENERGY]; mo = S.L[i].feel[F_MOOD]; }
         form = e > 0.62f ? FORM_CLUB : e < 0.38f ? FORM_AMBIENT : (mo > 0.5f ? FORM_POP : FORM_HIPHOP);
       }
-      if (m->a == 0) { S.arc_on = 1; S.arc_len = 1; S.arc_peak = 50; S.keychg = 1; S.composer = CM_EVOLVES; }
+      if (m->a == 0) { S.arc_on = 1; S.arc_len = 0; S.arc_peak = 50;   /* (LENGTH SHORT, 10 Dec: longer gets boring) */ S.keychg = 1; S.composer = CM_EVOLVES; }
       if (!S.arc_on) break;
       if (pt_mode != PT_FREE) pt_free();
       if (S.form == FORM_LOOP) { memcpy(S.progs[0], S.h.prog, OF_BARS); memcpy(S.pcx[0], S.hx, OF_BARS); memcpy(S.pcq[0], S.hq, OF_BARS); S.root0 = S.h.root; }

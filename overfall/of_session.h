@@ -380,7 +380,7 @@ static void ck_session(of_session *s)
   ck_u8(&s->composer, 0, CM_COUNT - 1, CM_EVOLVES);
   ck_u8(&s->meter, 0, MT_COUNT - 1, MT_44); ck_u8(&s->mvol, 0, 200, 0);
   if (s->name[sizeof s->name - 1]) { s->name[sizeof s->name - 1] = 0; ss_fixes++; }
-  ck_u8(&s->arc_on, 0, 1, 0); ck_u8(&s->arc_len, 0, 2, 1); ck_u8(&s->arc_peak, 0, 100, 0); ck_u8(&s->free, 0, 1, 0);
+  ck_u8(&s->arc_on, 0, 1, 0); ck_u8(&s->arc_len, 0, 2, 0); ck_u8(&s->arc_peak, 0, 100, 0); ck_u8(&s->free, 0, 1, 0);
 }
 static void ck_file(of_ssfile *f)                       /* the session, and what the pools are filled from */
 {

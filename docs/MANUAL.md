@@ -106,7 +106,7 @@ The top track is the groove itself. Its pages:
 - **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
   with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
 - **NEW:** new chords or a new groove from here.
-- **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length and where it peaks.
+- **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length (SHORT to start with) and where it peaks.
 - **SAVE (F2 with GROOVE picked):** the band as it is now into a pattern – tap a pad (the taken ones light in their
   colours), or F2 again for the next free one; RETURN: not. A pattern is **what plays**: which tracks, their notes,
   how long – a pattern you SAVE stays exactly as you saved it. **In a generated piece what you change is carried

@@ -410,7 +410,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   bridge, outro – from a fresh band; GENERATE A GROOVE and STEP BY STEP stay loops. The song plays as the composer's
   sequence of patterns, a section each; a section that comes back is a step further (the band evolved once before it
   is caught), the last chorus a tone up (KEY CHANGE). The GROOVE track gets an ARC tab (only for such a song): SHAPE
-  (POP, CLUB, HIP HOP, AMBIENT, JAM), LENGTH (SHORT, MEDIUM, LONG: sections on 4, 8, 16 or 16s of bars), PEAK (how much
+  (POP, CLUB, HIP HOP, AMBIENT, JAM), LENGTH (SHORT – the start –, MEDIUM, LONG: sections on 4, 8, 16 or 16s of bars), PEAK (how much
   harder and fuller the chorus and drop are than the quiet parts), KEY CHANGE; the song drawn above them – the
   sections as blocks as high as they go, the curve over them, where it is now. The filters move with the sections,
   subtly: a touch darker in the intro, a break and the outro, a touch brighter in a chorus and a drop, the build rising
