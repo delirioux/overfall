@@ -178,7 +178,7 @@ static void draw_learn(void)
     char b[48]; ml_describe(&m, b);
     vg_text(b + 6, 240, 148, VG_SMALL, TEAL, VG_CENTER);     /* (without the "CC 0  ") */
   }
-  vg_text("SHIFT + ENTER: CANCEL", 240, 163, VG_SMALL, DIM, VG_CENTER);
+  vg_text("RETURN: CANCEL", 240, 163, VG_SMALL, DIM, VG_CENTER);
 }
 
 #endif

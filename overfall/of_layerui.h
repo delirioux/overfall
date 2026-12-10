@@ -170,7 +170,7 @@ static void draw_ipop(int l)
     if (sel) { vg_rect(10, y, 460, RH - 1, PANEL2); vg_rect(10, y, 3, RH - 1, TEAL); }
     of_text_fit(snd_name(c), 22, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT, 440);
   }
-  vg_text("ENTER: KEEP   RETURN: AS IT WAS", 250, 55, VG_SMALL, DIM, VG_CENTER);
+  vg_text("PUSH: KEEP   RETURN: AS IT WAS", 250, 55, VG_SMALL, DIM, VG_CENTER);
   if (cnt > ROWS) { int h = ROWS * RH * ROWS / cnt, y = Y0 + ROWS * RH * top / cnt; vg_rect(467, Y0, 2, ROWS * RH, LINE); vg_rect(467, y, 2, h < 6 ? 6 : h, DIM); }
 }
 /* MIDI learn: a CC's 0..127 over the sounds that suit the role */
@@ -516,7 +516,7 @@ static int sv_event(const vibe_event *e)
       static uint64_t armed;
       if (!US[sv_slot].used) return 1;
       if (vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { US[sv_slot].used = 0; us_save_file(); armed = 0; toast("THE SOUND IS DELETED"); }
-      else { armed = vibe_frames(); toast("SHIFT + ENTER AGAIN: DELETE THIS SOUND"); }
+      else { armed = vibe_frames(); toast("SHIFT + PUSH AGAIN: DELETE THIS SOUND"); }
       return 1;
     }
     sv_commit(l); return 1;
@@ -529,7 +529,7 @@ static void draw_save(void)
 {
   vg_round(20, 50, 440, 186, 8, PANEL2);
   vg_text("SAVE THE SOUND", 36, 58, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("ENTER: SAVE   RETURN: BACK", 444, 60, VG_SMALL, DIM, VG_RIGHT);
+  vg_text("PUSH: SAVE   RETURN: BACK", 444, 60, VG_SMALL, DIM, VG_RIGHT);
   /* the name, a box per letter, the cursor's lit */
   for (int i = 0; i < 13; i++) {
     int x = 36 + i * 31, y = 86;
@@ -543,7 +543,7 @@ static void draw_save(void)
   vg_text(US[sv_slot].used ? US[sv_slot].name : "EMPTY", 120, 142, VG_MED, US[sv_slot].used ? WARN : DIM, VG_LEFT);
   if (US[sv_slot].used) vg_text("SAVING REPLACES IT", 444, 142, VG_SMALL, WARN, VG_RIGHT);
   of_text_fit("KNOB 1 / DATA: WHICH LETTER  2: THE CHARACTER  3: THE SLOT", 240, 174, VG_SMALL, DIM, VG_CENTER, 428);
-  of_text_fit("IN INSTR ON EVERY TRACK IT SUITS  -  SHIFT + ENTER TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER, 428);
+  of_text_fit("IN INSTR ON EVERY TRACK IT SUITS  -  SHIFT + PUSH TWICE: DELETE", 240, 194, VG_SMALL, FAINT, VG_CENTER, 428);
   const char *K[4] = { "LETTER", "CHARACTER", "SLOT", 0 };
   static char v1[4], v2[4], v3[4];
   vg_itoa(sv_cur + 1, v1); v2[0] = sv_name[sv_cur] == ' ' ? '_' : sv_name[sv_cur]; v2[1] = 0; vg_itoa(sv_slot + 1, v3);

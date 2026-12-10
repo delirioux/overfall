@@ -90,7 +90,7 @@ static void rp_value(int r, char *o)
 static void draw_rec(void)
 {
   vg_text("REC", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit("DATA: walk  KNOB 1 / ENTER: change", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("REC", VG_BOLD));
+  of_text_fit("DATA: walk  KNOB 1 / PUSH: change", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("REC", VG_BOLD));
   const int rh = 26, y0 = 54;
   vg_rect(4, y0 - 2, 472, RP_N * rh + 4, PANEL);
   char v[40];

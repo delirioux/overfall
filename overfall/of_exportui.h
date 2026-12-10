@@ -535,7 +535,7 @@ static void draw_export(void)
     vg_text("THE WHOLE GROOVE", 16, y, VG_BIG, TEAL, VG_LEFT); y += 40;
     vg_text("ONE STEREO WAV, STUDIO QUALITY (32-BIT FLOAT)", 16, y, VG_SMALL, TEXT2, VG_LEFT); y += 22;
     vg_text("IT PLAYS IN REAL TIME, FROM THE TOP: LET IT RUN", 16, y, VG_SMALL, DIM, VG_LEFT);
-    vg_text("ENTER: EXPORT", 240, 250, VG_BOLD, TEAL, VG_CENTER);
+    vg_text("PUSH: EXPORT", 240, 250, VG_BOLD, TEAL, VG_CENTER);
   } else {
     vg_text(XU.state == XS_OPEN ? "OPENING THE FILE" : "RECORDING", 16, y, VG_BIG, WARN, VG_LEFT); y += 40;
     uint32_t w = XP.w; float f = XU.total ? (float)w / (float)XU.total : 0.0f; if (f > 1.0f) f = 1.0f;
@@ -544,7 +544,7 @@ static void draw_export(void)
     vg_itoa(left / 60, b); n = (int)strlen(b); b[n++] = ':'; b[n++] = (char)('0' + left % 60 / 10); b[n++] = (char)('0' + left % 10);
     for (const char *q = " LEFT"; *q; q++) b[n++] = *q; b[n] = 0;
     vg_text(b, 16, y, VG_MED, FOAM, VG_LEFT);
-    vg_text("ENTER OR STOP: STOP (THE FILE IS THROWN AWAY)", 240, 250, VG_SMALL, DIM, VG_CENTER);
+    vg_text("PUSH OR STOP: STOP (THE FILE IS THROWN AWAY)", 240, 250, VG_SMALL, DIM, VG_CENTER);
   }
   const char *F[6] = { xu_busy() ? "STOP" : "EXPORT", 0, 0, 0, 0, 0 };
   fkeys(F, xu_busy() ? 1 : 0);

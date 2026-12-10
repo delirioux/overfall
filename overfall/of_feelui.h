@@ -117,6 +117,8 @@ static int feel_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
   case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages – 27 Nov) */
+  case VB_F6: if (!u_shift) goto all;                    /* SHIFT + F6 (10 Dec, the Mk1 has no ENTER): only the last one */
+  /* fall through */
   case VB_ENTER:                                         /* the control turned last, back to the middle */
     fl_set(u_sel, fl_last, 0.5f); toast("BACK TO THE MIDDLE");
     return 1;
@@ -135,7 +137,7 @@ static int feel_event(const vibe_event *e)
     for (int f = 0; f < F_COUNT; f++) if (fl_user(f)) fl_set(u_sel, f, fl_to(u_sel, f) + (of_rf(&r) - 0.5f) * 0.4f);
     toast("A NEW FEEL");
     return 1; }
-  case VB_F6:
+  all:
     for (int f = 0; f < FEEL_N; f++) if (fl_user(f)) fl_set(u_sel, f, f == F_SWING || f == F_COUNT ? 0.0f : 0.5f);
     toast("FEEL RESET");
     return 1;

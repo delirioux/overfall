@@ -188,7 +188,7 @@ static void draw_pick(void)
     vg_text(PEDAL_NAME[t], x + 27, y - 1, OF_SEL(VG_BOLD, sel), used ? FAINT : sel ? FOAM : TEXT2, VG_LEFT);
     of_text_fit(used ? "ON THE BOARD" : PEDAL_WHAT[t], x + 27, y + 12, VG_SMALL, used ? FAINT : DIM, VG_LEFT, 124);
   }
-  char b[48]; vg_itoa(on, b); { int n = (int)strlen(b); const char *q = " OF 10 ON THE BOARD   ENTER: ADD   RETURN: BACK"; while (*q) b[n++] = *q++; b[n] = 0; }
+  char b[48]; vg_itoa(on, b); { int n = (int)strlen(b); const char *q = " OF 10 ON THE BOARD   PUSH: ADD   RETURN: BACK"; while (*q) b[n++] = *q++; b[n] = 0; }
   vg_text(b, 240, 220, VG_SMALL, FAINT, VG_CENTER);
 }
 

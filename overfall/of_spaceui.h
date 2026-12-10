@@ -75,7 +75,7 @@ static int space_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (e->id == VB_ENTER && !u_shift) { sp_only = !sp_only; toast(sp_only ? "ONLY THIS TRACK" : "ALL TRACKS"); return 1; }
+  if ((e->id == VB_ENTER && !u_shift) || (e->id == VB_F2 && u_shift)) { sp_only = !sp_only;   /* (SHIFT + F2: the Mk1 has no ENTER, 10 Dec) */ toast(sp_only ? "ONLY THIS TRACK" : "ALL TRACKS"); return 1; }
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;
@@ -135,7 +135,7 @@ static void draw_space(void)
     char nb[4]; vg_itoa(i + 1, nb);
     vg_text(nb, x, y - 6, VG_SMALL, BG, VG_CENTER);
   }
-  vg_text(sp_only ? "ENTER: ALL" : "ENTER: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
+  vg_text(sp_only ? "SHIFT+F2: ALL" : "SHIFT+F2: ONLY THIS", 12, 220, VG_SMALL, FAINT, VG_LEFT);
   /* the height */
   vg_rect(262, 48, 36, 186, PANEL);
   vg_text("UP", 280, 50, VG_SMALL, DIM, VG_CENTER); vg_text("DOWN", 280, 218, VG_SMALL, DIM, VG_CENTER);

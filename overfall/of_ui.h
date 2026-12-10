@@ -852,7 +852,7 @@ static void draw_next(void)
   int x = 60, y = 52, w = 360, rh = 34, h = 44 + NX_N * rh + 24;
   vg_round(x, y, w, h, 8, PANEL); vg_round(x, y, w, 4, 2, TEAL);
   vg_text("NEXT PART", x + 16, y + 12, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("ENTER: GO  RETURN: BACK", x + w - 14, y + 14, VG_SMALL, FAINT, VG_RIGHT);
+  vg_text("PUSH: GO  RETURN: BACK", x + w - 14, y + 14, VG_SMALL, FAINT, VG_RIGHT);
   for (int i = 0; i < NX_N; i++) {
     int yy = y + 40 + i * rh, sel = i == nx_sel;
     if (sel) { vg_rect(x + 8, yy, w - 16, rh - 3, PANEL2); vg_rect(x + 8, yy, 3, rh - 3, TEAL); }
@@ -993,9 +993,13 @@ static void vibe_on_event_(const vibe_event *e)
       return; } }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_HOME) {   /* HOME: the layers first, always; there: the controls, the scopes, the mixer */
     if (u_page != PG_MAIN) { go_home(); return; }
+    if (u_help == 3 && CT.state != CT_REC && CT.state != CT_COUNT && CT.state != CT_WAIT) { u_help = 0; u_page = PG_MENU; m_sec = -1; return; }   /* (10 Dec: MENU is the round's last stop – the VIBE FM Mk1 has no MENU key) */
     u_help = (u_help + 1) % 4;
     return;
   }
+  /* SHIFT + DATA: UNDO to the left, REDO to the right, a detent a step (10 Dec: the VIBE FM Mk1 has no < >; SHIFT + < >
+     still do it where there are) */
+  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && u_shift && e->value) { ud_ask(e->value > 0); return; }
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;
   if (u_page == PG_SLICE && e->type != VIBE_EV_NOTE && slice_event(e)) return;   /* SLICES (2 Dec) */   /* TRIM: A and B are the cut */
   if (u_page == PG_NAME && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && name_event(e)) return;   /* NAME: the keyboard has every button */
@@ -1054,6 +1058,7 @@ static void vibe_on_event_(const vibe_event *e)
   if (e->type == VIBE_EV_SAVE) { ss_host_save(); return; }
   if (e->type == VIBE_EV_NOTE && midi_in_note(e)) return;
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) {
+    if (ml_state != ML_OFF) { ml_arm(); return; }        /* MIDI LEARN armed: RETURN cancels it (10 Dec: the Mk1 has no ENTER) */
     if (u_page == PG_SONG && u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; toast("NOT SAVED"); return; }   /* (PATTERNS' SAVE: not after all) */
     if (u_page == PG_SOUND && ps_on) { ps_close(u_sel, 0); return; }   /* PRESETS: your sound back, still on SOUND */
     if (u_page == PG_LAYER && ipop_on(u_sel)) { ipop_back(); return; }   /* the INSTRUMENT list: the one you had, as it was (29 Nov) */
@@ -1887,14 +1892,14 @@ static void draw_frame(void)
     static const char *const ROWS[] = {
       "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
       "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
-      "LEFT / RIGHT", "PAGES",      "KNOB 1", "VOLUME",
+      "SHIFT + DATA", "UNDO / REDO", "KNOB 1", "VOLUME",
       "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
       "F2", "SAVE A PATTERN",       "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
       "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",
-      "SHIFT + L / R", "UNDO / REDO", "SHIFT + ENTER", "MIDI LEARN",
-      "MENU", "START, EXPORT",      "HOME", "SCOPES, MIXER",
+      "RETURN", "BACK (HELD: HOME)", "SHIFT + PLAY", "LOOP",
+      "HOME", "SCOPES, MIXER, MENU", "MENU", "START, EXPORT, LEARN",
       "SHIFT + A / B", "TEMPO / SWING" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
     return;

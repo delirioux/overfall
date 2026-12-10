@@ -234,16 +234,16 @@ static int menu_event(const vibe_event *e)
     if (!ss_info_ok) ss_info_load();
     if (m_sel == M_SAVE) {
       if (gs_demo) { toast("THE DEMO IS NOT SAVED: CHANGE IT ALL YOU LIKE"); return 1; }
-      if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("ENTER AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
+      if (ss_info[m_save_slot].ok && m_confirm != M_SAVE) { m_confirm = M_SAVE; ss_say("PUSH AGAIN: SAVE OVER SLOT ", m_save_slot); return 1; }
       m_confirm = -1; ss_save(m_save_slot); return 1;
     }
     if (m_sel == M_LOAD && m_load_slot < 0) {           /* THE DEMO */
-      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("ENTER AGAIN: THE DEMO (THE GROOVE NOW GOES)"); return 1; }
+      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("PUSH AGAIN: THE DEMO (THE GROOVE NOW GOES)"); return 1; }
       m_confirm = -1; go_home(); demo_start(); return 1;
     }
     if (m_sel == M_LOAD) {
       if (!ss_info[m_load_slot].ok) { ss_say("NOTHING SAVED IN ", m_load_slot); return 1; }
-      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("ENTER AGAIN: LOAD (THE GROOVE NOW GOES)"); return 1; }
+      if (m_confirm != M_LOAD) { m_confirm = M_LOAD; toast("PUSH AGAIN: LOAD (THE GROOVE NOW GOES)"); return 1; }
       m_confirm = -1; ss_load(m_load_slot); return 1;
     }
     if (m_sel == M_EMPTY) {
@@ -283,15 +283,15 @@ static void menu_value(int i, char *out)
   char b[16];
   out[0] = 0;
   switch (i) {
-  case M_CHORDS: { md_cpy(out, PUB.puser ? "YOURS" : "THE COMPOSER'S"); int n = (int)strlen(out); md_cpy(out + n, "  -  ENTER"); break; }
-  case M_REC: { md_cpy(out, RM_NAME[RCS.mode % 3]); int n = (int)strlen(out); md_cpy(out + n, "  -  ENTER"); break; }
-  case M_HAND: { if (!HS.rest) md_cpy(out, "PLAYS ALONG  -  ENTER"); else { vg_itoa(HS.rest, out); int n = (int)strlen(out); md_cpy(out + n, HS.rest == 1 ? " BAR  -  ENTER" : " BARS  -  ENTER"); } break; }
-  case M_CLKIN: { ck_value(1, out); int n = 0; while (out[n]) n++; const char *s = " PPQ  -  ENTER"; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_CHORDS: { md_cpy(out, PUB.puser ? "YOURS" : "THE COMPOSER'S"); int n = (int)strlen(out); md_cpy(out + n, "  -  PUSH"); break; }
+  case M_REC: { md_cpy(out, RM_NAME[RCS.mode % 3]); int n = (int)strlen(out); md_cpy(out + n, "  -  PUSH"); break; }
+  case M_HAND: { if (!HS.rest) md_cpy(out, "PLAYS ALONG  -  PUSH"); else { vg_itoa(HS.rest, out); int n = (int)strlen(out); md_cpy(out + n, HS.rest == 1 ? " BAR  -  PUSH" : " BARS  -  PUSH"); } break; }
+  case M_CLKIN: { ck_value(1, out); int n = 0; while (out[n]) n++; const char *s = " PPQ  -  PUSH"; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TMIN: vg_itoa(SET.tempo_min, out); break;
   case M_TMAX: vg_itoa(SET.tempo_max, out); break;
   case M_KEY: { const char *s = SET.key < 0 ? "ANY" : NOTE_NAME[SET.key % 12]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_MOOD: { const char *s = SET.mood < 0 ? "ANY" : SET.mood ? "BRIGHT" : "DARK"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_DEMO: case M_EMPTY: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_NEWSONG: case M_NEW: case M_EXPORT: case M_IMPORT: case M_DEMO: case M_EMPTY: { const char *s = "PUSH"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SFORM: { const char *s = FORM_NAME[SET.form % FORM_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_AUTOSTART: { const char *s = SET.autostart ? "THE BAND PLAYS" : "WAIT FOR PLAY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_SCALES: { const char *s = SET.all_scales ? "ALL (RARER TOO)" : "CURATED"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
@@ -301,7 +301,7 @@ static void menu_value(int i, char *out)
     if (!PUB.form) { const char *s = "-"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
     int n = 0; for (const char *s = SECT_NAME[PUB.sec_type % SC_COUNT]; *s; s++) out[n++] = *s;
     { int sg = PUB.pt_mode == PT_SONG; out[n++] = ' '; vg_itoa((sg ? PUB.pt_bar : PUB.sec_bar) + 1, out + n); n = (int)strlen(out); out[n++] = '/'; vg_itoa(sg ? PUB.pt_len : PUB.sec_len, out + n); } n = (int)strlen(out);
-    for (const char *s = "  ENTER: "; *s; s++) out[n++] = *s;
+    for (const char *s = "  PUSH: "; *s; s++) out[n++] = *s;
     for (const char *s = SECT_NAME[PUB.sec_next % SC_COUNT]; *s; s++) out[n++] = *s;
     out[n] = 0; break; }
   case M_SAVE: case M_LOAD: {
@@ -326,15 +326,15 @@ static void menu_value(int i, char *out)
   case M_WHEEL: { const char *s = u_wflip ? "RIGHT GOES UP" : "RIGHT GOES DOWN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TOAST: { vg_ftoa(TS_SEC[u_toast_s % TS_N], 1, out); int n = (int)strlen(out); out[n++] = ' '; out[n++] = 'S'; out[n] = 0; break; }
   case M_XMAS: { const char *s = u_xmas ? "ON: LOOK, JINGLE, BELLS" : "OFF"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_JINGLE: { const char *s = "ENTER"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_JINGLE: { const char *s = "PUSH"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_THEME: { const char *s = THEMES[u_theme].name; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_RESUME: { const char *s = PW_NAME[pw_mode % PW_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_LIBRARY: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_LIBRARY: { const char *s = "PUSH: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_CUE: { const char *s = !u_cue_en ? "OFF" : PH_PRIVATE ? "ON" : "ON (NEEDS PRIVATE CUE)";   /* (HEADPHONES above: PRIVATE CUE, or it does nothing) */ int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_PHONES: { const char *s = PH_PRIVATE ? (PUB.cue_host ? "PRIVATE CUE" : "PRIVATE (NO OUTPUT HERE)") : "SAME AS OUT"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_PEDAL: { const char *s = "ENTER: OPEN  (PER TRACK)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_LEARN: { const char *s = "ENTER: THEN A KNOB OR KEY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_MIDI: { const char *s = "ENTER: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_PEDAL: { const char *s = "PUSH: OPEN  (PER TRACK)"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_LEARN: { const char *s = "PUSH: THEN A KNOB OR KEY"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_MIDI: { const char *s = "PUSH: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_COMPOSER: { const char *q = CM_NAME[PUB.composer % CM_COUNT]; int n = 0; while (*q) out[n++] = *q++; out[n] = 0; break; }
   case M_TEMPO: vg_itoa((int)(PUB.bpm + 0.5f), out); break;
   case M_SWING: { vg_itoa((int)(PUB.swing * 100.0f + 0.5f), out); int n = (int)strlen(out); out[n] = ' '; out[n + 1] = '%'; out[n + 2] = 0; break; }
@@ -358,7 +358,7 @@ static void draw_credits(void)
 {
   int nc = (int)(sizeof CREDIT_LINE / sizeof CREDIT_LINE[0]), n = AB_N + nc;
   vg_text("ABOUT", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  vg_text(n > 5 ? "DATA OR < >: SCROLL   RETURN: THE MENU" : "RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
+  vg_text(n > 5 ? "DATA: SCROLL   RETURN: THE MENU" : "RETURN: THE MENU", 472, 31, VG_SMALL, FAINT, VG_RIGHT);
   vg_round(4, 50, 472, 228, 6, PANEL);
   if (cr_top > n - 5) cr_top = n - 5;
   if (cr_top < 0) cr_top = 0;

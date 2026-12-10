@@ -156,7 +156,7 @@ static void draw_sty(void)
   int top = at - vis / 2; if (top > n - vis) top = n - vis; if (top < 0) top = 0;
   vg_round(x, y, w, h, 8, PANEL); vg_round(x, y, w, 4, 2, TEAL);
   vg_text("STYLE", x + 14, y + 10, VG_BOLD, FOAM, VG_LEFT);
-  vg_text("ENTER: TAKE  RETURN: BACK", x + w - 12, y + 12, VG_SMALL, FAINT, VG_RIGHT);
+  vg_text("PUSH: TAKE  RETURN: BACK", x + w - 12, y + 12, VG_SMALL, FAINT, VG_RIGHT);
   for (int i = 0; i < vis && top + i < n; i++) {
     int s = L[top + i], yy = y + 32 + i * rh, sel = s == sty_sel, cur = s == PUB.style;
     if (sel) { vg_rect(x + 8, yy, w - 16, rh - 2, PANEL2); vg_rect(x + 8, yy, 3, rh - 2, TEAL); }

@@ -952,7 +952,7 @@ static void draw_samples(void)
     nm[n] = 0;
     of_text_fit(nm, 250, 52, VG_BOLD, FOAM, VG_LEFT, 224);
     vg_text("AN OVERFALL GROOVE FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
-    vg_text("ENTER: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
+    vg_text("PUSH: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
     vg_text("THE GROOVE THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
   } else if (file) {
     char nm[40]; int n = 0;
@@ -986,7 +986,7 @@ static void draw_samples(void)
     } else if (LD.state != LD_IDLE) {
       vg_text("LOADING", 360, 112, VG_SMALL, DIM, VG_CENTER);
       if (LD.cap) hbar(270, 132, 180, 4, (float)LD.out / LD.cap, TEAL, LINE);
-    } else vg_text(sb_imp ? "ENTER: A SAMPLE TRACK" : "ENTER: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
+    } else vg_text(sb_imp ? "PUSH: A SAMPLE TRACK" : "PUSH: HEAR IT", 360, 120, sb_imp ? VG_MED : VG_SMALL, sb_imp ? FOAM : FAINT, VG_CENTER);
     if (sb_imp) goto keys;                               /* (IMPORT: no LOAD AS, no preview) */
     /* how it would load */
     buf[0] = 0;
@@ -1003,7 +1003,7 @@ static void draw_samples(void)
     vg_text("PREVIEW", 250, 194, VG_SMALL, DIM, VG_LEFT);
     vg_text(sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", 310, 194, VG_SMALL, TEAL, VG_LEFT);
   } else {
-    vg_text(sb_path[0] ? "A FOLDER: ENTER OPENS IT" : "A SOURCE: ENTER OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
+    vg_text(sb_path[0] ? "A FOLDER: PUSH OPENS IT" : "A SOURCE: PUSH OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
     of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
     if (sb_imp) vg_text("IT BECOMES A NEW TRACK", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }

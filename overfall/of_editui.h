@@ -121,7 +121,11 @@ static int edit_event(const vibe_event *e)
       else if (e->id == VE_4 && st && st->n) { int v = st->vel + d * 8; if (v < 1) v = 1; if (v > 127) v = 127; st->vel = (uint8_t)v; cmd_send(C_STEP, (uint8_t)l, (uint8_t)ed_step, SO_VEL, (float)v); ed_touch(); }
       return 1;
     }
-    if (e->id == VE_DATA || e->id == VE_1) { if (e->id == VE_DATA) d = wl(d); sq_bar = (sq_bar + d + bars) % bars; sq_half = 0; return 1; }
+    if (e->id == VE_DATA) {                              /* (10 Dec: as < > did – a finer grid: half bars first; the Mk1 has no < >) */
+      int pp = sq_pp(l); d = wl(d) > 0 ? 1 : -1;
+      if (pp > 1) { int h = sq_half + d; if (h >= 0 && h < pp) { sq_half = h; return 1; } }
+      sq_bar = (sq_bar + d + bars) % bars; sq_half = d < 0 && pp > 1 ? pp - 1 : 0; return 1; }
+    if (e->id == VE_1) { sq_bar = (sq_bar + d + bars) % bars; sq_half = 0; return 1; }
     if (e->id == VE_2 && dr) { int n = sq_dn_n(l); ed_dk = (ed_dk + d + n) % n; return 1; }
     return 1;
   }

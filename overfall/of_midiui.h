@@ -248,7 +248,7 @@ static int midi_event(const vibe_event *e)
       md_sel = i; return 1;
     }
     if (md_sel == MD_MLCLR) {
-      if (!md_clr_armed) { md_clr_armed = 1; toast("ENTER AGAIN: CLEAR ALL LEARNED CCS"); return 1; }
+      if (!md_clr_armed) { md_clr_armed = 1; toast("PUSH AGAIN: CLEAR ALL LEARNED CCS"); return 1; }
       md_clr_armed = 0; ml_clear_all(); toast("MIDI LEARN: ALL CLEARED");
       while (md_sel > 0 && !md_selectable(md_sel)) md_sel--;
       return 1;
@@ -272,7 +272,7 @@ static const char *md_label(int i, char *b)
     "MIDI OUT", "NOTES OUT", "KNOBS AS CC", "MIDI THRU", "MIDI IN", "NOTES IN", "CV / GATE", "CV + GATE: TRACK", "GATE OUT",
     "TRACKS: NOTES OUT  -  CHANNEL" };
   if (i < MD_L0) return L[i];
-  if (i == MD_H_LEARN) return "MIDI LEARN  -  SHIFT + ENTER ON THE MAIN PAGE";
+  if (i == MD_H_LEARN) return "MIDI LEARN  -  ON THE MENU";
   if (i == MD_MLCLR) return ml_count() ? "CLEAR ALL" : "NOTHING LEARNED YET";
   if (i >= MD_ML0) {
     const of_learn *m = &ML[i - MD_ML0];
@@ -291,7 +291,7 @@ static void md_value(int i, char *o)
   char b[12];
   o[0] = 0;
   if (i == MD_MLCLR) {
-    if (ml_count()) { vg_itoa(ml_count(), o); int k = (int)strlen(o); md_cpy(o + k, md_clr_armed ? " LEARNED  -  ENTER AGAIN" : " LEARNED  -  ENTER TWICE"); }
+    if (ml_count()) { vg_itoa(ml_count(), o); int k = (int)strlen(o); md_cpy(o + k, md_clr_armed ? " LEARNED  -  PUSH AGAIN" : " LEARNED  -  PUSH TWICE"); }
     return;
   }
   switch (i) {
@@ -301,7 +301,7 @@ static void md_value(int i, char *o)
     static const char *const LD[3] = { "  (OVERFALL)", "  (MIDI / DAW)", "  (CLK IN)" };
     if (MS.clock_src == CK_AUTO) md_cpy(o + n, LD[PUB.lead % 3]);
     break; }
-  case MD_PPQ: { ck_value(1, o); int n = (int)strlen(o); md_cpy(o + n, " PPQ  -  ENTER: CLK IN"); break; }
+  case MD_PPQ: { ck_value(1, o); int n = (int)strlen(o); md_cpy(o + n, " PPQ  -  PUSH: CLK IN"); break; }
   case MD_CLKOUT: md_cpy(o, MS.clock_out ? "ON  24 PPQ + START / STOP" : "OFF"); break;
   case MD_NOTES: md_cpy(o, MS.notes_out ? "ON" : "OFF"); break;
   case MD_CC: md_cpy(o, MS.cc_out ? "ON  7 LEVEL 10 PAN 16 ENERGY 17 PUMP" : "OFF"); break;
@@ -329,7 +329,7 @@ static void md_value(int i, char *o)
 static void draw_midi(void)
 {
   vg_text("MIDI, CLOCK & CV", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit("DATA: walk  KNOB 1: change  ENTER: on / off", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("MIDI, CLOCK & CV", VG_BOLD));
+  of_text_fit("DATA: walk  KNOB 1: change  PUSH: on / off", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("MIDI, CLOCK & CV", VG_BOLD));
   const int ROWS = 9, rh = 20, y0 = 50;
   if (md_sel < md_top + 1) md_top = md_sel - 1 < 0 ? 0 : md_sel - 1;
   if (md_sel >= md_top + ROWS) md_top = md_sel - ROWS + 1;

@@ -1,5 +1,5 @@
 <#
-  Try-Overfall.ps1 - version 1.3.0
+  Try-Overfall.ps1 - version 1.4.0
   SPDX-License-Identifier: GPL-3.0-only
   Copyright (C) 2026 delirioux
 
@@ -13,6 +13,8 @@
     1.2.1  (2026-11-14)  The build's packing step ran the Microsoft Store's "python3" stand-in: tools/build.sh now puts
                          this Python first as python3. Messages in plain ASCII (Windows PowerShell 5.1 read the dashes
                          as "â€“").
+    1.4.0  (2026-12-10)  The emulator runs as the VIBE FM Mk1 and the hub's Playground: no < MENU > or ENTER keys
+                         (tools/emu.py serves a changed copy from build\emu; the SDK's checkout stays as it is).
 
   Tries Overfall on this Windows computer: updates this clone (the branch it is on), builds Overfall with the VIBE FM
   SDK and starts the SDK's emulator in your browser. The emulator is free to use on your own computer, not to be hosted
@@ -95,7 +97,7 @@ $url = "http://127.0.0.1:$Port/?fw=overfall"
 Write-Step "Starting the emulator on $url"
 # the emulator opens its own menu page; a do-nothing BROWSER keeps it from doing so, we open Overfall's link instead
 $env:BROWSER = "`"$($python -replace '\\', '/')`" -c pass %s"
-$emu = Start-Process -FilePath $python -ArgumentList @("`"$(Join-Path $Repo '.sdk\tools\emulator.py')`"", $Port) -NoNewWindow -PassThru
+$emu = Start-Process -FilePath $python -ArgumentList @("`"$(Join-Path $Repo 'tools\emu.py')`"", $Port) -NoNewWindow -PassThru
 $up = $false
 for ($i = 0; $i -lt 50 -and -not $up; $i++) {
   Start-Sleep -Milliseconds 200

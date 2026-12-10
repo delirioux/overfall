@@ -50,7 +50,7 @@ sh tools/build.sh --no-check
 PORT=8766
 URL="http://127.0.0.1:$PORT/?fw=overfall"
 # the emulator opens its own menu page; a do-nothing BROWSER keeps it from doing so, we open Overfall's link instead
-BROWSER=true python3 .sdk/tools/emulator.py "$PORT" &
+BROWSER=true python3 tools/emu.py "$PORT" &   # (the SDK emulator as the Mk1: no < MENU > or ENTER)
 EMU=$!
 trap 'kill $EMU 2>/dev/null' INT TERM EXIT
 i=0; while [ $i -lt 50 ] && ! python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$PORT/', timeout=1)" 2>/dev/null; do sleep 0.2; i=$((i + 1)); done
