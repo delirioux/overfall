@@ -1894,7 +1894,7 @@ static void draw_frame(void)
       "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
       "SHIFT + DATA", "UNDO / REDO", "KNOB 1", "VOLUME",
       "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
-      "F2", "SAVE A PATTERN",       "F3", "LIVE",
+      "F2", "SAVE / EDIT",              "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
       "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",

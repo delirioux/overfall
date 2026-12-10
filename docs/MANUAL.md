@@ -181,7 +181,7 @@ The top track is the groove itself. Its pages:
   (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it. A slider is only
   there where it does something: no DENSITY on a TAKE or an ANSWERS track, no BRIGHT on a drum kit, a sample or grains,
   no SWING on triplets, fives or 32nds; an INPUT or AUDIO track has none. DENSITY (and ENERGY's part) on a composer's
-  track rewrites it in a pattern too – the pattern shows NOT SAVED. SWING swings the sixteenths in every METER (6/8,
+  track rewrites it in a pattern too – the pattern shows NOT SAVED. SWING swings the sixteenths in every TIME SIG (6/8,
   12/8, 5/8, 7/8 too), the eighths in a simple one. GENERATE gives each track a little HUMAN (LEAD 20; CHORDS, PLUCK,
   PERC 15; DRUMS, BASS 10; PAD and SFX none).
 - **Yours or the composer's:** each track is AUTO (the composer writes and varies it) or ON REQUEST (its notes stay
@@ -220,7 +220,7 @@ The top track is the groove itself. Its pages:
   MIX is always knob 1. Every track has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
 - **REC on a track:** on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
-  METER counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
+  TIME SIG counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
   count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
   nothing (it says so); a recording running, REC stops it anywhere.
   Notes land where you heard the music as you played them: the device's (or DAW's) delay to your ears is taken off before
