@@ -17,7 +17,9 @@ There are no modes to switch between: these mix freely, even within one groove.
 2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on GROOVE (mute, solo) and PATTERNS to mix the band live, CHAIN
    and NEXT to shape the song as it plays, XFADE into the next groove.
 3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts. EVOLVE (F5) keeps them
-   varying; HOLDS keeps the band as you hear it until you GENERATE again.
+   varying; HOLDS keeps the band as you hear it until you GENERATE again. A composed LEAD moves on in 4-bar phrases
+   from PLAY, over a CHAIN's patterns too: every fourth phrase as written, in the others its second bar a step or two
+   away and its third an answer upside down, a little later (only what plays: the part stays as saved; not on HOLDS).
 4. **You play along.** A track on the keys (HAND PLAY takes its part over), your voice or guitar as an input track with
    its own pedals, CATCH to turn a phrase into notes, chords or audio, FOLLOW to have the band follow you.
 5. **Where it runs.** On its own, Overfall keeps its own time. In a DAW, or on MIDI or CLK IN clock, it follows the
@@ -152,7 +154,9 @@ The top track is the groove itself. Its pages:
 - **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
   again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
 - **LFO (K3):** two LFOs per track, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
-- **ARP and GATE (K4):** the arpeggiator on the chords and held keys; the trance gate – its 16 steps: F4 STEP > (SHIFT:
+- **ARP and GATE (K4):** the arpeggiator on the chords and held keys (MODE: UP, DOWN, UP + DOWN, DOWN + UP, RANDOM,
+  AS PLAYED, CHORD, CONVERGE from the outside in, DIVERGE from the inside out, THUMB with the lowest note between each,
+  PINKY with the highest, STRUM the chord low to high; ADD's ARP picks a mode, rate and range by its ENERGY); the trance gate – its 16 steps: F4 STEP > (SHIFT:
   back), F5 SET (the pads play the track, as everywhere).
 - **FX (K5):** the track's own pedalboard (see Pedals).
 - **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). ▶ is its GENERATE

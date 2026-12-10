@@ -147,6 +147,8 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] HUMAN after GENERATE (6 Dec): the FEEL page shows HUMAN 10–20 on DRUMS/BASS/CHORDS/LEAD, 0 on a PAD; it sounds a little less mechanical, not loose
 - [ ] STOP at power-on (5 Dec): CHRISTMAS on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
+- [ ] LEAD PHRASES (10 Dec): GENERATE, PLAY, listen to the LEAD over 16+ bars – bars 1–4 as written, then phrases whose 2nd bar sits higher or lower and whose 3rd answers upside down a little later; bar 17 the theme again; in a CHAIN it carries on over the patterns; HOLDS, or a LEAD you edited (YOURS NOW): as written
+- [ ] ARP modes (10 Dec): a chord track, ARP on, MODE through DOWN + UP, CONVERGE, DIVERGE, THUMB, PINKY, STRUM (the chord low to high, a hair apart); ADD a track with ARP a few times: other modes, rates and ranges, a calm groove slower than a busy one
 - [ ] LEAD on top (4 Dec): GENERATE in a few styles (MELODIC EDM first) – the melody stands just over the band, not buried, not shouting
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
 - [ ] TRAP and ROLL (4 Dec): STYLE TRAP, GENERATE – half time at 140, the hats rolling here and there (more with DENSITY), the 808 on the kick and sliding; EDIT: hold a pad, F2 (drums: knob 2) ROLL OFF/X2/X3/X4/X6 – the kick under a roll plays once; BEAT TRAP and BASS LINE 808 under another style

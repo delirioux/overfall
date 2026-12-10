@@ -15,8 +15,10 @@
 #define OF_ARP_H
 #include "of_core.h"
 
-enum { AM_UP, AM_DOWN, AM_UPDOWN, AM_RANDOM, AM_PLAYED, AM_CHORD, AM_COUNT };
-static const char *const AM_NAME[AM_COUNT] = { "UP", "DOWN", "UP + DOWN", "RANDOM", "AS PLAYED", "CHORD" };
+/* (10 Dec) DOWN + UP, CONVERGE (outside in), DIVERGE (inside out), THUMB (the lowest between each), PINKY (the highest
+   between each), STRUM (the chord, its notes a hair apart, low to high) – after the first six, so a saved mode stays */
+enum { AM_UP, AM_DOWN, AM_UPDOWN, AM_RANDOM, AM_PLAYED, AM_CHORD, AM_DOWNUP, AM_CONVERGE, AM_DIVERGE, AM_THUMB, AM_PINKY, AM_STRUM, AM_COUNT };
+static const char *const AM_NAME[AM_COUNT] = { "UP", "DOWN", "UP + DOWN", "RANDOM", "AS PLAYED", "CHORD", "DOWN + UP", "CONVERGE", "DIVERGE", "THUMB", "PINKY", "STRUM" };
 enum { AR_4, AR_8, AR_8T, AR_16, AR_16T, AR_32, AR_COUNT };
 _Static_assert(AM_UPDOWN == 2 && AR_16 == 3, "of_style.h's COSMIC SYNTH sets these by number");
 static const char *const AR_NAME[AR_COUNT] = { "1/4", "1/8", "1/8 T", "1/16", "1/16 T", "1/32" };
@@ -87,7 +89,7 @@ static int arp_next(const of_layer *ly, of_arpst *a, uint8_t *out, int *vel)
   if (ly->arp_mode != AM_PLAYED) for (int i = 1; i < n; i++) for (int k = i; k > 0 && src[k] < src[k - 1]; k--) { uint8_t t = src[k]; src[k] = src[k - 1]; src[k - 1] = t; }
   int oc = ly->arp_oct < 1 ? 1 : ly->arp_oct > 4 ? 4 : ly->arp_oct;
   int tot = n * oc;
-  if (ly->arp_mode == AM_CHORD) {
+  if (ly->arp_mode == AM_CHORD || ly->arp_mode == AM_STRUM) {   /* (STRUM: the caller spreads them) */
     int o = (int)(a->idx++ % (uint32_t)oc), k = 0;
     for (int i = 0; i < n && k < OF_POLY; i++) out[k++] = (uint8_t)vd_clamp(src[i] + 12 * o, 0, 127);
     return k;
@@ -97,6 +99,11 @@ static int arp_next(const of_layer *ly, of_arpst *a, uint8_t *out, int *vel)
   case AM_DOWN: k = tot - 1 - (int)(a->idx % (uint32_t)tot); break;
   case AM_UPDOWN: { int per = tot > 1 ? 2 * tot - 2 : 1, p = (int)(a->idx % (uint32_t)per); k = p < tot ? p : per - p; break; }
   case AM_RANDOM: k = of_ri(&a->rnd, tot); break;
+  case AM_DOWNUP: { int per = tot > 1 ? 2 * tot - 2 : 1, p = (int)(a->idx % (uint32_t)per); k = tot - 1 - (p < tot ? p : per - p); break; }
+  case AM_CONVERGE: { int q = (int)(a->idx % (uint32_t)tot); k = q % 2 ? tot - 1 - q / 2 : q / 2; break; }
+  case AM_DIVERGE: { int q = tot - 1 - (int)(a->idx % (uint32_t)tot); k = q % 2 ? tot - 1 - q / 2 : q / 2; break; }
+  case AM_THUMB: { if (tot < 2) { k = 0; break; } int q = (int)(a->idx % (uint32_t)(2 * tot - 2)); k = q % 2 ? 1 + q / 2 : 0; break; }
+  case AM_PINKY: { if (tot < 2) { k = 0; break; } int q = (int)(a->idx % (uint32_t)(2 * tot - 2)); k = q % 2 ? q / 2 : tot - 1; break; }
   default: k = (int)(a->idx % (uint32_t)tot); break;
   }
   a->idx++;

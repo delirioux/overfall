@@ -447,6 +447,46 @@ static void hand_bar_line(int bar)
 #include "of_answer.h"
 #include "of_xmas.h"
 
+/* ---- LEAD PHRASES (10 Dec, from Overfall FM): a composed LEAD moves on in 4-bar phrases counted from PLAY, over the CHAIN's
+   patterns too. Every fourth phrase plays as written (the theme comes back); in the others the second bar sounds a scale
+   step or two away and the third answers upside down, half a beat or a beat later. The first and last bars stay as written:
+   the motif is heard and the phrase still lands. Only what plays changes – the part is never touched; a track of yours
+   (ON REQUEST), a held composer (HOLDS, OFF) and a track being recorded play as written ---- */
+static uint32_t lp_bar0;                                   /* the bar line PLAY started on */
+static int lp_deg(int note, int *off)                      /* a note's scale degree in the key (any octave); off: semitones above it */
+{
+  const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+  int rel = note - S.h.root, o = rel >= 0 ? rel / 12 : -((11 - rel) / 12), pc = rel - 12 * o, d = 0;
+  for (int k = 0; k < 7; k++) if (sc[k] <= pc) d = k;
+  *off = pc - sc[d];
+  return 7 * o + d;
+}
+static int lp_note(int deg, int off)
+{
+  const int8_t *sc = SCALE[S.h.scale % S_COUNT];
+  int d = deg % 7; if (d < 0) d += 7;
+  int n = 12 * ((deg - d) / 7) + S.h.root + sc[d] + off;
+  while (n < 36) n += 12;
+  while (n > 100) n -= 12;
+  return n;
+}
+/* how bar lbar plays now: 0 as written, 1 moved by *sh scale steps, 2 upside down and *rot sixteenths later */
+static int lp_way(const of_layer *ly, int li, int lb, int lbar, int *sh, int *rot)
+{
+  if (ly->role != R_LEAD || ly->comp != LC_AUTO || ly->once || lb % 4 || li == rc_layer) return 0;
+  if (S.composer != CM_EVOLVES && S.composer != CM_SONG) return 0;
+  int j = lbar & 3;
+  int32_t p = (int32_t)(a_barno - lp_bar0) - j;
+  if (p < 0 || j == 0 || j == 3) return 0;
+  p /= 4;
+  if (p % 4 == 0) return 0;
+  uint32_t h = (uint32_t)p * 2654435761u ^ S.seed ^ (uint32_t)li * 0x9E37u;
+  h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+  if (j == 1) { static const int8_t SH[4] = { 2, -2, 4, 2 }; *sh = SH[h & 3u]; *rot = 0; return 1; }
+  *sh = 0; *rot = 2 + 2 * (int)((h >> 4) & 1u);
+  return 2;
+}
+
 static void step_fire(int gstep, float sps, int any_solo)
 {
   float base = 0.012f * SR;                                   /* lets groove push ahead as well as lay back */
@@ -492,6 +532,24 @@ static void step_fire(int gstep, float sps, int any_solo)
     for (int jb = j0; jb < j1; jb++) {
       int step = lbar * spb + jb;                           /* the step in the part */
       const of_step *st = &ly->part[step % RT_STEPS_MAX];
+      of_step lp_st;                                        /* LEAD PHRASES: the step as it plays now */
+      { int sh, rot, way = lp_way(ly, i, lb, lbar, &sh, &rot);
+        if (way == 2) {                                     /* (later: the bar's notes come round from its end) */
+          int rs = rot * spb / g_bl; if (rs < 1) rs = 1;
+          const of_step *src = &ly->part[(lbar * spb + ((jb - rs) % spb + spb) % spb) % RT_STEPS_MAX];
+          if (src->hand || st->hand) way = 0; else st = src;
+        }
+        if (way && st->n && !st->hand) {
+          lp_st = *st;
+          int pv = 0, po = 0, have = 0;                     /* upside down around the bar's first note */
+          if (way == 2) for (int s2 = 0; s2 < spb && !have; s2++) { const of_step *f = &ly->part[(lbar * spb + s2) % RT_STEPS_MAX]; if (f->n) { pv = lp_deg(f->note[0], &po); have = 1; } }
+          (void)po;
+          for (int k = 0; k < lp_st.n && k < OF_POLY; k++) {
+            int off, dg = lp_deg(lp_st.note[k], &off);
+            lp_st.note[k] = (uint8_t)lp_note(way == 1 ? dg + sh : 2 * pv - dg, off);
+          }
+          st = &lp_st;
+        } }
       int on16 = (jb * g_bl) % spb == 0, b16 = on16 ? jb * g_bl / spb : -1, p16 = (lbar * 64 + jb) * 4 + (b16 >= 0 && mt_beat(b16) ? 0 : 1);   /* (on a beat of the METER: 0 mod 4) */
       int nplay = st->n;
       if (i == rc_layer && rc_new[step % RT_STEPS_MAX]) { nplay = rc_new[step % RT_STEPS_MAX] - 1; rc_new[step % RT_STEPS_MAX] = 0; }   /* REC: played live already */
@@ -1650,7 +1708,14 @@ static void apply_cmd_(const of_cmdmsg *m)
       int pr = (int)m->f - 1;
       if (pr >= 0 && pr < N_PRESET && ((PRESET[pr].patch.engine == E_DRUM) == (role == R_DRUMS || role == R_PERC))) { ly->preset = (uint8_t)pr; ly->patch = PRESET[pr].patch; ly->engine = ly->patch.engine; }
       switch (m->b) {
-      case AS_ARP: ly->arp_on = 1; ly->arp_mode = AM_UPDOWN; ly->arp_rate = AR_16; ly->arp_oct = 2; ly->arp_len = 0.6f; break;
+      case AS_ARP: {                                     /* (10 Dec) its mode, rate, range and length by its ENERGY and DENSITY */
+        static const uint8_t MODE[6] = { AM_UP, AM_UPDOWN, AM_DOWN, AM_CONVERGE, AM_RANDOM, AM_PINKY };
+        float e = ly->feel[F_ENERGY];
+        ly->arp_on = 1; ly->arp_mode = MODE[of_ri(&r, 6)];
+        ly->arp_rate = (uint8_t)(e > 0.7f ? AR_16 : e < 0.3f ? AR_8 : of_ri(&r, 3) ? AR_16 : AR_8T);
+        ly->arp_oct = (uint8_t)(1 + of_ri(&r, 2) + (e > 0.6f));
+        ly->arp_len = 0.4f + 0.1f * (float)of_ri(&r, 4) + (ly->feel[F_DENSITY] < 0.4f ? 0.1f : 0.0f);
+        break; }
       case AS_GATE: ly->gt_on = 1; ly->gt_rate = GR_16; ly->gt_len = 16; ly->gt_pat = 0xB6DB; ly->gt_depth = 0.9f; ly->gt_smooth = 0.25f; break;
       case AS_SPARSE: ly->feel[F_DENSITY] = 0.18f; ly->feel[F_COMPLEX] = 0.2f; break;
       case AS_BUSY: ly->feel[F_DENSITY] = 0.85f; ly->feel[F_COMPLEX] = 0.7f; if (role == R_PERC) ly->pkind = PK_SHAKER; break;
@@ -1824,6 +1889,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         if (step % g_bl == 0) {
           int bar = step / g_bl;
           a_barno++;
+          if (!a_started) lp_bar0 = a_barno;               /* (LEAD PHRASES count from PLAY) */
           xp_bar_line();
           an_bar_line();                                     /* COMPOSER ANSWERS: a call over? its answer */
           /* a key still held: the hand keeps the layer for this bar too */
@@ -2006,7 +2072,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           int k = arp_next(ly, a, nn, &vel);
           float v = vel * (0.75f + 0.5f * ly->feel[F_ENERGY]); if (v > 127.0f) v = 127.0f;
           int32_t gate = (int32_t)(iv * sps * vd_clamp(ly->arp_len, 0.05f, 1.0f));
-          for (int j = 0; j < k; j++) schedule(i, nn[j], (int)v, (int32_t)(into * sps + (sub_run ? base : 0.0f)), gate);
+          int strum = ly->arp_mode == AM_STRUM;          /* (STRUM: low to high, 12 ms apart, each a little softer) */
+          for (int j = 0; j < k; j++) schedule(i, nn[j], strum ? (int)(v - 3 * j) : (int)v, (int32_t)(into * sps + (sub_run ? base : 0.0f) + (strum ? j * 0.012f * SR : 0.0f)), gate);
         }
         if (a->prem > 0.0f) a->prem -= m / sps;
       }
