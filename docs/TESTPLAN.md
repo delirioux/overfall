@@ -23,33 +23,33 @@ One thing per message, so it can be fixed one step at a time:
 The ears' turn: everything that makes a sound, played through.
 
 **Session 1: the built-in sounds** (headphones, then speakers)
-- [ ] NEW SONG with each of the 21 styles, one after the other: the beat, the bass, the chords and the pad sound like
+- [x] NEW SONG with each of the 21 styles, one after the other: the beat, the bass, the chords and the pad sound like
   that style, nothing much louder or quieter than the rest
-- [ ] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
+- [x] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
-- [ ] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
-- [ ] GENERATE A GROOVE: PATTERNS is empty (nothing of the composer's on the pads); EVOLVE off, the band stays
-- [ ] HOME F4 on a track: its part new (UNDO on its GENERATE page takes it back); on the GROOVE track: new chords, every
+- [x] PLAY FREELY > ADD > YOUR OWN SYNTH: it opens on SOUND; a key sounds and moves the SCOPE
+- [x] GENERATE A GROOVE: PATTERNS is empty (nothing of the composer's on the pads); EVOLVE off, the band stays
+- [x] HOME F4 on a track: its part new (UNDO on its GENERATE page takes it back); on the GROOVE track: new chords, every
   track new; F5 EVOLVE lit: the band varies, a track you edited on SEQ does not
 - [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
 - [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
 - [ ] NEW EMPTY GROOVE: ADD a track, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
-- [ ] The band by ear after GENERATE: the bass sits with the kick, no two melodic tracks in one octave, the lead on top
+- [x] The band by ear after GENERATE: the bass sits with the kick, no two melodic tracks in one octave, the lead on top
   and in the gaps; a track edited by hand stays exactly as you set it
-- [ ] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every track with it
+- [x] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every track with it
   (a track edited by hand too); UNDO takes it back
 - [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE track shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
   name; load it back: the name is there
-- [ ] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
+- [x] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
-- [ ] MENU > EXPORT of THE DEMO: the whole groove, nothing cut at the end
-- [ ] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
-- [ ] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
+- [x] MENU > EXPORT of THE DEMO: the whole groove, nothing cut at the end
+- [x] The tempo: whole BPM on HOME, TEMPO, the stage; knob A steps 1 BPM; a song file with 120.4 plays at 120
+- [x] PHYS bars and bells (MARIMBA, VIBES, BELLS, KALIMBA): RING from short to long, the note's length follows it (fixed
   on 19 November; they used to stop after 1.6 s)
-- [ ] PHYS nature on the SFX track: RAIN, DROPS, WATERFALL, THUNDER, each knob end to end
-- [ ] The Christmas instruments: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA
+- [x] PHYS nature on the SFX track: RAIN, DROPS, WATERFALL, THUNDER, each knob end to end
+- [x] The Christmas instruments: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA
 
 **Session 2: the kits and the moods**
 - [ ] The fourteen kits, each drum on the pads: kick and snare carry, nothing harsh
