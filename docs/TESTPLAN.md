@@ -4,6 +4,9 @@ The test program, one version at a time. Each version is a few sessions of steps
 (play.thefirmwarehub.com) and in the plugin unless a step says otherwise. A version is done when every box is ticked and
 what it found is fixed; then it gets its tag.
 
+The plugin (DAW) is not tested by hand: it runs the same overfall.wasm through the same SDK, and vibe-check and the
+fuzz test cover it (10 Dec).
+
 ## How to report
 
 One thing per message, so it can be fixed one step at a time:
@@ -31,7 +34,6 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
 - [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
 - [ ] NEW EMPTY GROOVE: ADD a track, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
-- [ ] An old song file / session (with a FORM): it loads and plays as a loop; the demo plays its parts in order
 - [ ] The band by ear after GENERATE: the bass sits with the kick, no two melodic tracks in one octave, the lead on top
   and in the gaps; a track edited by hand stays exactly as you set it
 - [ ] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every track with it
@@ -59,8 +61,8 @@ The ears' turn: everything that makes a sound, played through.
 
 **Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
 - [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
-- [ ] The emulator's box view (no pads, ENTER, MENU): reach every page and function – MENU, MIDI LEARN, MUTE / SOLO, LIVE rows and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, the SONG
-- [ ] LIVE page: each pad of both banks while the band plays; a build-up into a chorus; HATS out and back on the beat; FADE THE TRACK at every FADE length
+- [ ] The Mk1 without ◀ MENU ▶ ENTER (Try or the Playground): reach every page and function – MENU (HOME round), MIDI LEARN, MUTE / SOLO, LIVE and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, CHAIN
+- [ ] LIVE page (one map since 25 Nov): each pad while the band plays – FILLS, DROPS, MOVES, STUTTER; a build-up into a chorus; knob 1 FADE at every length
 - [ ] The F keys' captions on the device follow every page
 - [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle
 - [ ] FOLLOW on INPUT 2 (a guitar on IN 2): the band moves to its key and chords; FOLLOW on INPUT 1 switches it off on 2
@@ -85,7 +87,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] Grooves: make two new grooves (each changed, 45 s apart): LOAD A GROOVE shows both, the last on top; change one and
   start a new groove at once: "SAVING THIS GROOVE FIRST", then both are there; F2 twice on one: gone
 - [ ] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
-- [ ] UNDO / REDO (SHIFT + ◀ / ▶) through ten changes and back: each step is what it says
+- [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
 - [ ] A NEW SONG playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
 
@@ -108,9 +110,9 @@ What the test player cannot do: files, audio takes, long sessions.
 ## 0.8 Polish (until 6 December)
 
 **First: what 29–30 Nov changed**
-- [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < >, ADD, a list row, the instrument does what a DATA push does
+- [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < > on the screen, ADD, a list row, the instrument does what a DATA push does
 - [ ] A and B: A steps through the tracks (GROOVE only on HOME), B the instrument (on GROOVE: the chain); SHIFT + A tempo, SHIFT + B swing
-- [ ] The INSTRUMENT list: turn through it (each plays), ENTER keeps, RETURN puts the old one back as it was
+- [ ] The INSTRUMENT list: turn through it (each plays), a DATA push keeps, RETURN puts the old one back as it was
 - [ ] REC on a track: open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC on HOME says what to do
 - [ ] SLICES: REC a loop, OKAY: cut where it hits, pad n plays slice n, it plays as recorded; move steps on SEQ
 - [ ] A sample track: IN open while empty, TUNE and PLAYS TUNE, LOOP / BY HAND / ON STEPS (steps on SEQ), the wave full height
@@ -130,8 +132,7 @@ What the test player cannot do: files, audio takes, long sessions.
 **Then the polish**
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE): every page readable
-- [ ] Navigation: on every page ◀ ▶, ENTER, RETURN and DATA do what DESIGN says; no key does nothing, none jumps away
-- [ ] A small controller (an MPK mini or similar) in the plugin: FOCUS reaches every knob and key
+- [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
@@ -153,7 +154,7 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] LEAD on top (4 Dec): GENERATE in a few styles (MELODIC EDM first) – the melody stands just over the band, not buried, not shouting
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
 - [ ] TRAP and ROLL (4 Dec): STYLE TRAP, GENERATE – half time at 140, the hats rolling here and there (more with DENSITY), the 808 on the kick and sliding; EDIT: hold a pad, F2 (drums: knob 2) ROLL OFF/X2/X3/X4/X6 – the kick under a roll plays once; BEAT TRAP and BASS LINE 808 under another style
-- [ ] REC timing (3 Dec): play along with the band (plugin in a DAW too) – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar
+- [ ] REC timing (3 Dec): play along with the band – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar
 - [ ] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING
 
 **Then:** fixes, **v0.8.0**.
@@ -162,7 +163,7 @@ What the test player cannot do: files, audio takes, long sessions.
 
 From here only fixes, no new things.
 
-- [ ] A fresh start (no saved state) in the Playground and in the plugin: the start page, PLAY THE DEMO, every start
+- [ ] A fresh start (no saved state) in the Playground: the start page, PLAY THE DEMO, every start
   choice once; no crash in normal use (the rules ask for both)
 - [ ] The demo for a stranger: someone who has never seen Overfall gets it to make music within a minute
 - [ ] README, the cheat sheet and the screenshot match what Overfall does now
@@ -172,7 +173,7 @@ From here only fixes, no new things.
 
 ## 1.0 The entry (by 18 December 2026, 23:59 CET)
 
-- [ ] The last candidate played through once more, Playground and plugin: the steps of 0.9
+- [ ] The last candidate played through once more in the Playground: the steps of 0.9
 - [ ] The repository public
 - [ ] **v1.0.0** tagged, the release checked (the .wasm downloads and runs)
 - [ ] Submitted on The Firmware Hub: VIBE FM as the device, "Enter it in the VIBE Box Challenge" ticked; the name, the
