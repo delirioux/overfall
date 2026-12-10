@@ -205,16 +205,11 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   DROPLETS (drips ringing two octaves over the key, a cave's echo), ROLLING THUNDER (the crack, then swells rolling in;
   held, another roll now and then). One voice a track, carried over from note to note; AMOUNT / HOW MANY / OFTEN,
   DEPTH / ECHO / SUB, BRIGHT, SPREAD, DROP / ROLL, RELEASE. Ready-made in ADD; a rolled groove never picks them
-- [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
-  beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
 
 ## 0.7 Hands-on (until 3 December)
 
 - [x] The LIVE workflow overhauled (asked 24 Nov; done with the one-map LIVE of 25 Nov, see 0.9): the LIVE page (DRUMS / BAND / SCENES, HOME F3) as a whole; e.g. FADE
   and THE TRACK show on DRUMS, where they do nothing, and THE TRACK is not where the one-shots go
-- [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
-  the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
-  with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
 
 ## 0.8 Polish (until 6 December)
 
@@ -273,12 +268,30 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   1..n before its top, the REC pass count stops at 255. Safe: the bar and section counters reset, the step counter
   rebases each cycle, the rings are powers of two, the change counters (feedback, pad flashes, store) are only compared
   equal or not, times are 64-bit frames
+- [x] Measured within budget with vibe-check (6 Dec: mean 6 %, 99.9th 26 %; the peaks were the machine – no block slow twice)
+
+## 0.8.5 The test round (10–13 December)
+
+What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the test list is docs/TESTPLAN.md › 0.8.5.
+
+### From 0.6
+
+- [ ] Played through by ear and tuned: the 222 made sounds (6 moods x 6 parts), the built-in ones, the 15 styles'
+  beats and bass lines, the Overfall Pack's levels and envelopes, the LFOs' ranges
+
+### From 0.7
+
+- [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
+  the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
+  with and without the pack; A NEW EMPTY GROOVE built up from nothing; a long session; the plugin and the browser
+
+### From 0.8
+
 - [ ] What 0.6 and 0.7 found, fixed
 - [ ] Every page checked at the bigger text sizes (TRACKER and the sample browser too)
-- [x] Measured within budget with vibe-check (6 Dec: mean 6 %, 99.9th 26 %; the peaks were the machine – no block slow twice)
 - [ ] Measured within budget in the browser (Try-Overfall: LOAD bar, no crackles)
 
-## 0.9 Release candidate (by 10 December)
+## 0.9 Release candidate (by 14 December)
 
 - [x] MENU > SESSIONS > LOAD A SONG FILE (.OVERFALL): the sample browser opened at the first VIBE FM/overfall
   that has song files, home after loading, a song of patterns ready to play; the menu's sections in the big size

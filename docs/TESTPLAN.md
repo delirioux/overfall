@@ -31,17 +31,10 @@ The ears' turn: everything that makes a sound, played through.
 - [x] GENERATE A GROOVE: PATTERNS is empty (nothing of the composer's on the pads); EVOLVE off, the band stays
 - [x] HOME F4 on a track: its part new (UNDO on its GENERATE page takes it back); on the GROOVE track: new chords, every
   track new; F5 EVOLVE lit: the band varies, a track you edited on SEQ does not
-- [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
-- [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
-- [ ] NEW EMPTY GROOVE: ADD a track, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
 - [x] The band by ear after GENERATE: the bass sits with the kick, no two melodic tracks in one octave, the lead on top
   and in the gaps; a track edited by hand stays exactly as you set it
 - [x] TEMPO page: knob 3 TIME SIG; knob 4 KEY: each turn the band a semitone up / down, chords and every track with it
   (a track edited by hand too); UNDO takes it back
-- [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
-  DELETE, SPACE, abc, CLEAR; DONE: the GROOVE track shows it big, key / chord / tempo small; RETURN: back, nothing made
-- [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
-  name; load it back: the name is there
 - [x] THE DEMO by ear: 8 parts, the TIME SIGNATURE on the GROOVE bar follows (4/4, 7/8, 3/4, 6/8, 5/4, 4/4), every bar lands
   on the beat across a change, the three XFADE glides are smooth, the finale goes up a tone; SONG says 152 BARS 4:55
 - [x] MENU > EXPORT of THE DEMO: the whole groove, nothing cut at the end
@@ -52,14 +45,51 @@ The ears' turn: everything that makes a sound, played through.
 - [x] The Christmas instruments: SLEIGH BELLS, HANDBELLS, CHURCH BELL, CELESTA
 
 **Session 2: the kits and the moods**
+
+**Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
+
+**Then:** I fix what you found and tag **v0.6.0**.
+
+## 0.7 Hands-on (until 3 December)
+
+What the test player cannot do: files, audio takes, long sessions.
+
+**Session 1: saving and loading**
+
+**Session 2: files in and out**
+
+**Session 3: building and playing long**
+
+**Then:** fixes, **v0.7.0**.
+
+## 0.8 Polish (until 6 December)
+
+**First: what 29–30 Nov changed**
+
+**Then the polish**
+
+**Then:** fixes, **v0.8.0**.
+
+## 0.8.5 The test round (10–13 December)
+
+Everything not yet tested from 0.6, 0.7, 0.8 and COMPOSE A SONG, in one place (moved here 10 Dec; the ticked ones stay
+where they were). **Then:** fixes, **v0.9.0**.
+
+### From 0.6
+
+- [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
+- [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
+- [ ] NEW EMPTY GROOVE: ADD a track, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
+- [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
+  DELETE, SPACE, abc, CLEAR; DONE: the GROOVE track shows it big, key / chord / tempo small; RETURN: back, nothing made
+- [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
+  name; load it back: the name is there
 - [ ] The fourteen kits, each drum on the pads: kick and snare carry, nothing harsh
 - [ ] The GROOVE's FEEL pages on a playing groove: ENERGY, DENSITY for the whole band – it changes,
   it does not break up; the tracks keep their differences
 - [ ] PUMP on a pad and a bass (LEVELS page) at 30, 60, 100 %: the breathing is heard in time, also with a sample kit,
   and goes on while the drum track is muted
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
-
-**Session 3: the input** (a mic and a guitar or keyboard on IN 1 / IN 2)
 - [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
 - [ ] The Mk1 without ◀ MENU ▶ ENTER (Try or the Playground): reach every page and function – MENU (HOME round), MIDI LEARN, MUTE / SOLO, LIVE and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, CHAIN
 - [ ] LIVE page (one map since 25 Nov): each pad while the band plays – FILLS, DROPS, MOVES, STUTTER; a build-up into a chorus; knob 1 FADE at every length
@@ -75,13 +105,8 @@ The ears' turn: everything that makes a sound, played through.
 - [ ] CATCH chords played into IN 1 (a keyboard's or guitar's audio): CALCULATING, then a chord per bar; try strummed,
   held, and a busy pattern
 
-**Then:** I fix what you found and tag **v0.6.0**.
+### From 0.7
 
-## 0.7 Hands-on (until 3 December)
-
-What the test player cannot do: files, audio takes, long sessions.
-
-**Session 1: saving and loading**
 - [ ] A session with a CATCH take and a sample loop in it: wait 45 s (AUTOSAVE), power off (reload the page / plugin), LOAD:
   everything back, the take and the loop play
 - [ ] Grooves: make two new grooves (each changed, 45 s apart): LOAD A GROOVE shows both, the last on top; change one and
@@ -90,8 +115,6 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
 - [ ] A NEW SONG playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
-
-**Session 2: files in and out**
 - [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall is refused
 - [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
@@ -99,17 +122,12 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
-
-**Session 3: building and playing long**
 - [ ] NEW SONG with every style, with the Overfall Pack and without
 - [ ] PLAY FREELY: a groove from nothing, pads as the track selector, GATE and ARP on
 - [ ] One long session (an hour or more): playing, changing, recording; no slowdown, no crash
 
-**Then:** fixes, **v0.7.0**.
+### From 0.8
 
-## 0.8 Polish (until 6 December)
-
-**First: what 29–30 Nov changed**
 - [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < > on the screen, ADD, a list row, the instrument does what a DATA push does
 - [ ] A and B: A steps through the tracks (GROOVE only on HOME), B the instrument (on GROOVE: the chain); SHIFT + A tempo, SHIFT + B swing
 - [ ] The INSTRUMENT list: turn through it (each plays), a DATA push keeps, RETURN puts the old one back as it was
@@ -128,8 +146,6 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] STEP BY STEP: TIME SIG, BARS, CHORDS (TRIADS .. 13THS), LOCK, NEW on F1 – the names as on the pages after
 - [ ] GENERATE page: knob 4 BEAT on drums, BASS LINE on a bass, then F1: written so; no HEIGHT on drums
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
-
-**Then the polish**
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE): every page readable
 - [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
@@ -157,9 +173,17 @@ What the test player cannot do: files, audio takes, long sessions.
 - [ ] REC timing (3 Dec): play along with the band – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar
 - [ ] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING
 
-**Then:** fixes, **v0.8.0**.
+### From COMPOSE A SONG
 
-## 0.9 Release candidate (by 10 December)
+- [ ] Start page › COMPOSE A SONG: the GROOVE track shows INTRO 1/n, then VERSE …; the intro has no drums (the bass in
+  its second half); the second chorus / drop is not the first one again
+- [ ] GROOVE track › ARC: the sections drawn, the line moving; SHAPE changes the song (the toast names it), LENGTH LONG
+  about twice as long (the bars at the top), PEAK 100 %: the quiet parts quieter, the loud ones fuller; KEY CHANGE OFF:
+  the last chorus stays in key
+- [ ] Listen for the filters: the intro a little darker, a chorus a little brighter, never a jump
+- [ ] Save (45 s), power off and on, LOAD A GROOVE: it comes back as a song (ARC there); GENERATE A GROOVE: a loop, no ARC
+
+## 0.9 Release candidate (by 14 December)
 
 From here only fixes, no new things.
 
@@ -202,11 +226,4 @@ without a take, CLEAR on an empty pattern, BYPASS without pedals, BACK on the fi
 
 ## COMPOSE A SONG (23 Nov)
 
-- [ ] Start page › COMPOSE A SONG: the GROOVE track shows INTRO 1/n, then VERSE …; the intro has no drums (the bass in
-  its second half); the second chorus / drop is not the first one again
-- [ ] GROOVE track › ARC: the sections drawn, the line moving; SHAPE changes the song (the toast names it), LENGTH LONG
-  about twice as long (the bars at the top), PEAK 100 %: the quiet parts quieter, the loud ones fuller; KEY CHANGE OFF:
-  the last chorus stays in key
-- [ ] Listen for the filters: the intro a little darker, a chorus a little brighter, never a jump
-- [ ] Save (45 s), power off and on, LOAD A GROOVE: it comes back as a song (ARC there); GENERATE A GROOVE: a loop, no ARC
 
