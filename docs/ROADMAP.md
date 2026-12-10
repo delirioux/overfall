@@ -234,6 +234,12 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [x] 4 Dec: THE OVERFALL SONG – THE DEMO's opening arranged into a whole song of 3:25 (68 bars of 5/4 at 100, ending by
   itself), built in (packed in 12 KB beside THE DEMO), second in LOAD A GROOVE, a groove of yours once in
 - [x] 7 Dec: COMP on the MIXER (SHIFT + knob 1) – the bus's glue, 50 % as always, never louder; FM: OP 1's LEVEL, DECAY, SUSTAIN work (they were worked out and then left out – GRAND PIANO, FM PLUCK, MALLET now die away as meant)
+- [x] 10 Dec: LEAD PHRASES (a composed LEAD moves on in 4-bar phrases from PLAY, over the CHAIN too; only what plays) and
+  six ARP modes (DOWN + UP, CONVERGE, DIVERGE, THUMB, PINKY, STRUM; ADD's ARP by ENERGY and DENSITY), from Overfall FM;
+  ARC's LENGTH starts SHORT
+- [x] 10 Dec: playable on the VIBE FM Mk1 – no ◀ MENU ▶ or ENTER needed (MENU on HOME's round, UNDO / REDO on SHIFT +
+  DATA, the ENTER-only actions on a push or a named F key, PUSH on the screens); Try-Overfall's emulator drawn as the Mk1
+  (tools/emu.py); MANUAL, cheat sheet, MIDI.md, DESIGN, README
 - [x] 6 Dec: a setting that depends on another shows when that one lets it (SOUND: BLEND, ENV > CUT, FM levels,
   WAVE's envelope and LFO, GLIDE / TIE by VOICES, PHYS VIBRATO and BODY; SPACE: SPEED, DEPTH, HEIGHT)
 - [x] 6 Dec: YOURS NOW – a composer's track edited by hand says it turned ON REQUEST (and how to give it back)

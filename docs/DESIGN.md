@@ -479,6 +479,12 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   after wherever there are pages (a track's pages – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
   SONG's steps), pick the track where the page is a track's (HOME, FEEL, SPACE, TRACKER), and elsewhere step through the
   list as DATA does (the MENU, the start page, ADD, the browsers) – never a track changed out of sight; ENTER or a push opens or does what is chosen; RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
+- **The Mk1's controls** (10 Dec): the VIBE FM Mk1 and the hub's Playground have no ◀ MENU ▶ and no ENTER, so
+  Overfall needs none of them – they still work where there are. DATA turned and pushed page and choose (as above); A
+  picks the track; MENU is the last stop of HOME's round on the tracks (controls, SCOPES, mixer, MENU); UNDO / REDO on
+  SHIFT + DATA, to the left and to the right; what ENTER alone did is a push or an F key named on the screen (SHIFT + F2
+  on SPACE and SAMPLE, SHIFT + F6 on FEEL, F4 on TRACKER); MIDI LEARN on the MENU, RETURN cancels; FOCUS on DATA held.
+  The screens say PUSH, not ENTER. Try-Overfall's emulator is drawn the same way (tools/emu.py).
 - **The jingle, lonely** (19 Nov): not the whole song but its first phrase, remembered rather than played – a celesta
   with a faint echo, slowing as it goes, over borrowed chords (Em9, Cmaj7, Am7, Cmaj7) that end on the major seventh,
   unresolved; a bell and a sleigh far off, once at the start and once more at the end. Quiet on purpose (about -24 dB).

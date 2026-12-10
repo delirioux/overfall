@@ -26,10 +26,10 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET).
 
-- **A band that writes itself:** up to 16 tracks, GENERATE and EVOLVE, patterns chained into a groove
+- **A band that writes itself:** up to 16 tracks, GENERATE and EVOLVE, a lead that moves on phrase by phrase, patterns chained into a groove
 - **You in it:** CATCH turns a phrase you sing or play into notes, chords or an audio track; LIVE with sixteen pedals (vocoder, harmoniser, a guitar amp and more) and a tuner
 - **Sound engines:** analog, FM, drums, PHYS, WAVE, GRAIN, REELTAPE and samples
-- **Sounds:** the built-in ones plus 222 made ones, two LFOs per track, and the Overfall Pack (piano, brass, strings, winds, drum kits)
+- **Sounds:** the built-in ones plus 222 made ones, two LFOs and an arpeggiator (twelve modes, from UP to STRUM) per track, and the Overfall Pack (piano, brass, strings, winds, drum kits)
 - **Drums:** synthesised kits, from 909 and 808 to SESSION DRUMS, JAZZ BRUSHES and METAL KIT
 - **Styles:** over twenty, from house and trance to jazz, bossa nova, nu-metal, trap and melodic EDM
 - **Beyond 4/4:** 3/4, 6/8, 12/8, 5/4, 7/8 and odd groupings (5/8 as 2+3 or 3+2, 8/8 as 3+3+2 or 3+2+3, 7/8 three ways), triplet and quintuplet grids
@@ -41,6 +41,7 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Undo / redo:** 24 steps, while the band plays on
 - **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the tracks' mix automatable in your DAW and on a mixer controller
+- **Made for the VIBE FM Mk1:** everything on the controls it has – no ◀ MENU ▶ or ENTER needed (a controller that has them still works)
 - **Looks:** ten themes, and a Christmas mode with Jingle Bells at power-on
 
 Every feature, a few lines each: [docs/MANUAL.md](docs/MANUAL.md). The quick how-to: the cheat sheet.
@@ -72,7 +73,8 @@ On your own computer, with the VIBE FM SDK's emulator in your browser:
 - **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
 - **Linux, macOS:** run `./Try-Overfall.sh` (or double-click it, if your file manager runs scripts)
 
-Both update the clone, build Overfall and open the emulator on it with its cheat sheet; press the power button, then
+Both update the clone, build Overfall and open the emulator on it with its cheat sheet, laid out as the VIBE FM Mk1
+(no ◀ MENU ▶ or ENTER keys); press the power button, then
 PLAY – the band waits for it, so you can set things first.
 The emulator is free to use on your own computer, but not to be hosted for others – so there is no web link yet: once
 Overfall is on The Firmware Hub, it can be tried in the Playground straight from a link.
