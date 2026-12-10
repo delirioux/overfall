@@ -572,6 +572,9 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 - [x] EDIT (25 Nov, F2 with a track picked): the pads are the bar's 16 steps – tap on/off, hold + keys = its notes (a chord), hold + knobs = NOTE, OCTAVE, LENGTH, VELOCITY; drums: a key picks the instrument, a TR grid; < > the bar, F1 COPY onto the next bar, F3 CLEAR, F4 UNDO
 - [x] LIVE (25 Nov): one map, no banks – FILLS (roll, toms, kicks, crash), DROPS (drums, bass, both, the band), MOVES (riser, build, sweep, tape stop), STUTTER (1/4-1/32); knob 1 FADE; SCENES are the pads' SCENE mode; the one-shots and the track fades gone
 - [x] The demo (25 Nov): opens with a synth part Jarre's way, a Vangelis part before the finale; 6 min 43 s (measured 25 Nov). The maker works again (wz_build cleaned the patterns since 24 Nov: wz_keep_pats, C_TMPL f 1) – one push, the whole groove, one studio WAV (32-bit float, Overfall's rate); no stems, groove file, format or rate choices
+- [x] THE DEMO's reference hash (10 Dec, 0.8.5, a332765): **ba283415** – a fresh device (empty store) plays THE DEMO by
+  itself; wasmtest, `{"seconds": 410, "store": "<empty dir>", "steps": []}`, the `out_hash` of its output (peak 0.98,
+  RMS 0.2503; two runs the same). A fix that should not change the sound must keep it (replaces 2eaba043)
 - [ ] The repository public
 - [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Once it is on the hub: a "Try it in your browser" link in the README to the Playground (play.thefirmwarehub.com,
