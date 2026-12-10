@@ -189,8 +189,9 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
   pads and plucks a seventh at most; the composer never goes past 7THS by itself
 - [x] One sound per track throughout a composition (19 Nov): sound, mix and effects go into every pattern of the
   composition when the band moves on and before a save; notes, mutes, FEEL, ARP, TRANSPOSE stay per pattern
-- [ ] Only if cheap: DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per
-  track as parameters for a Mackie Control), more inputs and outputs on an audio interface – else after the contest
+- [x] DAW parameters and song position, the mixer convention (level, pan, mute, solo, select per track as parameters
+  for a Mackie Control): 249 parameters (daw_init, of_ui.h); the position from vibe_transport() – more inputs and
+  outputs on an audio interface: after the contest
 
 ## 0.6 Sound (until 29 November)
 
@@ -209,7 +210,7 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 
 ## 0.7 Hands-on (until 3 December)
 
-- [ ] The LIVE workflow overhauled (asked 24 Nov): the LIVE page (DRUMS / BAND / SCENES, HOME F3) as a whole; e.g. FADE
+- [x] The LIVE workflow overhauled (asked 24 Nov; done with the one-map LIVE of 25 Nov, see 0.9): the LIVE page (DRUMS / BAND / SCENES, HOME F3) as a whole; e.g. FADE
   and THE TRACK show on DRUMS, where they do nothing, and THE TRACK is not where the one-shots go
 - [ ] Tested by hand: saving and loading sessions with an audio take (a CATCH take and a sample loop) in them, which
   the test player cannot record; IMPORT and EXPORT (song file, mix, stems, every format); NEW SONG with every style,
@@ -586,5 +587,6 @@ Overfall has its features; from here it is testing and fine-tuning. Only what is
 - [ ] The web face standalone on a computer, controlling the VIBE hardware over USB-MIDI (Web MIDI, SysEx)
 
 - [ ] Saving single tracks for other sessions (sounds: done, SAVE on SOUND)
+- [ ] More inputs and outputs on an audio interface (SDK 26, multichannel)
 - [ ] Siren Space on more than two speakers (with more outputs on an audio interface)
 - [ ] A real CPU meter, if the SDK adds a way to measure it
