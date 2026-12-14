@@ -110,12 +110,29 @@ static void draw_space(void)
   vg_text("FRONT", cx, 50, VG_SMALL, DIM, VG_CENTER);
   vg_text("L", 14, cy - 6, VG_SMALL, DIM, VG_LEFT); vg_text("R", 246, cy - 6, VG_SMALL, DIM, VG_RIGHT);
   vg_circle(cx, cy, 7, 0x6F8A96); vg_circle(cx, cy, 4, PANEL2);                 /* the listener */
+  #define SPX(a, r) (cx + vd_sin((a) / 360.0f) * (r))
+  #define SPY(a, r) (cy - vd_sin((a) / 360.0f + 0.25f) * (r))
+  { /* (14 Dec) this track's settings drawn: its movement's path (MOVE, DEPTH) faint, its WIDTH as an arc around it */
+    float az = PUB.spb_az[l], rr = 14.0f + PUB.spb_dist[l] * (R - 16), dep = 0.2f + 0.8f * PUB.spb_depth[l];
+    uint32_t pc = 0x2A4652;
+    if (PUB.role[l] && PUB.spb_move[l] == MV_ORBIT) for (int k = 0; k < 360; k += 6) vg_line(SPX(k, rr), SPY(k, rr), SPX(k + 6, rr), SPY(k + 6, rr), 2, pc);
+    else if (PUB.role[l] && PUB.spb_move[l] == MV_SWAY) for (float k = -70.0f * dep; k < 70.0f * dep; k += 5.0f) vg_line(SPX(az + k, rr), SPY(az + k, rr), SPX(az + k + 5.0f, rr), SPY(az + k + 5.0f, rr), 2, pc);
+    else if (PUB.role[l] && PUB.spb_move[l] == MV_FLYBY) {
+      float r2 = 14.0f + vd_clamp(PUB.spb_dist[l] + 0.6f, 0.0f, 1.0f) * (R - 16);
+      vg_line(SPX(-90.0f * dep, r2), SPY(-90.0f * dep, r2), SPX(0, rr), SPY(0, rr), 2, pc); vg_line(SPX(0, rr), SPY(0, rr), SPX(90.0f * dep, r2), SPY(90.0f * dep, r2), 2, pc);
+    }
+  }
   for (int pass = 0; pass < 2; pass++) for (int i = 0; i < OF_LAYERS; i++) {
     if (!PUB.role[i] || (pass == 1) != (i == l) || (sp_only && i != l)) continue;
-    float az = PUB.sp_az[i], d = PUB.sp_dist[i];
+    int moving = PUB.playing && PUB.spb_move[i];          /* (14 Dec: still or stopped – where it is set, so a knob shows at once) */
+    float az = moving ? PUB.sp_az[i] : PUB.spb_az[i], d = moving ? PUB.sp_dist[i] : PUB.spb_dist[i];
     float rr = 14.0f + d * (R - 16);
     int x = cx + (int)(vd_sin(az / 360.0f) * rr), y = cy - (int)(vd_sin(az / 360.0f + 0.25f) * rr);
     uint32_t col = ROLE_COLOUR[PUB.role[i] % R_COUNT];
+    if (i == l) {                                         /* WIDTH: how far it spreads to both sides, an arc through it */
+      float sp = 6.0f + PUB.width[i] * 50.0f;
+      for (float k = -sp; k < sp; k += 3.0f) vg_line(SPX(az + k, rr), SPY(az + k, rr), SPX(az + k + 3.0f, rr), SPY(az + k + 3.0f, rr), 5, col);
+    }
     if (i == l) { vg_circle(x, y, 11, FOAM); vg_circle(x, y, 9, col); }
     else vg_circle(x, y, 8, u_mute[i] ? FAINT : col);
     char nb[4]; vg_itoa(i + 1, nb);
@@ -127,7 +144,7 @@ static void draw_space(void)
   vg_text("UP", 280, 50, VG_SMALL, DIM, VG_CENTER); vg_text("DOWN", 280, 218, VG_SMALL, DIM, VG_CENTER);
   vg_rect(279, 66, 2, 148, LINE);
   for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && (!sp_only || i == l)) {
-    int y = 140 - (int)(PUB.sp_h[i] * 70.0f);
+    int y = 140 - (int)((PUB.playing && PUB.spb_move[i] ? PUB.sp_h[i] : PUB.spb_h[i]) * 70.0f);
     vg_rect(i == l ? 268 : 274, y, i == l ? 24 : 12, i == l ? 3 : 2, i == l ? FOAM : ROLE_COLOUR[PUB.role[i] % R_COUNT]);
   }
   /* the layer's settings */
@@ -156,10 +173,12 @@ static void draw_space(void)
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
     ROWV("ANGLE", va); ROWV("DISTANCE", vd2); if (sp_h_ok()) ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
     if (sp_spd_ok(l)) ROWV("SPEED", vs); if (sp_dep_ok(l)) ROWV("DEPTH", vp);
-    vg_text("PADS, KEYS: HEAR IT THERE", 312, 196, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("PADS, KEYS: LISTEN", 312, 196, VG_SMALL, FAINT, VG_LEFT);
     vg_text("SHIFT: SPEED, DEPTH", 312, 213, VG_SMALL, mv ? TEXT2 : FAINT, VG_LEFT);
   }
   #undef ROWV
+  #undef SPX
+  #undef SPY
   /* knobs, keys */
   char k1[16], k2[16], k3[16], k4[16];
   const char *K[4], *Vv[4] = { k1, k2, k3, k4 };

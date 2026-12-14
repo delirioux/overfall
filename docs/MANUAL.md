@@ -303,7 +303,7 @@ The top track is the groove itself. Its pages:
 ## The mix
 
 - **Siren Space:** every track has a place and a movement around you – on speakers and on headphones alike. The SPACE
-  page shows it from above (this track; SHIFT + F2: all), the knobs place it, the pads and keys play it there. HEIGHT: from above brighter and with more room, from below
+  page shows it from above (this track; SHIFT + F2: all) – where it is set, its WIDTH as an arc, its movement's path faint, its HEIGHT at the side; the knobs place it, the pads and keys play it there. HEIGHT: from above brighter and with more room, from below
   darker with the floor's warmth (best heard on headphones). SHIFT + knobs 1, 2 set a movement's SPEED (a turn in 16 bars to 1/8 bar) and DEPTH.
   ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
 - **The reverb:** a stereo hall – each track goes in where Siren Space puts it, with a short pre-delay in a big room.
