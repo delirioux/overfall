@@ -154,9 +154,11 @@ static const of_sty STY[ST_COUNT] = {
   { 72, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_AMBIENT, 0, DS_SCORE, BS_SUSTAIN, 0, 0.45f, 0.30f, 0.30f, 0.40f,
     { { R_CHORDS, "ORGAN", 0 }, { R_PAD, "SILK STRINGS", 0 }, { R_PAD, "REEL CHOIR", 0 }, { R_PLUCK, "STACCATO STRINGS", 0 },
       { R_BASS, "PURE SUB", 0 }, { R_DRUMS, "BOOM KIT", 0 } } },
-  /* SCI-FI (14 Dec): no drums – a synth arpeggio running over slow polysynth chords, a pad and a sub; slow and wide */
-  { 84, 0.0f, S3(S_LYDIAN, S_AEOLIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.40f, 0.35f, 0.40f, 0.50f,
-    { { R_PLUCK, "SYNTHWAVE ARP", 0 }, { R_CHORDS, "POLY SIX", 0 }, { R_PAD, "JUNO PAD", 0 }, { R_BASS, "PURE SUB", 0 } } },
+  /* SCI-FI (14 Dec): slow and mysterious, a rainy neon city at night – no drums; brass swelling slowly on dark minor
+     chords, a cold glass pad, a drone, a sub, and an arpeggio drifting far off in eighths with long echoes */
+  { 66, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.30f, 0.30f, 0.40f, 0.30f,
+    { { R_CHORDS, "CS BRASS", 0 }, { R_PAD, "DARK PAD GLASS", 0 }, { R_PLUCK, "SYNTHWAVE ARP", 0 },
+      { R_TEXTURE, "COLD DRONE GLASS", 0 }, { R_BASS, "PURE SUB", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -222,10 +224,11 @@ static void comp_tmpl(uint32_t seed)
       if (role != R_BASS && role != R_DRUMS) { if (ly->width < 0.85f) ly->width = 0.85f; if (ly->rev < 0.50f) ly->rev = 0.50f; }
       if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 1; ly->arp_oct = 2; ly->arp_len = 0.6f; }   /* AM_UPDOWN, AR_8 */
     }
-    if (t.style == ST_SCIFI) {                             /* SCI-FI: the arpeggio in sixteenths over three octaves, echoes, a wide room */
+    if (t.style == ST_SCIFI) {                             /* SCI-FI: a big dark room, the arpeggio far off in eighths with long echoes */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f;
-      if (role != R_BASS) { if (ly->width < 0.75f) ly->width = 0.75f; if (ly->rev < 0.45f) ly->rev = 0.45f; }
-      if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 3; ly->arp_oct = 3; ly->arp_len = 0.45f; if (ly->dly < 0.30f) ly->dly = 0.30f; }   /* AM_UPDOWN, AR_16 */
+      if (role != R_BASS) { if (ly->width < 0.80f) ly->width = 0.80f; if (ly->rev < 0.60f) ly->rev = 0.60f; }
+      if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 1; ly->arp_oct = 2; ly->arp_len = 0.5f; if (ly->dly < 0.45f) ly->dly = 0.45f; ly->level *= 0.7f; }   /* AM_UPDOWN, AR_8; a step back */
+      if (role == R_CHORDS && ly->dly < 0.20f) ly->dly = 0.20f;
     }
     if (t.style == ST_COSMIC) {                            /* COSMIC SYNTH: the sequencer on the pluck, the hall on the brass */
       of_layer *ly = &S.L[i];

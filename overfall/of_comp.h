@@ -313,11 +313,11 @@ static const of_sprog SPROGS[] = {
   { SB(ST_SCORE), 1, 3, { CP(0, m_, 0), CP(7, m_, 0), CP(10, M_, 0), CP(5, M_, 0) } },
   { SB(ST_SCORE), 1, 2, { CP(0, m_, 0), CP(5, m_, 0), CP(0, m_, 0), CP(8, M_, CE_ADD9) } },
   { SB(ST_SCORE), 0, 2, { CP(0, M_, CE_ADD9), CP(9, m_, 0), CP(5, M_, CE_ADD9), CP(7, M_, 0) } },
-  /* SCI-FI (14 Dec): lydian lift and cold minor, held long under the arpeggio */
-  { SB(ST_SCIFI), 0, 3, { CP(0, M_, CE_ADD9), CP(2, M_, 0), CP(0, M_, CE_ADD9), CP(2, M_, 0) } },
-  { SB(ST_SCIFI), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(10, M_, 0), CP(0, m_, CE_9) } },
-  { SB(ST_SCIFI), 1, 2, { CP(0, m_, 0), CP(3, M_, 0), CP(8, M_, 0), CP(7, M_, 0) } },
-  { SB(ST_SCIFI), 0, 2, { CP(0, M_, 0), CP(4, m_, 0), CP(9, m_, 0), CP(2, M_, 0) } },
+  /* SCI-FI (14 Dec): dark and mysterious, held long – minor with its ninth, the half step above (bII), bVI and bVII */
+  { SB(ST_SCIFI), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(0, m_, CE_9), CP(8, M_, CE_7) } },
+  { SB(ST_SCIFI), 1, 3, { CP(0, m_, CE_9), CP(1, M_, CE_7), CP(0, m_, CE_9), CP(10, M_, 0) } },
+  { SB(ST_SCIFI), 1, 2, { CP(0, m_, 0), CP(8, M_, 0), CP(10, M_, 0), CP(5, m_, CE_9) } },
+  { SB(ST_SCIFI), 1, 2, { CP(0, m_, CE_9), CP(5, m_, CE_9), CP(3, M_, CE_7), CP(1, M_, CE_7) } },
 };
 #define N_SPROGS (int)(sizeof SPROGS / sizeof SPROGS[0])
 #undef M_
