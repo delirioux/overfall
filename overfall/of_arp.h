@@ -75,7 +75,7 @@ static void arp_part(int li, const of_step *st, int vel, float steps)
 {
   of_arpst *a = &ARP[li];
   a->pn = st->n > OF_POLY ? OF_POLY : st->n;
-  for (int k = 0; k < a->pn; k++) a->pnote[k] = st->note[k];
+  for (int k = 0; k < a->pn; k++) a->pnote[k] = (uint8_t)tr_note(li, st->note[k]);   /* (14 Dec: TRANSPOSE acts on the ARP too – it was left out) */
   a->pvel = (uint8_t)vel; a->prem = steps;
 }
 

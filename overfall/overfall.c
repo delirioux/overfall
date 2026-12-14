@@ -24,6 +24,7 @@
 #include "of_tape.h"
 #include "of_sampling.h"
 #include "of_sessfile.h"
+static int tr_note(int li, int note);                    /* (the ARP takes the part TRANSPOSEd, of_arp.h) */
 #include "of_arp.h"
 #include "of_pattern.h"
 #include "of_lfo.h"
