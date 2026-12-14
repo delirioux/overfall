@@ -1049,6 +1049,16 @@ static void vibe_on_event_(const vibe_event *e)
       if (u_roll_play == 2) { cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; }
     }
     u_roll_play = 0;
+    if (e->id == VB_STOP && (PUB.rec_state || CT.state == CT_COUNT || CT.state == CT_WAIT || CT.state == CT_REC)) {
+      /* (14 Dec) STOP during a count-in or a recording: the click and the recording stop, and the band – a count-in is
+         thrown away (nothing was played yet), a take running keeps what it has */
+      u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f);       /* (first: the take then ends now, not at a bar line) */
+      if (PUB.rec_state) cmd_send(C_REC, (uint8_t)(PUB.rec_layer < OF_LAYERS ? PUB.rec_layer : 0), RO_STOP, 0, 0.0f);
+      if (CT.state == CT_COUNT || CT.state == CT_WAIT) cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
+      else if (CT.state == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
+      toast("REC STOPPED");
+      return;
+    }
     if (e->id == VB_STOP && (XM_PLAYING || XM_REQ || xm_wait >= 0)) {   /* (5 Dec) the power-on jingle: STOP stops it (it only bowed out to PLAY) */
       XM_REQ = 2;
       if (!u_playing && !PUB.playing) return;

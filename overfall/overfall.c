@@ -1286,7 +1286,7 @@ static void apply_cmd_(const of_cmdmsg *m)
   case C_SOLO:  ly->solo = m->a; PUB.solo[li] = m->a; break;
   case C_PLAY:                                           /* a = 0 pause, 1 play (on from a pause, else from the top), 2 back to the top */
     if (m->a == 2) {
-      a_paused = 0;
+      a_paused = 0; a_cin = 0;
       if (pt_mode == PT_FREE && S.form != FORM_LOOP && S.nsec) { S.sec = 0; S.sec_bar = 0; song_harmony(); }   /* (the form from its first section) */
       if (pt_mode == PT_SONG && SG.n) { pt_loc_slot = (int8_t)(sg_next_used(sg_start % SG.n) < 0 ? 0 : sg_next_used(sg_start % SG.n)); pt_loc_off = 0; pt_loc_hold = 0;
         if (!a_playing) { a_pos = 0.0; a_next = 0; pt_locate_at(0, 0); a_paused = 1; publish_session(); } }
@@ -1297,6 +1297,7 @@ static void apply_cmd_(const of_cmdmsg *m)
     } else {
       int was = a_playing;
       a_playing = m->a;
+      if (!a_playing) a_cin = 0;                           /* (14 Dec: STOP during THE DEMO's four clicks stops them – the band no longer comes in after) */
       if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); clk_arm = 0; if (was) a_paused = 1; }
       else if (a_paused) { a_paused = 0; clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* on from where it stopped */
       else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); clk_arm = MC.start == CS_PLAY && clk_alive(); }   /* (START = PLAY: on the next pulse) */
