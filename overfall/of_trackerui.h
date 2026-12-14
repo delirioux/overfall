@@ -129,6 +129,7 @@ static void draw_tracker(void)
     int x = i * 80, lit = (i == 0 && a->pp) || (i == 1 && a->retrig);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
     vg_text(F[i], x + 40, 293, VG_BOLD, lit ? FOAM : DIM, VG_CENTER);
+    fk_mark(i, F[i]);                                    /* (14 Dec: its own F-keys – they stepped the knobs over them) */
   }
 }
 

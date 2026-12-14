@@ -197,6 +197,7 @@ static void draw_space(void)
     int x = i * 80, lit = (i == 1 && sp_room) || (i == 5 && SP_AMT > 0.05f) || (i == 0 && PUB.spb_move[l]);
     vg_round(x + 3, 287, 74, 28, 4, lit ? TEAL_D : PANEL2);
     vg_text((sp_clip_has ? FP : F)[i], x + 40, 293, VG_BOLD, lit ? FOAM : DIM, VG_CENTER);
+    fk_mark(i, F[i]);                                    /* (14 Dec: an F-key of its own – it stepped the knob over it, COPY turned WIDTH) */
   }
 }
 
