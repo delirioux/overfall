@@ -271,7 +271,7 @@ The top track is the groove itself. Its pages:
   **By hand:** the keys play the sample in semitones (middle C as it was recorded); the pads an effect each, held as
   long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
   BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. SHIFT + F2
-  (ENTER) on SAMPLE: the second bank – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
+  (ENTER) on SAMPLE: the second pad bank (PADS 2) – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
   DATA** to set that effect (heard at once, SHIFT: in bigger steps): the speed (×0.5 to ×0.53, say), how long, where
   FREEZE holds, the bars, the bits, the stutter's length, the tape stop's time, the scratch's rate, the grains' size,
   the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. One set for every sample
@@ -338,8 +338,8 @@ The top track is the groove itself. Its pages:
 
 - **THEME:** ten looks. **CHRISTMAS:** the holiday look, Jingle Bells at power-on and bells in the top bar (on by
   default).
-- **AT POWER-ON:** the start page (ASK), each of its choices – AN EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
-  COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST SESSION or THE DEMO.
+- **AT POWER-ON:** the start page (ASK), each of its choices – NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
+  COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST GROOVE or THE DEMO.
 - **DATA IN LISTS** (which way turns down), **MESSAGES** (how long they stay).
 - **ABOUT:** the version, the device, the load, the memory, and the credits. Top right on every page, two small bars:
   the upper one the LOAD (worked out from the voices sounding – the SDK has no clock to measure the processor; empty

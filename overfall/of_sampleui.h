@@ -891,7 +891,7 @@ static void draw_songfiles(void)
     if (sel) { vg_rect(10, y, 460, 29, PANEL2); vg_rect(10, y, 3, 29, TEAL); }
     char nm[48]; int m = 0;
     char sl[8] = "SLOT 0"; if (sf_slot(i)) sl[5] = (char)('0' + (-2 - i) % 10);   /* (unnamed: only the old slots 1-8) */
-    const char *src = i == -1 ? "PLAY THE DEMO" : i == SF_SONG ? "THE OVERFALL SONG" : i == -2 ? "THE LAST SESSION" : sf_slot(i) ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
+    const char *src = i == -1 ? "PLAY THE DEMO" : i == SF_SONG ? "THE OVERFALL SONG" : i == -2 ? "THE LAST GROOVE" : sf_slot(i) ? sf_slot_name(-2 - i, sl) : sb_e[i].name;
     for (const char *q = src; *q && m < 40; q++) nm[m++] = (char)(i >= 0 && *q >= 'a' && *q <= 'z' ? *q - 32 : *q);   /* (a file in capitals; a groove as it was named) */
     nm[m] = 0;
     of_text_fit(nm, 24, y + (sel ? 1 : 4), sel ? VG_BIG : VG_MED, sel ? FOAM : i < 0 ? TEAL : TEXT2, VG_LEFT, 420);

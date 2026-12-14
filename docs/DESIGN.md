@@ -404,7 +404,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **The start page, one list** (19 Nov): PLAY FREELY (once MANUAL / BY HAND) · LOAD A GROOVE > · COMPOSE START CLEAN
   (empty, the composer ON) · COMPOSE A GROOVE (once A RANDOM GROOVE) · COMPOSE A GROOVE STEP BY STEP > (once NEW SONG,
   STEP BY STEP) · PLAY THE DEMO; no groups, no CONTINUE (20 Nov: the band starts empty – the last session is
-  LOAD A GROOVE › THE LAST SESSION; a DAW's project still comes back as it kept it); '>' where a page
+  LOAD A GROOVE › THE LAST GROOVE; a DAW's project still comes back as it kept it); '>' where a page
   of its own comes next. The menu and AT POWER-ON use the same names.
 - **COMPOSE A SONG** (23 Nov): the one place the composer makes a whole song – intro, verse, chorus, build, drop, break,
   bridge, outro – from a fresh band; GENERATE A GROOVE and STEP BY STEP stay loops. The song plays as the composer's
@@ -420,8 +420,8 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   loading one saves this one first ("SAVING THIS GROOVE FIRST"). LOAD A GROOVE lists PLAY THE DEMO, the grooves by name,
   the last used on top (key, scale, tempo), then the song files; F2 DELETE (twice) on a groove. At 50 the one not opened
   longest makes room, said in a toast. MENU › SESSIONS lost SAVE TO and LOAD; EMPTY needs no second push any more.
-  Old slots 1–8 are grooves now; the old autosave (place 0) shows as THE LAST SESSION until it is saved as a groove.
-  AT POWER-ON › THE LAST SESSION opens the groove used last.
+  Old slots 1–8 are grooves now; the old autosave (place 0) shows as THE LAST GROOVE until it is saved as a groove.
+  AT POWER-ON › THE LAST GROOVE opens the groove used last.
 - **LOAD A GROOVE, one screen** (20 Nov): PLAY THE DEMO, the filled saved slots (SLOT 1–8, with key and tempo), then
   the song files; a push loads it at once; RETURN goes back to the start page. MENU › SESSIONS › LOAD A GROOVE is the
   same screen (once LOAD A SONG FILE). The slots stay: they live in the firmware's own storage (in the DAW project in

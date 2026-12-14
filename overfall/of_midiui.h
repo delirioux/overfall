@@ -329,7 +329,7 @@ static void md_value(int i, char *o)
 static void draw_midi(void)
 {
   vg_text("MIDI, CLOCK & CV", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit("DATA: walk  KNOB 1: change  PUSH: on / off", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("MIDI, CLOCK & CV", VG_BOLD));
+  of_text_fit("DATA: WALK  KNOB 1: CHANGE  PUSH: ON / OFF", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("MIDI, CLOCK & CV", VG_BOLD));
   const int ROWS = 9, rh = 20, y0 = 50;
   if (md_sel < md_top + 1) md_top = md_sel - 1 < 0 ? 0 : md_sel - 1;
   if (md_sel >= md_top + ROWS) md_top = md_sel - ROWS + 1;

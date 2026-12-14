@@ -99,7 +99,7 @@ static void hp_value(int r, char *o)
 static void draw_hand(void)
 {
   vg_text("HAND PLAY", 12, 31, VG_BOLD, FOAM, VG_LEFT);
-  of_text_fit("DATA: walk  KNOB 1 / PUSH: change", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("HAND PLAY", VG_BOLD));
+  of_text_fit("DATA: WALK  KNOB 1 / PUSH: CHANGE", 472, 31, VG_SMALL, FAINT, VG_RIGHT, 448 - vg_text_width("HAND PLAY", VG_BOLD));
   const int rh = 24, y0 = 52;
   vg_rect(4, y0 - 2, 472, HP_COUNT * rh + 4, PANEL);
   char v[48];

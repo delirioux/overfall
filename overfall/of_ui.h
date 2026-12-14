@@ -109,7 +109,7 @@ static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
 enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COMPOSE, PW_COUNT };   /* (COMPOSE: 27 Nov – all the start page's) */   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST SESSION", "AN EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "AN EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST GROOVE", "NEW EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "NEW EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice); 2: COMPOSE A GROOVE's */
 static uint8_t ss_repaired;              /* the last read was put right: said once it has loaded (ss_said_repair) */

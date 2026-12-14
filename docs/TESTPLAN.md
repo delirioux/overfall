@@ -12,7 +12,7 @@ fuzz test cover it (10 Dec).
 One thing per message, so it can be fixed one step at a time:
 
 - **Where:** the page (and track, tab, channel), Playground or plugin.
-- **What you did:** the keys in order, from a known start (power-on, a fresh NEW SONG, a saved slot).
+- **What you did:** the keys in order, from a known start (power-on, a fresh GENERATE A GROOVE, a saved slot).
 - **What you expected, what happened.** A screenshot when it is on screen.
 - **Always or once.** If once: what was going on around it (playing, recording, a big session).
 
@@ -23,7 +23,7 @@ One thing per message, so it can be fixed one step at a time:
 The ears' turn: everything that makes a sound, played through.
 
 **Session 1: the built-in sounds** (headphones, then speakers)
-- [x] NEW SONG with each of the 21 styles, one after the other: the beat, the bass, the chords and the pad sound like
+- [x] GENERATE A GROOVE with each of the 21 styles, one after the other: the beat, the bass, the chords and the pad sound like
   that style, nothing much louder or quieter than the rest
 - [x] ADD, every engine (ANALOG, FM, DRUM, PHYS, WAVE, GRAIN, REELTAPE): each ready-made sound, low to high on the keys.
   Note any that clicks, howls, is silent in a range or jumps in level
@@ -113,16 +113,16 @@ where they were). **Then:** fixes, **v0.9.0**.
   start a new groove at once: "SAVING THIS GROOVE FIRST", then both are there; F2 twice on one: gone
 - [ ] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
 - [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
-- [ ] A NEW SONG playing its sections: change a track's sound, level and pedals while it plays; when the next section
-  comes in, everything you changed stays (and after SAVE and LOAD); a second NEW SONG kept beside it keeps its own
+- [ ] A generated groove playing its sections: change a track's sound, level and pedals while it plays; when the next section
+  comes in, everything you changed stays (and after SAVE and LOAD); a second one kept beside it keeps its own
 - [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall is refused
 - [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO TRACKS); in a DAW, a saved project comes back as it was
-- [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST SESSION only from an older firmware, the song
+- [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST GROOVE only from an older firmware, the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
-- [ ] NEW SONG with every style, with the Overfall Pack and without
+- [ ] GENERATE A GROOVE with every style, with the Overfall Pack and without
 - [ ] PLAY FREELY: a groove from nothing, pads as the track selector, GATE and ARP on
 - [ ] One long session (an hour or more): playing, changing, recording; no slowdown, no crash
 

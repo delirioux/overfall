@@ -364,7 +364,7 @@ static void xu_start(void)
   { uint32_t to = xu_out_rate(), from = (uint32_t)(SR + 0.5f);
     XU.conv = to != from;
     if (XU.conv) { XU.ratio = (double)from / (double)to; XU.out_total = (uint32_t)((double)XU.total / XU.ratio); xk_build(XU.ratio); } }
-  if (song) { if (ss_state != SS_IDLE) { toast("A SESSION IS BEING SAVED: TRY AGAIN"); return; } ss_x_done = 0; ss_save(SS_XSLOT); XU.state = XS_SAVE; }
+  if (song) { if (ss_state != SS_IDLE) { toast("A GROOVE IS BEING SAVED: TRY AGAIN"); return; } ss_x_done = 0; ss_save(SS_XSLOT); XU.state = XS_SAVE; }
   else XU.state = XS_OPEN;
   toast(XU.npass > 1 ? "EXPORT: THE GROOVE PLAYS ONCE FOR EVERY 7 FILES" : "EXPORT: THE GROOVE PLAYS FROM THE TOP");
 }
