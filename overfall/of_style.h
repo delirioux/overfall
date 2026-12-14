@@ -149,6 +149,14 @@ static const of_sty STY[ST_COUNT] = {
   { 90, 0.0f, S3(S_AEOLIAN, S_AEOLIAN, S_HARMMINOR), FORM_CLUB, 0, DS_FOUR, BS_SUSTAIN, 0, 0.70f, 0.50f, 0.35f, 0.55f,
     { { R_DRUMS, "CLUB KIT", 0 }, { R_BASS, "SUB BASS", 0 }, { R_CHORDS, "GRAND PIANO", 0 },
       { R_PAD, "TRANCE ANTHEM", 0 }, { R_LEAD, "PAN FLUTE", 0 }, { R_PLUCK, "PLUCK", 0 } } },
+  /* EPIC SCORE (14 Dec): the big film score – a church organ holding wide chords, strings and a choir behind it, an
+     ostinato running in eighths, a sub under it all, and only a deep boom now and then for drums */
+  { 72, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_AMBIENT, 0, DS_SCORE, BS_SUSTAIN, 0, 0.45f, 0.30f, 0.30f, 0.40f,
+    { { R_CHORDS, "ORGAN", 0 }, { R_PAD, "SILK STRINGS", 0 }, { R_PAD, "REEL CHOIR", 0 }, { R_PLUCK, "STACCATO STRINGS", 0 },
+      { R_BASS, "PURE SUB", 0 }, { R_DRUMS, "BOOM KIT", 0 } } },
+  /* SCI-FI (14 Dec): no drums – a synth arpeggio running over slow polysynth chords, a pad and a sub; slow and wide */
+  { 84, 0.0f, S3(S_LYDIAN, S_AEOLIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.40f, 0.35f, 0.40f, 0.50f,
+    { { R_PLUCK, "SYNTHWAVE ARP", 0 }, { R_CHORDS, "POLY SIX", 0 }, { R_PAD, "JUNO PAD", 0 }, { R_BASS, "PURE SUB", 0 } } },
 };
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
@@ -208,6 +216,16 @@ static void comp_tmpl(uint32_t seed)
     }
     if (t.style == ST_CALM) {                              /* AMBIENT: far away, no pumping */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f; if (ly->rev < 0.55f) ly->rev = 0.55f; if (ly->dly < 0.25f) ly->dly = 0.25f; if (ly->width < 0.6f && role != R_BASS) ly->width = 0.6f;
+    }
+    if (t.style == ST_SCORE) {                             /* EPIC SCORE: wide and far, the ostinato in eighths, no pumping */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role != R_BASS && role != R_DRUMS) { if (ly->width < 0.85f) ly->width = 0.85f; if (ly->rev < 0.50f) ly->rev = 0.50f; }
+      if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 1; ly->arp_oct = 2; ly->arp_len = 0.6f; }   /* AM_UPDOWN, AR_8 */
+    }
+    if (t.style == ST_SCIFI) {                             /* SCI-FI: the arpeggio in sixteenths over three octaves, echoes, a wide room */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role != R_BASS) { if (ly->width < 0.75f) ly->width = 0.75f; if (ly->rev < 0.45f) ly->rev = 0.45f; }
+      if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 3; ly->arp_oct = 3; ly->arp_len = 0.45f; if (ly->dly < 0.30f) ly->dly = 0.30f; }   /* AM_UPDOWN, AR_16 */
     }
     if (t.style == ST_COSMIC) {                            /* COSMIC SYNTH: the sequencer on the pluck, the hall on the brass */
       of_layer *ly = &S.L[i];

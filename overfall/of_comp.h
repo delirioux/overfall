@@ -308,6 +308,16 @@ static const of_sprog SPROGS[] = {
   { SB(ST_MELODIC), 1, 2, { CP(8, M_, 0), CP(10, M_, 0), CP(0, m_, 0), CP(0, m_, 0) } },
   { SB(ST_MELODIC), 1, 2, { CP(0, m_, 0), CP(10, M_, 0), CP(8, M_, 0), CP(10, M_, 0) } },
   { SB(ST_MELODIC), 1, 2, { CP(8, M_, CE_ADD9), CP(3, M_, 0), CP(10, M_, 0), CP(0, m_, 0) } },
+  /* EPIC SCORE (14 Dec): the big film chords – minor, slow, wide; a plain triad or an added ninth, no jazz */
+  { SB(ST_SCORE), 1, 3, { CP(0, m_, 0), CP(8, M_, 0), CP(3, M_, 0), CP(10, M_, 0) } },
+  { SB(ST_SCORE), 1, 3, { CP(0, m_, 0), CP(7, m_, 0), CP(10, M_, 0), CP(5, M_, 0) } },
+  { SB(ST_SCORE), 1, 2, { CP(0, m_, 0), CP(5, m_, 0), CP(0, m_, 0), CP(8, M_, CE_ADD9) } },
+  { SB(ST_SCORE), 0, 2, { CP(0, M_, CE_ADD9), CP(9, m_, 0), CP(5, M_, CE_ADD9), CP(7, M_, 0) } },
+  /* SCI-FI (14 Dec): lydian lift and cold minor, held long under the arpeggio */
+  { SB(ST_SCIFI), 0, 3, { CP(0, M_, CE_ADD9), CP(2, M_, 0), CP(0, M_, CE_ADD9), CP(2, M_, 0) } },
+  { SB(ST_SCIFI), 1, 3, { CP(0, m_, CE_9), CP(8, M_, CE_7), CP(10, M_, 0), CP(0, m_, CE_9) } },
+  { SB(ST_SCIFI), 1, 2, { CP(0, m_, 0), CP(3, M_, 0), CP(8, M_, 0), CP(7, M_, 0) } },
+  { SB(ST_SCIFI), 0, 2, { CP(0, M_, 0), CP(4, m_, 0), CP(9, m_, 0), CP(2, M_, 0) } },
 };
 #define N_SPROGS (int)(sizeof SPROGS / sizeof SPROGS[0])
 #undef M_
@@ -316,9 +326,9 @@ static const of_sprog SPROGS[] = {
 #undef o_
 #undef s_
 /* per style: how many bars a chord lasts, the least extension a chord has (CE_7: never a plain triad), the most */
-static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1, 1, 1 };
-static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7, 0, 0, 0, 0 };
-static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9, CE_TRIAD, CE_ADD9, CE_ADD9, CE_ADD9 };
+static const uint8_t ST_HOLD[ST_COUNT] = { 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 2, 1, 1, 1, 1, 2, 2 };
+static const uint8_t ST_EMIN[ST_COUNT] = { 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, CE_7, 0, 0, CE_7, CE_7, 0, 0, 0, 0, 0, 0 };
+static const uint8_t ST_EMAX[ST_COUNT] = { CE_13, CE_7, CE_13, CE_13, CE_7, CE_7, CE_7, CE_7, CE_9, CE_ADD9, CE_13, CE_7, CE_13, CE_7, CE_11, CE_13, CE_13, CE_TRIAD, CE_13, CE_ADD9, CE_ADD9, CE_13, CE_9, CE_TRIAD, CE_ADD9, CE_ADD9, CE_ADD9, CE_ADD9, CE_9 };
 static int prog_hold(void) { return st_real(S.style) ? ST_HOLD[S.style] : 1; }
 
 /* is a chord the scale's own (root and kind)? */
@@ -495,8 +505,8 @@ static void clear_bar(of_layer *ly, int bar)
 }
 
 /* ---- the styles' beats and bass lines (NEW SONG, of_style.h); 0 = Overfall's own as before ---------------------- */
-enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_METAL, DS_TRAP, DS_COUNT };   /* (TRAP: 4 Dec, last) */
-static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA", "METAL", "TRAP" };
+enum { DS_AUTO, DS_FOUR, DS_DISCO, DS_BREAK, DS_80S, DS_LATIN, DS_SPARSE, DS_DNB, DS_SWING, DS_MARCH, DS_BOSSA, DS_METAL, DS_TRAP, DS_SCORE, DS_COUNT };   /* (TRAP: 4 Dec; SCORE: 14 Dec, last) */
+static const char *const DS_NAME[DS_COUNT] = { "AUTO", "FOUR", "DISCO", "BREAK", "80S", "LATIN", "SPARSE", "DNB", "SWING", "MARCH", "BOSSA", "METAL", "TRAP", "SCORE" };
 enum { BS_AUTO, BS_OFFBEAT, BS_OCTAVE, BS_ROLL, BS_TUMBAO, BS_SUSTAIN, BS_WALK, BS_OOMPAH, BS_BOSSA, BS_RIFF, BS_808, BS_COUNT };   /* (808: 4 Dec, last) */
 static const char *const BS_NAME[BS_COUNT] = { "AUTO", "OFFBEAT", "OCTAVE", "ROLL", "TUMBAO", "SUSTAIN", "WALK", "OOMPAH", "BOSSA", "RIFF", "808" };
 
@@ -607,6 +617,13 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
     if (ds == DS_SPARSE && dn > 0.3f) { for (int s = 1; s < 16; s += 2) if (of_rf(r) < dn) step_add(&b[s], 70, 40 + of_ri(r, 12), 2); }
     else if (ds != DS_SPARSE && dn > 0.3f) dr_perc(b, dvar(ly, 4, 4), ve, r);
     if (last && cx > 0.4f && ds != DS_SPARSE) dr_fill(b, dvar(ly, 5, 5), ve, r);
+    break; }
+  case DS_SCORE: {                                       /* SCORE (14 Dec): a film's drums – a deep boom on one, now and then
+                                                            a second one, the toms rising into the next phrase; no hats */
+    step_add(&b[0], 36, ve, 8);
+    if ((bar & 1) && of_rf(r) < 0.3f + cx * 0.5f) step_add(&b[10], 36, ve - 18, 6);
+    if (dn > 0.5f && (bar & 1)) step_add(&b[8], 41, ve - 20, 6);
+    if (last && e > 0.35f) for (int s = 8; s < 16; s += 2) step_add(&b[s], s < 12 ? 41 : 45, ve - 30 + (s - 8) * 4, 3);
     break; }
   case DS_METAL: {                                       /* NU-METAL: the kick on the riff, the snare on two and four (half time:
                                                             three) – slow or calm: half time; loud: the ride and the crash */
@@ -1277,6 +1294,10 @@ static void fg_drums(of_layer *ly, int bar, int L, uint32_t *r, const of_frame *
     }
     if (fill) for (int s = f->at[lb]; s < W; s += P) { step_add(&b[s], 38, ve - 20 + (s - f->at[lb]) * 6, 2); step_roll(&b[s], s + P >= W ? 3 : 1); }
     return; }
+  case DS_SCORE:                                         /* SCORE on any bar: the boom on one, the toms rising into the next phrase */
+    step_add(&b[0], 36, ve, 8);
+    if (fill && e > 0.35f) for (int s = f->at[lb]; s < W; s += P) step_add(&b[s], 41, ve - 26 + (s - f->at[lb]) * 4, 3);
+    return;
   case DS_MARCH:
     for (int i = 0; i < nb; i++) {
       if ((f->kick >> i) & 1) step_add(&b[f->at[i]], 36, ve + 3, 4);

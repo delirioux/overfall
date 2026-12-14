@@ -75,11 +75,11 @@ everything stays on the knobs and keys too:
   groove from here: the chain stops).
 - **EVOLVE (F5):** the band keeps varying as it plays, a little every few bars. In a chain it stops the chain and
   varies the part you are in; PATTERNS (F6), F1 plays the chain again.
-- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal, trap and melodic EDM. A style
+- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal, trap, melodic EDM, EPIC SCORE and SCI-FI. A style
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
-  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
+  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE an ORGAN holding wide chords over SILK STRINGS and a REEL CHOIR, STACCATO STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI no drums – a SYNTHWAVE ARP running over POLY SIX chords and a JUNO PAD, slow at 84. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
 - **Trugschluss:** before the last chorus and at the end of a song, now and then (more with COMPLEX) the composer lets the
   dominant land on vi instead of home (minor: bVI) – V vi IV V – and only then comes home: the deceptive cadence.
 - **The band listens:** each track is fitted to the others – the bass to the kick, the chords out of the melody's way.
