@@ -154,10 +154,12 @@ The top track is the groove itself. Its pages:
   LEVEL, FEEDBACK with OP 4's, VEL > BRIGHT with any modulator; OP 1, the one you hear, fades by its own DECAY and SUSTAIN (a piano, a pluck die
   away while held);
   on WAVE ITS TIME with ENV > POS or ENV > CUT, LFO RATE with LFO > POS; GLIDE where one note plays at a time (VOICES
-  ONE NOTE, or a bass or a lead AS THE PART – not on bars, bells or nature), TIE where chords do; on PHYS VIBRATO only
+  ONE NOTE, or a bass or a lead AS THE PART – not on bars, bells or nature), TIE on every track but the drums; on PHYS VIBRATO only
   BLOWN, no BODY on the E-GUITAR. SPACE: SPEED with a MOVE, DEPTH with SWAY or FLY-BY, HEIGHT with the room's AMOUNT.
 - **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
-  again (on NOTES after the envelopes, or beside GLIDE on FM). The composer picks it once for a pad; yours stays.
+  again – on every track but the drums: a bass or lead holds a repeated note on; over a pattern change and the CHAIN too
+  (same sound). On NOTES after the envelopes, or beside GLIDE on FM. The composer picks it once for a pad, EPIC SCORE
+  and SCI-FI start with it on their chords, pads and bass; yours stays.
 - **LFO (K3):** two LFOs per track, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
 - **ARP and GATE (K4):** the arpeggiator on the chords and held keys (MODE: UP, DOWN, UP + DOWN, DOWN + UP, RANDOM,
   AS PLAYED, CHORD, CONVERGE from the outside in, DIVERGE from the inside out, THUMB with the lowest note between each,

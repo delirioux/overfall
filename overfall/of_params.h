@@ -145,7 +145,7 @@ static int par_shown(const of_par *p, int l)
   /* (6 Dec) a setting that only acts through another is shown when that one lets it: what it would change, it changes */
   size_t o = p->off; int e = UL.engine;
   int mono = UL.voices == 2 || (UL.voices != 1 && (UL.role == R_BASS || UL.role == R_LEAD));   /* (as the voices are taken: of_synth.h) */
-  if (o == LO(tie)) return !mono;                        /* TIE: the next chord shares a note – chords only */
+  if (o == LO(tie)) return UL.role != R_DRUMS && UL.role != R_PERC;   /* TIE: a note sounding again holds on – every track but the drums (14 Dec; was chords only) */
   if (e == E_ANALOG) {
     const an_patch *a = &UL.patch.p.an;
     if (o == LO(patch.p.an.wave2) || o == LO(patch.p.an.tune2) || o == LO(patch.p.an.detune)) return a->mix2 > 0.0f;   /* the second oscillator: heard with BLEND */
