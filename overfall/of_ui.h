@@ -170,6 +170,7 @@ static uint8_t u_slices[OF_LAYERS];             /* ADD › SLICES (29 Nov): a sa
 static void tape_ui_new(int l);
 
 static void toast(const char *s);
+static int kb_octave(void);                             /* (the keys below C2: of_ui.h, 14 Dec) */
 static void u_sync(void)
 {
   uint32_t g = PUB.gen;
@@ -727,7 +728,7 @@ static void pad_event(int pad, int down, float vel)
       if (PUB.engine[u_sel] == E_DRUM || kk == SM_KIT) note = PAD_DRUM[pad];   /* drums, a sampled drum kit: the drums */
       else if (kk == SM_SLICE) note = 36 + pad;                                 /* a sliced loop: pad n, slice n */
       else {                                                                  /* a melody: OCT- / OCT+ move the pads as the keys (not drums) */
-        int row = 3 - pad / 4, col = pad % 4, o = (PUB.role[u_sel] == R_BASS ? 2 : 4) + vibe_keys_octave_get() - 1;
+        int row = 3 - pad / 4, col = pad % 4, o = (PUB.role[u_sel] == R_BASS ? 2 : 4) + kb_octave() - 1;
         o = o < 0 ? 0 : o > 7 ? 7 : o;
         note = PUB.free ? 12 * (o + 1) + PUB.root % 12 + row * 4 + col : scale_note_ctl(row * 4 + col, o);   /* (FREE: all twelve) */
       }
@@ -940,11 +941,34 @@ static void tz_tap(int x, int y)
   }
 }
 static void vibe_on_event_(const vibe_event *e);
+/* (14 Dec) the keys below the host's lowest octave: the SDK keeps the keyboard at C2 and up (octave 0..7); OCT- at C2
+   goes on down here, to C1, C0 and C-1 (note 0, MIDI's bottom), OCT+ back up. Only the VIBE's own keys (and the melody
+   pads) move – MIDI in plays the notes it sends. A key keeps the shift it was pressed with until it is let go */
+static uint8_t kb_low;                                   /* octaves below the host's 0 */
+static uint8_t kb_prev = 1;                              /* the host's octave before this OCT press (it starts at 1) */
+static uint8_t kb_off[128];                              /* a held key's shift, in semitones */
+static int kb_octave(void) { return (int)vibe_keys_octave_get() - (int)kb_low; }   /* 0 = C2, -1 = C1 … */
+static void kb_oct_button(const vibe_event *e)
+{
+  if (e->type != VIBE_EV_BUTTON || !e->down || (e->id != VB_OCT_DOWN && e->id != VB_OCT_UP)) return;
+  int o = vibe_keys_octave_get();
+  if (e->id == VB_OCT_DOWN && kb_prev == 0 && o == 0 && kb_low < 3) kb_low++;
+  else if (e->id == VB_OCT_UP && kb_low) { kb_low--; vibe_keys_octave(0); }   /* (the host went up to 1: back to 0) */
+  kb_prev = (uint8_t)vibe_keys_octave_get();
+}
 void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was heard as it was touched – REC puts a note there) */
 {
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
-  vibe_on_event_(e);
+  kb_oct_button(e);
+  if (e->type == VIBE_EV_NOTE && e->midi[1] == VIBE_NOTE_KEYS && e->id < 128 && (kb_low || kb_off[e->id])) {
+    vibe_event n = *e;
+    if (e->down) kb_off[e->id] = (uint8_t)(12 * kb_low);
+    int t = (int)e->id - kb_off[e->id];
+    if (!e->down) kb_off[e->id] = 0;
+    n.id = (uint8_t)(t < 0 ? 0 : t);
+    vibe_on_event_(&n);
+  } else vibe_on_event_(e);
   cmd_heard = h0; cmd_hk = k0;                           /* (an event made inside another keeps the outer one's) */
 }
 static void vibe_on_event_(const vibe_event *e)
@@ -1245,9 +1269,10 @@ static void vibe_on_event_(const vibe_event *e)
       else if (PUB.role[u_sel]) { u_page = PG_LAYER; u_push_home = e->id == VB_DATA_PUSH; }
       break;
     case VB_OCT_DOWN: case VB_OCT_UP: {                  /* the host moved the keys; say where they are */
-      static char ob[24]; int o = vibe_keys_octave_get(), n = 0;
+      static char ob[24]; int o = kb_octave() + 2, n = 0;
       const char *p = "KEYS AND PADS FROM C"; while (*p) ob[n++] = *p++;
-      ob[n++] = (char)('0' + (o + 2) % 10); ob[n] = 0;
+      if (o < 0) { ob[n++] = '-'; o = -o; }
+      ob[n++] = (char)('0' + o % 10); ob[n] = 0;
       toast(ob);
       break; }
     case VB_F6:
