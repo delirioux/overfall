@@ -176,7 +176,7 @@ The top track is the groove itself. Its pages:
   and length; copy, shift and clear bars. **ROLL:** hold a pad and press F2 (or turn knob 2 on drums): the step plays
   2, 3, 4 or 6 quick hits instead of one (OFF, X2, X3, X4, X6) – the 1/32 and 1/64 hi-hats of trap; on a drums track
   the kick plays once, the rest rolls.
-- **SPACE:** where the track is in Siren Space (see The mix). SHIFT + F2 shows only this track, or all of them again (ENTER too).
+- **SPACE:** where the track is in Siren Space (see The mix). The knobs place it – ANGLE, DISTANCE, HEIGHT, WIDTH – and the pads and keys play it, so you hear it there; the room shows only this track, SHIFT + F2 all of them (ENTER too).
 - **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); F6 RESET puts them all back, SHIFT + F6
   (ENTER) only the one turned last; a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar
@@ -303,7 +303,7 @@ The top track is the groove itself. Its pages:
 ## The mix
 
 - **Siren Space:** every track has a place and a movement around you – on speakers and on headphones alike. The SPACE
-  page shows it from above; the pads are a floor plan. HEIGHT: from above brighter and with more room, from below
+  page shows it from above (this track; SHIFT + F2: all), the knobs place it, the pads and keys play it there. HEIGHT: from above brighter and with more room, from below
   darker with the floor's warmth (best heard on headphones). SHIFT + knobs 1, 2 set a movement's SPEED (a turn in 16 bars to 1/8 bar) and DEPTH.
   ROOM sets the room: SIZE (studio to cathedral), TONE, AMOUNT.
 - **The reverb:** a stereo hall – each track goes in where Siren Space puts it, with a short pre-delay in a big room.

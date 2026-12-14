@@ -23,26 +23,12 @@ static void u_width_set(int l, float t) { float w = vd_clamp(PUB.width[l] + t * 
 static void sp_room_save(void) { float r[3] = { ROOM_SIZE, ROOM_TONE, SP_AMT }; vibe_store_write("room", r, sizeof r); }
 static void sp_room_load(void) { float r[3]; if (vibe_store_read("room", r, sizeof r) == (int)sizeof r) { ROOM_SIZE = vd_clamp(r[0], 0, 1); ROOM_TONE = vd_clamp(r[1], 0, 1); SP_AMT = vd_clamp(r[2], 0, 1); } }
 
-/* a pad on the floor plan: row 0 (the top row of pads) in front, columns left to right */
-static void space_pad(int pad)
-{
-  int row = pad / 4, col = pad % 4;
-  float x = (col - 1.5f) / 1.5f, y = (1.5f - row) / 1.5f;    /* -1..1, y +1 = front */
-  /* the angle from the front, clockwise; the distance from the middle */
-  float d = vd_clamp(vd_sqrt(x * x + y * y) / 1.414f, 0.0f, 1.0f);
-  float a = 0.0f;
-  { /* atan2 by a few steps: the angle whose sine and cosine fit x and y */
-    float best = 1e9f;
-    for (int k = -180; k < 180; k += 3) { float s = vd_sin(k / 360.0f), c = vd_sin(k / 360.0f + 0.25f); float e = (s * d - x / 1.414f) * (s * d - x / 1.414f) + (c * d - y / 1.414f) * (c * d - y / 1.414f); if (e < best) { best = e; a = (float)k; } }
-  }
-  sp_set(u_sel, 0, a); sp_set(u_sel, 1, d);
-}
 
-static int sp_only;                     /* DATA push (26 Nov): only this lane in the room, or all of them */
+static int sp_only = 1;                 /* only this track in the room (14 Dec: from the start), or all of them (SHIFT + F2) */
 static int space_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (e->type == VIBE_EV_PAD) { if (e->down && e->id < 16 && PUB.role[l]) { space_pad(e->id); } return 1; }
+  /* (14 Dec) the pads play the track here as everywhere – try it in its place; the knobs place it */
   if (e->type == VIBE_EV_ENCODER) {
     float t = e->value; int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
     if (e->id == VE_DATA) {
@@ -170,7 +156,7 @@ static void draw_space(void)
     ROWV("MOVE", MOVE_NAME[PUB.spb_move[l] % MV_COUNT]);
     ROWV("ANGLE", va); ROWV("DISTANCE", vd2); if (sp_h_ok()) ROWV("HEIGHT", vh); ROWV("WIDTH", vw);
     if (sp_spd_ok(l)) ROWV("SPEED", vs); if (sp_dep_ok(l)) ROWV("DEPTH", vp);
-    vg_text("PADS = FLOOR PLAN", 312, 196, VG_SMALL, FAINT, VG_LEFT);
+    vg_text("PADS, KEYS: HEAR IT THERE", 312, 196, VG_SMALL, FAINT, VG_LEFT);
     vg_text("SHIFT: SPEED, DEPTH", 312, 213, VG_SMALL, mv ? TEXT2 : FAINT, VG_LEFT);
   }
   #undef ROWV
