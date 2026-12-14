@@ -17,7 +17,7 @@ static int ed_hold = -1, ed_step = -1, ed_used, ed_keyn, ed_dk;   /* the pad hel
 static uint8_t ed_kd[128];                                         /* drums: the note a key started (its release) */
 
 static int ed_ok(int l) { return PUB.role[l] && PUB.role[l] < R_TAKE; }
-static void ed_open(void) { ed_hold = -1; sq_half = 0; if (sq_bar >= sq_bars(u_sel)) sq_bar = 0; u_page = PG_EDIT; }
+static void ed_open(void) { ed_hold = -1; sq_half = 0; if (sq_bar >= sq_bars(u_sel)) sq_bar = 0; u_page = PG_EDIT; loop_hint(); }
 static int ed_dnote(int l) { int n = sq_dn_n(l); if (ed_dk >= n) ed_dk = 0; return sq_dn_at(l, ed_dk); }
 static of_step *ed_ul(int l, int step) { return ul_for == l && step >= 0 && step < RT_STEPS_MAX ? &UL.part[step] : 0; }
 static void ed_touch(void) { ul_hold = vibe_frames() + (uint64_t)(SR * 0.3f); }

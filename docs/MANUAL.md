@@ -203,7 +203,7 @@ The top track is the groove itself. Its pages:
 - **LIVE (F3):** one map of pads – FILLS (roll, toms, kicks, a crash), DROPS (drums, bass, both, the band: a tap is a
   bar, a double tap holds it, a tap again ends it at once), MOVES (riser, build-up, filter sweep, tape stop) and
   STUTTER (1/4 to 1/32 repeats while held). Knob 1 sets how long a fade takes.
-- **Transport:** PLAY starts, STOP pauses, STOP again goes back to the top; SHIFT + PLAY loops the section. STOP also stops the Christmas jingle at power-on.
+- **Transport:** PLAY starts, STOP pauses, STOP again goes back to the top; SHIFT + PLAY: **LOOP** – the pattern (or section) holds as it is, for editing: the CHAIN and the sections wait, EVOLVE, the thinning on repeats, the LEAD's phrases and the ARC's fills stop, everything plays as written; LOOP shows at the top, SHIFT + PLAY again goes on. STOP also stops the Christmas jingle at power-on.
 - **MIDI learn:** MENU › MIDI LEARN (SHIFT + ENTER on the tracks too), then a knob or pad, then your controller;
   RETURN cancels.
 

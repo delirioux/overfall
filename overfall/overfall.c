@@ -475,6 +475,7 @@ static int lp_way(const of_layer *ly, int li, int lb, int lbar, int *sh, int *ro
 {
   if (ly->role != R_LEAD || ly->comp != LC_AUTO || ly->once || lb % 4 || li == rc_layer) return 0;
   if (S.composer != CM_EVOLVES && S.composer != CM_SONG) return 0;
+  if (sec_loop) return 0;                                 /* LOOP: as written, for editing (14 Dec) */
   int j = lbar & 3;
   int32_t p = (int32_t)(a_barno - lp_bar0) - j;
   if (p < 0 || j == 0 || j == 3) return 0;
@@ -1907,7 +1908,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
             if (sec_new && S.form != FORM_LOOP && S.nsec) { int t = sec_type(); if (lo->once == 1 || lo->once == 2 + t) go = 1; }   /* (a pattern: the section it is) */
             if (go) { a_once_at[i] = (int32_t)a_barno; a_once_pend[i] = 0; }
           }
-          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES) {   /* a pattern holds, and SONG / HOLDS: nothing varies */
+          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES && !sec_loop) {   /* a pattern holds, and SONG / HOLDS: nothing varies; LOOP: nothing either (14 Dec) */
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp == LC_AUTO) gen_layer(i); publish_session(); }
           }

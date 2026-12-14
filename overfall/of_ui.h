@@ -502,6 +502,13 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_trackerui.h"
 #include "of_spaceui.h"
 #include "of_session.h"
+/* (14 Dec) opening EDIT or SEQ while the band plays on: once per power-on, where LOOP is – it holds the pattern for you */
+static void loop_hint(void)
+{
+  static uint8_t said;
+  if (said || !PUB.playing || PUB.sec_loop) return;
+  said = 1; toast("SHIFT + PLAY: LOOP - THE PATTERN HOLDS WHILE YOU EDIT");
+}
 #include "of_layerui.h"
 #include "of_recui.h"
 #include "of_sequi.h"
@@ -1008,7 +1015,7 @@ static void vibe_on_event_(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_PLAY && u_shift) {   /* SHIFT + PLAY: LOOP this section / pattern */
     int on = !PUB.sec_loop;
     cmd_send(C_PAT, 0, PO_LOOPSEC, 0, on ? 1.0f : 0.0f); PUB.sec_loop = (uint8_t)on;
-    toast(on ? "LOOP: THIS SECTION GOES ROUND (SHIFT + PLAY: ON WITH THE GROOVE)" : "LOOP OFF: THE GROOVE GOES ON");
+    toast(on ? "LOOP: THIS PATTERN HOLDS AS IT IS - TAKE YOUR TIME (SHIFT + PLAY: GO ON)" : "LOOP OFF: THE GROOVE GOES ON");
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_PLAY || e->id == VB_STOP)) {

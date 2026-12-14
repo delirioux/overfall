@@ -230,7 +230,7 @@ static int lpage_key(int id)
   case VB_K5: open_fx(); return 1;
   case VB_K6:
     if (PUB.role[l] == R_INPUT || PUB.role[l] == R_AUDIO) { toast("THE INPUT AND AUDIO HAVE NO NOTES"); return 1; }
-    u_page = PG_SEQ; sq_tab_reset(); return 1;
+    u_page = PG_SEQ; sq_tab_reset(); loop_hint(); return 1;
   default: return 0;
   }
 }
