@@ -27,7 +27,9 @@ for k in range(27): e(42.0 + k * 0.1, DATA)     # the STYLE list down to SCI-FI
 b(45.3, PUSH); b(46.5, PUSH); b(47.7, PUSH); b(48.9, PUSH)   # TEMPO, TRACKS, CHORDS, DONE
 b(50.0, PUSH); b(50.4, PUSH)                    # BUILD IT
 b(52.0, 5)                                      # F6: DONE (its name as it comes)
-END = 78.0
+b(53.5, 23)                                     # PLAY
+LOGO = 67.5                                     # the logo takes over (10 s after PLAY)
+END = 72.0
 def script(shots):
     st = []
     for t, k, i, v in EV:
