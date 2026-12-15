@@ -32,6 +32,15 @@ static uint16_t wz_find(const char *nm)
   }
   return TP_NONE;
 }
+/* (15 Dec) EPIC SCORE and SCI-FI: no choir and no voices – soft, wide instruments only */
+static int st_voice_ok(int style, int k)
+{
+  if (style != ST_SCORE && style != ST_SCIFI) return 1;
+  static const char *const NO[5] = { "CHOIR", "VOX", "VOICE", "AAH", "OOH" };
+  const char *nm = snd_name(k);
+  for (int w = 0; w < 5; w++) for (const char *p = nm; *p; p++) { const char *a = p, *b = NO[w]; while (*b && *a == *b) { a++; b++; } if (!*b) return 0; }
+  return 1;
+}
 static const char *wz_snd_name(uint16_t c) { return c == TP_NONE ? "ANY" : (c & TP_PACK) ? PK[(c & 0xFF) % PK_N].folder : snd_name(c); }
 
 static uint32_t wz_rng = 0x2545F491u;
@@ -121,7 +130,7 @@ static int wz_snd_step(int role, uint16_t cur, int d)
   for (int k = 0; k < PK_N; k++) if ((pk_roles(k) & RB(role)) && ((PK[k].multi == 0) == drums)) L[n++] = (uint16_t)(TP_PACK | k);
   for (int pass = 0; pass < 2; pass++)
     for (int k = 0; k < N_SOUND; k++) {
-      if (!snd_ok(k) || snd_xmas(k) || !(snd_roles(k) & RB(role)) || (k < N_PRESET && (PRESET[k].roles & RB_INIT))) continue;
+      if (!snd_ok(k) || snd_xmas(k) || !(snd_roles(k) & RB(role)) || (k < N_PRESET && (PRESET[k].roles & RB_INIT)) || !st_voice_ok(WZ.style, k)) continue;
       if ((snd_patch(k)->engine == E_DRUM) != drums) continue;
       int fits = 1;
       if (st_real(WZ.style)) { unsigned m; int f; uint16_t r; br_tags(k, &m, &f, &r); fits = (m & STAG[WZ.style].moods) && (STAG[WZ.style].fams & FB(f)); }

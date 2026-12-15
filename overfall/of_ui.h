@@ -496,6 +496,14 @@ static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f);
 #include "of_clkui.h"
 #include "of_handui.h"
 #include "of_pedalui.h"
+/* (15 Dec) HOME's knobs 2–4: the value, said as it turns – NAME then the number then the unit (unit 0: no number) */
+static void home_knob_toast(const char *name, int v, const char *unit)
+{
+  static char b[40]; int n = 0;
+  for (const char *p = name; *p && n < 30; p++) b[n++] = *p;
+  if (unit) { vg_itoa(v, b + n); n = (int)strlen(b); for (const char *p = unit; *p && n < 38; p++) b[n++] = *p; }
+  b[n] = 0; toast(b);
+}
 #include "of_feelui.h"
 #include "of_tapeui.h"
 #include "of_xmasui.h"
@@ -1256,6 +1264,21 @@ static void vibe_on_event_(const vibe_event *e)
       static const uint8_t P[4] = { MLP_LEVEL, MLP_INSTR, MLP_PUMP, MLP_ENERGY };
       ml_pick(u_sel, P[e->id - VE_1]);                 /* MIDI LEARN: this knob of the selected layer */
     } else if (e->id == VE_1 && !u_song) set_level(u_sel, u_level[u_sel] + t * 0.01f);   /* on a lane, its volume; the rest is in the lane (ENTER) */
+    /* (15 Dec) knobs 2–4 on HOME – on a track as on a mixer channel: PLACE (Siren Space's angle), REVERB, DELAY; on the
+       GROOVE: TEMPO, SWING, ENERGY (the whole band's) */
+    else if (!u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel] && e->id >= VE_2 && e->id <= VE_4) {
+      int l = u_sel;
+      if (e->id == VE_2) { float a = PUB.spb_az[l] + t * 3.0f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; PUB.spb_az[l] = a; sp_set(l, 0, a);
+        int d = (int)(a + (a < 0 ? -0.5f : 0.5f)); home_knob_toast(d < 0 ? "PLACE L " : d > 0 ? "PLACE R " : "PLACE CENTRE", d < 0 ? -d : d, d ? "" : 0); }
+      else if (e->id == VE_3) { PUB.rev[l] = vd_clamp(PUB.rev[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 0, 0, PUB.rev[l]); home_knob_toast("REVERB ", (int)(PUB.rev[l] * 100.0f + 0.5f), " %"); }
+      else { PUB.dly[l] = vd_clamp(PUB.dly[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 1, 0, PUB.dly[l]); home_knob_toast("DELAY ", (int)(PUB.dly[l] * 100.0f + 0.5f), " %"); }
+    } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); cmd_send(C_TEMPO, 0, 0, 0, b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
+    else if (u_song && e->id == VE_3) { float s = vd_clamp(PUB.swing + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, s); home_knob_toast("SWING ", (int)(s * 100.0f + 0.5f), " %"); }
+    else if (u_song && e->id == VE_4) {
+      float sum = 0.0f; int k = 0;
+      for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] && PUB.role[i] != R_INPUT && PUB.role[i] != R_AUDIO) { float v = vd_clamp(fl_to(i, F_ENERGY) + t * 0.01f, 0.0f, 1.0f); fl_set(i, F_ENERGY, v); sum += v; k++; }
+      if (k) home_knob_toast("ENERGY ", (int)(sum / k * 100.0f + 0.5f), " %");
+    }
     break; }
   case VIBE_EV_BUTTON:
     if (!e->down) break;
@@ -1934,7 +1957,7 @@ static void draw_frame(void)
     static const char *const ROWS[] = {
       "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
       "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
-      "SHIFT + DATA", "UNDO / REDO", "KNOB 1", "VOLUME",
+      "SHIFT + DATA", "UNDO / REDO", "KNOBS 1-4", "VOL PLACE REV DLY",
       "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
       "F2", "SAVE / EDIT",              "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",

@@ -32,6 +32,7 @@ enum { ST_HOUSE, ST_TECHHOUSE, ST_DEEP, ST_DISCO, ST_EURO, ST_TRANCE, ST_AMBIENT
        ST_SURPRISE,                      /* 15: NEW SONG's SURPRISE ME (kept in sessions and templates: it stays 15) */
        ST_BIGBAND, ST_FANFARE, ST_LOUNGE, ST_CALM, ST_COSMIC, ST_BOSSA, ST_DOWNTEMPO, ST_NUMETAL, ST_NUBALLAD, ST_TRAP, ST_MELODIC, ST_SCORE, ST_SCIFI, ST_COUNT };   /* (EPIC SCORE, SCI-FI: 14 Dec) */   /* (MELODIC EDM: 4 Dec) */   /* (TRAP: 4 Dec) */   /* (NU-METAL and its ballads: 24 Nov) */
 static int st_real(int i) { return i >= 0 && i < ST_COUNT && i != ST_SURPRISE; }
+static int st_voice_ok(int style, int k);   /* (of_wizui.h, 15 Dec: EPIC SCORE and SCI-FI take no choir or voices) */
 static const char *const STYLE_NAME[ST_COUNT] = { "HOUSE", "TECH HOUSE", "DEEP HOUSE", "FRENCH DISCO", "EURODANCE", "TRANCE",
                                                   "AMBIENT TECHNO", "OLDSKOOL", "80S POP", "SYNTHWAVE", "LO-FI", "LATIN",
                                                   "JAZZ", "CHAMBER", "DRUM & BASS", "SURPRISE ME", "BIG BAND", "FANFARE", "LOUNGE", "AMBIENT", "COSMIC SYNTH", "BOSSA NOVA", "DOWNTEMPO", "NU-METAL", "NU-METAL BALLAD", "TRAP", "MELODIC EDM", "EPIC SCORE", "SCI-FI" };
@@ -71,7 +72,7 @@ static const of_stag STAG[ST_COUNT] = {
   { MB(MD_DARK) | MB(MD_WARM) | MB(MD_DREAMY), FB(FA_PIANO) | FB(FA_MALLET) | FB(FA_PLUCKED) | FB(FA_SOFT) | FB(FA_FM) | FB(FA_DRUMS) },   /* TRAP */
   { MB(MD_DREAMY) | MB(MD_WARM) | MB(MD_BRIGHT), FB(FA_SAW) | FB(FA_PIANO) | FB(FA_PLUCKED) | FB(FA_SOFT) | FB(FA_DRUMS) },   /* MELODIC EDM */
   { MB(MD_DARK) | MB(MD_WARM) | MB(MD_DREAMY), FB(FA_ORGAN) | FB(FA_STRINGS) | FB(FA_SOFT) | FB(FA_BRASS) | FB(FA_CLOUD) | FB(FA_DRUMS) },   /* EPIC SCORE */
-  { MB(MD_DARK) | MB(MD_COLD) | MB(MD_DREAMY), FB(FA_SAW) | FB(FA_BRASS) | FB(FA_GLASS) | FB(FA_SOFT) | FB(FA_CLOUD) | FB(FA_TAPE) },   /* SCI-FI: no drums */
+  { MB(MD_DARK) | MB(MD_COLD) | MB(MD_DREAMY), FB(FA_BRASS) | FB(FA_GLASS) | FB(FA_SOFT) | FB(FA_CLOUD) | FB(FA_TAPE) },   /* SCI-FI: no drums; soft and wide (15 Dec: no SAW, no choir) */
 };
 
 /* ---- the made sounds ------------------------------------------------------------------------------------------ */

@@ -152,7 +152,7 @@ static const of_sty STY[ST_COUNT] = {
   /* EPIC SCORE (14 Dec): the big film score – a church organ holding wide chords, strings and a choir behind it, an
      ostinato running in eighths, a sub under it all, and only a deep boom now and then for drums */
   { 72, 0.0f, S3(S_AEOLIAN, S_DORIAN, S_AEOLIAN), FORM_AMBIENT, 0, DS_SCORE, BS_SUSTAIN, 0, 0.45f, 0.30f, 0.30f, 0.22f,
-    { { R_CHORDS, "DARK KEYS ORGAN", 0 }, { R_PAD, "DARK PAD SOFT", 0 }, { R_PAD, "REEL CHOIR", 0 }, { R_PLUCK, "REEL STRINGS", 0 },
+    { { R_CHORDS, "DARK KEYS ORGAN", 0 }, { R_PAD, "DARK PAD SOFT", 0 }, { R_PAD, "SILK STRINGS", 0 }, { R_PLUCK, "REEL STRINGS", 0 },
       { R_BASS, "PURE SUB", 0 }, { R_DRUMS, "BOOM KIT", 0 } } },   /* (14 Dec: darker sounds, an octave lower at the start) */
   /* SCI-FI (14 Dec): slow and mysterious, a rainy neon city at night – no drums; brass swelling slowly on dark minor
      chords, a cold glass pad, a drone, a sub, and an arpeggio drifting far off in eighths with long echoes */

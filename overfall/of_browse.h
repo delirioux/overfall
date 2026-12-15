@@ -77,7 +77,7 @@ static void br_build(void)
     if (!br_any_part && !(roles & RB(role))) continue;
     if (br_mood >= 0 && !(moods & MB(br_mood))) continue;
     if (br_fam >= 0 && fam != br_fam) continue;
-    if (br_style >= 0 && (!(moods & STAG[br_style].moods) || !(STAG[br_style].fams & FB(fam)))) continue;
+    if (br_style >= 0 && (!(moods & STAG[br_style].moods) || !(STAG[br_style].fams & FB(fam)) || !st_voice_ok(br_style, e))) continue;
     br_list[br_n++] = (uint16_t)e;
   }
   /* where the layer's sound is in it */

@@ -79,7 +79,7 @@ everything stays on the knobs and keys too:
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
-  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE dark and low (an octave down to start with) – a DARK KEYS ORGAN holding wide chords over a DARK PAD SOFT and a REEL CHOIR, REEL STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI slow and mysterious, a neon city in the rain, no drums – CS BRASS swelling on dark minor chords, a BRASS LEAD singing slowly on top with glides and vibrato, a DARK PAD GLASS, a COLD DRONE GLASS, RAIN all around, a SYNTHWAVE ARP far off in eighths with long echoes, at 60. WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
+  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE dark and low (an octave down to start with) – a DARK KEYS ORGAN holding wide chords over a DARK PAD SOFT and SILK STRINGS, REEL STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI slow and mysterious, a neon city in the rain, no drums – CS BRASS swelling on dark minor chords, a BRASS LEAD singing slowly on top with glides and vibrato, a DARK PAD GLASS, a COLD DRONE GLASS, RAIN all around, a SYNTHWAVE ARP far off in eighths with long echoes, at 60. Neither ever takes a choir or voices – soft, wide instruments only (GENERATE and the INSTRUMENT list's STYLE filter too). WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
 - **Trugschluss:** before the last chorus and at the end of a song, now and then (more with COMPLEX) the composer lets the
   dominant land on vi instead of home (minor: bVI) – V vi IV V – and only then comes home: the deceptive cadence.
 - **The band listens:** each track is fitted to the others – the bass to the kick, the chords out of the melody's way.
@@ -314,6 +314,8 @@ The top track is the groove itself. Its pages:
 - **PUMP:** a real sidechain – the kick makes the track breathe. Without a DRUMS track or a drum kit there is no kick: the PUMP knob is not shown until one is added.
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
+- **HOME's knobs:** on a track (as on a mixer channel) 1 VOLUME, 2 PLACE (around you: Siren Space's angle), 3 REVERB,
+  4 DELAY; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
 - **Meters:** HOME again shows the controls, then the SCOPES – every track's wave over its sound in eight bands, in its
   colour, the peaks hanging a moment (worked out only while they are on the screen) – then the mixer, then the MENU; the TEMPO page has a vinyl-style
   stereo meter (phase scope, correlation, VU).
