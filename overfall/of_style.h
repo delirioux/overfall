@@ -159,7 +159,7 @@ static const of_sty STY[ST_COUNT] = {
   /* (15 Dec, more of that film: 60 BPM, a slow brass lead singing on top – gliding, with vibrato –, rain falling,
      everything far away in a huge room) */
   { 60, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.30f, 0.25f, 0.35f, 0.28f,
-    { { R_CHORDS, "CS BRASS", 0 }, { R_LEAD, "BRASS LEAD", 0 }, { R_PAD, "DARK PAD GLASS", 0 }, { R_PLUCK, "SYNTHWAVE ARP", 0 },
+    { { R_CHORDS, "CS BRASS", 0 }, { R_LEAD, "SOFT LEAD", 0 }, { R_PAD, "DARK PAD GLASS", 0 }, { R_PLUCK, "SYNTHWAVE ARP", 0 },
       { R_TEXTURE, "COLD DRONE GLASS", 0 }, { R_BASS, "PURE SUB", 0 }, { R_TEXTURE, "RAIN", 0 } } },
 };
 
@@ -233,17 +233,17 @@ static void comp_tmpl(uint32_t seed)
       if (role != R_BASS) { if (ly->width < 0.85f) ly->width = 0.85f; if (ly->rev < 0.70f) ly->rev = 0.70f; }
       if (role == R_PLUCK) { ly->arp_on = 1; ly->arp_mode = 2; ly->arp_rate = 1; ly->arp_oct = 2; ly->arp_len = 0.5f; if (ly->dly < 0.45f) ly->dly = 0.45f; }   /* AM_UPDOWN, AR_8; far back */
       if (role == R_LEAD) {                              /* the singing brass lead: slow glides, a slow wide vibrato, long echoes */
-        float g = 0.18f; memcpy(ly->lglide_b, &g, 4);   /* (BRASS LEAD is FM: GLIDE) */
+        float g = 0.18f; memcpy(ly->lglide_b, &g, 4); if (ly->patch.engine == E_ANALOG) ly->patch.p.an.glide = g;   /* (GLIDE: an analog sound has its own) */
         of_lfo *o = &ly->lfo[0]; memset(o, 0, sizeof *o); o->on = 1; o->shape = LFS_SINE; o->rate = 5.2f; o->dest = LFD_PITCH; o->depth = 0.016f;
         if (ly->dly < 0.35f) ly->dly = 0.35f; ly->tie = 1; ly->tie_set = 1;
       }
       if (role == R_TEXTURE) ly->width = 1.0f;          /* the drone and the rain: all around */
       { /* (15 Dec) the tracks' levels matched by measure (each track's loudness in the mix, the CHORDS the reference): the
-           LEAD 2 dB over the chords, the BASS level with them, the PAD 3 dB under, the ARP far (10 dB under) but heard,
+           LEAD 2 dB under the chords (a soft one; 15 Dec: 4 dB down, no fright), the BASS level with them, the PAD 3 dB under, the ARP far (10 dB under) but heard,
            the drone and the rain 12–13 dB under – a bed, not a wall */
-        static const float LV[R_COUNT] = { [R_CHORDS] = 0.55f, [R_LEAD] = 0.95f, [R_PAD] = 0.55f, [R_PLUCK] = 0.65f, [R_BASS] = 0.74f };
+        static const float LV[R_COUNT] = { [R_CHORDS] = 0.55f, [R_LEAD] = 0.81f, [R_PAD] = 0.55f, [R_PLUCK] = 0.65f, [R_BASS] = 0.74f };
         if (LV[role] > 0.0f) ly->level = LV[role];
-        if (role == R_TEXTURE) ly->level = (snd_ok(ly->preset) && !strcmp(snd_name(ly->preset), "RAIN")) ? 0.31f : 0.46f;   /* (the rain, a drone) */
+        if (role == R_TEXTURE) ly->level = (snd_ok(ly->preset) && !strcmp(snd_name(ly->preset), "RAIN")) ? 0.20f : 0.30f;   /* (the rain, a drone: a whisper, about 20 dB under the chords – 15 Dec) */
       }
       if (role == R_CHORDS && ly->dly < 0.20f) ly->dly = 0.20f;
       if (role == R_CHORDS || role == R_PAD || role == R_TEXTURE || role == R_BASS) { ly->tie = 1; ly->tie_set = 1; }   /* TIE: long chords hold on */
