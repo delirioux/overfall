@@ -4,6 +4,8 @@
 
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
+> **Overfall works now that it is v1, however the workflow may change drastically in future updates.**
+
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall playing its demo: a track picked, its pages, pedals put on live"></p>
 
 **Overfall on a VIBE FM** (50 s, with sound)
