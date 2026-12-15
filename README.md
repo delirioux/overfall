@@ -8,6 +8,8 @@
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall: MENU, THE START PAGE, a SCI-FI groove made step by step"></p>
 
+**[▶ Play Overfall in your browser](https://play.thefirmwarehub.com/?fw=overfall-vibe)** · [its page on The Firmware Hub](https://thefirmwarehub.com/firmware/overfall/)
+
 **Overfall on a VIBE FM** (75 s, with sound)
 
 https://github.com/user-attachments/assets/b486baa8-5148-46ee-a1ba-013023b6e374
@@ -26,7 +28,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 27 December 2026, 23:59 CET).
+Released, and entered in the VIBE Box Challenge (submissions close 27 December 2026, 23:59 CET).
 
 - **A band that writes itself:** up to 16 tracks, GENERATE and EVOLVE, a lead that moves on phrase by phrase, patterns chained into a groove
 - **You in it:** CATCH turns a phrase you sing or play into notes, chords or an audio track; LIVE with sixteen pedals (vocoder, harmoniser, a guitar amp and more) and a tuner
@@ -71,6 +73,8 @@ The road from here is in [docs/ROADMAP.md](docs/ROADMAP.md); the controls at a g
 
 ## Try it
 
+In your browser, nothing to install: [the Playground on The Firmware Hub](https://play.thefirmwarehub.com/?fw=overfall-vibe).
+
 On your own computer, with the VIBE FM SDK's emulator in your browser:
 
 - **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
@@ -79,8 +83,7 @@ On your own computer, with the VIBE FM SDK's emulator in your browser:
 Both update the clone, build Overfall and open the emulator on it with its cheat sheet, laid out as the VIBE FM Mk1
 (no ◀ MENU ▶ or ENTER keys); press the power button, then
 PLAY – the band waits for it, so you can set things first.
-The emulator is free to use on your own computer, but not to be hosted for others – so there is no web link yet: once
-Overfall is on The Firmware Hub, it can be tried in the Playground straight from a link.
+The emulator is free to use on your own computer, but not to be hosted for others.
 
 ## Build
 
