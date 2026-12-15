@@ -1964,7 +1964,7 @@ static void draw_frame(void)
       "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
       "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",
       "RETURN", "BACK (HELD: HOME)", "SHIFT + PLAY", "LOOP",
-      "HOME", "SCOPES, MIXER, MENU", "MENU", "START, EXPORT, LEARN",
+      "HOME", "SCOPES, MIX, MENU", "HOME 4X", "START PAGE, MORE",   /* (the Mk1 has no MENU key; both fit the column – 15 Dec) */
       "SHIFT + A / B", "TEMPO / SWING" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
     return;
