@@ -373,6 +373,41 @@ static void mk_tick(void)
         const char *nm = snd_ok(S.L[i].preset) ? snd_name(S.L[i].preset) : "(PACK)"; for (q = nm; *q && k < 78; q++) t[k++] = *q; t[k] = 0; vibe_log(t); } at = now + (uint64_t)(SR * 0.2f); }
   n++;
 }
+#elif defined(OF_LVLCHK)
+#ifndef OF_LVLCHK_ST
+#define OF_LVLCHK_ST ST_SCIFI
+#endif
+/* the levels' check (15 Dec): a style built, after 90 s (every track in) for about 80 s each track's meter averaged (its loudness as the
+ * mixer sees it, dB) and its level setting – to match the tracks of a style by ear's numbers */
+static void mk_after(uint16_t *fb) { (void)fb; }
+static void mk_tick(void)
+{
+  static int n = -1; static uint64_t at; static double acc[OF_LAYERS]; static int cnt;
+  uint64_t now = vibe_frames();
+  if (n < 0) { n = 0; at = now + (uint64_t)SR; return; }
+  if (n > 2 || now < at) return;
+  if (n == 0) { wz_from_style(OF_LVLCHK_ST); wz_form(FORM_LOOP); wz_roll(); wz_build();
+    at = now + (uint64_t)(SR * 90.0f); n++; return; }
+  if (n == 1) {
+    for (int i = 0; i < OF_LAYERS; i++) acc[i] += (double)PUB.meter[i] * PUB.meter[i];
+    cnt++; at = now + (uint64_t)(SR * 0.05f);
+    if (cnt < 600) return;
+    for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role) {
+      char t[96] = "LVL "; int k = 4; const char *q;
+      for (q = ROLE_NAME[S.L[i].role]; *q; q++) t[k++] = *q; t[k++] = ' ';
+      const char *nm = snd_ok(S.L[i].preset) ? snd_name(S.L[i].preset) : "(PACK)"; for (q = nm; *q && k < 60; q++) t[k++] = *q;
+      t[k++] = ' '; vg_itoa((int)(acc[i] / cnt * 1e6), t + k); k = (int)strlen(t);   /* (mean square x 1e6: the dB outside) */
+      t[k++] = ' '; t[k++] = 'L'; vg_itoa((int)(S.L[i].level * 100.0f), t + k); k = (int)strlen(t);
+      { int ns = 0; for (int st2 = 0; st2 < RT_STEPS_MAX; st2++) if (S.L[i].part[st2].n) ns++; t[k++] = ' '; t[k++] = 'N'; vg_itoa(ns, t + k); k = (int)strlen(t); t[k++] = ' '; t[k++] = 'M'; vg_itoa(u_mute[i] + 2 * S.L[i].comp, t + k); 
+        k = (int)strlen(t); int f = -1; for (int st2 = 0; st2 < RT_STEPS_MAX; st2++) if (S.L[i].part[st2].n) { f = st2; break; }
+        t[k++] = ' '; t[k++] = 'B'; vg_itoa(S.L[i].bars, t + k); k = (int)strlen(t); t[k++] = ' '; t[k++] = 'F'; vg_itoa(f, t + k); k = (int)strlen(t);
+        if (f >= 0) { t[k++] = ' '; vg_itoa(S.L[i].part[f].note[0], t + k); k = (int)strlen(t); t[k++] = '/'; vg_itoa(S.L[i].part[f].vel, t + k); k = (int)strlen(t); }
+        t[k++] = ' '; t[k++] = 'O'; vg_itoa(S.L[i].once + 10 * S.L[i].engine, t + k); }
+      vibe_log(t);
+    }
+    n++;
+  }
+}
 #elif defined(OF_FKCHK)
 /* F1–F4 under the knobs (2 Dec): per page and tab, which knobs work while the F-key under them says nothing */
 static void mk_tick(void) { }
