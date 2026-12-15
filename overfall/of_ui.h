@@ -25,8 +25,10 @@ static const of_theme THEMES[] = {
   { "DISCOBALL", 0x0A0A0C, 0x15151A, 0x22222A, 0x3A3A46, 0xF5C542, 0x5C4A12, 0xF5F5FA, 0xA0A0B4, 0x50505E, 0xFF4FD8, 0xFF3B3B, 0xD8D8E4, 0x0E0E12, 0x3A3220, 0 },
   { "ROMANTIC",  0x14070C, 0x220C14, 0x32121E, 0x4E2232, 0xFF7A9C, 0x6A2238, 0xFFEFF2, 0xC08A98, 0x6A3A48, 0xF7C59F, 0xFF4060, 0xEAC9D2, 0x18080E, 0x4A1A2A, 0 },
   { "CHRISTMAS", 0x061008, 0x0C1B10, 0x142A19, 0x234329, 0xE53935, 0x5A1416, 0xFBF7EE, 0x8FAF95, 0x3E5E44, 0xF4C542, 0xFF8A65, 0xD9E6D5, 0x081409, 0x3A1416, 0 },
+  /* NEW YEAR (15 Dec) stands last: the device keeps a theme by its number */
   /* THEONE: every green there is, on black – the code rain's look, square like a terminal */
   { "THEONE",    0x000000, 0x010A03, 0x03160A, 0x0A3A18, 0x00FF41, 0x00661C, 0xD0FFD8, 0x3FBF5F, 0x165C2A, 0xB6FF3C, 0xE8FFE8, 0x86E89A, 0x000502, 0x0B4A1E, 1, 1 },
+  { "NEW YEAR",  0x050818, 0x0B1230, 0x16204A, 0x2A376C, 0xF4C95D, 0x57461A, 0xFFF8E6, 0x8F9AC4, 0x46527E, 0xFF9F6B, 0xFF4F7B, 0xCDD4F0, 0x070B20, 0x3A3318, 0 },
 };
 #define N_THEME (int)(sizeof THEMES / sizeof THEMES[0])
 static int u_theme;                       /* kept on the device ("theme") */
@@ -45,7 +47,7 @@ static int u_theme;                       /* kept on the device ("theme") */
 #define TEXT2   (TH->text2)
 #define WELL    (TH->well)
 #define SELBG   (TH->selbg)
-static uint8_t u_theme_set;              /* a theme was picked (else CHRISTMAS, while it is on, is the look) */
+static uint8_t u_theme_set;              /* a theme was picked (else the HOLIDAY's, while one is on, is the look) */
 static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
 static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
 /* SAMPLE PADS (29 Nov): the pads' effects' settings, one set for all sample lanes – the device's, as THEME */
@@ -1510,7 +1512,7 @@ static void draw_topbar(void)
     if (x + 24 < xr) vg_text(buf, x, Y, VG_BOLD, FOAM, VG_LEFT);
     x += 24;
   }
-  xmas_topbar(x + 4, xr);                                /* CHRISTMAS: holly and bells, where there is room */
+  xmas_topbar(x + 4, xr);                                /* HOLIDAY: holly and bells, or a small firework, where there is room */
   draw_stepline(21);
 }
 
@@ -1910,6 +1912,7 @@ void vibe_on_draw(uint16_t *fb)
     for (int i = 0; i < 6; i++) if (first || strcmp(sent[i], of_fklab[i])) { memcpy(sent[i], of_fklab[i], 8); vibe_label(VB_F1 + i, sent[i]); }
     first = 0; }
   of_vf_on = 0; vf_end(0xFF8A1F);
+  ny_draw(u_page == PG_PERF || (u_page == PG_MAIN && u_help != 1), 240, 160, 0);   /* NEW YEAR: the countdown, over HOME and LIVE */
 #ifdef OF_MKDEMO
   mk_after(fb);
 #endif

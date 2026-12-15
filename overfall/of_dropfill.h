@@ -184,7 +184,7 @@ static int df_fill_step(int li, int gstep, int32_t base, float sps)
   for (int i = 0; i < OF_LAYERS && first < 0; i++) if (S.L[i].role == R_PERC) first = i;
   if (df_cutwant != df_cutmask && mt_beat(s0)) df_cutmask = df_cutwant;   /* (a part out or back: on the beat) */
   if (df_crash_bar && a_barno == df_crash_bar && s0 == 0) { if (li == first) schedule(li, 49, 112, base, (int32_t)(sps * 4.0f)); }
-  if (df_bld_from != DF_OPEN && a_barno >= df_bld_from + df_bld_len) { df_bld_from = DF_OPEN; }
+  if (df_bld_from != DF_OPEN && a_barno >= df_bld_from + df_bld_len) { df_bld_from = DF_OPEN; PUB.df_end++; }
   if (df_bld_from != DF_OPEN && a_barno >= df_bld_from) {   /* the build-up: the snare 4ths, 8ths, 16ths, the last beat 32nds; louder; the kick on the beats */
     if (li != first) return 1;
     int at = (int)(a_barno - df_bld_from) * g_bl + s0, tot = (int)df_bld_len * g_bl;
@@ -260,6 +260,7 @@ static void tx_bar_line(int sec_new, float sps)
 }
 
 /* once a sub-block: where each layer's gain is going (the drop, the break) */
+static int mt_count(int s) { int n = 0; for (; s < g_bl; s++) n += mt_beat(s); return n; }   /* the bar's beats from step s on */
 static void df_block(int m)
 {
   int all = df_on(DG_ALL), bass = df_on(DG_BASS);
@@ -281,6 +282,13 @@ static void df_block(int m)
     }
     PUB.lv_out = out; }
   PUB.df_cut = (uint8_t)(df_cutmask | df_cutwant << 4); PUB.df_build = df_bld_from != DF_OPEN;
+  { int left = 0;                                        /* HOLIDAY's countdown (15 Dec): the METER's beats to the build-up's end */
+    if (df_bld_from != DF_OPEN && a_playing && a_barno >= df_bld_from && a_barno < df_bld_from + df_bld_len) {
+      int s = PUB.step < 0 ? 0 : PUB.step % g_bl;
+      left = 1 + (int)(df_bld_from + df_bld_len - 1 - a_barno) * mt_count(0);
+      left += mt_count(s + 1);
+    }
+    PUB.df_left = (uint8_t)(left > 255 ? 255 : left); }
   for (int g = 0; g < DG_N; g++) if (df_g[g].to != DF_OPEN && a_barno >= df_g[g].to) df_g[g].from = df_g[g].to = 0;
   VIBE_RELEASE();
   PUB.df_on = (uint8_t)((df_on(DG_DRUMS) || (df_g[DG_DRUMS].to && a_barno < df_g[DG_DRUMS].from) ? 1 : 0) | (df_on(DG_BASS) || (df_g[DG_BASS].to && a_barno < df_g[DG_BASS].from) ? 2 : 0)

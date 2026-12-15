@@ -341,8 +341,10 @@ The top track is the groove itself. Its pages:
 
 ## System (MENU › SYSTEM)
 
-- **THEME:** ten looks. **CHRISTMAS:** the holiday look, Jingle Bells at power-on and bells in the top bar (on by
-  default).
+- **THEME:** eleven looks. **HOLIDAY:** NEW YEAR (on by default), CHRISTMAS or OFF – a look of its own (unless you
+  picked another), a tune at power-on and something in the top bar. NEW YEAR: Auld Lang Syne and fireworks, and LIVE's
+  BUILD counts its last ten beats down, fireworks on the 1 – on HOME, LIVE and the stage, not in THE DEMO. CHRISTMAS:
+  Jingle Bells, holly and bells. The tune never plays with the band. **PLAY THE HOLIDAY TUNE** plays it again.
 - **AT POWER-ON:** the start page (ASK), each of its choices – NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
   COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST GROOVE or THE DEMO.
 - **DATA IN LISTS** (which way turns down), **MESSAGES** (how long they stay).

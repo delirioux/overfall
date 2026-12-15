@@ -147,7 +147,10 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] GENERATE page: knob 4 BEAT on drums, BASS LINE on a bass, then F1: written so; no HEIGHT on drums
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
-- [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE): every page readable
+- [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable
+- [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off
+- [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
+- [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown
 - [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
@@ -162,7 +165,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] DENSITY in a pattern (6 Dec): PATTERNS, a held pattern, a composer's track: DENSITY up – at the bar line more notes, NOT SAVED; load the pattern again: back as saved
 - [ ] SWING in 6/8 (6 Dec): METER 6/8, the drums' SWING up – the sixteenths lope; 7/8 too; 3/4 with an eighths track
 - [ ] HUMAN after GENERATE (6 Dec): the FEEL page shows HUMAN 10–20 on DRUMS/BASS/CHORDS/LEAD, 0 on a PAD; it sounds a little less mechanical, not loose
-- [ ] STOP at power-on (5 Dec): CHRISTMAS on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
+- [ ] STOP at power-on (5 Dec): HOLIDAY on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
 - [ ] Mk1 controls (10 Dec): Try (no ◀ MENU ▶ or ENTER drawn) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + DATA left UNDO, right REDO (a detent a step, the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH, not ENTER
 - [ ] LEAD PHRASES (10 Dec): GENERATE, PLAY, listen to the LEAD over 16+ bars – bars 1–4 as written, then phrases whose 2nd bar sits higher or lower and whose 3rd answers upside down a little later; bar 17 the theme again; in a CHAIN it carries on over the patterns; HOLDS, or a LEAD you edited (YOURS NOW): as written
@@ -205,7 +208,7 @@ From here only fixes, no new things.
 
 **Then:** **v0.9.0**, the candidate. Anything found after it: fixed, and tagged v0.9.1, v0.9.2 ...
 
-## 1.0 The entry (by 18 December 2026, 23:59 CET)
+## 1.0 The entry (by 27 December 2026, 23:59 CET)
 
 - [ ] The last candidate played through once more in the Playground: the steps of 0.9
 - [ ] The repository public
