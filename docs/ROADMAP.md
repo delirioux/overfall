@@ -1,6 +1,6 @@
 # Overfall roadmap
 
-The road to the VIBE Box Challenge entry (submissions close 18 December 2026, 23:59 CET; voting 19 to 26 December, the winners on 27 December). The design is in
+The road to the VIBE Box Challenge entry (submissions close 27 December 2026, 23:59 CET; voting 28 December to 10 January, the winners on 11 January). The design is in
 [DESIGN.md](DESIGN.md).
 
 ## 0.0 Skeleton (done)

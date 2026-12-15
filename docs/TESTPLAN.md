@@ -208,7 +208,7 @@ From here only fixes, no new things.
 
 **Then:** **v0.9.0**, the candidate. Anything found after it: fixed, and tagged v0.9.1, v0.9.2 ...
 
-## 1.0 The entry (by 18 December 2026, 23:59 CET)
+## 1.0 The entry (by 27 December 2026, 23:59 CET)
 
 - [ ] The last candidate played through once more in the Playground: the steps of 0.9
 - [ ] The repository public

@@ -26,7 +26,7 @@ your DAW through VIBE FM VST, and on the VIBE FM hardware. Built with the VIBE F
 
 ## Status
 
-In development, for the VIBE Box Challenge (submissions close 18 December 2026, 23:59 CET).
+In development, for the VIBE Box Challenge (submissions close 27 December 2026, 23:59 CET).
 
 - **A band that writes itself:** up to 16 tracks, GENERATE and EVOLVE, a lead that moves on phrase by phrase, patterns chained into a groove
 - **You in it:** CATCH turns a phrase you sing or play into notes, chords or an audio track; LIVE with sixteen pedals (vocoder, harmoniser, a guitar amp and more) and a tuner
