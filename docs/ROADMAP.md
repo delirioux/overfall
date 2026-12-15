@@ -493,6 +493,9 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   theme unless another was picked; holly and two golden bells in the top bar (swinging to the beat, dancing to the
   jingle), a sprig and snow on the start page; PLAY JINGLE BELLS; four modelled instruments: SLEIGH BELLS, HANDBELLS,
   CHURCH BELL, CELESTA (ADD has them ready-made)
+- [x] HOLIDAY (15 Dec; in CHRISTMAS' place): OFF, CHRISTMAS or NEW YEAR (a fresh device's) – the NEW YEAR theme, Auld
+  Lang Syne at power-on, fireworks in the top bar and on the start page, and a countdown over BUILD's last ten beats
+  with fireworks on the 1 (the device and the stage). The tune stops for THE DEMO, its count-in included
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
   DISCOBALL, ROMANTIC, CHRISTMAS, THEONE (every green, 18 Nov) – every page and
   the stage; AMBER, CONTRAST and THEONE with square corners
@@ -590,7 +593,7 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 - [x] README names the VIBE features it uses, in the rules' words (audio inputs, screen, pads, four knobs, CV, DAW song
   position, extra memory)
 
-## 1.0 The entry (by 18 December 2026, 23:59 CET)
+## 1.0 The entry (by 27 December 2026, 23:59 CET – moved from the 18th)
 
 - [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
 

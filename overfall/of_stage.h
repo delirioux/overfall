@@ -137,6 +137,7 @@ void vibe_on_stage(uint16_t *fb, int w, int h)
     bar_name(i, b);
     of_text_fit(b, cx + (cw - 6) / 2, y + 12, (L > 8 ? VG_BOLD : VG_MED) | VG_X2, cur ? BG : FOAM, VG_CENTER, cw - 12);
   }
+  ny_draw(1, STW / 2, STH / 2, VG_X2);                   /* NEW YEAR: the countdown, here too */
 }
 
 #endif

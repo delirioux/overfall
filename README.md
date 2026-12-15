@@ -44,7 +44,8 @@ In development, for the VIBE Box Challenge (submissions close 18 December 2026, 
 - **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the tracks' mix automatable in your DAW and on a mixer controller
 - **Made for the VIBE FM Mk1:** everything on the controls it has – no ◀ MENU ▶ or ENTER needed (a controller that has them still works)
-- **Looks:** ten themes, and a Christmas mode with Jingle Bells at power-on
+- **Looks:** eleven themes, and a HOLIDAY mode: New Year (Auld Lang Syne, fireworks, a countdown on the build-up) or
+  Christmas (Jingle Bells)
 
 Every feature, a few lines each: [docs/MANUAL.md](docs/MANUAL.md). The quick how-to: the cheat sheet.
 

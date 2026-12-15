@@ -434,7 +434,7 @@ static void demo_start(void)
   if (gs_hold(demo_go, 0)) return;                       /* (the groove now saved first) */
   dz_which = 0;
   if (!demo_unpack()) { toast("THE DEMO IS DAMAGED"); return; }
-  ss_play_after = 1;
+  ss_play_after = 1; XM_REQ = 2;                         /* (the HOLIDAY's tune never under it) */
   toast("THE DEMO IS ON ITS WAY ...");
 }
 /* THE OVERFALL SONG (4 Dec): THE DEMO's opening as a whole song of 3:25, built in – it comes in as a groove of yours
@@ -446,7 +446,7 @@ static void song_start(void)
   if (gs_hold(song_go, 0)) return;
   dz_which = 1;
   if (!demo_unpack()) { dz_which = 0; toast("THE SONG IS DAMAGED"); return; }
-  ss_play_after = 1;
+  ss_play_after = 1; XM_REQ = 2;
   toast("THE OVERFALL SONG IS ON ITS WAY ...");
 }
 /* power-on with AT POWER-ON: THE DEMO (25 Nov): unpacked and stored in one go, in vibe_on_init – it plays whether the

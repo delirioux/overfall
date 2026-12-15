@@ -3,23 +3,29 @@
  *
  * Overfall – CHRISTMAS: the first phrase of Jingle Bells (James Lord Pierpont, 1857 – public domain) at power-on, alone
  * and slow: a celesta with its echo, a soft pad on borrowed chords that do not resolve, a church bell and a sleigh far
- * off. Its own voices, beside the band: the session is not touched. It fades when the band starts.
- * Audio flow; the control flow asks with XM_REQ (MENU > SYSTEM > CHRISTMAS).
+ * off. NEW YEAR (15 Dec): the first phrase of Auld Lang Syne (traditional, public domain) the same way, after three
+ * strokes of the church bell. Its own voices, beside the band: the session is not touched. It fades when the band
+ * starts, THE DEMO's count-in included.
+ * Audio flow; the control flow asks with XM_REQ (MENU > SYSTEM > HOLIDAY).
  */
 #ifndef OF_XMAS_H
 #define OF_XMAS_H
 
 static volatile uint8_t XM_REQ;         /* control flow: 1 play it, 2 stop it, 3 play it after a breath (power-on) */
+static volatile uint8_t XM_TUNE = 1;    /* control flow: the tune asked for – 0 Jingle Bells, 1 Auld Lang Syne */
 static volatile uint8_t XM_PLAYING;     /* audio flow: it is playing (the decorations dance) */
 
 enum { XK_HB, XK_CEL, XK_SLEIGH, XK_CHURCH, XK_BASS, XK_BRASS, XK_BLOCK, XK_PAD };
 typedef struct { uint32_t at, len; uint8_t kind, note; float vel; } xm_ev;
-#define XM_EV 900
-static xm_ev xm_e[XM_EV];
-static int xm_n, xm_cur;
-static uint32_t xm_t, xm_end;           /* samples since it began; where it is over */
+#define XM_EV 128
+static xm_ev xm_e2[2][XM_EV];           /* a score a tune: both made at power-on, only read after */
+static int xm_n2[2], xm_cur, xm_k;      /* (xm_k: the tune being written, then the one that plays) */
+static uint32_t xm_end2[2], xm_t;       /* where it is over; samples since it began */
+#define xm_e xm_e2[xm_k]
+#define xm_n xm_n2[xm_k]
+#define xm_end xm_end2[xm_k]
 static float xm_fade = 1.0f, xm_fstep;
-static uint8_t xm_run;
+static uint8_t xm_run, xm_again;        /* (again: asked while one plays – that one fades out first) */
 static int32_t xm_wait = -1;            /* power-on: samples before it begins (the device settles first) */
 
 /* the bells: modelled (PHYS), each with its own patch */
@@ -37,12 +43,6 @@ static const pm_patch XM_PP[4] = {
 typedef struct { uint8_t on, kind; float f, ph, ph2, env, t, len, lp, vel; } xm_sv;
 static xm_sv xm_s[XM_SV];
 
-static void xm_add(float beat8, float len8, int kind, int note, float vel, float spe)
-{
-  if (xm_n >= XM_EV) return;
-  xm_e[xm_n++] = (xm_ev){ (uint32_t)(beat8 * spe), (uint32_t)(len8 * spe), (uint8_t)kind, (uint8_t)note, vel };
-}
-
 /* the score: the first phrase only – "jingle bells, jingle bells, jingle all the way" – alone and slow, as if remembered:
  * a celesta, each note answered by a faint echo, under it a soft pad on borrowed chords (Em9, Cmaj7, Am7, Cmaj7 – the last
  * note the major seventh, left hanging); a church bell far off, a sleigh passing in the distance, gone before the tune
@@ -53,9 +53,40 @@ static void xm_ev_s(float sec, float len, int kind, int note, float vel)
   if (xm_n >= XM_EV) return;
   xm_e[xm_n++] = (xm_ev){ (uint32_t)(sec * SR), (uint32_t)(len * SR), (uint8_t)kind, (uint8_t)note, vel };
 }
-static void xm_score(void)
+static void xm_sort(void)
+{
+  for (int i = 1; i < xm_n; i++) { xm_ev e = xm_e[i]; int j = i - 1; while (j >= 0 && xm_e[j].at > e.at) { xm_e[j + 1] = xm_e[j]; j--; } xm_e[j + 1] = e; }
+}
+/* Auld Lang Syne, "should auld acquaintance ... brought to mind": three strokes of the bell, then the celesta and its
+ * echo over Gmaj7, D7, Em7, Cmaj7 – the end left open here too */
+static void xm_score_ny(void)
 {
   xm_n = 0;
+  float in = 4.6f;                                       /* seconds before the tune */
+  for (int k = 0; k < 3; k++) xm_ev_s(0.2f + k * 1.4f, 6.0f, XK_CHURCH, 43, 0.28f - k * 0.04f);
+  static const float MB[14] = { 0, 1, 2.5f, 3, 4, 5, 6.5f, 7, 8, 9, 10.5f, 11, 12, 13 };
+  static const float ML[14] = { 1, 1.5f, 0.5f, 1, 1, 1.5f, 0.5f, 1, 1, 1.5f, 0.5f, 1, 1, 5 };
+  static const uint8_t MN[14] = { 74, 79, 79, 79, 83, 81, 79, 81, 83, 79, 79, 83, 86, 88 };
+  for (int i = 0; i < 14; i++) {
+    float t = in + xm_at(MB[i]), len = xm_at(MB[i] + ML[i]) - xm_at(MB[i]);
+    float v = i == 13 ? 0.75f : 0.62f - 0.03f * (i % 3);
+    xm_ev_s(t, len, XK_CEL, MN[i], v);
+    xm_ev_s(t + 0.45f + 0.08f * (i & 1), len, XK_CEL, MN[i], v * 0.28f);   /* its echo */
+  }
+  static const uint8_t CH[4][4] = { { 43, 55, 59, 66 }, { 38, 57, 60, 66 }, { 40, 55, 59, 62 }, { 36, 55, 59, 64 } };
+  for (int b = 0; b < 4; b++) {                          /* (after the upbeat) */
+    float b0 = 1.0f + b * 4.0f, t = in + xm_at(b0), len = xm_at(b == 3 ? 18.0f : b0 + 4.0f) - xm_at(b0);
+    xm_ev_s(t, len, XK_BASS, CH[b][0], 0.30f);
+    for (int n = 1; n < 4; n++) xm_ev_s(t + 0.04f * n, len, XK_PAD, CH[b][n], 0.5f);
+  }
+  xm_ev_s(in + xm_at(15.0f), 6.0f, XK_CHURCH, 43, 0.16f);   /* the bell once more, further off */
+  xm_end = (uint32_t)((in + xm_at(18.0f) + 3.0f) * SR);
+  xm_sort();
+}
+static void xm_score(void)
+{
+  xm_k = 1; xm_score_ny();
+  xm_k = 0; xm_n = 0;
   float in = 2.0f;                                       /* seconds before the tune */
   xm_ev_s(0.2f, 6.0f, XK_CHURCH, 40, 0.25f);             /* a bell, far off */
   for (int k = 0; k < 5; k++) xm_ev_s(0.4f + k * 0.36f, 0.3f, XK_SLEIGH, 84 + (k & 1), 0.30f - k * 0.05f);   /* a sleigh, passing away */
@@ -80,14 +111,14 @@ static void xm_score(void)
   float end = in + xm_at(14.5f);
   for (int k = 0; k < 4; k++) xm_ev_s(end + 0.4f + k * 0.4f, 0.3f, XK_SLEIGH, 85, 0.13f - k * 0.025f);
   xm_end = (uint32_t)((in + xm_at(17.0f) + 3.0f) * SR);
-  for (int i = 1; i < xm_n; i++) { xm_ev e = xm_e[i]; int j = i - 1; while (j >= 0 && xm_e[j].at > e.at) { xm_e[j + 1] = xm_e[j]; j--; } xm_e[j + 1] = e; }
+  xm_sort();
 }
 
 static void xm_start(void)
 {
   memset(xm_pv, 0, sizeof xm_pv); memset(xm_s, 0, sizeof xm_s);
   for (int i = 0; i < XM_PV; i++) xm_pv[i].nz.s = 0x2545F491u + (uint32_t)i * 7919u;
-  if (!xm_n) xm_score();                                 /* (made once at power-on: vibe_on_init, not here in the audio) */
+  xm_k = XM_TUNE & 1; xm_again = 0;                      /* (the scores: made once at power-on: vibe_on_init, not here in the audio) */
   xm_t = 0; xm_cur = 0; xm_fade = 1.0f; xm_fstep = 0.0f; xm_run = 1; XM_PLAYING = 1;
 }
 
@@ -117,10 +148,11 @@ static void xm_render(float *l, float *r, float *send, int m)
   for (int k = 0; k < m; k++) l[k] = r[k] = send[k] = 0.0f;
   uint8_t q = XM_REQ;
   if (q == 3) { XM_REQ = 0; xm_wait = (int32_t)(SR * 1.2f); }   /* power-on: a breath first */
-  else if (q) { XM_REQ = 0; xm_wait = -1; if (q == 1) xm_start(); else if (xm_run) xm_fstep = 1.0f / (SR * 0.6f); }
-  if (xm_wait >= 0) { xm_wait -= m; if (xm_wait < 0) { if (!a_playing) xm_start(); } }
+  else if (q) { XM_REQ = 0; xm_wait = -1; xm_again = q == 1 && xm_run; if (q == 1 && !xm_run) xm_start(); else if (xm_run) xm_fstep = 1.0f / (SR * (q == 1 ? 0.2f : 0.6f)); }
+  if (xm_wait >= 0) { xm_wait -= m; if (xm_wait < 0) { if (!a_playing && !a_cin) xm_start(); } }   /* (a_cin: THE DEMO's four clicks are the band too) */
   if (!xm_run) return;
-  if (a_playing && xm_fstep == 0.0f) xm_fstep = 1.0f / (SR * 1.5f);   /* the band starts: it bows out */
+  if (a_playing || a_cin) xm_again = 0;
+  if ((a_playing || a_cin) && xm_fstep == 0.0f) xm_fstep = 1.0f / (SR * (a_cin ? 0.4f : 1.5f));   /* the band starts: it bows out */
   while (xm_cur < xm_n && xm_e[xm_cur].at < xm_t + (uint32_t)m) xm_note(&xm_e[xm_cur++]);
   float feel[F_COUNT]; for (int f = 0; f < F_COUNT; f++) feel[f] = 0.5f;
   static const float PAN[4] = { 0.0f, 0.1f, -0.7f, 0.2f };      /* handbells, celesta, sleigh, church */
@@ -182,7 +214,7 @@ static void xm_render(float *l, float *r, float *send, int m)
     l[k] *= g; r[k] *= g; send[k] *= g;
   }
   xm_t += (uint32_t)m;
-  if (xm_t > xm_end || xm_fade <= 0.0f) { xm_run = 0; XM_PLAYING = 0; }
+  if (xm_t > xm_end || xm_fade <= 0.0f) { xm_run = 0; XM_PLAYING = 0; if (xm_again) xm_start(); }
 }
 
 #endif

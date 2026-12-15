@@ -15,7 +15,7 @@ static const uint8_t MENU_KIND[M_COUNT] = {
   MI_HEAD, MI_HEAD, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_HEAD, MI_ACTION, MI_ACTION, MI_ACTION, MI_ACTION, MI_VALUE, MI_VALUE, MI_ACTION, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_HEAD, MI_VALUE, MI_VALUE, MI_VALUE, MI_VALUE, MI_ACTION, MI_VALUE, MI_HEAD, MI_HEAD, MI_HEAD,
 };
 static const char *const MENU_LABEL[M_COUNT] = {
-  "THE START PAGE", "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SAMPLE PADS", "SPEED x0.5", "SPEED x0.75", "SPEED x1.5", "SPEED x2", "HALF AS LONG", "TWICE AS LONG", "FREEZE", "TO THE BAR", "REVERSE", "REVERSE + CRUSH", "REVERSE + STRETCH", "PING-PONG", "STUTTER", "TAPE STOP", "SCRATCH", "GRAIN CLOUD", "ROBOT (PADS 2)", "RADIO (PADS 2)", "OCTAVE (PADS 2)", "CHOP (PADS 2)", "FORMANT BIGGER (PADS 2)", "FORMANT SMALLER (PADS 2)", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "CHRISTMAS", "PLAY JINGLE BELLS", "AT POWER-ON", "EXPORT", "IMPORT", "ABOUT",
+  "THE START PAGE", "NEW GROOVES", "THE START PAGE", "GENERATE A GROOVE STEP BY STEP", "NEW: TEMPO FROM", "NEW: TEMPO UP TO", "NEW: KEY", "NEW: MOOD", "NEW: FORM", "NEW: SCALES", "NEW: AT START", "COMPOSE A GROOVE", "COMPOSE START CLEAN", "PLAY THE DEMO", "NOW PLAYING", "COMPOSER", "TEMPO", "SWING", "FORM", "SECTION", "KEY CHANGE", "CHORDS", "HAND PLAY", "REC (NOTES INTO A PART)", "SESSIONS", "SAVE TO", "LOAD", "EXPORT (GROOVE FILE, MIX, STEMS)", "LOAD A GROOVE", "CONNECTIONS", "MIDI, CLOCK & CV", "MIDI LEARN", "CLK IN", "PEDAL", "HEADPHONES", "CUE (SHIFT + DATA PUSH)", "FIRMWARE LIBRARY", "SAMPLE PADS", "SPEED x0.5", "SPEED x0.75", "SPEED x1.5", "SPEED x2", "HALF AS LONG", "TWICE AS LONG", "FREEZE", "TO THE BAR", "REVERSE", "REVERSE + CRUSH", "REVERSE + STRETCH", "PING-PONG", "STUTTER", "TAPE STOP", "SCRATCH", "GRAIN CLOUD", "ROBOT (PADS 2)", "RADIO (PADS 2)", "OCTAVE (PADS 2)", "CHOP (PADS 2)", "FORMANT BIGGER (PADS 2)", "FORMANT SMALLER (PADS 2)", "SYSTEM", "THEME", "DATA IN LISTS", "MESSAGES", "HOLIDAY", "PLAY THE HOLIDAY TUNE", "AT POWER-ON", "EXPORT", "IMPORT", "ABOUT",
 };
 /* ABOUT (MENU > ABOUT): what this is and how it runs now, then who made what */
 enum { AB_VERSION, AB_DEVICE, AB_AUDIO, AB_LOAD, AB_VOICES, AB_MEM, AB_SAMPLES, AB_LICENSE, AB_N };
@@ -53,6 +53,7 @@ static const char *const CREDIT_LINE[][2] = {
   { "PITCH TRACKING", "YIN (de Cheveigne and Kawahara, 2002)" },
   { "KEY FINDING", "the Krumhansl-Kessler key profiles" },
   { "JINGLE BELLS", "James Lord Pierpont, 1857 (public domain)" },
+  { "AULD LANG SYNE", "traditional Scottish (public domain)" },
   { "FREE SOFTWARE", "GPL-3.0-only: the source is yours to read" },
 };
 
@@ -84,7 +85,7 @@ static const char *sec_what(int h)
   case M_H_SES: return "SAVE, LOAD, EXPORT, GROOVE FILES";
   case M_H_CONN: return "MIDI, CLK IN, PEDAL, HEADPHONES, CUE, LIBRARY";
   case M_H_SXP: return "EVERY SAMPLE PAD'S EFFECT: HOW FAST, HOW LONG, HOW MUCH";
-  case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, CHRISTMAS, AT POWER-ON";
+  case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, HOLIDAY, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
   case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE TRACK";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
@@ -128,7 +129,7 @@ static void menu_change(int i, float t)
     const int n = (int)sizeof O; int k = 0; for (int i = 0; i < n; i++) if (O[i] == pw_mode) k = i;
     k = (k + d % n + n) % n; pw_mode = O[k]; pw_save(); break; }   /* (START CLEAN: the empty groove, as PLAY FREELY's) */
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;
-  case M_XMAS: xmas_set(!u_xmas); break;
+  case M_XMAS: xmas_set((u_xmas + (d > 0 ? 1 : HO_N - 1)) % HO_N); break;
   case M_WHEEL: u_wflip = !u_wflip; vibe_store_write("wheel", &u_wflip, 1); break;
   case M_TOAST: { int v = (int)u_toast_s + (d > 0 ? 1 : -1); if (v < 0) v = 0; if (v >= TS_N) v = TS_N - 1; u_toast_s = (uint8_t)v;
     vibe_store_write("toast", &u_toast_s, 1); toast("A MESSAGE STAYS THIS LONG"); break; }
@@ -252,7 +253,7 @@ static int menu_event(const vibe_event *e)
     m_confirm = -1;
     if (m_sel == M_RESUME) menu_change(M_RESUME, 1.0f);
     else if (m_sel == M_DEMO) demo_start();
-    else if (m_sel == M_JINGLE) { if (!PUB.playing) XM_REQ = 1; else toast("STOP THE BAND FIRST: THE JINGLE PLAYS ON ITS OWN"); }
+    else if (m_sel == M_JINGLE) { if (!xmas_band()) XM_REQ = 1; else toast("STOP THE BAND FIRST: THE TUNE PLAYS ON ITS OWN"); }
     else if (m_sel == M_XMAS) menu_change(M_XMAS, 1.0f);
     else if (m_sel == M_WHEEL) menu_change(M_WHEEL, 1.0f);
     else if (m_sel == M_NEW) new_groove();
@@ -325,8 +326,8 @@ static void menu_value(int i, char *out)
     out[n] = 0; break; }
   case M_WHEEL: { const char *s = u_wflip ? "RIGHT GOES UP" : "RIGHT GOES DOWN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_TOAST: { vg_ftoa(TS_SEC[u_toast_s % TS_N], 1, out); int n = (int)strlen(out); out[n++] = ' '; out[n++] = 'S'; out[n] = 0; break; }
-  case M_XMAS: { const char *s = u_xmas ? "ON: LOOK, JINGLE, BELLS" : "OFF"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case M_JINGLE: { const char *s = "PUSH"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_XMAS: { const char *s = u_xmas == HO_XMAS ? "CHRISTMAS" : u_xmas == HO_NY ? "NEW YEAR" : "OFF"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case M_JINGLE: { const char *s = XM_TUNE ? "AULD LANG SYNE" : "JINGLE BELLS"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_THEME: { const char *s = THEMES[u_theme].name; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_RESUME: { const char *s = PW_NAME[pw_mode % PW_COUNT]; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case M_LIBRARY: { const char *s = "PUSH: OPEN"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
