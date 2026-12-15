@@ -23,7 +23,7 @@ static void xmas_init(void)
   if (vibe_store_read("xmas", &v, 1) == 1) u_xmas = !v;
   if (!u_xmas) return;
   if (!u_theme_set) u_theme = th_xmas();
-  if (!SET.autostart) XM_REQ = 3;
+  if (!SET.autostart && !gs_demo) XM_REQ = 3;          /* (not when THE DEMO starts at power-on: it would play under it – 15 Dec) */
 }
 static void xmas_set(int on)
 {
