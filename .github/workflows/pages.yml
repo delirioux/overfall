@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Overfall in the browser (https://delirioux.github.io/overfall/): builds main and puts tools/web.py's page on GitHub
+# Pages. Once, in the repository: Settings > Pages > Source: GitHub Actions.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Zig 0.13.0
+        run: pip install --break-system-packages ziglang==0.13.0
+      - name: Build, vibe-check, the page
+        run: sh tools/build.sh && python3 tools/web.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

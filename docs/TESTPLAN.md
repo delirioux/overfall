@@ -148,6 +148,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable
+- [ ] The browser page (15 Dec; `sh tools/build.sh`, `python3 tools/web.py`, open build/web/index.html): Chrome, Edge, Firefox, a phone – it starts with THE DEMO, no gaps in the sound; keys, pads, knobs, SHIFT; a saved groove is there after a reload
 - [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off
 - [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
 - [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown

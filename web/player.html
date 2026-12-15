@@ -1,0 +1,267 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 delirioux
+     Overfall in the browser: a page of Overfall's own (not the VIBE FM emulator). tools/web.py puts the firmware and the
+     cheat sheet in and writes build/web/index.html, one file that also runs when it is opened from a disk.
+     The firmware runs in a worker: it renders the sound a little ahead and sends it to the audio worklet, and draws. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overfall – a live mixing groovebox</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Play Overfall, a live mixing groovebox for VIBE FM, in your browser.">
+<style>
+:root { color-scheme: dark; --bg: #070D12; --panel: #0D1820; --key: #1B2C38; --line: #1E3442; --teal: #1FB8C9; --foam: #E8F4F2; --dim: #8AA3AE; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(120% 90% at 50% 0, #0E2A33 0, var(--bg) 65%) no-repeat var(--bg); color: var(--foam); font: 14px/1.5 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 14px 16px 40px; }
+header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { font-size: 24px; margin: 0; } h1 span { color: var(--teal); }
+header small { color: var(--dim); } header a, footer a { color: var(--teal); }
+#dev { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; user-select: none; -webkit-user-select: none; }
+#scr { position: relative; } canvas { display: block; width: 100%; aspect-ratio: 3/2; background: #000; border-radius: 6px; touch-action: none; }
+#start { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; background: #070D12E0; border-radius: 6px; padding: 16px; }
+#start button { font: 700 20px system-ui, sans-serif; padding: 14px 30px; border: 0; border-radius: 8px; background: var(--teal); color: #04161A; cursor: pointer; }
+.row { display: grid; gap: 8px; margin-top: 10px; }
+.b { appearance: none; border: 1px solid var(--line); border-radius: 6px; background: var(--key); color: var(--foam); min-height: 38px; padding: 4px; font: 600 12px system-ui, sans-serif; cursor: pointer; touch-action: none; }
+.b:active, .b.on { border-color: var(--teal); background: #24465A; } .b:focus-visible { outline: 2px solid var(--teal); }
+.b i { display: block; height: 3px; border-radius: 2px; margin: 3px auto 0; width: 60%; background: #0006; }
+#side { display: flex; flex-direction: column; }
+.kn { display: grid; justify-items: center; gap: 4px; font: 600 11px system-ui, sans-serif; color: var(--dim); touch-action: none; cursor: ns-resize; }
+.kn b { width: 46px; height: 46px; border-radius: 50%; background: var(--key); border: 2px solid var(--line); position: relative; }
+.kn b::after { content: ""; position: absolute; left: 50%; top: 4px; width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: var(--teal); }
+#data b { width: 74px; height: 74px; }
+#pads { grid-template-columns: repeat(4, 1fr); } #pads .b { aspect-ratio: 1; font-size: 10px; color: #fff8; text-align: left; vertical-align: top; }
+#keys { position: relative; height: 120px; margin-top: 14px; grid-column: 1 / -1; touch-action: none; }
+#keys div { position: absolute; top: 0; border-radius: 0 0 5px 5px; cursor: pointer; }
+#keys .w { height: 100%; background: #DDE7E8; border: 1px solid #0B1A22; } #keys .k { height: 62%; background: #14222B; border: 1px solid #05090C; z-index: 1; }
+#keys .on { background: var(--teal); }
+#msg { color: #F2C14E; min-height: 1.5em; margin: 8px 0 0; }
+details { margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } summary { padding: 12px 16px; cursor: pointer; font-weight: 600; }
+details .in { padding: 14px 16px; } kbd { background: var(--key); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; }
+footer { color: var(--dim); margin-top: 18px; font-size: 13px; }
+@media (max-width: 800px) { #dev { grid-template-columns: minmax(0, 1fr); padding: 10px; } main { padding: 10px 8px 30px; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>over<span>fall</span></h1><small>@VERSION@ · a live mixing groovebox for VIBE FM</small><a href="https://github.com/delirioux/overfall">Source and manual</a></header>
+<div id="dev">
+  <section>
+    <div id="scr"><canvas id="cv" width="480" height="320" aria-label="Overfall's screen"></canvas>
+      <div id="start"><button id="go">Start Overfall</button><span>It makes sound. Nothing is installed; your grooves stay in this browser.</span></div></div>
+    <div class="row" id="fk" style="grid-template-columns: repeat(6, 1fr)"></div>
+    <div class="row" id="knobs" style="grid-template-columns: repeat(6, 1fr); margin-top: 16px"></div>
+    <div class="row" id="kk" style="grid-template-columns: repeat(6, 1fr); margin-top: 16px"></div>
+  </section>
+  <section id="side">
+    <div class="row" id="nav" style="grid-template-columns: repeat(3, 1fr); margin-top: 0"></div>
+    <div class="row" style="grid-template-columns: 1fr 1fr; align-items: center"><div id="data"></div><div class="row" id="oct" style="margin: 0"></div></div>
+    <div class="row" id="pads"></div>
+    <div class="row" id="tr" style="grid-template-columns: repeat(3, 1fr)"></div>
+  </section>
+  <div id="keys"></div>
+</div>
+<p id="msg" role="status"></p>
+<details><summary>Mouse, touch and the computer keyboard</summary><div class="in">
+Knobs: drag up or down, or use the mouse wheel. Click DATA to push it. SHIFT: a click holds it, another lets it go.<br>
+<kbd>Space</kbd> PLAY · <kbd>Esc</kbd> STOP · <kbd>↑</kbd> <kbd>↓</kbd> DATA · <kbd>Enter</kbd> DATA push · <kbd>Backspace</kbd> RETURN · <kbd>Home</kbd> HOME · <kbd>Shift</kbd> SHIFT · <kbd>F1</kbd>–<kbd>F6</kbd> the keys under the screen · <kbd>1</kbd>–<kbd>6</kbd> K1–K6 · <kbd>A</kbd>–<kbd>L</kbd> and the row above: the piano keys.<br>
+Not here: audio inputs, MIDI, and files from or to a disk (EXPORT, IMPORT). On the VIBE FM and in the plugin they are.</div></details>
+<details><summary>Cheat sheet</summary>@CHEAT@</details>
+<footer>Overfall is free software (GPL-3.0-only), without any warranty. It is built with the VIBE FM SDK by Sven Trogus (Apache-2.0); this page is Overfall's own, not the VIBE FM emulator. "VIBE FM" is a registered trademark of its owner.</footer>
+</main>
+
+<script type="text/plain" id="fw">@WASM@</script>
+<script type="text/plain" id="worklet">
+/* plays what the worker sends; asks for more as it plays. A gap (the computer was busy): keep more ahead, up to 8192 */
+registerProcessor('overfall-out', class extends AudioWorkletProcessor {
+  constructor() {
+    super(); this.q = []; this.at = 0; this.have = 0; this.asked = 0; this.ahead = 1536; this.on = false;
+    this.port.onmessage = (m) => {
+      this.src = m.data.port;
+      this.src.onmessage = (e) => { const n = e.data[0].length; this.q.push(e.data); this.have += n; this.asked -= n; };
+    };
+  }
+  process(_, [out]) {
+    if (!this.src) return true;
+    const l = out[0], r = out[1] || out[0], n = l.length;
+    if (!this.on && this.have >= this.ahead) this.on = true;
+    if (this.on && this.have < n) { this.on = false; this.ahead = Math.min(8192, this.ahead + 512); }
+    if (this.on) for (let i = 0; i < n; i++) {
+      const b = this.q[0]; l[i] = b[0][this.at]; r[i] = b[1][this.at]; this.have--;
+      if (++this.at >= b[0].length) { this.q.shift(); this.at = 0; }
+    }
+    const want = Math.ceil((this.ahead + n - this.have - this.asked) / 128);
+    if (want > 0) { this.asked += want * 128; this.src.postMessage(want); }
+    return true;
+  }
+});
+</script>
+<script type="text/plain" id="worker">
+/* the firmware: memory, files, sound, picture */
+let fw, db, seen = true; const files = new Map();
+const mem = () => fw.memory.buffer;
+const copy = (p, n) => new Uint8Array(mem(), p, n).slice();      /* (its memory is shared: a decoder wants a copy) */
+const text = (p, n) => String.fromCharCode(...copy(p, n));
+const keep = (f) => { if (!db) return; try { f(db.transaction('files', 'readwrite').objectStore('files')); } catch { /* full or private: it plays on, unsaved */ } };
+function store(op, np, nl, dp, len) {
+  const name = text(np, nl), f = files.get(name), put = (b, n) => { new Uint8Array(mem(), dp, n).set(b.subarray(0, n)); return n; };
+  switch (op) {
+  case 0: return f ? put(f, Math.min(len, f.length)) : -1;
+  case 1: { const b = copy(dp, len); files.set(name, b); keep((s) => s.put(b, name)); return 0; }
+  case 2: return f ? f.length : -1;
+  case 3: if (!f) return -1; files.delete(name); keep((s) => s.delete(name)); return 0;
+  case 4: { let o = ''; for (const k of [...files.keys()].sort()) { if (o.length + k.length + 1 > len) break; o += k + '\n'; } return put(Uint8Array.from(o, (c) => c.charCodeAt(0)), o.length); }
+  case 5: { if (!f) return -1; const off = new DataView(mem()).getUint32(dp, true), n = Math.max(0, Math.min(len, f.length - off)); return n ? put(f.subarray(off), n) : 0; }
+  }
+  return -1;                                                      /* (no media, the base device) */
+}
+const open = () => new Promise((done) => {
+  let r; try { r = indexedDB.open('overfall', 1); } catch { return done(); }
+  r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onerror = () => done();
+  r.onsuccess = () => {
+    db = r.result; const c = db.transaction('files').objectStore('files').openCursor();
+    c.onerror = () => done(); c.onsuccess = () => { const k = c.result; if (!k) return done(); files.set(k.key, k.value); k.continue(); };
+  };
+});
+const rgba = new Uint32Array(65536);
+for (let c = 0; c < 65536; c++) { const r = c >> 11, g = c >> 5 & 63, b = c & 31; rgba[c] = 0xFF000000 | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | (r << 3 | r >> 2); }
+function draw() {
+  if (!seen) return;
+  const px = new Uint16Array(mem(), fw.vibe_wasm_draw(), 480 * 320), o = new Uint32Array(480 * 320);
+  for (let i = 0; i < o.length; i++) o[i] = rgba[px[i]];
+  const p = fw.vibe_wasm_leds();                                  /* 16 pads, 25 buttons: colours, then levels */
+  postMessage({ px: o.buffer, leds: copy(p, 328).buffer, labels: text(fw.vibe_wasm_labels(), 48) }, [o.buffer]);
+}
+function sound(blocks, out) {
+  const at = fw.vibe_wasm_io(), l = new Float32Array(blocks * 128), r = new Float32Array(blocks * 128);
+  for (let b = 0; b < blocks; b++) {
+    fw.vibe_wasm_audio(128, 0);
+    const io = new Float32Array(mem(), at, 768); l.set(io.subarray(256, 384), b * 128); r.set(io.subarray(512, 640), b * 128);
+  }
+  out.postMessage([l, r], [l.buffer, r.buffer]);
+}
+const guard = (f) => (...a) => { try { f(...a); } catch (e) { postMessage({ err: String(e) }); close(); } };
+onmessage = guard((m) => {
+  const d = m.data;
+  if (d.ev) { if (fw) fw.vibe_wasm_event(d.ev[0], d.ev[1], d.ev[2], d.ev[3] || 0, 0); }
+  else if ('seen' in d) seen = d.seen;
+  else if (d.wasm) boot(d).catch((e) => postMessage({ err: String(e) }));
+});
+async function boot(d) {
+  await open();
+  const w = await WebAssembly.instantiate(d.wasm, { env: { vibe_host_store: store, vibe_host_log() {}, vibe_host_request: (q) => postMessage({ req: q }) } });
+  fw = w.instance.exports; fw.vibe_wasm_init(d.rate);
+  d.port.onmessage = guard((e) => sound(e.data, d.port));
+  setInterval(guard(draw), 33); postMessage({ ready: 1 });
+}
+</script>
+<script>
+'use strict';
+const $ = (i) => document.getElementById(i), src = (i) => URL.createObjectURL(new Blob([$(i).textContent], { type: 'text/javascript' }));
+const PAD = 1, KEY = 2, BTN = 3, ENC = 4, TOUCH = 16, SHIFT = 6, DATA = 6, PUSH = 24;
+let wk, ac; const ev = (t, id, down, v) => wk && wk.postMessage({ ev: [t, id, down, v] });
+const btn = (id, down) => ev(BTN, id, down ? 1 : 0, 0), els = {};
+const say = (t) => { $('msg').textContent = t; };
+
+/* a control held by a pointer: down now, up wherever it is let go */
+function hold(el, down, up) {
+  el.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); down(e); });
+  const end = () => { if (el.classList.contains('on')) { el.classList.remove('on'); up(); } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function button(box, id, name) {
+  const b = document.createElement('button'); b.className = 'b'; b.type = 'button'; b.innerHTML = '<span></span><i></i>'; b.firstChild.textContent = name; b.setAttribute('aria-label', name);
+  if (id === SHIFT) b.addEventListener('click', () => shift(!b.classList.contains('on')));
+  else hold(b, () => btn(id, 1), () => btn(id, 0));
+  b.tabIndex = -1; els[id] = b; $(box).append(b);
+}
+function shift(on) { els[SHIFT].classList.toggle('on', on); btn(SHIFT, on); }
+for (let i = 0; i < 6; i++) { button('fk', i, 'F' + (i + 1)); button('kk', 10 + i, ['SOUND', 'ENV', 'LFO', 'ARP', 'FX', 'SEQ'][i]); }
+button('nav', 16, 'RETURN'); button('nav', 17, 'HOME'); button('nav', SHIFT, 'SHIFT');
+button('oct', 8, 'OCT +'); button('oct', 7, 'OCT −');
+button('tr', 21, 'REC'); button('tr', 22, 'STOP'); button('tr', 23, 'PLAY');
+
+function knob(box, id, name) {
+  const k = document.createElement('div'); k.className = 'kn'; k.innerHTML = '<b></b><span></span>'; k.lastChild.textContent = name; $(box).append(k);
+  let y = 0, moved = false, held = false, a = 0, wheel = 0;
+  const turn = (n) => { if (!n) return; ev(ENC, id, 0, n); a += n * 15; k.firstChild.style.transform = 'rotate(' + a + 'deg)'; };
+  k.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); k.setPointerCapture(e.pointerId); y = e.clientY; moved = false; held = true; });
+  k.addEventListener('pointermove', (e) => { if (!held) return; const n = Math.trunc((y - e.clientY) / 7); if (n) { moved = true; y -= n * 7; turn(n); } });
+  k.addEventListener('pointerup', () => { if (held && !moved && id === DATA) tap(PUSH); held = false; }); k.addEventListener('pointercancel', () => { held = false; });
+  k.addEventListener('wheel', (e) => { e.preventDefault(); wheel += e.deltaMode ? e.deltaY * 33 : e.deltaY; const n = Math.trunc(wheel / 60); wheel -= n * 60; turn(id === DATA ? n : -n); }, { passive: false });
+}
+const tap = (id) => { btn(id, 1); setTimeout(() => btn(id, 0), 60); };
+['1', '2', '3', '4', 'A', 'B'].forEach((n, i) => knob('knobs', i, n)); knob('data', DATA, 'DATA · click: push');
+
+const pads = [];
+for (let i = 0; i < 16; i++) { const p = document.createElement('button'); p.className = 'b'; p.type = 'button'; p.tabIndex = -1; p.textContent = i + 1; hold(p, () => ev(PAD, i, 1, 0.8), () => ev(PAD, i, 0, 0)); pads.push(p); $('pads').append(p); }
+
+/* 25 keys from C; a finger may slide from one to the next */
+const keys = [], WHITE = [0, 2, 4, 5, 7, 9, 11];
+for (let n = 0, w = 0; n < 25; n++) {
+  const k = document.createElement('div'), white = WHITE.includes(n % 12); k.className = white ? 'w' : 'k'; k.dataset.n = n;
+  k.style.width = (white ? 100 / 15 : 4.2) + '%'; k.style.left = (white ? w * 100 / 15 : w * 100 / 15 - 2.1) + '%'; if (white) w++;
+  keys.push(k); $('keys').append(k);
+}
+const count = new Array(25).fill(0), key = (n, on) => { count[n] += on ? 1 : -1; if (on ? count[n] === 1 : count[n] === 0) { keys[n].classList.toggle('on', on); ev(KEY, n, on ? 1 : 0, on ? 0.8 : 0); } };
+const fingers = new Map(), under = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.dataset.n !== undefined ? +t.dataset.n : -1; };
+$('keys').addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); $('keys').setPointerCapture(e.pointerId); const n = under(e); fingers.set(e.pointerId, n); if (n >= 0) key(n, true); });
+$('keys').addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; const n = under(e), o = fingers.get(e.pointerId); if (n === o) return; if (o >= 0) key(o, false); if (n >= 0) key(n, true); fingers.set(e.pointerId, n); });
+for (const t of ['pointerup', 'pointercancel']) $('keys').addEventListener(t, (e) => { const o = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (o >= 0) key(o, false); });
+
+/* the screen is a touch screen: its bottom row is F1 to F6 */
+const cv = $('cv'), g = cv.getContext('2d'); let fk = -1, touch = false;
+const at = (e) => { const r = cv.getBoundingClientRect(), c = (v, m) => Math.max(0, Math.min(m, Math.floor(v))); return [c((e.clientX - r.left) * 480 / r.width, 479), c((e.clientY - r.top) * 320 / r.height, 319)]; };
+cv.addEventListener('pointerdown', (e) => { if (e.button || touch || fk >= 0) return; cv.setPointerCapture(e.pointerId); const [x, y] = at(e); if (y >= 282) { fk = Math.floor(x / 80); btn(fk, 1); } else { touch = true; ev(TOUCH, 0, 1, y * 512 + x); } });
+cv.addEventListener('pointermove', (e) => { if (touch) { const [x, y] = at(e); ev(TOUCH, 1, 1, y * 512 + x); } });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, (e) => { if (fk >= 0) btn(fk, 0); fk = -1; if (touch) { const [x, y] = at(e); ev(TOUCH, 2, 0, y * 512 + x); } touch = false; });
+
+/* the computer keyboard */
+const KB = { Space: 23, Escape: 22, Backspace: 16, Home: 17, Enter: PUSH, NumpadEnter: PUSH }, PIANO = 'KeyA KeyW KeyS KeyE KeyD KeyF KeyT KeyG KeyY KeyH KeyU KeyJ KeyK KeyO KeyL KeyP'.split(' ');
+for (let i = 0; i < 6; i++) { KB['F' + (i + 1)] = i; KB['Digit' + (i + 1)] = 10 + i; }
+const down = new Map();
+addEventListener('keydown', (e) => {
+  if (!wk || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest('summary, a'))) return;
+  const c = e.code, p = PIANO.indexOf(c);
+  if (c === 'ArrowUp' || c === 'ArrowDown') { e.preventDefault(); ev(ENC, DATA, 0, c === 'ArrowDown' ? 1 : -1); return; }
+  if (p < 0 && KB[c] === undefined && !c.startsWith('Shift')) return;
+  e.preventDefault(); if (e.repeat || down.has(c)) return;
+  if (p >= 0) { key(p, true); down.set(c, () => key(p, false)); } else if (c.startsWith('Shift')) { shift(true); down.set(c, () => shift(false)); } else { btn(KB[c], 1); down.set(c, () => btn(KB[c], 0)); }
+});
+addEventListener('keyup', (e) => { const f = down.get(e.code); if (f) { down.delete(e.code); f(); } });
+addEventListener('blur', () => { for (const f of down.values()) f(); down.clear(); });
+document.addEventListener('visibilitychange', () => { if (wk) wk.postMessage({ seen: !document.hidden }); });
+
+const hex = (c) => '#' + (c & 0xFFFFFF).toString(16).padStart(6, '0');
+function show(d) {
+  g.putImageData(new ImageData(new Uint8ClampedArray(d.px), 480, 320), 0, 0);
+  const u = new Uint32Array(d.leds), f = new Float32Array(d.leds);
+  for (let i = 0; i < 16; i++) pads[i].style.background = f[16 + i] > 0.01 ? 'color-mix(in srgb, ' + hex(u[i]) + ' ' + Math.round(25 + 75 * Math.min(1, f[16 + i])) + '%, #1B2C38)' : '';
+  for (const id in els) { const v = f[57 + +id]; els[id].lastChild.style.background = v > 0.01 ? hex(u[32 + +id]) : ''; els[id].lastChild.style.opacity = v > 0.01 ? 0.3 + 0.7 * Math.min(1, v) : 1; }
+  for (let i = 0; i < 6; i++) els[i].firstChild.textContent = d.labels.substr(i * 8, 8).split('\0')[0] || 'F' + (i + 1);
+}
+async function start() {
+  $('go').disabled = true; $('go').textContent = 'Starting …';
+  try {
+    /* (the worklet as a data: address: from a page opened from a disk, Chrome refuses a blob there) */
+    ac = new AudioContext({ latencyHint: 'interactive' }); await ac.resume(); await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent($('worklet').textContent));
+    const out = new AudioWorkletNode(ac, 'overfall-out', { numberOfInputs: 0, outputChannelCount: [2] }); out.connect(ac.destination);
+    const s = atob($('fw').textContent.trim()), wasm = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) wasm[i] = s.charCodeAt(i);
+    const ch = new MessageChannel(); wk = new Worker(src('worker'));
+    wk.onmessage = (m) => {
+      const d = m.data;
+      if (d.px) show(d); else if (d.ready) { out.port.postMessage({ port: ch.port2 }, [ch.port2]); $('start').remove(); }
+      else if (d.req === 2) say('No audio inputs on this page: they work in the plugin and on the VIBE FM.'); else if (d.req === 3) location.reload();
+      else if (d.err) { say('Overfall stopped: ' + d.err + ' – reload the page to start again.'); ac.close(); }
+    };
+    wk.onerror = (e) => say('Overfall could not start: ' + e.message);
+    wk.postMessage({ wasm: wasm.buffer, rate: ac.sampleRate, port: ch.port1 }, [wasm.buffer, ch.port1]);
+  } catch (e) { say('Overfall could not start here: ' + e.message + '. A recent Chrome, Edge or Firefox should do.'); }
+}
+$('go').addEventListener('click', start);
+</script>
+</body>
+</html>
