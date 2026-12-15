@@ -4,11 +4,13 @@
 
 **A live mixing groovebox for VIBE FM, churned where the currents meet.**
 
+## [▶ Try Overfall in your browser](https://play.thefirmwarehub.com/?fw=overfall-vibe)
+
+Nothing to install. More on [its page on The Firmware Hub](https://thefirmwarehub.com/firmware/overfall/).
+
 > **Overfall works now that it is v1, however the workflow may change drastically in future updates.**
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall: MENU, THE START PAGE, a SCI-FI groove made step by step"></p>
-
-**[▶ Play Overfall in your browser](https://play.thefirmwarehub.com/?fw=overfall-vibe)** · [its page on The Firmware Hub](https://thefirmwarehub.com/firmware/overfall/)
 
 **Overfall on a VIBE FM** (75 s, with sound)
 
