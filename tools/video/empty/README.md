@@ -11,3 +11,5 @@ It can be played again in any version – slower, shorter, with other moves – 
 - `film.py` has the camera and the bars of the tracks, the drop and the end: keep them in step with `take.py`.
 - Needs the SDK (`sh tools/build.sh` once), Node, ffmpeg, the Inter fonts, and Python with numpy, Pillow and OpenCV. A take needs
   about 3 GB of room.
+
+`../hard/` is the same for "How hard can it go?": 180 BPM, F# Phrygian, black and red (`take.py`, then `film.py`; no seeds).

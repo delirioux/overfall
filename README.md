@@ -29,6 +29,14 @@ arpeggio and a lead – with the keys to press on the screen at every step, so y
 sounds, filter sweeps, chorus, delay and drive pedals and the trance gate. Then live: fills, drops, stutters, a sweep, the
 build-up and the drop. The groove itself is [in songs/](songs/OVERFALL_FROM_EMPTY.overfall), to load and play with.
 
+**How hard can it go?** (1:59, with sound – mind your volume)
+
+[![How hard can it go? 180 BPM in black and red](docs/img/hard.jpg)](docs/video/overfall-hard.mp4)
+
+The dark side of the same box: 180 BPM in F# Phrygian, one take, no cuts. A techno kick driven through a fuzz until it is a
+wall, a growling bass with a screaming filter, gated saw stabs and a hard sync lead, then a build-up and no mercy: stutters,
+drops and a dead stop. With the keys to press on the screen here too. (The picture shakes and tears, without strobing.)
+
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
 an audio track you can reshape, or the seed the band builds on. The design is in
