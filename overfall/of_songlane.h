@@ -27,7 +27,7 @@ static void tap_now(void)
   float bpm = (float)(60.0 * SR / span);
   while (bpm > 240.0f) bpm *= 0.5f; while (bpm < 40.0f) bpm *= 2.0f;
   bpm = (float)(int)(bpm + 0.5f);
-  cmd_send(C_TEMPO, 0, 0, 0, bpm); PUB.bpm = bpm;
+  user_tempo(bpm); PUB.bpm = bpm;
 }
 static int gx_pick = -1;                /* XFADE: the groove picked (its place) */
 static int gx_list(int *o);
@@ -228,7 +228,7 @@ static int songset_event(const vibe_event *e)
     if (e->id == VB_F2 || e->id == VB_F3) {             /* /2, x2: tapped the half or the double (F2, F3 – 25 Nov) */
       float b = e->id == VB_F2 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
       if (b < 40.0f || b > 240.0f) { toast("OUT OF RANGE: 40 - 240 BPM"); return 1; }
-      b = (float)(int)(b + 0.5f); cmd_send(C_TEMPO, 0, 0, 0, b); PUB.bpm = b; tp_n = 0; return 1;
+      b = (float)(int)(b + 0.5f); user_tempo(b); PUB.bpm = b; tp_n = 0; return 1;
     }
   }
   if (ss_tab == SS_NEW) {

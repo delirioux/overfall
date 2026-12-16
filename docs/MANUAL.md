@@ -245,7 +245,7 @@ The top track is the groove itself. Its pages:
 
 ## Samples and audio
 
-- **IMPORT** (MENU): a WAV from your media as a new track, then TRIM.
+- **IMPORT** (MENU): a WAV from your media as a new track, then TRIM – or an `.overfall` groove file: it loads.
 - **Sample tracks:** ADD › A SAMPLE gives an empty one; REC records into it, up to 8 bars (it stops by itself; REC
   sooner stops it sooner) – a limitation, to keep memory free. While an empty sample track is picked, and while
   it records, its input is open: you hear what you play before and during REC, through the track (its level, mute and
@@ -325,10 +325,15 @@ The top track is the groove itself. Its pages:
 ## Keeping and sharing
 
 - **EXPORT** (MENU): the whole groove as one studio WAV, in one push.
-- **Song files:** a groove as a `.overfall` file on your media – to keep, to send, to load on another VIBE FM.
+- **Groove files** (`.overfall`): a whole groove in one file. MENU › IMPORT loads it, or drop it on the window; the groove
+  you had is saved first. `songs/` has a few, the groove of the video among them (`OVERFALL_FROM_EMPTY.overfall`).
 
 ## Connections (MENU › CONNECTIONS)
 
+- **Ableton Link** (on the VIBE FM, when its own settings have it on): Overfall plays with the session, and PLAY, STOP
+  and the tempo you turn or tap here go to everyone in it. Clock source AUTO does this. If the others share only their
+  tempo (Ableton Live does, until you switch on Start Stop Sync), set the clock source to LINK: Overfall then takes
+  that tempo over too.
 - **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (by channel, all tracks, or a few
   sounds on one keyboard), CV and gate.
 - **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.

@@ -39,7 +39,7 @@ static void ms_load(void)
   of_midiset c;
   int got = vibe_store_read("midi", &c, sizeof c);
   if (got != (int)sizeof c) { mc_load(); return; }
-  MS.clock_src = c.clock_src % 4; MS.clk_ppq = c.clk_ppq; MS.clock_out = c.clock_out & 1;
+  MS.clock_src = c.clock_src % CK_N; MS.clk_ppq = c.clk_ppq; MS.clock_out = c.clock_out & 1;
   MS.notes_out = c.notes_out & 1; MS.thru = c.thru & 1; MS.cc_out = c.cc_out & 1; MS.in_mode = c.in_mode % 3;
   MS.cv_layer = c.cv_layer < OF_LAYERS ? c.cv_layer : 255; MS.gate_mode = c.gate_mode % 4;
   for (int i = 0; i < OF_LAYERS; i++) { MS.lay_out[i] = c.lay_out[i] & 1; MS.lay_ch[i] = c.lay_ch[i] & 15; }
@@ -204,7 +204,7 @@ static void md_change(int i, int knob, float t)
   int d = t > 0 ? 1 : (t < 0 ? -1 : 0);
   if (!d) return;
   switch (i) {
-  case MD_SRC: MS.clock_src = (uint8_t)((MS.clock_src + 4 + d) % 4); break;
+  case MD_SRC: MS.clock_src = (uint8_t)((MS.clock_src + CK_N + d) % CK_N); break;
   case MD_PPQ: return;                                     /* CLK IN has a page of its own (ENTER) */
   case MD_CLKOUT: MS.clock_out = d > 0; break;
   case MD_NOTES: MS.notes_out = d > 0; break;
@@ -296,8 +296,8 @@ static void md_value(int i, char *o)
   }
   switch (i) {
   case MD_SRC: {
-    static const char *const S4[4] = { "AUTO", "INTERNAL", "MIDI / DAW", "CLK IN" };
-    int n = md_cpy(o, S4[MS.clock_src % 4]);
+    static const char *const S4[CK_N] = { "AUTO", "INTERNAL", "MIDI / DAW", "CLK IN", "LINK" };
+    int n = md_cpy(o, S4[MS.clock_src % CK_N]);
     static const char *const LD[3] = { "  (OVERFALL)", "  (MIDI / DAW)", "  (CLK IN)" };
     if (MS.clock_src == CK_AUTO) md_cpy(o + n, LD[PUB.lead % 3]);
     break; }

@@ -39,7 +39,7 @@ static void ck_change(int r, int d)
 {
   if (!d) return;
   switch (r) {
-  case CK_R_SRC: MS.clock_src = (uint8_t)((MS.clock_src + 4 + d) % 4); ms_save(); return;
+  case CK_R_SRC: MS.clock_src = (uint8_t)((MS.clock_src + CK_N + d) % CK_N); ms_save(); return;
   case CK_R_PPQ: { int i = ck_ppq_index() + d; if (i < 0) i = 0; if (i >= CLK_NPPQ) i = CLK_NPPQ - 1; MC.ppq = CLK_PPQS[i]; break; }
   case CK_R_MUL: { int v = MC.mul + d; MC.mul = (uint8_t)(v < 0 ? 0 : v > 2 ? 2 : v); break; }
   case CK_R_START: MC.start = (uint8_t)(d > 0 ? CS_PLAY : CS_PULSES); break;
@@ -107,7 +107,7 @@ static void ck_value(int r, char *o)
   int n = 0;
   o[0] = 0;
   switch (r) {
-  case CK_R_SRC: { static const char *const S4[4] = { "AUTO", "INTERNAL", "MIDI / DAW", "CLK IN" }; md_cpy(o, S4[MS.clock_src % 4]); break; }
+  case CK_R_SRC: { static const char *const S4[CK_N] = { "AUTO", "INTERNAL", "MIDI / DAW", "CLK IN", "LINK" }; md_cpy(o, S4[MS.clock_src % CK_N]); break; }
   case CK_R_PPQ: {
     vg_itoa(clk_ppq(), o); n = (int)strlen(o);
     const char *t = clk_ppq() == 2 ? "  KORG" : clk_ppq() == 4 ? "  16THS" : clk_ppq() == 24 ? "  DIN SYNC24" : clk_ppq() == 48 ? "  SYNC48" : clk_ppq() == 12 ? "  ROLAND 12" : "";

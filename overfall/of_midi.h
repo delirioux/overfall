@@ -11,7 +11,7 @@
 #define OF_MIDI_H
 #include "of_core.h"
 
-enum { CK_AUTO, CK_INTERNAL, CK_MIDI, CK_CLKIN };          /* clock source */
+enum { CK_AUTO, CK_INTERNAL, CK_MIDI, CK_CLKIN, CK_LINK, CK_N };   /* clock source (LINK, 16 Dec: as MIDI / DAW, and a session that shares only its tempo leads that) */
 enum { GT_NOTES, GT_16, GT_8, GT_4 };                       /* what GATE OUT does */
 enum { MI_CH_LAYER, MI_OMNI, MI_CH_ONE };                   /* what notes coming in play: every layer on the channel, the
                                                                selected one, or one layer a channel (Program Change picks it) */

@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "1.1.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "1.2.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -87,7 +87,7 @@ static const char *sec_what(int h)
   case M_H_SXP: return "EVERY SAMPLE PAD'S EFFECT: HOW FAST, HOW LONG, HOW MUCH";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, HOLIDAY, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
-  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE TRACK";
+  case M_XIMP: return "A WAV AS A TRACK, OR AN .OVERFALL GROOVE";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }
@@ -135,7 +135,7 @@ static void menu_change(int i, float t)
     vibe_store_write("toast", &u_toast_s, 1); toast("A MESSAGE STAYS THIS LONG"); break; }
   case M_COMPOSER: { int v = (PUB.composer + d + CM_COUNT) % CM_COUNT; cmd_send(C_COMPOSER, 0, (uint8_t)v, 0, 0.0f); PUB.composer = (uint8_t)v;
     toast(v == CM_EVOLVES ? "THE COMPOSER EVOLVES THE GROOVE" : v == CM_SONG ? "THE SECTIONS ONLY: THE PARTS STAY" : v == CM_HOLDS ? "THE COMPOSER HOLDS: NOTHING CHANGES BY ITSELF" : "THE COMPOSER IS OFF: ONLY WHAT YOU PLAY, AND A WRITE YOU ASK FOR"); break; }
-  case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, bpm_step(d)); break;
+  case M_TEMPO: user_tempo(bpm_step(d)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
   default: break;
   }

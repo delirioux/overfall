@@ -115,7 +115,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
 - [ ] A generated groove playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second one kept beside it keeps its own
-- [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall is refused
+- [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall (songs/) loads as a groove, the one you had still in LOAD A GROOVE – and the same dropped on the window
 - [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO TRACKS); in a DAW, a saved project comes back as it was
@@ -148,6 +148,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable
+- [ ] Ableton Link (16 Dec; needs a VIBE and Live): PLAY, STOP, SHIFT + A and TAP on Overfall move Live, and the other way round; Start Stop Sync off and clock source LINK: Live's tempo is followed, stopped or not; leave the session: the band stops, PLAY starts it again
 - [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off
 - [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
 - [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown
