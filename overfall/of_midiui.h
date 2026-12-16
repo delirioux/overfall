@@ -15,7 +15,7 @@ enum { MD_H_CLOCK, MD_SRC, MD_PPQ, MD_CLKOUT,
        MD_H_CV, MD_CVL, MD_GATE,
        MD_H_LAYERS, MD_L0, MD_H_LEARN = MD_L0 + OF_LAYERS, MD_ML0 };
 #define MD_MLCLR (MD_ML0 + ml_count())                /* the learned CCs, packed; then CLEAR ALL */
-#define MD_COUNT (MD_MLCLR + 1)
+#define MDP_ROWS (MD_MLCLR + 1)
 
 #define MD_LAYER(i) ((i) >= MD_L0 && (i) < MD_H_LEARN)
 static void mc_load(void);
@@ -231,8 +231,8 @@ static int midi_event(const vibe_event *e)
       int a = wl(u_accel(e->value)), d = a > 0 ? 1 : -1;
       for (int r = a > 0 ? a : -a; r > 0; r--) {
         int i = md_sel;
-        do { i += d; } while (i >= 0 && i < MD_COUNT && !md_selectable(i));
-        if (i >= 0 && i < MD_COUNT) md_sel = i; else break;
+        do { i += d; } while (i >= 0 && i < MDP_ROWS && !md_selectable(i));
+        if (i >= 0 && i < MDP_ROWS) md_sel = i; else break;
       }
       md_clr_armed = 0;
       return 1;
@@ -333,11 +333,11 @@ static void draw_midi(void)
   const int ROWS = 9, rh = 20, y0 = 50;
   if (md_sel < md_top + 1) md_top = md_sel - 1 < 0 ? 0 : md_sel - 1;
   if (md_sel >= md_top + ROWS) md_top = md_sel - ROWS + 1;
-  if (md_top > MD_COUNT - ROWS) md_top = MD_COUNT - ROWS;
+  if (md_top > MDP_ROWS - ROWS) md_top = MDP_ROWS - ROWS;
   if (md_top < 0) md_top = 0;
   vg_rect(4, y0 - 2, 472, ROWS * rh + 4, PANEL);
   char v[64], lb[24];
-  for (int r = 0; r < ROWS && md_top + r < MD_COUNT; r++) {
+  for (int r = 0; r < ROWS && md_top + r < MDP_ROWS; r++) {
     int i = md_top + r, y = y0 + r * rh;
     if (!md_selectable(i)) { vg_text(md_label(i, lb), 12, y + 4, VG_BOLD, TEAL, VG_LEFT); vg_rect(12, y + rh - 2, 456, 1, LINE); continue; }
     int sel = i == md_sel;
@@ -348,7 +348,7 @@ static void draw_midi(void)
     vg_text(v, 466, y + 3, OF_SEL(VG_BOLD, sel), sel ? TEAL : off ? FAINT : FOAM, VG_RIGHT);
   }
   vg_rect(476, y0, 2, ROWS * rh, LINE);
-  vg_rect(476, y0 + ROWS * rh * md_top / MD_COUNT, 2, ROWS * rh * ROWS / MD_COUNT, FAINT);
+  vg_rect(476, y0 + ROWS * rh * md_top / MDP_ROWS, 2, ROWS * rh * ROWS / MDP_ROWS, FAINT);
 
   char a[64], c[8], t[16];
   md_value(md_sel, a);
