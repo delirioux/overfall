@@ -22,7 +22,7 @@ https://github.com/user-attachments/assets/214e9f44-7462-441f-acf4-d85fa08d417d
 
 **From an empty groove to this** (4:53, with sound)
 
-[![From an empty groove to this: five tracks playing](docs/img/from-empty.jpg)](docs/video/overfall-from-empty.mp4)
+https://github.com/user-attachments/assets/12129985-8956-4113-8f05-0a1591a9c5a3
 
 One take, no cuts, every sound made by Overfall: from an empty groove to a synthwave band of five – drums, bass, chords, an
 arpeggio and a lead – with the keys to press on the screen at every step, so you can follow along. On the way: picking
@@ -31,7 +31,7 @@ build-up and the drop. The groove itself is [in songs/](songs/OVERFALL_FROM_EMPT
 
 **How hard can it go?** (1:59, with sound – mind your volume)
 
-[![How hard can it go? 180 BPM in black and red](docs/img/hard.jpg)](docs/video/overfall-hard.mp4)
+https://github.com/user-attachments/assets/a94d1912-5fc8-403e-a0ae-85c4b4d8e6c4
 
 The dark side of the same box: 180 BPM in F# Phrygian, one take, no cuts. A techno kick driven through a fuzz until it is a
 wall, a growling bass with a screaming filter, gated saw stabs and a hard sync lead, then a build-up and no mercy: stutters,
