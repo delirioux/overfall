@@ -45,7 +45,7 @@ Released, and entered in the VIBE Box Challenge (submissions close 27 December 2
 - **A start page:** a new groove, generated, step by step, or the demo (nearly seven minutes)
 - **The Overfall Song:** the firmware's own song, 3:25 – the demo's opening grown into a whole song (LOAD A GROOVE)
 - **Undo / redo:** 24 steps, while the band plays on
-- **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track
+- **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track or an `.overfall` groove file
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the tracks' mix automatable in your DAW and on a mixer controller
 - **Made for the VIBE FM Mk1:** everything on the controls it has – no ◀ MENU ▶ or ENTER needed (a controller that has them still works)
 - **Looks:** eleven themes, and a HOLIDAY mode: New Year (Auld Lang Syne, fireworks, a countdown on the build-up) or

@@ -115,7 +115,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
 - [ ] A generated groove playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second one kept beside it keeps its own
-- [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall is refused
+- [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall (songs/) loads as a groove, the one you had still in LOAD A GROOVE – and the same dropped on the window
 - [ ] MENU > EXPORT: one 32-bit float WAV that opens in your DAW; STOP throws it away
 - [ ] LOAD A GROOVE: the song from above comes back as it was saved
 - [ ] Power-on with the start page: the band is empty (HOME shows NO TRACKS); in a DAW, a saved project comes back as it was

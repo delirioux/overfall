@@ -87,7 +87,7 @@ static const char *sec_what(int h)
   case M_H_SXP: return "EVERY SAMPLE PAD'S EFFECT: HOW FAST, HOW LONG, HOW MUCH";
   case M_H_SYS: return "THEME, DATA IN LISTS, MESSAGES, HOLIDAY, AT POWER-ON";
   case M_XWAV: return "THE WHOLE GROOVE AS ONE STUDIO WAV: PUSH AND LET IT PLAY";
-  case M_XIMP: return "A WAV FROM THE MEDIA AS A SAMPLE TRACK";
+  case M_XIMP: return "A WAV AS A TRACK, OR AN .OVERFALL GROOVE";
   case M_CREDITS: return "THE VERSION, THE DEVICE NOW, WHO MADE WHAT";
   default: return "";
   }

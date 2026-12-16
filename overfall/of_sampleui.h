@@ -822,13 +822,13 @@ static int songfile_event(const vibe_event *e)
 static int sample_event(const vibe_event *e)
 {
   if (sb_songs) return songfile_event(e);
-  if (sb_imp) {                                          /* IMPORT: DATA walks, ENTER opens a folder or takes the WAV */
+  if (sb_imp) {                                          /* IMPORT: DATA walks, ENTER opens a folder or takes the WAV or the groove file */
     if (e->type == VIBE_EV_ENCODER) { if (e->id == VE_DATA) sb_select(wl(u_accel(e->value))); return 1; }
     if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
     if (e->id == VB_F2) { sb_go(""); return 1; }
     if (e->id != VB_ENTER && e->id != VB_DATA_PUSH && e->id != VB_F1) return e->id >= VB_F1 && e->id <= VB_F6;
     if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { sb_enter(); return 1; }
-    if (xi_is_song(sb_e[sb_sel].name)) { toast("IMPORT TAKES A WAV"); return 1; }
+    if (xi_is_song(sb_e[sb_sel].name)) { sb_enter(); return 1; }   /* (16 Dec) a groove file: loaded, as when it is dropped on the window */
     if (LD.state != LD_IDLE) return 1;
     { char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel); ld_start(p, THEN_IMPORT); }
     return 1;
@@ -918,7 +918,7 @@ static void draw_samples(void)
   } else sb_cat(buf, "SOURCES");
   while (vg_text_width(buf, VG_SMALL) > 250) { int n = (int)strlen(buf); for (int i = 0; i < n; i++) buf[i] = buf[i + 1]; buf[0] = '.'; }
   int pw = vg_text(buf, 90, 31, VG_SMALL, TEAL, VG_LEFT);
-  if (sb_imp) of_text_fit("A SAMPLE (.WAV) BECOMES A TRACK", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
+  if (sb_imp) of_text_fit("A .WAV (A TRACK) OR AN .OVERFALL (A GROOVE)", 468, 31, VG_SMALL, FAINT, VG_RIGHT, 468 - 90 - pw - 16);   /* (beside the path) */   /* (what IMPORT does – 26 Nov) */
   else {
     buf[0] = 0; sb_cat(buf, "MEM "); { char b[12]; sb_fmt1(b, sm_top * 2.0f / 1048576.0f); sb_cat(buf, b); } sb_cat(buf, " / 16 MB");
     vg_text(buf, 468, 31, VG_SMALL, DIM, VG_RIGHT);
@@ -953,7 +953,7 @@ static void draw_samples(void)
     of_text_fit(nm, 250, 52, VG_BOLD, FOAM, VG_LEFT, 224);
     vg_text("AN OVERFALL GROOVE FILE", 250, 74, VG_SMALL, TEAL, VG_LEFT);
     vg_text("PUSH: IMPORT IT", 360, 120, VG_MED, FOAM, VG_CENTER);
-    vg_text("THE GROOVE THAT PLAYS NOW GOES", 360, 146, VG_SMALL, DIM, VG_CENTER);
+    of_text_fit("YOUR GROOVE IS SAVED FIRST", 360, 146, VG_SMALL, DIM, VG_CENTER, 224);
   } else if (file) {
     char nm[40]; int n = 0;
     for (const char *p = sb_e[sb_sel].name; *p && n < 30; p++) nm[n++] = (char)(*p >= 'a' && *p <= 'z' ? *p - 32 : *p);
@@ -1004,8 +1004,8 @@ static void draw_samples(void)
     vg_text(sb_pv == 0 ? "OFF" : sb_pv == 1 ? "AS IT IS" : "IN TEMPO", 310, 194, VG_SMALL, TEAL, VG_LEFT);
   } else {
     vg_text(sb_path[0] ? "A FOLDER: PUSH OPENS IT" : "A SOURCE: PUSH OPENS IT", 360, 112, VG_SMALL, FAINT, VG_CENTER);
-    of_text_fit(sb_imp ? "PICK A SAMPLE (A .WAV FILE):" : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
-    if (sb_imp) vg_text("IT BECOMES A NEW TRACK", 360, 148, VG_SMALL, FAINT, VG_CENTER);
+    of_text_fit(sb_imp ? "A .WAV BECOMES A NEW TRACK," : "ONLY .WAV FILES ARE SHOWN", 360, 130, VG_SMALL, FAINT, VG_CENTER, 228);   /* (it ran off the screen) */
+    if (sb_imp) vg_text("AN .OVERFALL LOADS A GROOVE", 360, 148, VG_SMALL, FAINT, VG_CENTER);
   }
 
 keys:
