@@ -288,12 +288,25 @@ static int u_accel(float v)
   return d * m;
 }
 /* a knob turn on the tempo: whole BPM (a smooth wheel's fractions add up) */
+/* LINK (SDK 31, 16 Dec): what the user does here goes to the session too – PLAY, STOP, the tempo. The calls do nothing in
+ * the plugin and the browser. Only what is pressed or turned: never THE DEMO's or a groove's own tempo */
+static uint8_t ln_still;                                /* a knob's fraction of a step: no new tempo, nothing to ask */
+static float ln_bpm; static uint64_t ln_at;             /* the tempo asked for last, and when: the answer takes a moment */
+static int ln_on(void) { return vibe_transport()->has && (MS.clock_src == CK_AUTO || MS.clock_src == CK_MIDI || MS.clock_src == CK_LINK); }
+static void ln_play(int on) { if (ln_on()) vibe_transport_ask_play(on); }
+static void user_tempo(float bpm)
+{
+  cmd_send(C_TEMPO, 0, 0, 0, bpm);
+  if (!ln_still && ln_on()) { ln_bpm = bpm; ln_at = vibe_frames(); vibe_transport_ask_tempo(bpm); }
+  ln_still = 0;
+}
+static float ln_now(void) { return ln_bpm > 0.0f && vibe_frames() - ln_at < (uint64_t)(SR * 0.5f) && ln_on() ? ln_bpm : PUB.bpm; }
 static float bpm_step(float d)
 {
   static float acc;
   if ((acc > 0.0f && d < 0.0f) || (acc < 0.0f && d > 0.0f)) acc = 0.0f;   /* (turned back: start counting again) */
-  acc += d; int n = (int)acc; acc -= (float)n;
-  return vd_clamp((float)((int)(PUB.bpm + 0.5f) + n), 40.0f, 240.0f);
+  acc += d; int n = (int)acc; acc -= (float)n; ln_still = n == 0;
+  return vd_clamp((float)((int)(ln_now() + 0.5f) + n), 40.0f, 240.0f);
 }
 /* TOUCH (SDK 29, 30 Nov): what the last frame drew that a tap can take – a track on HOME, a row of a list, the page
    strip's < and > – kept while drawing; a tap (VIBE_EV_TOUCH DOWN) acts on it: picks it, or on the one picked does what
@@ -1062,7 +1075,7 @@ static void vibe_on_event_(const vibe_event *e)
     if (e->id == VB_STOP && (PUB.rec_state || CT.state == CT_COUNT || CT.state == CT_WAIT || CT.state == CT_REC)) {
       /* (14 Dec) STOP during a count-in or a recording: the click and the recording stop, and the band – a count-in is
          thrown away (nothing was played yet), a take running keeps what it has */
-      u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f);       /* (first: the take then ends now, not at a bar line) */
+      ln_play(0); u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f);   /* (first: the take then ends now, not at a bar line) */
       if (PUB.rec_state) cmd_send(C_REC, (uint8_t)(PUB.rec_layer < OF_LAYERS ? PUB.rec_layer : 0), RO_STOP, 0, 0.0f);
       if (CT.state == CT_COUNT || CT.state == CT_WAIT) cmd_send(C_CT_CANCEL, 0, 0, 0, 0.0f);
       else if (CT.state == CT_REC) cmd_send(C_CT_STOP, 0, 0, 0, 0.0f);
@@ -1073,11 +1086,14 @@ static void vibe_on_event_(const vibe_event *e)
       XM_REQ = 2;
       if (!u_playing && !PUB.playing) return;
     }
+    if ((a_host_led || a_host_lost) && !PUB.playing) u_playing = 0;   /* (the host or the session stopped it, not a key here) */
+    a_host_lost = 0;
     if (e->id == VB_STOP && PUB.playing) u_playing = 1;   /* (5 Dec) the band runs, whatever the view thought: STOP pauses it, not back to the top */
     if (e->id == VB_STOP && !u_playing) {               /* STOP when stopped: back to the top */
       cmd_send(C_PLAY, 0, 2, 0, 0.0f); toast("BACK TO THE START");
       return;
     }
+    ln_play(e->id != VB_STOP && !PUB.playing);           /* (the session's start and stop, by what sounds) */
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
     cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
     if (!u_playing) toast("PAUSED: PLAY GOES ON, STOP AGAIN: BACK TO THE START");
@@ -1173,7 +1189,7 @@ static void vibe_on_event_(const vibe_event *e)
   if (u_page == PG_SEQ && !u_song && sq_tab == 0 && e->type == VIBE_EV_BUTTON && e->id == VB_DATA_PUSH) {
     if (e->down) { vibe_event r = *e; r.id = VB_ENTER; seq_event(&r); } return; }
   if (u_page == PG_TRIM && e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B)) { /* (TRIM: the cut's own) */ }
-  else if (e->type == VIBE_EV_ENCODER && e->id == VE_A && u_shift) { cmd_send(C_TEMPO, 0, 0, 0, bpm_step(e->value)); return; }
+  else if (e->type == VIBE_EV_ENCODER && e->id == VE_A && u_shift) { user_tempo(bpm_step(e->value)); return; }
   else if (e->type == VIBE_EV_ENCODER && e->id == VE_B && u_shift) { cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + e->value * 0.01f, 0.0f, 1.0f)); return; }
   else if (e->type == VIBE_EV_ENCODER && e->id == VE_A) {   /* the track: the GROOVE on top, then the tracks */
     int list[OF_LAYERS], n = active_list(list), at = 0, d = e->value > 0 ? 1 : e->value < 0 ? -1 : 0;
@@ -1274,7 +1290,7 @@ static void vibe_on_event_(const vibe_event *e)
         int d = (int)(a + (a < 0 ? -0.5f : 0.5f)); home_knob_toast(d < 0 ? "PLACE L " : d > 0 ? "PLACE R " : "PLACE CENTRE", d < 0 ? -d : d, d ? "" : 0); }
       else if (e->id == VE_3) { PUB.rev[l] = vd_clamp(PUB.rev[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 0, 0, PUB.rev[l]); home_knob_toast("REVERB ", (int)(PUB.rev[l] * 100.0f + 0.5f), " %"); }
       else { PUB.dly[l] = vd_clamp(PUB.dly[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 1, 0, PUB.dly[l]); home_knob_toast("DELAY ", (int)(PUB.dly[l] * 100.0f + 0.5f), " %"); }
-    } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); cmd_send(C_TEMPO, 0, 0, 0, b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
+    } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); user_tempo(b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
     else if (u_song && e->id == VE_3) { float s = vd_clamp(PUB.swing + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, s); home_knob_toast("SWING ", (int)(s * 100.0f + 0.5f), " %"); }
     else if (u_song && e->id == VE_4) {
       float sum = 0.0f; int k = 0;

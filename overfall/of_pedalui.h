@@ -106,11 +106,11 @@ static void pedal_switch(int down)
       int n = pd_ntap < 4 ? pd_ntap : 4;
       uint64_t a = pd_taps[(pd_ntap - n) % 4], b = pd_taps[(pd_ntap - 1) % 4];
       float bpm = 60.0f * SR * (n - 1) / (float)(b - a);
-      cmd_send(C_TEMPO, 0, 0, 0, vd_clamp(bpm, 40.0f, 240.0f));
+      user_tempo((float)(int)(vd_clamp(bpm, 40.0f, 240.0f) + 0.5f));
     }
     toast("TAP");
     break; }
-  case PS_PLAY: u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); toast(u_playing ? "PEDAL: PLAY" : "PEDAL: PAUSED (AGAIN: PLAY GOES ON)"); break;
+  case PS_PLAY: ln_play(!PUB.playing); u_playing = !u_playing; cmd_send(C_PLAY, 0, u_playing, 0, 0.0f); toast(u_playing ? "PEDAL: PLAY" : "PEDAL: PAUSED (AGAIN: PLAY GOES ON)"); break;
   default: break;
   }
 }

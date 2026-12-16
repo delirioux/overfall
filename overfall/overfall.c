@@ -151,6 +151,7 @@ static float gx_gain(const of_layer *ly)
   return gx_state == 1 ? vd_sin(0.25f * (1.0f - p)) : vd_sin(0.25f * p);   /* (equal power, a quarter turn) */
 }
 static uint8_t a_started;               /* a step has fired since the last (re)start */
+static volatile uint8_t a_host_lost;    /* the host that led is gone (a Link session left, a clock unplugged): PLAY is ours again */
 static uint8_t a_host_led;              /* 1 once a host clock has played: from then on Overfall follows it */
 static float a_bend[OF_LAYERS], a_mod[OF_LAYERS], a_at[OF_LAYERS], a_vib;
 static float a_bend_now[OF_LAYERS];     /* the bend as heard: about 6 ms behind the wheel, landing exactly */
@@ -1790,10 +1791,12 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   /* tempo and position: who leads – the host (a DAW, a MIDI clock), CLK IN, or Overfall itself (the MIDI page) */
   const vibe_transport_info *tp = vibe_transport();
   int src = MS.clock_src;
-  int host = tp->has && tp->playing && tp->bpm > 0.0f && (src == CK_AUTO || src == CK_MIDI);
+  int host = tp->has && tp->playing && tp->bpm > 0.0f && (src == CK_AUTO || src == CK_MIDI || src == CK_LINK);
+  int ltempo = !host && src == CK_LINK && tp->has && tp->bpm > 0.0f;   /* (Live without Start Stop Sync shares its tempo only. Not on AUTO: a DAW that stands still looks the same) */
   int use_clk = !host && (src == CK_AUTO || src == CK_CLKIN) && clk_alive() && clk_bpm > 0.0f;
   if (src == CK_INTERNAL || src == CK_CLKIN) a_host_led = 0;
   if (host) a_host_led = 1;
+  else if (a_host_led && !tp->has) { a_host_led = 0; a_playing = 0; a_host_lost = 1; }   /* (stopped, as with its STOP) */
   float seg_p = pt_progress();                           /* SEGUE: how far into the pattern – its fades, its tempo's glide */
   if (pt_mode == PT_SONG && pt_cur >= 0 && (PT[pt_cur]._r & PT_GLIDE) && SG.n && a_playing) {
     float b0 = pt_glide_from, b1 = PT[SG.s[(sg_slot + 1) % SG.n].pat % PT_N].h.bpm;
@@ -1802,7 +1805,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
   if (gx_state == 1 && a_playing && gx_b0 >= 40.0f && gx_b1 >= 40.0f) S.h.bpm = gx_b0 + (gx_b1 - gx_b0) * gx_p();   /* XFADE: the tempo glides */
   if (gx_state == 2 && gx_p() >= 1.0f) { gx_state = 0; PUB.gx_state = 0; }   /* (in: done) */
   S.h.bpm = (float)(int)(S.h.bpm + 0.5f);                /* the band's tempo: whole BPM only (a file, a pattern, a glide) */
-  float bpm = host ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
+  float bpm = host || ltempo ? tp->bpm : use_clk ? clk_bpm : S.h.bpm;
   xp_block(frames);                                      /* EXPORT: the silence before it, then from the top */
   int running = use_clk ? (MC.start == CS_PLAY ? (a_playing && !clk_arm) : 1) : src == CK_CLKIN ? 0 : a_host_led ? host : a_playing;
   PUB.lead = (uint8_t)(host ? 1 : use_clk ? 2 : 0);

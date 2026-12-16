@@ -223,6 +223,7 @@ static int song_event(const vibe_event *e)
     if (PUB.pt_mode == PT_SONG) { cmd_send(C_PAT, 0, PO_STOP, 0, 0.0f); toast("THE CHAIN STOPPED: THIS PATTERN LOOPS"); return 1; }
     if (!n) { toast("TAP PADS IN ORDER (OR PUSH: PATTERNS' PICK): THAT IS THE CHAIN"); return 1; }
     cmd_send(C_PAT, 0, PO_SONG, (uint8_t)(u_slot < n ? u_slot : 0), 0.0f);
+    if (!PUB.playing) ln_play(1);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
     toast("THE CHAIN PLAYS"); return 1;
   case VB_F2: if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; } return 1;

@@ -329,6 +329,10 @@ The top track is the groove itself. Its pages:
 
 ## Connections (MENU › CONNECTIONS)
 
+- **Ableton Link** (on the VIBE FM, when its own settings have it on): Overfall plays with the session, and PLAY, STOP
+  and the tempo you turn or tap here go to everyone in it. Clock source AUTO does this. If the others share only their
+  tempo (Ableton Live does, until you switch on Start Stop Sync), set the clock source to LINK: Overfall then takes
+  that tempo over too.
 - **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (by channel, all tracks, or a few
   sounds on one keyboard), CV and gate.
 - **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.

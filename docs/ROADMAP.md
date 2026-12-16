@@ -150,7 +150,10 @@ The road to the VIBE Box Challenge entry (submissions close 27 December 2026, 23
   STUDIO (32-bit float), 24-bit or 16-bit (dithered); played once in real time from the top, more passes when there
   are more than 7 files (each pass the same song); into "VIBE FM/overfall/" on the media, a piece per frame
 - [x] IMPORT: a ".overfall" song back, picked in the sample browser or dropped onto the window (MENU > LOAD: IMPORT)
-- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN, MIDI clock out
+- [x] Ableton Link, leading (16 Dec; SDK 31): PLAY, STOP and the tempo go to the session – only what is pressed, turned or
+  tapped, never THE DEMO's or a groove's tempo. Clock source LINK: a session that shares only its tempo is followed
+  too. A session that left or a clock unplugged no longer leaves PLAY dead. Simulated; not yet on a VIBE
+- [x] MIDI, CLOCK & CV page (MENU): clock source AUTO / INTERNAL / MIDI-DAW / CLK IN / LINK, MIDI clock out
   with START / STOP, notes out per track on its own channel, knobs as CC, MIDI thru, notes in by channel or OMNI,
   one track on CV + GATE (1 V/oct) or GATE as a clock
 - [x] CLK IN page (MENU): the sync standards – 1, 2 (Korg volca, Pocket Operators), 4 (16th steps, Eurorack), 8, 12

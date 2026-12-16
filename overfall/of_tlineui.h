@@ -134,6 +134,7 @@ static int tline_event(const vibe_event *e)
     return 1; }
   case VB_F6:
     tl_locate(tl_cur, 0);
+    if (!PUB.playing) ln_play(1);
     if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 1, 0, 0.0f); }
     toast("THE SEQUENCE PLAYS FROM THE CURSOR");
     return 1;

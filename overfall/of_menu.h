@@ -135,7 +135,7 @@ static void menu_change(int i, float t)
     vibe_store_write("toast", &u_toast_s, 1); toast("A MESSAGE STAYS THIS LONG"); break; }
   case M_COMPOSER: { int v = (PUB.composer + d + CM_COUNT) % CM_COUNT; cmd_send(C_COMPOSER, 0, (uint8_t)v, 0, 0.0f); PUB.composer = (uint8_t)v;
     toast(v == CM_EVOLVES ? "THE COMPOSER EVOLVES THE GROOVE" : v == CM_SONG ? "THE SECTIONS ONLY: THE PARTS STAY" : v == CM_HOLDS ? "THE COMPOSER HOLDS: NOTHING CHANGES BY ITSELF" : "THE COMPOSER IS OFF: ONLY WHAT YOU PLAY, AND A WRITE YOU ASK FOR"); break; }
-  case M_TEMPO: cmd_send(C_TEMPO, 0, 0, 0, bpm_step(d)); break;
+  case M_TEMPO: user_tempo(bpm_step(d)); break;
   case M_SWING: cmd_send(C_SWING, 0, 0, 0, vd_clamp(PUB.swing + d * 0.01f, 0.0f, 1.0f)); break;
   default: break;
   }
