@@ -13,3 +13,4 @@ It can be played again in any version – slower, shorter, with other moves – 
   about 3 GB of room.
 
 `../hard/` is the same for "How hard can it go?": 180 BPM, F# Phrygian, black and red (`take.py`, then `film.py`; no seeds).
+`../scifi/` is "A long way from home": 60 BPM, D minor, out in space (`take.py`, then `film.py`; no seeds; also needs gcc).
