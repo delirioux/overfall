@@ -22,12 +22,20 @@ https://github.com/user-attachments/assets/214e9f44-7462-441f-acf4-d85fa08d417d
 
 **From an empty groove to this** (4:53, with sound)
 
-[![From an empty groove to this: five tracks playing](docs/img/from-empty.jpg)](docs/video/overfall-from-empty.mp4)
+https://github.com/user-attachments/assets/12129985-8956-4113-8f05-0a1591a9c5a3
 
 One take, no cuts, every sound made by Overfall: from an empty groove to a synthwave band of five – drums, bass, chords, an
 arpeggio and a lead – with the keys to press on the screen at every step, so you can follow along. On the way: picking
 sounds, filter sweeps, chorus, delay and drive pedals and the trance gate. Then live: fills, drops, stutters, a sweep, the
 build-up and the drop. The groove itself is [in songs/](songs/OVERFALL_FROM_EMPTY.overfall), to load and play with.
+
+**How hard can it go?** (1:59, with sound – mind your volume)
+
+https://github.com/user-attachments/assets/a94d1912-5fc8-403e-a0ae-85c4b4d8e6c4
+
+The dark side of the same box: 180 BPM in F# Phrygian, one take, no cuts. A techno kick driven through a fuzz until it is a
+wall, a growling bass with a screaming filter, gated saw stabs and a hard sync lead, then a build-up and no mercy: stutters,
+drops and a dead stop. With the keys to press on the screen here too. (The picture shakes and tears, without strobing.)
 
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
