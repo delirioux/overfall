@@ -37,6 +37,14 @@ The dark side of the same box: 180 BPM in F# Phrygian, one take, no cuts. A tech
 wall, a growling bass with a screaming filter, gated saw stabs and a hard sync lead, then a build-up and no mercy: stutters,
 drops and a dead stop. With the keys to press on the screen here too. (The picture shakes and tears, without strobing.)
 
+**A long way from home** (3:48, with sound – best in the dark)
+
+https://github.com/user-attachments/assets/967235c8-3577-47ce-bd10-5b2eb4dd3ba5
+
+And the quiet side: science fiction at 60 BPM in D minor, one take, no cuts, eleven tracks. A cold drone and a sub bass, dark
+glass pads, slow brass with the filter opening up, worn tape strings, far-off signals, an organ and a lonely gliding lead, then
+rain, thunder and bells, until the master lets it all go. Behind it a flight past planets, nebulae, a galaxy and a black hole.
+
 An overfall is the rough water where two currents run into each other. In Overfall the two currents are a band the
 machine generates and you: on the keys and pads, and through the audio input – sing or play a part and it becomes notes,
 an audio track you can reshape, or the seed the band builds on. The design is in
