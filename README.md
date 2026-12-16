@@ -39,7 +39,7 @@ drops and a dead stop. With the keys to press on the screen here too. (The pictu
 
 **A long way from home** (3:48, with sound – best in the dark)
 
-https://github.com/user-attachments/assets/967235c8-3577-47ce-bd10-5b2eb4dd3ba5
+https://github.com/user-attachments/assets/c3c7a41d-4800-4fe3-b9ec-ad4a3cf11361
 
 And the quiet side: science fiction at 60 BPM in D minor, one take, no cuts, eleven tracks. A cold drone and a sub bass, dark
 glass pads, slow brass with the filter opening up, worn tape strings, far-off signals, an organ and a lonely gliding lead, then

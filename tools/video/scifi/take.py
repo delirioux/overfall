@@ -6,7 +6,7 @@
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'empty')); from kit import *
 BPM=60; BAR=240/BPM; CAP=[]
 def cap(s,title,what): CAP.append((round(s.t,3),0,title,what))
-VV=dict(dro=20,sub=2,pad=14,bra=-16,bo=40,stri=-4,arp=-8,org=-14,lead=-15,rain=10,thu=26,bell=-28)
+VV=dict(dro=20,sub=2,pad=14,bra=-16,bo=40,stri=-4,arp=-8,org=-30,lead=-15,rain=10,thu=26,bell=-28)
 def build(V):
     CAP.clear(); s=S(); P=[0]; X=s.x; s.ent=[]
     def bar(n):
