@@ -113,7 +113,8 @@ def land(i,t):
         v=70+150*s*(0.5+0.5*math.sin(t*2+s*40)); im[y,x]+=v*(.35+.13*n)
     out=im
     R=int(112+10*n+18*drop+7*k*(n>0)); a=min(1,(.08+.17*n))*live
-    sun=cv2.resize(SUN[70:442,70:442],(2*R,2*R),interpolation=cv2.INTER_AREA).astype(np.float32); cx,cy=W//4,HZ//2-int(10+23*n+16*drop)
+    fin=ease((t-DROP)/1.0)*(1-ease((t-TP(118.6))/1.5)); R=int(R*(1-fin)+(62+5*k)*fin)   # (from the drop: small, whole, above the device)
+    sun=cv2.resize(SUN[70:442,70:442],(2*R,2*R),interpolation=cv2.INTER_AREA).astype(np.float32); cx,cy=W//4,int((HZ//2-int(10+23*n+16*drop))*(1-fin)+72*fin)
     sy0=max(0,cy-R); cut=min(HZ//2,cy+R)-(cy-R); yo=sy0-(cy-R)
     q=sun[yo:cut]; mm=np.zeros((2*R,2*R),np.float32); cv2.circle(mm,(R,R),R-2,1.,-1,cv2.LINE_AA); mm=mm[yo:cut,:,None]*a
     roi=out[sy0:sy0+q.shape[0],cx-R:cx+R]; roi[:]=roi*(1-mm)+q*mm*(.75+.3*k+.25*drop)
@@ -146,13 +147,13 @@ def zoom(b0,b1,sc=1.0):
     key(b0-.3,.84,.5,.5,-2,2); key(b0+.9,sc,.39,.5,1.5,.5); key((b0+b1)/2,sc+.02,.40,.5,-1.5,.5); key(b1-.4,sc,.39,.5,1,.5); key(b1+.7,.85,.5,.5,2,2)
 zoom(1.6,8.8); zoom(17.8,24.4); zoom(33.7,47.4); zoom(55.8,67); zoom(76.1,81.4)
 key(83,.88,.5,.5,0,1); key(87.5,.9,.5,.5,-3,2); key(91,.9,.5,.5,3,2); key(95,.93,.54,.5,0,0); key(97,.88,.5,.5,-2,2); key(100,.86,.5,.5,0,2); key(103.6,1.0,.54,.5,0,0)
-key(104,.80,.5,.5,0,0); key(104.5,.70,.5,.5,-8,9); key(108,.73,.5,.5,10,8); key(112,.75,.5,.5,-8,7); key(113.2,.86,.5,.5,0,2); key(119,.86,.5,.5,0,2); key(120,.84,.5,.5,0,5); key(123,.6,.5,.62,0,30)
+key(104,.80,.5,.5,0,0); key(104.5,.68,.5,.5,-8,9); key(108,.70,.5,.5,10,8); key(112,.70,.5,.5,-8,7); key(113.2,.69,.5,.5,0,2); key(118.4,.69,.5,.5,0,2); key(119.4,.86,.5,.5,0,2); key(120,.84,.5,.5,0,5); key(123,.6,.5,.62,0,30)
 def cam(t):
     for a,b in zip(K,K[1:]):
         if t<=b[0]: q=ease((t-a[0])/max(b[0]-a[0],1e-6)); return [a[j]+(b[j]-a[j])*q for j in range(1,6)]
     return list(K[-1][1:])
 def place(out,dev,t,i):
-    sc,lx,ly,yaw,pit=cam(t); kk=float(KICK[min(i,len(KICK)-1)]); dy=72*ease((t-DROP)/1.2)*(1-ease((t-TP(118.6))/1.5)); sc*=1+(.010 if t>DROP and t<STOPT else .004)*kk
+    sc,lx,ly,yaw,pit=cam(t); kk=float(KICK[min(i,len(KICK)-1)]); dy=130*ease((t-DROP)/1.2)*(1-ease((t-TP(118.6))/1.5)); sc*=1+(.010 if t>DROP and t<STOPT else .004)*kk
     st=[j for j in held(t) if j>=12]
     if st: sc*=1+.022*(1-((t-P0)/BAR*4*2**(st[0]-12))%1)
     if abs(t-DROP-.15)<.25: sc*=1+.03*(1-abs(t-DROP-.15)/.25)
