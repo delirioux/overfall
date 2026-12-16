@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "1.2.0"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "1.2.1"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
