@@ -169,8 +169,8 @@ def land(i,t):
         x,y,R=mv(b,(9,2500,120,150),(17,1560,235,205),(24.5,700,-620,330)); sun=(-.62,.30,.60)
         planet(buf,0,x,y,R,t*.012,-.42,.30,sun,1,1.75); mx,my=x-R*3.1+(b-9)*14,y+R*1.35; planet(buf,1,mx,my,R*.13,3+t*.01,0,.2,sun,0,1.3)
     # the storm world, seen from close by
-    if 29.6<b<39:
-        py,R=mv(b,(29.6,2260,1060),(33.5,1330,1060),(39,2250,1300)); F=[]
+    if 29<b<40.5:
+        py,R=mv(b,(29,2480,1060),(33.5,1330,1060),(40.5,2960,1300)); F=[]
         for a,x,y,s in FLASH:
             d=t-a
             if 0<d<2.6: z=math.sqrt(max(0,1-x*x-y*y)); F.append((x,y,z,s,.55*ease(d/.22)*math.exp(-d/.75)))
