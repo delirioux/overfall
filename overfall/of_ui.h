@@ -800,7 +800,15 @@ static void generate(void)
   cmd_send(C_WRITE, (uint8_t)l, 255, 0, (float)(wr_busy | (wr_oct + 2) << 4));   /* (all bars, its own notes replaced) */
   /* 26 Nov: in a chain the band stays in it – the new part is this part's (it sticks when the chain moves on); it left
      the chain before, and the part it was in looped for ever */
-  toast(PUB.pt_mode == PT_SONG ? "GENERATED: A NEW PART, IN THIS PART OF THE CHAIN" : "GENERATED: A NEW PART");
+  toast(PUB.pt_mode == PT_SONG ? "GENERATED: A NEW PART, IN THIS PART OF THE CHAIN" : "GENERATED: A NEW PART - SHIFT + F4: HOW");
+}
+/* SHIFT + F4: the picked track's GENERATE page, on ALL BARS as F4 writes */
+static void gen_page(void)
+{
+  int l = u_sel;
+  if (u_song) { toast("PICK A TRACK FIRST (DATA)"); return; }
+  if (!PUB.role[l] || PUB.role[l] >= R_TAKE) { toast("A TAKE OR AN INPUT: NOTHING TO GENERATE"); return; }
+  u_page = PG_SEQ; sq_tab = 1; wr_all = 1; loop_hint();
 }
 
 /* SAVE (2 Dec, F2 with GROOVE picked): the band as it is into a pad – tap it (the pads show the taken ones in their
@@ -1307,7 +1315,9 @@ static void vibe_on_event_(const vibe_event *e)
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
     case VB_F3: u_page = PG_PERF; break;                 /* LIVE: fills, builds, drops, fades (its page gives the pads its map; the mode stays) */
-    case VB_F4: generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
+    case VB_F4:
+      if (u_shift) { gen_page(); break; }                  /* SHIFT + F4 (18 Dec): how it is written – the GENERATE page, 17 pages along before */
+      generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
     case VB_F5:                                          /* EVOLVE: the band keeps varying as it plays – or stays as it is */
       if (u_shift) { u_page = PG_MENU; m_sec = -1; break; }   /* SHIFT + F5: the MENU (the Box has no MENU key) */
       if (PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE) { cmd_send(C_COMPOSER, 0, CM_HOLDS, 0, 0.0f); PUB.composer = CM_HOLDS; toast("EVOLVE OFF: THE BAND STAYS AS IT IS"); }
@@ -1833,7 +1843,7 @@ static void draw_meters_at(int x0, int y0)
 static void draw_softkeys(void)
 {
   const char *F[6] = { "ADD", u_song ? "SAVE" : ed_ok(u_sel) ? "EDIT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
-  static const char *const FS[6] = { "NEW", 0, 0, 0, "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
+  static const char *const FS[6] = { "NEW", 0, 0, "HOW", "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
     int x = i * 80, sh = u_shift && FS[i], lit = i == 4 && evo && !sh;

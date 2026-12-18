@@ -162,6 +162,7 @@ static const of_sty STY[ST_COUNT] = {
     { { R_CHORDS, "CS BRASS", 0 }, { R_LEAD, "SOFT LEAD", 0 }, { R_PAD, "DARK PAD GLASS", 0 }, { R_PLUCK, "SYNTHWAVE ARP", 0 },
       { R_TEXTURE, "COLD DRONE GLASS", 0 }, { R_BASS, "PURE SUB", 0 }, { R_TEXTURE, "RAIN", 0 } } },
 };
+static float sty_feel(int f) { const of_sty *t = &STY[S.style % ST_COUNT]; return f == F_ENERGY ? t->energy : t->density; }   /* what the style asks (bass_more) */
 
 /* ---- the audio flow: a session from TPL -------------------------------------------------------------------------- */
 static void comp_tmpl(uint32_t seed)

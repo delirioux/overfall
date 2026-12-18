@@ -804,6 +804,28 @@ static void bass_808(of_step *b, int bar, int W, int root, int vel, float cx, ui
     step_set(&b[s], nt, i ? vel - 6 : vel, fr_len(next - s));
   }
 }
+/* (18 Dec) SUSTAIN with ENERGY or BUSY (DENSITY) turned up: more notes, each held to the next – 0 as it is, 1 to 3 busier.
+   Measured from what the style itself asks (sty_feel, of_style.h), so a style's own bass stays as it was. */
+static float sty_feel(int f);
+static int bass_more(const of_layer *ly)
+{
+  float a = 0.0f;
+  for (int k = 0; k < 2; k++) {
+    int f = k ? F_DENSITY : F_ENERGY;
+    float lo = sty_feel(f); if (lo < 0.5f) lo = 0.5f;
+    lo += 0.15f; if (lo > 0.95f) lo = 0.95f;               /* (a new track's own spread is +-0.1) */
+    float x = (ly->feel[f] - lo) / (1.0f - lo); if (x > a) a = x;
+  }
+  return a <= 0.0f ? 0 : a < 0.34f ? 1 : a < 0.67f ? 2 : 3;
+}
+static int fr_len(int steps);
+static void bass_held(of_step *b, const uint8_t *at, int n, int W, int root, int fifth, int vel, uint32_t *r)
+{
+  for (int i = 0; i < n; i++) {
+    int nx = i + 1 < n ? at[i + 1] : W, o = i ? of_ri(r, 4) : 3;   /* the root; now and then the fifth or the octave */
+    step_set(&b[at[i]], o == 0 ? fifth : o == 1 ? root + 12 : root, i ? vel - 10 : vel - 5, fr_len(nx - at[i]));
+  }
+}
 static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
 {
   float e = ly->feel[F_ENERGY], cx = ly->feel[F_COMPLEX];
@@ -820,7 +842,12 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     step_set(&b[6], fifth, vel, 22); step_set(&b[12], root, vel - 5, 16);
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, 6);
     break;
-  case BS_SUSTAIN: step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14); break;
+  case BS_SUSTAIN: {
+    static const uint8_t AT[3][6] = { { 0, 8 }, { 0, 4, 8, 12 }, { 0, 3, 6, 8, 11, 14 } };
+    int m = bass_more(ly);
+    if (m) { bass_held(b, AT[m - 1], m * 2, 16, root, fifth, vel, r); break; }
+    step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14);
+    break; }
   case BS_OOMPAH:                                          /* the tuba: the root on one, the fifth on three, a pickup on four */
     step_set(&b[0], root, vel, 6); step_set(&b[8], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, 6);
     if (of_rf(r) < cx * 0.6f) step_set(&b[12], root + 12 > 52 ? root : root + 12, vel - 18, 3);
@@ -1427,7 +1454,16 @@ static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     step_set(&b[f->at[nb - 1]], root, vel - 5, fr_len(W - f->at[nb - 1]));
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, fr_len(P));
     return; }
-  case BS_SUSTAIN: step_set(&b[0], root, vel - 5, fr_len(W)); if (nb > 2 && of_rf(r) < cx * 0.4f) step_set(&b[f->at[nb - 1]], fifth, vel - 15, fr_len(W - f->at[nb - 1])); return;
+  case BS_SUSTAIN: {
+    int m = bass_more(ly);
+    if (m) {                                              /* (18 Dec) the middle beat too, every beat, every pulse */
+      uint8_t at[32]; int k = 0;
+      if (m == 1) { at[k++] = 0; if (nb > 1) at[k++] = f->at[nb / 2]; }
+      else if (m == 2) for (int i = 0; i < nb && k < 32; i++) at[k++] = f->at[i];
+      else for (int s = 0; s < W && k < 32; s += P) at[k++] = (uint8_t)s;
+      bass_held(b, at, k, W, root, fifth, vel, r); return;
+    }
+    step_set(&b[0], root, vel - 5, fr_len(W)); if (nb > 2 && of_rf(r) < cx * 0.4f) step_set(&b[f->at[nb - 1]], fifth, vel - 15, fr_len(W - f->at[nb - 1])); return; }
   case BS_OOMPAH:                                         /* the tuba: the root on one, the fifth on each group's start, a pickup */
     step_set(&b[0], root, vel, fr_len(P * 2));
     for (int i = 1; i < nb; i++) if (f->acc[i] == 1 || (nb == 4 && i == 2)) step_set(&b[f->at[i]], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, fr_len(P * 2));

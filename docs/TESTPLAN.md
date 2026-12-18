@@ -145,6 +145,8 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] SLICES page: a pad picks a slice; SENSITIVITY and CUT cut again; PITCH, LEVEL, REVERSE on one slice; CHOKE; CHOP on the keys; GENERATE chops anew, UNDO back
 - [ ] STEP BY STEP: TIME SIG, BARS, CHORDS (TRIADS .. 13THS), LOCK, NEW on F1 – the names as on the pages after
 - [ ] GENERATE page: knob 4 BEAT on drums, BASS LINE on a bass, then F1: written so; no HEIGHT on drums
+- [ ] SHIFT + F4 on HOME (18 Dec): the GENERATE page of the picked track, ALL BARS; a Sci-Fi bass (SUSTAIN): ENERGY or BUSY at 100 % writes six notes a bar, as it comes one or two
+- [ ] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable
