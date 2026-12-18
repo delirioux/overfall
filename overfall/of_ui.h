@@ -987,11 +987,14 @@ static void kb_oct_button(const vibe_event *e)
   else if (e->id == VB_OCT_UP && kb_low) { kb_low--; vibe_keys_octave(0); }   /* (the host went up to 1: back to 0) */
   kb_prev = (uint8_t)vibe_keys_octave_get();
 }
+#include "of_nav.h"
 void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was heard as it was touched – REC puts a note there) */
 {
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
   kb_oct_button(e);
+  if (u_page == PG_MAIN) nav_n = nav_walk = 0;           /* (RETURN held, or a page that closed itself) */
+  nav_place was = nav_here(); int kept = nav_keeps(&was); unsigned nt = nav_turn;   /* (where this event finds you: RETURN's way back) */
   if (e->type == VIBE_EV_NOTE && e->midi[1] == VIBE_NOTE_KEYS && e->id < 128 && (kb_low || kb_off[e->id])) {
     vibe_event n = *e;
     if (e->down) kb_off[e->id] = (uint8_t)(12 * kb_low);
@@ -1000,6 +1003,7 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
     n.id = (uint8_t)(t < 0 ? 0 : t);
     vibe_on_event_(&n);
   } else vibe_on_event_(e);
+  if (nt == nav_turn) nav_event(e, &was, kept);
   cmd_heard = h0; cmd_hk = k0;                           /* (an event made inside another keeps the outer one's) */
 }
 static void vibe_on_event_(const vibe_event *e)

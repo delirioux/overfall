@@ -10,7 +10,8 @@ controls, the SCOPES, the mixer and the MENU. DATA picks a track; a DATA push op
 pages. On a track's pages, turning DATA and a DATA push go page by page (a push after the last page: HOME; ◀ ▶ too);
 what a page switches itself – an LFO or ARP on (F1 / F2), a SEQ step, a sample played – is a DATA push or the F key
 named on the screen (ENTER too). Holding DATA pushed 0.6 s: FOCUS, DATA walks every control on the screen. On every page the four knobs under the screen turn the four values above them, and
-F1 to F6 do what is written above them. RETURN goes back.
+F1 to F6 do what is written above them. RETURN goes back to the page you came from, and from the first one to the tracks
+(pages turned with DATA are one step: back to where you began turning); HOME, or RETURN held, goes to the tracks at once.
 
 ## Ways to use it
 
