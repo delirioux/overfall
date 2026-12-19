@@ -287,6 +287,31 @@ static void kv_text(const char *v, int x, uint32_t c)
     of_text_fit(a + cut + 1, x, 268, VG_SMALL, c, VG_LEFT, 108);
   }
 }
+/* METRONOME, BEFORE PLAY (19 Dec): PLAY from a standstill, with its clicks or without. A DAW, Link or a clock leads: never counted.
+ * PLAY held half a second: this once the other way; REC held: the same about its count-in */
+static uint64_t u_play_at, u_rec_at; static uint8_t u_play_cnt;
+static int ln_on(void);                                  /* (below) */
+static int me_can(void) { return !PUB.playing && !a_host_led && !ln_on() && !clk_alive(); }
+static void play_start(void)
+{
+  int b = ME.pre && me_can() ? ME.pre : 0;
+  u_play_cnt = (uint8_t)b;
+  cmd_send(C_PLAY, 0, b ? 4 : 1, (uint8_t)b, 0.0f);
+  if (b) toast(b == 2 ? "COUNT-IN: 2 BARS (HOLD PLAY: AT ONCE)" : "COUNT-IN: 1 BAR (HOLD PLAY: AT ONCE)");
+}
+static void me_held(void)                                  /* each frame */
+{
+  uint64_t now = vibe_frames(), half = (uint64_t)(SR * 0.5f);
+  if (u_play_at && now - u_play_at > half) {
+    u_play_at = 0;
+    if (u_playing && u_play_cnt) { cmd_send(C_PLAY, 0, 5, 0, 0.0f); toast("NO COUNT-IN, THIS ONCE"); }
+    else if (u_playing && !a_host_led && !ln_on() && !clk_alive()) { cmd_send(C_PLAY, 0, 6, 1, 0.0f); toast("COUNT-IN, THIS ONCE"); }
+  }
+  if (u_rec_at && now - u_rec_at > half) {
+    u_rec_at = 0;
+    if (PUB.rec_state) { cmd_send(C_REC, PUB.rec_layer, RO_START, 1, 0.0f); toast(RCS.count ? "REC: NO COUNT-IN, THIS ONCE" : "REC: COUNT-IN, THIS ONCE"); }
+  }
+}
 static int page_main(void) { u_page = PG_MAIN; return 1; }
 static void cue_toggle(void);
 /* the wheel, faster on long lists: turned quickly in one direction, a detent goes further */
@@ -1197,6 +1222,8 @@ static void vibe_on_event_in(const vibe_event *e)
   if (u_page == PG_SLICE && e->type != VIBE_EV_NOTE && slice_event(e)) return;   /* SLICES (2 Dec) */   /* TRIM: A and B are the cut */
   if (u_page == PG_NAME && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && name_event(e)) return;   /* NAME: the keyboard has every button */
   /* the global buttons: the same on every page and over the scopes and the mixer */
+  if (e->type == VIBE_EV_BUTTON && !e->down && e->id == VB_PLAY) u_play_at = 0;
+  if (e->type == VIBE_EV_BUTTON && !e->down && e->id == VB_REC) u_rec_at = 0;
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) u_ret_down = e->down ? vibe_frames() | 1u : 0;   /* (held: go_home) */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_PLAY && u_shift) {   /* SHIFT + PLAY: LOOP this section / pattern */
     int on = !PUB.sec_loop;
@@ -1234,7 +1261,7 @@ static void vibe_on_event_in(const vibe_event *e)
     }
     ln_play(e->id != VB_STOP && !PUB.playing);           /* (the session's start and stop, by what sounds) */
     if (e->id == VB_STOP) u_playing = 0; else u_playing = !u_playing;
-    cmd_send(C_PLAY, 0, u_playing, 0, 0.0f);
+    if (u_playing) { play_start(); u_play_at = vibe_frames() | 1u; } else cmd_send(C_PLAY, 0, 0, 0, 0.0f);
     if (!u_playing) toast("PAUSED: PLAY GOES ON, STOP AGAIN: BACK TO THE START");
     /* (26 Nov: the pads no longer turn to MUTE when the band runs – the GROOVE picked mixes, a lane picked plays it) */
     return;
@@ -1247,10 +1274,10 @@ static void vibe_on_event_in(const vibe_event *e)
        its sample. Elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
     else if (PUB.rec_state) sq_rec_toggle();
     else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
-    else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
+    else if (u_on_layer_page() || u_page == PG_SEQ) { sq_rec_toggle(); u_rec_at = vibe_frames() | 1u; }
     /* (19 Dec) HOME: the track picked, as on its pages; a sample track only while it is empty – a press here never takes a sample away */
     else if (u_page == PG_MAIN && !u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel]) {
-      if (!spg_lane(u_sel)) sq_rec_toggle();
+      if (!spg_lane(u_sel)) { sq_rec_toggle(); u_rec_at = vibe_frames() | 1u; }
       else if (smp_silent(PUB.smp[u_sel])) lane_rec(u_sel);
       else toast("IT HAS A SAMPLE: A NEW ONE ON ITS PAGE (DATA PUSH), REC");
     }
@@ -2120,8 +2147,9 @@ static void draw_frame(void)
   sampling_work();
   pt_ui_work();
   sq_work();
+  me_held();
   if (u_ret_down && vibe_frames() - u_ret_down > (uint64_t)(SR * 0.6f)) { u_ret_down = 0; go_home(); }   /* RETURN held */
-  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); us_load_file(); pbk_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
+  { static int in_init; if (!in_init) { inputs_load(); inputs_apply(); sp_room_load(); hs_load(); rcs_load(); { of_metro c; if (vibe_store_read("metro", &c, sizeof c) == (int)sizeof c) { ME.pre = c.pre % 3; ME.run = c.run % 3; ME.vol = c.vol < 10 ? 10 : c.vol > 200 ? 200 : c.vol; me_gain(); } } us_load_file(); pbk_load(); { uint8_t v = 1; if (vibe_store_read("cue", &v, 1) == 1) u_cue_en = v & 1; } in_init = 1; } }
   if (u_playing && u_toast == U_PLAY_HINT) u_toast = 0;
   if (u_page != PG_LIVE) u_pick = -1;                   /* (ADD's chooser belongs to its board) */
   if (u_page != PG_MENU) m_edit = 0;   /* the band plays: the hint has done its work */

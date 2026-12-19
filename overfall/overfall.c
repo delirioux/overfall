@@ -134,6 +134,7 @@ static void free_hold(void)
   if (!S.free) return;
   for (int k = 0; k < OF_MAXBARS; k++) { S.h.prog[k] = 0; S.hx[k] = 0; S.hq[k] = 0; }
 }
+static int a_cn; static double a_pos0; static int a_next0; static uint8_t a_paused0;   /* BEFORE PLAY (a_cin 100): sixteenths still to count; where PLAY began, for PLAY held */
 static int a_cin; static double a_cin_s;  /* THE DEMO's count-in (27 Nov): 5..2 the clicks to come, 1 the beat before the band; samples to the next */
 /* XFADE (27 Nov): into a loaded groove, as a band changes songs. OUT: from the next bar line, over gx_bars, everything but
  * the drums, the percussion and the bass fades out and the tempo glides to the next groove's; on the bar line after, the
@@ -325,9 +326,17 @@ static void rc_stop(void)
   rc_publish();
 }
 
-static void rc_start(int li)
+static uint8_t rc_began;                        /* REC started the band */
+static void rc_start(int li, int flip)                 /* flip: REC held – the other way about the count-in, from its beginning */
 {
   of_layer *ly = &S.L[li];
+  if (flip) {
+    if (rc_layer != li || rc_state == RQ_OFF) return;
+    if (rc_undo_ok) { memcpy(ly->part, rc_undo, sizeof rc_undo); ly->bars = rc_undo_bars; }   /* (as it was before: CLEAN had emptied it) */
+    rc_stop();
+    if (rc_began) { a_playing = 0; all_off(); pend_n = 0; midi_all_off(); }
+  }
+  int bars_in = flip ? !RCS.count : RCS.count;
   if (!ly->role || ly->role == R_INPUT || (ly->role == R_AUDIO && ly->byhand != 2)) return;   /* (a sample lane ON STEPS: its keys) */
   int have = layer_bars(ly), want = RCS.len ? RCS.len : have;
   if (want != 1 && want != 2 && want != 4 && want != 8 && want != 16) want = have;
@@ -343,10 +352,27 @@ static void rc_start(int li)
   rc_snapshot();
   int started = 0;
   if (!a_host_led && !a_playing) { a_playing = 1; a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); VIBE_RELEASE(); PUB.rec_startband = (uint8_t)(PUB.rec_startband + 1); started = 1; }
-  rc_count = (uint8_t)(RCS.count && started ? RCS.count + 1 : RCS.count);   /* (3 Dec: the band's own first bar line is not the count-in's end) */
+  if (!flip) rc_began = (uint8_t)started;
+  if (started) a_cin = 0;
+  rc_count = (uint8_t)(bars_in && started ? bars_in + 1 : bars_in);   /* (3 Dec: the band's own first bar line is not the count-in's end) */
   rc_state = rc_count ? RQ_COUNT : RQ_REC;
   if (rc_state == RQ_REC && RCS.mode == RM_CLEAN) rc_clear_part(ly, rc_bars);
   rc_publish();
+}
+
+/* METRONOME, WHILE IT RUNS: a click on this beat? REC: while notes are recorded, unless a drum track (another one) gives the beat.
+ * A sample or a take has its own CLICK (a mic would hear this one) */
+static int met_on(int any_solo)
+{
+  if (ME.run == MR_OFF || CT.state == CT_COUNT || CT.state == CT_REC) return 0;
+  if (ME.run == MR_ALWAYS) return 1;
+  if (rc_state != RQ_REC) return 0;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    const of_layer *l = &S.L[i];
+    if (l->role != R_DRUMS || i == rc_layer || l->mute || (any_solo && !l->solo) || !((PUB.arr >> R_DRUMS) & 1)) continue;
+    for (int s = 0; s < OF_STEPS * OF_MAXBARS; s++) if (l->part[s].n) return 0;
+  }
+  return 1;
 }
 
 /* a bar line (the pattern's bar): the count-in runs out, a pass ends */
@@ -1295,8 +1321,14 @@ static void apply_cmd_(const of_cmdmsg *m)
       pt_publish();
     } else if (m->a == 3) {                              /* (3: four clicks, then from the top – THE DEMO) */
       if (!a_playing) { a_cin = 5; a_cin_s = 0.0; }
+    } else if (m->a == 4 || m->a == 6) {                 /* (4: b bars of clicks, then as PLAY; 6: PLAY held – it runs already: back to where it began, then the same) */
+      if (m->a == 6 && a_playing) { a_playing = 0; all_off(); pend_n = 0; midi_all_off(); a_pos = a_pos0; a_next = a_next0; a_paused = a_paused0; }
+      if (!a_playing) { a_cin = 100; a_cin_s = 0.0; a_cn = (m->b == 2 ? 2 : 1) * g_bl; clk_arm = 0; }
+    } else if (m->a == 5) {                              /* (5: PLAY held during the clicks: at once) */
+      if (a_cin == 100) a_cn = 0, a_cin_s = 0.0;
     } else {
       int was = a_playing;
+      if (m->a && !was) { a_cin = 0; a_paused0 = a_paused; a_pos0 = a_paused ? a_pos : 0.0; a_next0 = a_paused ? a_next : 0; }
       a_playing = m->a;
       if (!a_playing) a_cin = 0;                           /* (14 Dec: STOP during THE DEMO's four clicks stops them – the band no longer comes in after) */
       if (!a_playing) { all_off(); pend_n = 0; midi_all_off(); clk_arm = 0; if (was) a_paused = 1; }
@@ -1364,7 +1396,7 @@ static void apply_cmd_(const of_cmdmsg *m)
     publish_session(); publish_bar(0);
     break; }
   case C_REC:                                            /* REC on the SEQ page: a = RO_*, the layer */
-    if (m->a == RO_START) rc_start(li);
+    if (m->a == RO_START) rc_start(li, m->b);
     else if (m->a == RO_STOP) rc_stop();
     else if (m->a == RO_UNDO && rc_undo_ok && (rc_layer == li || rc_layer < 0)) { memcpy(ly->part, rc_undo, sizeof rc_undo); ly->bars = rc_undo_bars; rc_undo_ok = 0; memset(rc_new, 0, sizeof rc_new); rc_publish(); }
     else if (m->a == RO_CLEAR && ly->role && ly->role != R_INPUT && ly->role != R_AUDIO) { if (rc_layer != li) { int keep = rc_layer; rc_layer = (int8_t)li; rc_snapshot(); rc_layer = (int8_t)keep; } rc_clear_part(ly, layer_bars(ly)); rc_publish(); }
@@ -1846,7 +1878,20 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     int m = frames - s0 < OF_SUB ? frames - s0 : OF_SUB;
 
     if (gx_go) { gx_swap(); running = a_playing; }      /* XFADE: the new groove from here, bar 1 */
-    if (a_cin && !a_playing) {                            /* the count-in: a click a beat (a_cin 5..2), a beat after the 4th the band from the top */
+    if (a_cin == 100 && !a_playing) {                     /* BEFORE PLAY: the bar's own beats, then on from the pause, or from the top */
+      a_cin_s -= m;
+      while (a_cin == 100 && a_cin_s <= 0.0) {
+        if (a_cn <= 0) {
+          a_cin = 0; a_playing = 1; running = 1;
+          if (a_paused) a_paused = 0; else { a_pos = 0.0; a_next = 0; a_started = 0; pt_on_play(); }
+          VIBE_RELEASE(); PUB.paused = 0;
+        } else {
+          int at = (g_bl - a_cn % g_bl) % g_bl;
+          if (mt_beat(at)) { clk_env = 1.0f; clk_f = at == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; }
+          a_cn--; a_cin_s += 15.0 / (S.h.bpm >= 40.0f ? S.h.bpm : 100.0f) * SR;
+        }
+      }
+    } else if (a_cin && !a_playing) {                     /* the count-in: a click a beat (a_cin 5..2), a beat after the 4th the band from the top */
       a_cin_s -= m;
       if (a_cin_s <= 0.0) {
         if (a_cin > 1) { clk_env = 1.0f; clk_f = a_cin == 5 ? 1568.0f : 1047.0f; clk_ph = 0.0f; a_cin_s += 60.0 / (S.h.bpm >= 40.0f ? S.h.bpm : 100.0f) * SR; a_cin--; }
@@ -1891,7 +1936,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           }
           step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;   /* from here on: the pattern's own step */
         } else step = ((step - pt_off) % OF_CYCLE + OF_CYCLE) % OF_CYCLE;
-        if (mt_beat(step % g_bl)) { ct_beat(step % g_bl == 0); if (rc_state == RQ_COUNT) { clk_env = 1.0f; clk_f = step % g_bl == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; } }
+        if (mt_beat(step % g_bl)) { ct_beat(step % g_bl == 0); if (rc_state == RQ_COUNT || met_on(any_solo)) { clk_env = 1.0f; clk_f = step % g_bl == 0 ? 1568.0f : 1047.0f; clk_ph = 0.0f; } }
         if (step % g_bl == 0) {
           int bar = step / g_bl;
           a_barno++;

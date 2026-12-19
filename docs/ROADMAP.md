@@ -500,6 +500,7 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   Lang Syne at power-on, fireworks in the top bar and on the start page, and a countdown over BUILD's last ten beats
   with fireworks on the 1 (the device and the stage). The tune stops for THE DEMO, its count-in included
 - [x] MIDI in plays the picked track from the start (19 Dec, OMNI; was BY CHANNEL), and a note, the pedal and the wheels let go of the track they began on
+- [x] MENU > METRONOME (19 Dec): BEFORE PLAY, BEFORE REC, WHILE IT RUNS, VOLUME; PLAY or REC held: this once the other way
 - [x] Chord lights (19 Dec): in an empty groove a CHORDS or PAD track lights a chord on the pads, knob 4 the next
 - [x] Looks for colour-blind eyes (19 Dec): DEUTAN, PROTAN, TRITAN, GREY – their own track, pad, envelope and tempo colours
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,

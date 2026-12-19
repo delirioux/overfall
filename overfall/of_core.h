@@ -650,6 +650,12 @@ typedef struct {
 } of_recset;
 static volatile of_recset RCS = { RM_OVERDUB, 0, 0, 1, 1 };
 enum { RO_STOP, RO_START, RO_UNDO, RO_CLEAR };   /* C_REC */
+/* ---- METRONOME (MENU > METRONOME, 19 Dec; kept on the device as "metro"): the click; before REC it is RCS.count ------ */
+enum { MR_OFF, MR_REC, MR_ALWAYS };      /* while it runs: never; while notes are recorded and no drums play; always */
+typedef struct { uint8_t pre, run, vol; } of_metro;   /* bars before PLAY (0, 1, 2); MR_*; the click's volume, % (100: as it always was) */
+static volatile of_metro ME = { 0, MR_REC, 100 };
+static volatile float ME_G = 0.25f;      /* the volume as a gain (worked out once: THE DEMO's clicks stay bit for bit) */
+static void me_gain(void) { ME_G = 0.25f * ((float)ME.vol / 100.0f); }
 enum { SO_SET, SO_CLEAR, SO_ADD, SO_DEL, SO_VEL, SO_LEN, SO_COPY, SO_CLRBAR, SO_ROLL };   /* (SO_ROLL, 4 Dec: f = 0..4) */   /* C_STEP (25 Nov, EDIT: a note in or out of a step, its velocity / length; a bar copied / cleared: a = the bar) */
 static volatile uint8_t PH_PRIVATE;    /* the control flow's: 1 = previews, the click and cued layers only in the headphones */
 static volatile of_settings SET = { 80, 126, -1, -1, 1, 0, 0, 0 };   /* (KEY CHANGE off until asked for) */

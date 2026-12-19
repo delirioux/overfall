@@ -123,7 +123,7 @@ static inline float ct_tick(const float *in1, const float *in2, int k)
   float click = 0.0f;
   if (clk_env > 0.0005f) {
     clk_ph += clk_f / SR; if (clk_ph >= 1.0f) clk_ph -= 1.0f;
-    click = vd_sin(clk_ph) * clk_env * 0.25f;
+    click = vd_sin(clk_ph) * clk_env * ME_G;
     clk_env *= 0.9985f;
   }
   const float *src = CT.input ? in2 : in1;
