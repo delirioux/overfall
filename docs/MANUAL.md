@@ -81,8 +81,9 @@ everything stays on the knobs and keys too:
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
   keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE dark and low (an octave down to start with) – a DARK KEYS ORGAN holding wide chords over a DARK PAD SOFT and SILK STRINGS, REEL STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI slow and mysterious, a neon city in the rain, no drums – CS BRASS swelling on dark minor chords, a SOFT LEAD singing slowly on top with glides and vibrato, a DARK PAD GLASS, a COLD DRONE GLASS, RAIN all around, a SYNTHWAVE ARP far off in eighths with long echoes, at 60. Neither ever takes a choir or voices – soft, wide instruments only (GENERATE and the INSTRUMENT list's STYLE filter too). WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
-- **Trugschluss:** before the last chorus and at the end of a song, now and then (more with COMPLEX) the composer lets the
-  dominant land on vi instead of home (minor: bVI) – V vi IV V – and only then comes home: the deceptive cadence.
+- **Trugschluss:** in a song with an ARC, before the last chorus (three times in four; COMPLEX on the CHORDS track: from half to
+  always) and at its end (half the time, from eight bars on), the section's last four bars let the dominant land on vi instead of home (minor: bVI)
+  – V vi IV V – and only then comes home: the deceptive cadence. Chords you set yourself (BARS too) stay as they are.
 - **The band listens:** each track is fitted to the others – the bass to the kick, the chords out of the melody's way.
 - **Held notes:** a pad often holds the notes two chords share and only moves the ones that change, as a string
   section or an organist would (TIE: the composer's choice per pad, more often in calm styles; yours on ENV).
