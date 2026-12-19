@@ -740,6 +740,13 @@ static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l]
 
 /* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – any of
  * them plays it – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
+static int smp_silent(int sm)                            /* a sample with nothing in it yet (at most 960 samples of silence) */
+{
+  if (sm >= (int)sm_n) return 1;
+  if (SMP[sm].len > 960) return 0;
+  for (uint32_t i = 0; i < SMP[sm].len; i++) if (sm_pool[SMP[sm].off + i]) return 0;
+  return 1;
+}
 static int ck_i; static uint64_t ck_until;
 static int ck_on(int l)
 {
@@ -1193,12 +1200,17 @@ static void vibe_on_event_(const vibe_event *e)
     if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
     else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
     /* (29 Nov) on a lane: its notes – a count-in, then the keys, pads or MIDI (REC SET: how); a sample lane's SAMPLE page:
-       its sample. HOME, elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
+       its sample. Elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
     else if (PUB.rec_state) sq_rec_toggle();
     else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
     else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
-    else if (u_page == PG_MAIN && ck_on(u_sel)) sq_rec_toggle();   /* (CHORD LIGHTS: knob 4 is on HOME, so REC is too) */
-    else toast("REC: OPEN A TRACK (DATA PUSH), THEN REC");
+    /* (19 Dec) HOME: the track picked, as on its pages; a sample track only while it is empty – a press here never takes a sample away */
+    else if (u_page == PG_MAIN && !u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel]) {
+      if (!spg_lane(u_sel)) sq_rec_toggle();
+      else if (smp_silent(PUB.smp[u_sel])) lane_rec(u_sel);
+      else toast("IT HAS A SAMPLE: A NEW ONE ON ITS PAGE (DATA PUSH), REC");
+    }
+    else toast("REC: PICK A TRACK (DATA), THEN REC");
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -1822,11 +1834,13 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
     any = mask != 0;                                     /* (another grid: these are its steps – it plays) */
   }
-  int ck = ck_on(li) && !mute && (!any || PUB.rec_state || vibe_frames() < ck_until);   /* (nothing in it yet, REC, or knob 4 turned: the chord to play) */
+  int has = any;                                         /* (notes in another of its bars: not EMPTY, this bar is only still – 19 Dec) */
+  if (!has && ul_for == li && role < R_TAKE) for (int s = 0; s < OF_STEPS * OF_MAXBARS && !has; s++) has = UL.part[s].n != 0;
+  int ck = ck_on(li) && !mute && (!has || PUB.rec_state || vibe_frames() < ck_until);   /* (nothing in it yet, REC, or knob 4 turned: the chord to play) */
   if (ck) ck_draw(X0, Y0, 16 * SW - 2, H);
   /* its state, the note or chord now */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
-  const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
+  const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any || has ? "PLAYS" : "EMPTY";
   int rec = PUB.rec_state && li == PUB.rec_layer;         /* (REC runs, on HOME too – 19 Dec) */
   if (rec) state = "REC";
   vg_text(state, 400, y + 4, VG_SMALL, rec ? HOT : mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);

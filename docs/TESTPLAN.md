@@ -131,7 +131,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < > on the screen, ADD, a list row, the instrument does what a DATA push does
 - [ ] A and B: A steps through the tracks (GROOVE only on HOME), B the instrument (on GROOVE: the chain); SHIFT + A tempo, SHIFT + B swing
 - [ ] The INSTRUMENT list: turn through it (each plays), a DATA push keeps, RETURN puts the old one back as it was
-- [ ] REC on a track: open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC on HOME says what to do
+- [ ] REC on a track: pick it on HOME or open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC with GROOVE picked says what to do; a sample track with a sample in it keeps it on HOME
 - [ ] SLICES: REC a loop, OKAY: cut where it hits, pad n plays slice n, it plays as recorded; move steps on SEQ
 - [ ] A sample track: IN open while empty, TUNE and PLAYS TUNE, LOOP / BY HAND / ON STEPS (steps on SEQ), the wave full height
 - [ ] The classics in tune: HOOVER, RAVE STAB, TRANCE ANTHEM, EUPHORIA, FESTIVAL PLUCK

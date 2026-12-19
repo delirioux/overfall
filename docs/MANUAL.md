@@ -231,10 +231,10 @@ The top track is the groove itself. Its pages:
   SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
   MIX is always knob 1. Every track has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
-- **REC on a track:** on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
+- **REC on a track:** on HOME with the track picked, or on any of its pages, REC records notes – a count-in (1, 2, 3, 4, or as the
   TIME SIG counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
-  count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
-  nothing (it says so; only a track with chord lights it does); a recording running, REC stops it anywhere.
+  count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME a
+  sample track records while it is still empty; with GROOVE picked REC does nothing (it says so); a recording running, REC stops it anywhere.
   Notes land where you heard the music as you played them: the device's (or DAW's) delay to your ears is taken off before
   quantising, so playing along doesn't push notes a step late. Beat 1 hit a hair early (in the count-in's last eighth)
   counts as beat 1. REC from a stopped band counts in a full bar first.

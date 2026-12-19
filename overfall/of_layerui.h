@@ -83,7 +83,7 @@ static void lane_rec(int l)
   else if (l >= 0 && PUB.smp[l] < SM_MAX && PUB.engine[l] != E_GRAIN) {   /* a SAMPLE lane (a loop too): the take is its sample (25 Nov) */
     c_target = l; c_new_lane = 0; c_smp = 1; c_lane_arm(); return;
   }
-  else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO TRACK: REC ON HOME MAKES A NEW TRACK"); return; }
+  else if (l >= 0 && PUB.role[l] == R_AUDIO) { toast("AN AUDIO TRACK: NOTHING TO REC INTO"); return; }
   else if (l >= 0 && (!PUB.role[l] || PUB.role[l] == R_DRUMS || PUB.role[l] == R_PERC || PUB.engine[l] == E_DRUM || (PUB.engine[l] == E_SAMPLE && PUB.kit[l] < KIT_MAX))) {
     toast("DRUMS: REC INTO A TRACK THAT PLAYS NOTES"); return;
   }
