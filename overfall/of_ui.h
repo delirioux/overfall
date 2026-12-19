@@ -1063,9 +1063,14 @@ static void vibe_on_event_(const vibe_event *e)
     u_help = (u_help + 1) % 4;
     return;
   }
-  /* SHIFT + DATA: UNDO to the left, REDO to the right, a detent a step (10 Dec: the VIBE FM Mk1 has no < >; SHIFT + < >
-     still do it where there are) */
-  if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && u_shift && e->value) { ud_ask(e->value > 0); return; }
+  /* SHIFT + STOP: UNDO, SHIFT + REC: REDO, on every page (19 Dec: SHIFT + DATA never came here, the SDK walks the soft keys with it,
+     and the VIBE FM Mk1 has no < >; SHIFT + < > still do it where there are). Not while something records: STOP stops that. */
+  { static uint8_t held;
+    if (e->type == VIBE_EV_BUTTON && (e->id == VB_STOP || e->id == VB_REC)) {
+      uint8_t m = e->id == VB_STOP ? 1 : 2;
+      if (!e->down) { if (held & m) { held &= (uint8_t)~m; return; } }
+      else if (u_shift && !PUB.rec_state && CT.state == CT_IDLE && u_page != PG_START && u_page != PG_NAME && u_page != PG_WIZ && u_page != PG_EXPORT) { held |= m; ud_ask(m == 2); return; }
+    } }
   if (u_page == PG_TRIM && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && trim_event(e)) return;
   if (u_page == PG_SLICE && e->type != VIBE_EV_NOTE && slice_event(e)) return;   /* SLICES (2 Dec) */   /* TRIM: A and B are the cut */
   if (u_page == PG_NAME && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && name_event(e)) return;   /* NAME: the keyboard has every button */
@@ -1313,12 +1318,12 @@ static void vibe_on_event_(const vibe_event *e)
   case VIBE_EV_BUTTON:
     if (!e->down) break;
     switch (e->id) {
-    case VB_F2: if (u_song) home_save(); else if (ed_ok(u_sel)) ed_open(); else toast("A TAKE OR AN INPUT: NO STEPS TO EDIT"); break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
+    case VB_F2: if (u_shift) ud_ask(0); else if (u_song) home_save(); else if (ed_ok(u_sel)) ed_open(); else toast("A TAKE OR AN INPUT: NO STEPS TO EDIT"); break;   /* NEXT on GROOVE (TAKE gone, 25 Nov: it only made a new lane – REC does that) */
     case VB_F1:
       if (u_shift) new_groove();
       else u_page = PG_ADD;                              /* ADD: any kind of layer */
       break;
-    case VB_F3: u_page = PG_PERF; break;                 /* LIVE: fills, builds, drops, fades (its page gives the pads its map; the mode stays) */
+    case VB_F3: if (u_shift) { ud_ask(1); break; } u_page = PG_PERF; break;                 /* LIVE: fills, builds, drops, fades (its page gives the pads its map; the mode stays) */
     case VB_F4:
       if (u_shift) { gen_page(); break; }                  /* SHIFT + F4 (18 Dec): how it is written – the GENERATE page, 17 pages along before */
       generate(); break;                       /* GENERATE: the lane's part new (on the GROOVE lane: the whole band, new chords too) */
@@ -1847,7 +1852,7 @@ static void draw_meters_at(int x0, int y0)
 static void draw_softkeys(void)
 {
   const char *F[6] = { "ADD", u_song ? "SAVE" : ed_ok(u_sel) ? "EDIT" : 0, "LIVE", "GENERATE", "EVOLVE", "CHAIN" };   /* (GROOVE picked: NEXT; a lane: none – TAKE gone, 25 Nov: REC records) */
-  static const char *const FS[6] = { "NEW", 0, 0, "HOW", "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
+  static const char *const FS[6] = { "NEW", "UNDO", "REDO", "HOW", "MENU", "DELETE" };   /* (MENU: the Box has no MENU key) */   /* SHIFT: what the keys do then */
   int evo = PUB.composer == CM_EVOLVES && PUB.pt_mode == PT_FREE;   /* EVOLVE lit: the band keeps varying */
   for (int i = 0; i < 6; i++) {
     int x = i * 80, sh = u_shift && FS[i], lit = i == 4 && evo && !sh;
@@ -1990,7 +1995,7 @@ static void draw_frame(void)
     static const char *const ROWS[] = {
       "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
       "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
-      "SHIFT + DATA", "UNDO / REDO", "KNOBS 1-4", "VOL PLACE REV DLY",
+      "SHIFT + STOP", "UNDO (+ REC: REDO)", "KNOBS 1-4", "VOL PLACE REV DLY",
       "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
       "F2", "SAVE / EDIT",              "F3", "LIVE",
       "F4", "GENERATE",             "F5", "EVOLVE",

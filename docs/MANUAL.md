@@ -63,7 +63,8 @@ everything stays on the knobs and keys too:
   plays, with THIS GROOVE HAD DAMAGE: PUT RIGHT. A groove too damaged to repair, or a file cut short, is not loaded:
   FILE CORRUPT: CAN'T LOAD (at power-on: FILE CORRUPT: THE LAST GROOVE CAN'T LOAD). A badly damaged pattern is left out
   and the rest loads: PATTERN Pnn IS CORRUPT: LEFT OUT.
-- **Undo / redo:** SHIFT + DATA – to the left takes back, to the right does again, a detent a step (SHIFT + ◀ ▶ too),
+- **Undo / redo:** SHIFT + STOP takes back, SHIFT + REC does again, on every page; on HOME SHIFT + F2 and F3 too (and SHIFT + ◀ ▶ where
+  there are),
   24 steps back, while the band plays on.
 
 ## The band
@@ -201,7 +202,7 @@ The top track is the groove itself. Its pages:
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
-  without asking (SHIFT + DATA to the left takes it back). Holding SHIFT lights the pads in the patterns'
+  without asking (SHIFT + STOP takes it back). Holding SHIFT lights the pads in the patterns'
   colours: one colour per TEMPO, so every pattern at the same tempo has the same colour (grey: SAME; the tempos used,
   slowest first: indigo, lime, magenta, ice, coral, gold) – the same colours as on PATTERNS and CHAIN.
 - **HAND PLAY:** playing a track yourself takes its part over for a while; the band goes on around you.

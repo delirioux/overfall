@@ -108,11 +108,11 @@ where they were). **Then:** fixes, **v0.9.0**.
 ### From 0.7
 
 - [ ] A session with a CATCH take and a sample loop in it: wait 45 s (AUTOSAVE), power off (reload the page / plugin), LOAD:
-  everything back, the take and the loop play
+  everything back, the take and the loop play [19 Dec: a recorded sample came back after a restart, in the emulator; a CATCH take still to do]
 - [ ] Grooves: make two new grooves (each changed, 45 s apart): LOAD A GROOVE shows both, the last on top; change one and
   start a new groove at once: "SAVING THIS GROOVE FIRST", then both are there; F2 twice on one: gone
-- [ ] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
-- [ ] UNDO / REDO (SHIFT + DATA left / right) through ten changes and back: each step is what it says
+- [x] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
+- [ ] UNDO / REDO (SHIFT + STOP / SHIFT + REC; HOME: SHIFT + F2 / F3) through ten changes and back: each step is what it says
 - [ ] A generated groove playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second one kept beside it keeps its own
 - [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall (songs/) loads as a groove, the one you had still in LOAD A GROOVE – and the same dropped on the window
@@ -122,9 +122,9 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] LOAD A GROOVE (start page): PLAY THE DEMO, every groove by name (key and tempo right, last used on top), THE LAST GROOVE only from an older firmware, the song
   files; each loads at a push; RETURN from the start page's goes back there
 - [ ] Your own samples: a loop, slices, a kit, a multisample from the card
-- [ ] GENERATE A GROOVE with every style, with the Overfall Pack and without
+- [ ] GENERATE A GROOVE with every style, with the Overfall Pack and without [19 Dec: all 28 and SURPRISE without the Pack, step by step: they build and play; with the Pack still to do]
 - [ ] PLAY FREELY: a groove from nothing, pads as the track selector, GATE and ARP on
-- [ ] One long session (an hour or more): playing, changing, recording; no slowdown, no crash
+- [x] One long session (an hour or more): playing, changing, recording; no slowdown, no crash (19 Dec: 65 minutes in the emulator, keys and knobs all the while; on the device still worth an evening)
 
 ### From 0.8
 
@@ -145,18 +145,18 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] SLICES page: a pad picks a slice; SENSITIVITY and CUT cut again; PITCH, LEVEL, REVERSE on one slice; CHOKE; CHOP on the keys; GENERATE chops anew, UNDO back
 - [ ] STEP BY STEP: TIME SIG, BARS, CHORDS (TRIADS .. 13THS), LOCK, NEW on F1 – the names as on the pages after
 - [ ] GENERATE page: knob 4 BEAT on drums, BASS LINE on a bass, then F1: written so; no HEIGHT on drums
-- [ ] SHIFT + F4 on HOME (18 Dec): the GENERATE page of the picked track, ALL BARS; a Sci-Fi bass (SUSTAIN): ENERGY or BUSY at 100 % writes six notes a bar, as it comes one or two
-- [ ] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
+- [x] SHIFT + F4 on HOME (18 Dec): the GENERATE page of the picked track, ALL BARS; a Sci-Fi bass (SUSTAIN): ENERGY or BUSY at 100 % writes six notes a bar, as it comes one or two
+- [x] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
-- [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable
+- [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable [19 Dec: HOME and SOUND in every look are]
 - [ ] Ableton Link (16 Dec; needs a VIBE and Live): PLAY, STOP, SHIFT + A and TAP on Overfall move Live, and the other way round; Start Stop Sync off and clock source LINK: Live's tempo is followed, stopped or not; leave the session: the band stops, PLAY starts it again
 - [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off
 - [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
 - [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown
 - [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
-- [ ] RETURN (19 Dec): K1 SOUND, K6 SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
-- [ ] TRUGSCHLUSS (19 Dec): COMPOSE A GROOVE a few times, in any style: before the last chorus three songs in four go V vi IV V in the last four bars, and the chorus opens on home
+- [x] RETURN (19 Dec): K1 SOUND, K6 SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
+- [x] TRUGSCHLUSS (19 Dec): COMPOSE A GROOVE a few times, in any style: before the last chorus three songs in four go V vi IV V in the last four bars, and the chorus opens on home
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
@@ -172,12 +172,12 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] HUMAN after GENERATE (6 Dec): the FEEL page shows HUMAN 10–20 on DRUMS/BASS/CHORDS/LEAD, 0 on a PAD; it sounds a little less mechanical, not loose
 - [ ] STOP at power-on (5 Dec): HOLIDAY on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
-- [ ] Mk1 controls (10 Dec): Try (no ◀ MENU ▶ or ENTER drawn) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + DATA left UNDO, right REDO (a detent a step, the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH, not ENTER
+- [ ] Mk1 controls (10 Dec): Try (no ◀ MENU ▶ or ENTER drawn) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + STOP UNDO, SHIFT + REC REDO (the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH, not ENTER
 - [ ] LEAD PHRASES (10 Dec): GENERATE, PLAY, listen to the LEAD over 16+ bars – bars 1–4 as written, then phrases whose 2nd bar sits higher or lower and whose 3rd answers upside down a little later; bar 17 the theme again; in a CHAIN it carries on over the patterns; HOLDS, or a LEAD you edited (YOURS NOW): as written
 - [ ] ARP modes (10 Dec): a chord track, ARP on, MODE through DOWN + UP, CONVERGE, DIVERGE, THUMB, PINKY, STRUM (the chord low to high, a hair apart); ADD a track with ARP a few times: other modes, rates and ranges, a calm groove slower than a busy one
 - [ ] LEAD on top (4 Dec): GENERATE in a few styles (MELODIC EDM first) – the melody stands just over the band, not buried, not shouting
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
-- [ ] HOME's knobs (15 Dec): on a track knob 1 VOLUME, 2 PLACE (around you, the toast says L / R / CENTRE), 3 REVERB, 4 DELAY – heard at once; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band); the CONTROLS page says so
+- [x] HOME's knobs (15 Dec): on a track knob 1 VOLUME, 2 PLACE (around you, the toast says L / R / CENTRE), 3 REVERB, 4 DELAY – heard at once; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band); the CONTROLS page says so
 - [ ] EPIC SCORE and SCI-FI without voices (15 Dec): GENERATE each a few times – never a choir or voice sound, also not on a new track; SILK STRINGS instead of the choir in EPIC SCORE
 - [ ] STOP during a click (14 Dec): REC on a track – STOP in the count-in: the click stops, nothing recorded, the band stops; STOP while recording: the take keeps what it has; a CATCH count-in the same; LOAD THE DEMO – STOP during its four clicks: the band does not come in
 - [ ] SPACE (14 Dec): the pads and keys play the track (no floor plan any more); knobs 1–4 ANGLE, DISTANCE, HEIGHT, WIDTH move it while it plays – and stopped: the room shows each turn at once, WIDTH as the arc around the dot, a MOVE (SWAY, ORBIT, FLY-BY) as its faint path, DEPTH its size; the room shows only this track, SHIFT + F2 all of them
@@ -216,9 +216,9 @@ From here only fixes, no new things.
 ## 1.0 The entry (by 27 December 2026, 23:59 CET)
 
 - [ ] The last candidate played through once more in the Playground: the steps of 0.9
-- [ ] The repository public
-- [ ] **v1.0.0** tagged, the release checked (the .wasm downloads and runs)
-- [ ] Submitted on The Firmware Hub: VIBE FM as the device, "Enter it in the VIBE Box Challenge" ticked; the name, the
+- [x] The repository public
+- [x] **v1.0.0** tagged, the release checked (the .wasm downloads and runs)
+- [x] Submitted on The Firmware Hub: VIBE FM as the device, "Enter it in the VIBE Box Challenge" ticked; the name, the
   one-line description, the VIBE features used (from the README), the repository and the release
 - [ ] The entry's page on the hub opened and played once from there
 
