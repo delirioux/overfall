@@ -13,7 +13,8 @@ typedef struct {
   uint32_t bg, panel, panel2, line, teal, teal_d, foam, dim, faint, warn, hot, text2;
   uint32_t well, selbg;                  /* a scope's or a list's sunken ground; a picked row on it */
   uint8_t square;                        /* corners square, not round */
-  uint8_t mono;                          /* every colour drawn becomes one of the theme's tints (THEONE: greens) */
+  uint8_t mono;                          /* every colour drawn becomes one of the theme's tints (THEONE: greens; 2, GREY: greys) */
+  uint8_t cb;                            /* a look for colour-blind eyes: the set of fixed colours it uses (ROLE_PAL: 1 DEUTAN, 2 PROTAN, 3 TRITAN, 4 GREY) */
 } of_theme;
 static const of_theme THEMES[] = {
   { "OVERFALL", 0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x1FB8C9, 0x0E5560, 0xE8F4F2, 0x6F8A96, 0x3A5260, 0xE8A33C, 0xE5484D, 0xB8C8CE, 0x0A1218, 0x12303A, 0 },
@@ -25,10 +26,16 @@ static const of_theme THEMES[] = {
   { "DISCOBALL", 0x0A0A0C, 0x15151A, 0x22222A, 0x3A3A46, 0xF5C542, 0x5C4A12, 0xF5F5FA, 0xA0A0B4, 0x50505E, 0xFF4FD8, 0xFF3B3B, 0xD8D8E4, 0x0E0E12, 0x3A3220, 0 },
   { "ROMANTIC",  0x14070C, 0x220C14, 0x32121E, 0x4E2232, 0xFF7A9C, 0x6A2238, 0xFFEFF2, 0xC08A98, 0x6A3A48, 0xF7C59F, 0xFF4060, 0xEAC9D2, 0x18080E, 0x4A1A2A, 0 },
   { "CHRISTMAS", 0x061008, 0x0C1B10, 0x142A19, 0x234329, 0xE53935, 0x5A1416, 0xFBF7EE, 0x8FAF95, 0x3E5E44, 0xF4C542, 0xFF8A65, 0xD9E6D5, 0x081409, 0x3A1416, 0 },
-  /* NEW YEAR (15 Dec) stands last: the device keeps a theme by its number */
+  /* (the device keeps a theme by its number: a new one goes at the end) */
   /* THEONE: every green there is, on black – the code rain's look, square like a terminal */
   { "THEONE",    0x000000, 0x010A03, 0x03160A, 0x0A3A18, 0x00FF41, 0x00661C, 0xD0FFD8, 0x3FBF5F, 0x165C2A, 0xB6FF3C, 0xE8FFE8, 0x86E89A, 0x000502, 0x0B4A1E, 1, 1 },
   { "NEW YEAR",  0x050818, 0x0B1230, 0x16204A, 0x2A376C, 0xF4C95D, 0x57461A, 0xFFF8E6, 0x8F9AC4, 0x46527E, 0xFF9F6B, 0xFF4F7B, 0xCDD4F0, 0x070B20, 0x3A3318, 0 },
+  /* for colour-blind eyes (19 Dec): green-weak, red-weak, blue-weak, and no colour at all. Their accent, warning and alarm, the
+   * track colours and the other fixed colours were picked by computing how such eyes see them (Machado 2009, full strength) */
+  { "DEUTAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x5AC8FF, 0x1C4E78, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFD24A, 0xFF6A1A, 0xC0CED6, 0x0A1218, 0x16324A, 0, 0, 1 },
+  { "PROTAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x5AC8FF, 0x1C4E78, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFD24A, 0xFF6A1A, 0xC0CED6, 0x0A1218, 0x16324A, 0, 0, 2 },
+  { "TRITAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x20C8C8, 0x0E5A5E, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFB9A0, 0xFF2E3C, 0xC0CED6, 0x0A1218, 0x12363A, 0, 0, 3 },
+  { "GREY",      0x000000, 0x0C0C0C, 0x242424, 0x4A4A4A, 0xDCDCDC, 0x505050, 0xFFFFFF, 0xA4A4A4, 0x6E6E6E, 0xBEBEBE, 0xFFFFFF, 0xD0D0D0, 0x060606, 0x383838, 0, 2, 4 },
 };
 #define N_THEME (int)(sizeof THEMES / sizeof THEMES[0])
 static int u_theme;                       /* kept on the device ("theme") */
@@ -47,6 +54,8 @@ static int u_theme;                       /* kept on the device ("theme") */
 #define TEXT2   (TH->text2)
 #define WELL    (TH->well)
 #define SELBG   (TH->selbg)
+#define ROLE_COLOUR (ROLE_PAL[TH->cb])   /* a role's colour, in the look worn */
+#define VIOLET  (TH->cb == 1 || TH->cb == 2 ? 0xA060FFu : 0xB07CFFu)   /* from outside the key */
 static uint8_t u_theme_set;              /* a theme was picked (else the HOLIDAY's, while one is on, is the look) */
 static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
 static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
@@ -65,6 +74,10 @@ static void sxp_set(int fx, int v)
 static uint32_t th_col(uint32_t c)
 {
   if (!TH->mono) return c;
+  if (TH->mono == 2) {                                    /* GREY: as bright as the eye takes it for */
+    uint32_t y = (77u * (c >> 16 & 255) + 150u * (c >> 8 & 255) + 29u * (c & 255)) >> 8;
+    return y << 16 | y << 8 | y;
+  }
   float r = (float)(c >> 16 & 255) / 255.0f, g = (float)(c >> 8 & 255) / 255.0f, b = (float)(c & 255) / 255.0f;
   float mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b), d = mx - mn;
   if (g >= r && g >= b && d > 0.15f) return c;           /* (a green already) */
@@ -99,6 +112,8 @@ static inline int thg_text(const char *s, int x, int y, int font, uint32_t c, in
 /* a theme with square corners draws every rounded box square */
 static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, th_col(c)); }
 #define vg_round of_round
+static inline int thg_text_fit(const char *t, int x, int y, int font, uint32_t c, int align, int maxw) { return of_text_fit(t, x, y, font, th_col(c), align, maxw); }
+#define of_text_fit thg_text_fit              /* (19 Dec: drew past the look – a groove's name stayed orange in THEONE) */
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };   /* (the pad modes, gone 26 Nov: u_padmode stays PLAY) */
@@ -560,23 +575,53 @@ static int spx_held = -1;               /* the sample pad held: DATA turns its e
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static int u_note_midi;                  /* the note being sent came from MIDI or the DAW (HAND PLAY can let those play along) */
+/* what a key, a MIDI note or a pad started, so letting it go ends that – also when another track (or page) was picked meanwhile:
+ * the old sound rings until then, the new track plays at once (19 Dec: it rang for ever) */
+enum { LN_KEYS, LN_PADS, LN_MIDI, LN_HOST, LN_PAD, LN_N };  /* (by source: the first four as vibe_note_source; LN_PAD: a pad by its number) */
+static struct { uint8_t lane, note, key; } ln_own[LN_N][128];  /* lane + 1; key: SX_KEY + 1 or the sample pad's effect + 1, else 0 */
+static int ln_src = -1, ln_id, ln_up, ln_show;           /* the event being handled; ln_show: a note shown as a key goes up (EDIT: a tap) */
+static void ln_end(int s, int id)
+{
+  int l = (int)ln_own[s][id].lane - 1; if (l < 0) return;
+  ln_own[s][id].lane = 0;
+  if (ln_own[s][id].key) { cmd_send(C_SPAD, (uint8_t)l, (uint8_t)(ln_own[s][id].key - 1), ln_own[s][id].note, -1.0f); return; }
+  cmd_send(C_NOTE_OFF, (uint8_t)l, ln_own[s][id].note, 0, 0.0f);
+  sv_note(l, 0);
+}
+static void ln_take(int l, int note, int key)
+{
+  if (ln_src < 0 || ln_up) return;
+  ln_end(ln_src, ln_id);
+  ln_own[ln_src][ln_id].lane = (uint8_t)(l + 1); ln_own[ln_src][ln_id].note = (uint8_t)note; ln_own[ln_src][ln_id].key = (uint8_t)key;
+}
 static void layer_note(int note, int down, float vel)
 {
-  if (!PUB.role[u_sel]) return;
-  if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
+  if (down) ln_show = ln_src >= 0 && ln_up;
+  if (!down && ln_src >= 0 && !ln_show) {                            /* let go: what this key started (ended by vibe_on_event_ already, if its own) */
+    if (!ln_up && ln_own[ln_src][ln_id].lane && !ln_own[ln_src][ln_id].key) ln_end(ln_src, ln_id);   /* (a note only shown: EDIT) */
+    return;
+  }
+  int l = u_sel;
+  if (u_song && down && !u_note_midi) {                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
     static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A TRACK TO PLAY IT"); }
     return;
   }
-  if (spg_lane(u_sel)) {                                 /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
-    cmd_send(C_SPAD, (uint8_t)u_sel, SX_KEY, (uint8_t)note, down ? vd_clamp(vel, 0.1f, 1.0f) : -1.0f);
+  if (!PUB.role[l]) {                                    /* (MIDI, with the GROOVE picked: the track picked last – gone: the first there is) */
+    if (!u_song) return;
+    for (l = 0; l < OF_LAYERS && !PUB.role[l]; l++) ;
+    if (l >= OF_LAYERS) return;
+  }
+  if (spg_lane(l)) {                                     /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
+    if (down) ln_take(l, note, SX_KEY + 1);
+    cmd_send(C_SPAD, (uint8_t)l, SX_KEY, (uint8_t)note, down ? vd_clamp(vel, 0.1f, 1.0f) : -1.0f);
     return;
   }
-  { int kk = sl_track(u_sel) ? PUB.kit[u_sel] : -1;      /* SLICES' CHOP (2 Dec): the keys play its slice at pitch – middle C as recorded */
+  { int kk = sl_track(l) ? PUB.kit[l] : -1;              /* SLICES' CHOP (2 Dec): the keys play its slice at pitch – middle C as recorded */
     if (kk >= 0 && KIT[kk].spare[KS_CHOP] >= 1.0f) { note += CHOP_C - 60; if (note < CHOP_N) note += 12 * ((CHOP_N - note + 11) / 12); if (note > 127) note = 127; } }
-  if (down) sq_heard(u_sel, note);
-  if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
-  else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
-  sv_note(u_sel, down);
+  if (down) { ln_take(l, note, 0); sus_join(l); sq_heard(l, note); }
+  if (down) cmd_send(C_NOTE_ON, (uint8_t)l, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
+  else cmd_send(C_NOTE_OFF, (uint8_t)l, (uint8_t)note, 0, 0.0f);
+  sv_note(l, down);
 }
 
 /* LIVE (23 Nov; was DROP / FILL): one page for what you do live – two banks of 16 pads, top row first. DRUMS: the fills
@@ -723,8 +768,69 @@ static void nav_pages(int d)
 /* an ANSWER lane in the band: the pads stay PLAY (it listens to what you play) */
 static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.comp[l] == LC_ANSWER) return 1; return 0; }
 
+/* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – any of
+ * them plays it – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
+static int smp_silent(int sm)                            /* a sample with nothing in it yet (at most 960 samples of silence) */
+{
+  if (sm >= (int)sm_n) return 1;
+  if (SMP[sm].len > 960) return 0;
+  for (uint32_t i = 0; i < SMP[sm].len; i++) if (sm_pool[SMP[sm].off + i]) return 0;
+  return 1;
+}
+static int ck_i; static uint64_t ck_until;
+static int ck_on(int l)
+{
+  return !u_song && l >= 0 && l < OF_LAYERS && PUB.style1 == 254 && (PUB.role[l] == R_CHORDS || PUB.role[l] == R_PAD) && PUB.engine[l] != E_DRUM && !spg_lane(l);
+}
+/* its notes as semitones above the key's note, and the pads they are on (counted from the bottom left, as pad_event); returns how many */
+static int ck_notes(int semi[4], int place[4])
+{
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT]; int d = ck_i % 7, n = ck_i >= 7 ? 4 : 3;
+  for (int k = 0; k < n; k++) {
+    int g = d + 2 * k, s = sc[g % 7] + 12 * (g / 7);
+    if (PUB.free && s > 15) s -= 12;                     /* (FREE: sixteen semitones of pads – the top note goes below) */
+    semi[k] = s; place[k] = PUB.free ? s : g;
+  }
+  return n;
+}
+static int ck_pad(int pad) { int s[4], p[4], n = ck_notes(s, p), at = (3 - pad / 4) * 4 + pad % 4; for (int k = 0; k < n; k++) if (p[k] == at) return 1; return 0; }
+static void ck_turn(float t)
+{
+  static float acc; acc += t; int st = (int)acc; acc -= (float)st;
+  if (!st) return;
+  ck_i = ((ck_i + st) % 14 + 14) % 14; ck_until = vibe_frames() + (uint64_t)(SR * 3.0f);
+}
+static void ck_draw(int x, int y, int w, int h)
+{
+  int s[4], p[4], n = ck_notes(s, p), lo = 99, ww = w / 14; uint32_t lit = 0;
+  for (int k = 0; k < n; k++) if (s[k] < lo) lo = s[k];
+  for (int k = 0; k < n; k++) { int q = PUB.root % 12 + s[k] - (PUB.root % 12 + lo >= 12 ? 12 : 0); if (q >= 0 && q < 24) lit |= 1u << q; }
+  static const uint8_t W[7] = { 0, 2, 4, 5, 7, 9, 11 }, B[5] = { 1, 3, 6, 8, 10 }, BX[5] = { 1, 2, 4, 5, 6 };
+  vg_rect(x - 2, y - 1, w + 5, h + 2, WELL);
+  for (int i = 0; i < 14; i++) vg_rect(x + i * ww, y, ww - 1, h, lit >> (W[i % 7] + 12 * (i / 7)) & 1 ? TEAL : TEXT2);
+  for (int i = 0; i < 10; i++) { int bx = x + (BX[i % 5] + 7 * (i / 5)) * ww - 4; vg_rect(bx - 1, y, 9, h * 3 / 5 + 1, WELL); if (lit >> (B[i % 5] + 12 * (i / 5)) & 1) vg_rect(bx, y, 7, h * 3 / 5, TEAL); }
+}
+/* a lit pad plays the whole chord (one finger, or the mouse); it sounds until the last lit pad held goes up. Struck once for
+ * all of them; another chord picked meanwhile: the next press changes it */
+static uint16_t ck_held; static uint8_t ck_nt[4], ck_nn, ck_ln, ck_was;
+static void ck_off(void) { for (int k = 0; k < ck_nn; k++) { cmd_send(C_NOTE_OFF, ck_ln, ck_nt[k], 0, 0.0f); sv_note(ck_ln, 0); } ck_nn = 0; }
+static int ck_press(int pad, int down, float vel)
+{
+  uint16_t bit = (uint16_t)(1u << pad);
+  if (!down) { if (!(ck_held & bit)) return 0; ck_held &= (uint16_t)~bit; if (!ck_held) ck_off(); return 1; }
+  if (u_page == PG_PERF || !ck_on(u_sel) || !ck_pad(pad)) return 0;
+  int same = ck_held && ck_nn && ck_ln == u_sel && ck_was == ck_i;
+  ck_held |= bit;
+  if (same) return 1;
+  ck_off();
+  int s[4], p[4], n = ck_notes(s, p), o = 4 + kb_octave() - 1; o = o < 0 ? 0 : o > 7 ? 7 : o;
+  ck_ln = (uint8_t)u_sel; ck_was = (uint8_t)ck_i;
+  for (int k = 0; k < n; k++) { int nt = 12 * (o + 1) + PUB.root % 12 + s[k]; if (nt > 127) nt -= 12; ck_nt[ck_nn++] = (uint8_t)nt; int src = ln_src; ln_src = -1; layer_note(nt, 1, vel > 0.0f ? vel : 0.8f); ln_src = src; }
+  return 1;
+}
 static void pad_event(int pad, int down, float vel)
 {
+  if (pad >= 0 && pad < 16 && ck_press(pad, down, vel)) return;   /* (CHORD LIGHTS) */
   /* no pad modes (26 Nov): the page says what the pads do – the LIVE page the LIVE map, PATTERNS the patterns (of_songui.h),
      the GROOVE picked mute and solo, a lane picked plays it. SHIFT + a pad saves the band as that pattern (vibe_on_event). */
   if (u_page == PG_PERF) { df_pad(pad, down, vel); return; }
@@ -732,7 +838,7 @@ static void pad_event(int pad, int down, float vel)
     int fx = spg_bank ? SX_ROBOT + pad : pad;
     if (fx >= SX_N) return;
     if (down) spx_held = fx; else if (spx_held == fx) spx_held = -1;   /* (held: DATA sets it – 29 Nov) */
-    cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, down ? vd_clamp(vel, 0.3f, 1.0f) : -1.0f);
+    if (down) { ln_take(u_sel, 0, fx + 1); cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, vd_clamp(vel, 0.3f, 1.0f)); }   /* (up: ln_end) */
     if (down) toast(SX_NAME[fx]);
     return;
   }
@@ -1008,7 +1114,21 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   if (nt == nav_turn) nav_event(e, &was, kept);
   cmd_heard = h0; cmd_hk = k0;                           /* (an event made inside another keeps the outer one's) */
 }
+static void vibe_on_event_in(const vibe_event *e);
 static void vibe_on_event_(const vibe_event *e)
+{
+  int s0 = ln_src, i0 = ln_id, u0 = ln_up;                /* (an event made inside another: K1-K6's notes) */
+  ln_src = e->type == VIBE_EV_NOTE && e->midi[1] < LN_PAD && e->id < 128 ? e->midi[1] : e->type == VIBE_EV_PAD && e->id < 16 ? LN_PAD : -1;
+  ln_id = e->id; ln_up = !e->down; ln_show = 0;
+  int mine = 0;
+  if (ln_src >= 0 && ln_up) {
+    mine = ln_own[ln_src][ln_id].lane != 0; ln_end(ln_src, ln_id);
+    if (ln_src == LN_PAD) { if (spx_held == ln_id || spx_held == SX_ROBOT + ln_id) spx_held = -1; mine |= ck_press(ln_id, 0, 0.0f); }
+  }
+  if (!(mine && ln_src == LN_PAD)) vibe_on_event_in(e);  /* (a pad that played has nothing else to do as it goes up: it muted a track, GROOVE picked meanwhile) */
+  ln_src = s0; ln_id = i0; ln_up = u0;
+}
+static void vibe_on_event_in(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
   if (e->type == VIBE_EV_ENCODER && u_toast_knob >= 0 && e->id == u_toast_knob) { u_toast_until = 0; u_toast_knob = -1; }   /* (the hint done) */
@@ -1124,11 +1244,17 @@ static void vibe_on_event_(const vibe_event *e)
     if (u_page == PG_CATCH) catch_event(e);         /* recording, the review: stop, RETRY */
     else if (CT.state == CT_REC || CT.state == CT_COUNT || CT.state == CT_WAIT) lane_rec(-1);   /* (elsewhere: stops it) */
     /* (29 Nov) on a lane: its notes – a count-in, then the keys, pads or MIDI (REC SET: how); a sample lane's SAMPLE page:
-       its sample. HOME, elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
+       its sample. Elsewhere: nothing to record into (a take: ADD › A TAKE) – a running REC still stops */
     else if (PUB.rec_state) sq_rec_toggle();
     else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
     else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
-    else toast("REC: OPEN A TRACK (DATA PUSH), THEN REC");
+    /* (19 Dec) HOME: the track picked, as on its pages; a sample track only while it is empty – a press here never takes a sample away */
+    else if (u_page == PG_MAIN && !u_song && u_sel >= 0 && u_sel < OF_LAYERS && PUB.role[u_sel]) {
+      if (!spg_lane(u_sel)) sq_rec_toggle();
+      else if (smp_silent(PUB.smp[u_sel])) lane_rec(u_sel);
+      else toast("IT HAS A SAMPLE: A NEW ONE ON ITS PAGE (DATA PUSH), REC");
+    }
+    else toast("REC: PICK A TRACK (DATA), THEN REC");
     return;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
@@ -1308,6 +1434,7 @@ static void vibe_on_event_(const vibe_event *e)
       if (e->id == VE_2) { float a = PUB.spb_az[l] + t * 3.0f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; PUB.spb_az[l] = a; sp_set(l, 0, a);
         int d = (int)(a + (a < 0 ? -0.5f : 0.5f)); home_knob_toast(d < 0 ? "PLACE L " : d > 0 ? "PLACE R " : "PLACE CENTRE", d < 0 ? -d : d, d ? "" : 0); }
       else if (e->id == VE_3) { PUB.rev[l] = vd_clamp(PUB.rev[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 0, 0, PUB.rev[l]); home_knob_toast("REVERB ", (int)(PUB.rev[l] * 100.0f + 0.5f), " %"); }
+      else if (ck_on(l) && !u_shift) ck_turn(t);                     /* (an empty groove's chords track: the chord the pads show; SHIFT: its DELAY) */
       else { PUB.dly[l] = vd_clamp(PUB.dly[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 1, 0, PUB.dly[l]); home_knob_toast("DELAY ", (int)(PUB.dly[l] * 100.0f + 0.5f), " %"); }
     } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); user_tempo(b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
     else if (u_song && e->id == VE_3) { float s = vd_clamp(PUB.swing + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, s); home_knob_toast("SWING ", (int)(s * 100.0f + 0.5f), " %"); }
@@ -1751,14 +1878,21 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
     any = mask != 0;                                     /* (another grid: these are its steps – it plays) */
   }
+  int has = any;                                         /* (notes in another of its bars: not EMPTY, this bar is only still – 19 Dec) */
+  if (!has && ul_for == li && role < R_TAKE) for (int s = 0; s < OF_STEPS * OF_MAXBARS && !has; s++) has = UL.part[s].n != 0;
+  int ck = ck_on(li) && !mute && (!has || PUB.rec_state || vibe_frames() < ck_until);   /* (nothing in it yet, REC, or knob 4 turned: the chord to play) */
+  if (ck) ck_draw(X0, Y0, 16 * SW - 2, H);
   /* its state, the note or chord now */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
-  const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
-  vg_text(state, 400, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
+  const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any || has ? "PLAYS" : "EMPTY";
+  int rec = PUB.rec_state && li == PUB.rec_layer;         /* (REC runs, on HOME too – 19 Dec) */
+  if (rec) state = "REC";
+  vg_text(state, 400, y + 4, VG_SMALL, rec ? HOT : mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
   if ((role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) && PUB.composer != CM_OFF) bar_name(PUB.chord_bar, t);   /* (composer off: the note played) */
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
-  if (t[0] && !mute && !sits_out && any) of_text_fit(t, 400, y + 20, VG_BOLD, FOAM, VG_RIGHT, 30);
+  if (ck) { char cn[16]; chord_name(ck_i % 7, ck_i >= 7, cn); of_text_fit(cn, 400, y + 20, VG_BOLD, TEAL, VG_RIGHT, 46); }
+  else if (t[0] && !mute && !sits_out && any) of_text_fit(t, 400, y + 20, VG_BOLD, FOAM, VG_RIGHT, 30);
   { char db[16]; lane_db(li, db); vg_text(db, 470, y + 18, VG_BOLD, mute ? FAINT : FOAM, VG_RIGHT); }   /* its volume: knob 1 */
 }
 
@@ -1911,7 +2045,7 @@ static void update_leds(void)
     } else if (spg_lane(u_sel)) {                        /* a sample lane: its effects, a colour a row (bank 2: its six) */
       static const uint32_t RC[4] = { 0x4FC3F7, 0xB388FF, 0xFF8A65, 0xFFD54F };
       if (!spg_bank) { c = RC[p / 4]; lv = 0.4f; } else if (p < SX_N - SX_ROBOT) { c = 0x80CBC4; lv = 0.45f; }
-    } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
+    } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = !ck_on(u_sel) ? 0.35f : ck_pad(p) ? 1.0f : 0.07f; }   /* (the chord's pads lit) */
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f);

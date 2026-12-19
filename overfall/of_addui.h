@@ -101,7 +101,7 @@ static void ad_ok(void)
     t[n] = 0;
   }
   if (a->kind == AK_DESIGN) { pg_row = 0; u_page = PG_SOUND; toast("YOUR OWN SYNTH: TURN, PLAY, F5 SAVES"); }
-  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW TRACK"); }
+  else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 && (a->role == R_CHORDS || a->role == R_PAD) ? "A LIT PAD: THE CHORD - KNOB 4: THE NEXT" : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW TRACK"); }
 }
 
 static int add_event(const vibe_event *e)

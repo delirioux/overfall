@@ -13,7 +13,7 @@ song without one (the demo) leaves the device's as they are.
 
 | Message | What it does | |
 |---|---|---|
-| Note on / off | NOTES IN (MENU › MIDI, CLOCK & CV) – BY CHANNEL, ALL ITS TRACKS (default): every track set to that channel plays it, layered, as a multitimbral synth's parts do (a track's channel is set on the MIDI page, 1–16 by default); BY CHANNEL, ONE TRACK: of the tracks on that channel only the one picked plays (below); OMNI: the selected track, whatever the channel. Velocity counts. A track's own part rests for the rest of the bar while you play it | ● ◆ |
+| Note on / off | NOTES IN (MENU › MIDI, CLOCK & CV) – OMNI (default): any channel plays the track picked on HOME; BY CHANNEL, ALL ITS TRACKS: every track set to that channel plays it, layered, as a multitimbral synth's parts do (a track's channel is set on the MIDI page, 1–16 by default); BY CHANNEL, ONE TRACK: of the tracks on that channel only the one picked plays (below); OMNI: the selected track, whatever the channel. Velocity counts. A track's own part rests for the rest of the bar while you play it | ● ◆ |
 | Pitch bend | ±2 semitones until the controller sets another range (RPN 0); smoothed (about 6 ms), landing exactly; drums don't bend | ● |
 | RPN 0 (CC 101 = 0, CC 100 = 0, then CC 6 / CC 38) | the bend range per channel: 0–24 semitones (CC 6) and 0–99 cents (CC 38). An NRPN (CC 99 / 98) ends RPN data entry | ● |
 | CC 1 mod wheel | vibrato on the track | ● (FM-1: through its mod matrix) |
@@ -32,6 +32,12 @@ song without one (the demo) leaves the device's as they are.
 | MIDI clock, start / stop / continue, song position | Overfall follows (CLOCK SOURCE AUTO or MIDI / DAW) | ● |
 | A learned CC (MIDI learn) | the control you bound it to; on any channel, and it no longer does what the map above says | ● |
 | Anything else on a channel | passed on to MIDI out when MIDI THRU is on (notes as notes; clock is never passed, one master only) | ◆ |
+
+## One keyboard, the track you pick (OMNI, the default)
+
+Nothing to set up: pick a track and the keyboard plays it. Pick another while you hold notes and they ring on in the old
+sound until you let go; the pedal and the wheels let go of it too. Driving several tracks from a DAW: set NOTES IN to BY
+CHANNEL, ALL ITS TRACKS.
 
 ## One keyboard, a few sounds (BY CHANNEL, ONE TRACK)
 

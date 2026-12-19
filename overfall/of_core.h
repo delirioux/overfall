@@ -59,8 +59,14 @@ static const char *const ROLE_NAME[R_COUNT] = { "", "DRUMS", "BASS", "CHORDS", "
 static const char *const ENGINE_NAME[E_COUNT] = { "", "ANALOG", "FM", "DRUM", "SAMPLE", "PHYS", "WAVE", "GRAIN", "REELTAPE" };
 #define ENGINE_LABEL(role, eng) ((role) == R_INPUT ? "AUDIO IN" : (role) == R_AUDIO ? "TAPE" : ENGINE_NAME[(eng) % E_COUNT])
 /* the pads light in role colours; the screen stays teal */
-static const uint32_t ROLE_COLOUR[R_COUNT] = { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D,
-                                               0xF07B4A, 0x5B8DEF, 0xF07BB8, 0xE8F4F2, 0x6FE3D2 };
+/* (a set for each way of seeing colour – the look worn picks it, ROLE_COLOUR in of_ui.h: the usual one, and the looks DEUTAN,
+ * PROTAN, TRITAN and GREY, chosen so that any two roles stay apart as those eyes see them; GREY by brightness alone) */
+static const uint32_t ROLE_PAL[5][R_COUNT] = {
+  { 0x000000, 0xF08A3C, 0xE5484D, 0x1FB8C9, 0x9B7BF0, 0xF0C84A, 0x5FD38D, 0xF07B4A, 0x5B8DEF, 0xF07BB8, 0xE8F4F2, 0x6FE3D2 },
+  { 0x000000, 0xFFB329, 0xCB3F08, 0x1FB8C9, 0x0AE4FF, 0x6ADDA3, 0x72A96F, 0xFF8400, 0x578DED, 0xB95190, 0xE8F4F2, 0xE4FE83 },
+  { 0x000000, 0xF28D40, 0xE25F7D, 0x1FB8C9, 0x2D98FE, 0xFFFF97, 0x72D8A2, 0xEC6B12, 0x4E6CD4, 0x81D6FD, 0xE8F4F2, 0xE4D41B },
+  { 0x000000, 0xF3861D, 0xDC3E37, 0x1FB8C9, 0xCAC7C2, 0x65F1AF, 0x7F801B, 0xF7A18D, 0xA992DA, 0xB741BE, 0xE8F4F2, 0x4D8BAE },
+  { 0x000000, 0xFFFFFF, 0x6C6C6C, 0xD2D2D2, 0x989898, 0xE8E8E8, 0xB4B4B4, 0xC4C4C4, 0x7A7A7A, 0xA6A6A6, 0xF4F4F4, 0x8A8A8A } };
 
 /* ---- feel: per layer, 0..1 ------------------------------------------------------------------------------------- */
 enum of_feel { F_ENERGY, F_DENSITY, F_SWING, F_GROOVE, F_BRIGHT, F_MOOD, F_COMPLEX, F_COUNT };

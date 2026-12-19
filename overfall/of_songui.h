@@ -103,7 +103,9 @@ static void scene_pad(int pad, int down)
    The pads (SHIFT held, PATTERNS, CHAIN) and the screen's PATTERNS and CHAIN the same */
 static uint32_t pt_col(int k)
 {
-  static const uint32_t TC[6] = { 0x5040FF, 0xB6F22E, 0xFF3CD2, 0xBFE9FF, 0xFF8A80, 0xC9A227 };
+  static const uint32_t TP[3][6] = { { 0x5040FF, 0xB6F22E, 0xFF3CD2, 0xBFE9FF, 0xFF8A80, 0xC9A227 },
+    { 0x5040FF, 0xF0F22E, 0xC83C90, 0xBFE9FF, 0xFF7A20, 0x9A7400 }, { 0x5040FF, 0x8FB800, 0xFF3CD2, 0xDDF4FF, 0xFF8A80, 0x8A4A00 } };   /* (as usual; DEUTAN and PROTAN; TRITAN) */
+  const uint32_t *TC = TP[TH->cb == 3 ? 2 : TH->cb == 1 || TH->cb == 2];
   k %= PT_N;
   if (!(PT[k]._r & PT_TEMPO)) return 0x8796A0;
   int b = (int)(PT[k].h.bpm + 0.5f), rank = 0, seen[PT_N], ns = 0;

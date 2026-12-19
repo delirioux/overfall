@@ -200,6 +200,14 @@ The top track is the groove itself. Its pages:
 ## Playing
 
 - **Keys:** play the picked track, in its scale.
+- **Chord lights:** in an empty groove a CHORDS or PAD track (still empty or not) lights the pads that make a chord of the
+  groove's key: press one and the whole chord sounds; the other pads play their own note. Knob 4 on HOME goes to the next chord – the key's seven triads, then its sevenths –
+  and the track shows its name and its keys on a small piano, for who plays the keys. REC on HOME records it: a count-in, play, turn knob 4 between
+  the chords, REC again stops.
+- **A MIDI keyboard:** plays the picked track, on any channel, also with the band stopped. Pick another track and that one
+  plays: a note still held rings on until you let it go, the sustain pedal works across both. With GROOVE picked it plays the
+  track you had last. So: ADD the sounds you like, each with its effects, and switch with DATA as you play. A channel for every
+  track instead: MENU › MIDI, CLOCK & CV › BY CHANNEL.
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
@@ -227,10 +235,10 @@ The top track is the groove itself. Its pages:
   SPRING (the amp's spring tank), TREMOLO and DELAY (both in time), COMP and WAH (AUTO, or on an expression pedal).
   MIX is always knob 1. Every track has its own board too (FX).
 - **TUNER:** F6 on an input's board. The input is silent while it is open.
-- **REC on a track:** on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
+- **REC on a track:** on HOME with the track picked, or on any of its pages, REC records notes – a count-in (1, 2, 3, 4, or as the
   TIME SIG counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
-  count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
-  nothing (it says so); a recording running, REC stops it anywhere.
+  count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME a
+  sample track records while it is still empty; with GROOVE picked REC does nothing (it says so); a recording running, REC stops it anywhere.
   Notes land where you heard the music as you played them: the device's (or DAW's) delay to your ears is taken off before
   quantising, so playing along doesn't push notes a step late. Beat 1 hit a hair early (in the count-in's last eighth)
   counts as beat 1. REC from a stopped band counts in a full bar first.
@@ -320,7 +328,7 @@ The top track is the groove itself. Its pages:
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
 - **HOME's knobs:** on a track (as on a mixer channel) 1 VOLUME, 2 PLACE (around you: Siren Space's angle), 3 REVERB,
-  4 DELAY; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
+  4 DELAY (in an empty groove, on a CHORDS or PAD track: the next chord, see Playing; SHIFT + knob 4 DELAY); on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
 - **Meters:** HOME again shows the controls, then the SCOPES – every track's wave over its sound in eight bands, in its
   colour, the peaks hanging a moment (worked out only while they are on the screen) – then the mixer, then the MENU; the TEMPO page has a vinyl-style
   stereo meter (phase scope, correlation, VU).
@@ -339,8 +347,8 @@ The top track is the groove itself. Its pages:
   and the tempo you turn or tap here go to everyone in it. Clock source AUTO does this. If the others share only their
   tempo (Ableton Live does, until you switch on Start Stop Sync), set the clock source to LINK: Overfall then takes
   that tempo over too.
-- **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (by channel, all tracks, or a few
-  sounds on one keyboard), CV and gate.
+- **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (OMNI: the picked track, from the
+  start; or by channel: all its tracks, or one of them, picked by Program Change), CV and gate.
 - **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.
 - **In a DAW (VIBE FM VST):** the DAW leads the tempo and the song position. 249 parameters it can automate: per track
   level, pan, mute, solo, its place in Siren Space (angle, distance, height, width, move, speed, depth), the reverb and
@@ -351,7 +359,10 @@ The top track is the groove itself. Its pages:
 
 ## System (MENU › SYSTEM)
 
-- **THEME:** eleven looks. **HOLIDAY:** NEW YEAR (on by default), CHRISTMAS or OFF – a look of its own (unless you
+- **THEME:** fifteen looks. Four are for colour-blind eyes – **DEUTAN** (green-weak, the most common), **PROTAN**
+  (red-weak), **TRITAN** (blue-weak) and **GREY** (no colours, brightness only): tracks, pads, warnings and REC in
+  colours that stay apart for those eyes.
+- **HOLIDAY:** NEW YEAR (on by default), CHRISTMAS or OFF – a look of its own (unless you
   picked another), a tune at power-on and something in the top bar. NEW YEAR: Auld Lang Syne and fireworks, and LIVE's
   BUILD counts its last ten beats down, fireworks on the 1 – on HOME, LIVE and the stage, not in THE DEMO. CHRISTMAS:
   Jingle Bells, holly and bells. The tune never plays with the band. **PLAY THE HOLIDAY TUNE** plays it again.

@@ -80,10 +80,10 @@ static void pd_catch(int l)
 static void pedal_switch(int down)
 {
   int l = pd_lane(), f = pd_sw_of(l);
+  if (!down && pd_sus_layer < OF_LAYERS) { pd_sus_layer = 255; sus_pedal(1, 0, -1); return; }   /* (up is up, whatever this track's pedal does) */
   if (f == PS_SUSTAIN) {
-    /* held: notes of this layer ring on; the layer is the one it was pressed on */
-    if (down) { pd_sus_layer = (uint8_t)l; cmd_send(C_SUSTAIN, (uint8_t)l, 1, 0, 0.0f); }
-    else if (pd_sus_layer < OF_LAYERS) { cmd_send(C_SUSTAIN, pd_sus_layer, 0, 0, 0.0f); pd_sus_layer = 255; }
+    /* held: notes of this layer ring on, and of one picked and played meanwhile (sus_join) */
+    if (down) { pd_sus_layer = (uint8_t)l; sus_pedal(1, 1, l); }
     return;
   }
   if (!down) return;

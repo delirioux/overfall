@@ -131,7 +131,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < > on the screen, ADD, a list row, the instrument does what a DATA push does
 - [ ] A and B: A steps through the tracks (GROOVE only on HOME), B the instrument (on GROOVE: the chain); SHIFT + A tempo, SHIFT + B swing
 - [ ] The INSTRUMENT list: turn through it (each plays), a DATA push keeps, RETURN puts the old one back as it was
-- [ ] REC on a track: open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC on HOME says what to do
+- [ ] REC on a track: pick it on HOME or open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC with GROOVE picked says what to do; a sample track with a sample in it keeps it on HOME
 - [ ] SLICES: REC a loop, OKAY: cut where it hits, pad n plays slice n, it plays as recorded; move steps on SEQ
 - [ ] A sample track: IN open while empty, TUNE and PLAYS TUNE, LOOP / BY HAND / ON STEPS (steps on SEQ), the wave full height
 - [ ] The classics in tune: HOOVER, RAVE STAB, TRANCE ANTHEM, EUPHORIA, FESTIVAL PLUCK
@@ -149,6 +149,9 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [x] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
+- [ ] A MIDI keyboard, OMNI: hold a note, pick another track, let go – nothing hangs, also with the pedal and the pitch wheel [19 Dec: in the emulator, by its sound: MIDI, keys, pads, pedal, wheel]
+- [ ] Chord lights: empty groove, ADD CHORDS – a lit pad plays the whole chord, knob 4 walks them, REC takes what you play [19 Dec: emulator: all 14 chords, lights, piano and sound right]
+- [ ] DEUTAN, PROTAN, TRITAN, GREY, by someone who sees colour that way: tracks and pads told apart, REC and warnings noticed [19 Dec: computed and HOME + SOUND looked at in a simulation only]
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable [19 Dec: HOME and SOUND in every look are]
 - [ ] Ableton Link (16 Dec; needs a VIBE and Live): PLAY, STOP, SHIFT + A and TAP on Overfall move Live, and the other way round; Start Stop Sync off and clock source LINK: Live's tempo is followed, stopped or not; leave the session: the band stops, PLAY starts it again
 - [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off

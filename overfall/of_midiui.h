@@ -22,11 +22,15 @@ static void mc_load(void);
 static void ck_value(int r, char *o);
 static int md_sel = MD_SRC, md_top;
 
+/* OMNI is how it starts since 19 Dec (one keyboard plays the track picked); it was BY CHANNEL. A file from before has not got this
+ * mark: with every track still on its own number nobody chose anything there, so it becomes OMNI; with channels set it stays.
+ * (48: a multiple of 3, so an Overfall from before reads the mode right) */
+#define MI_KNOWS 48
 static void ms_save(void)
 {
   of_midiset c;
   c.clock_src = MS.clock_src; c.clk_ppq = MS.clk_ppq; c.clock_out = MS.clock_out;
-  c.notes_out = MS.notes_out; c.thru = MS.thru; c.cc_out = MS.cc_out; c.in_mode = MS.in_mode;
+  c.notes_out = MS.notes_out; c.thru = MS.thru; c.cc_out = MS.cc_out; c.in_mode = (uint8_t)(MS.in_mode | MI_KNOWS);
   c.cv_layer = MS.cv_layer; c.gate_mode = MS.gate_mode;
   for (int i = 0; i < OF_LAYERS; i++) { c.lay_out[i] = MS.lay_out[i]; c.lay_ch[i] = MS.lay_ch[i]; }
   for (int k = 0; k < 16; k++) c.act[k] = MS.act[k];
@@ -44,6 +48,7 @@ static void ms_load(void)
   MS.cv_layer = c.cv_layer < OF_LAYERS ? c.cv_layer : 255; MS.gate_mode = c.gate_mode % 4;
   for (int i = 0; i < OF_LAYERS; i++) { MS.lay_out[i] = c.lay_out[i] & 1; MS.lay_ch[i] = c.lay_ch[i] & 15; }
   for (int k = 0; k < 16; k++) MS.act[k] = c.act[k] < OF_LAYERS ? c.act[k] : 255;
+  if (!(c.in_mode & MI_KNOWS) && MS.in_mode == MI_CH_LAYER) { int own = 1; for (int i = 0; i < OF_LAYERS; i++) if (MS.lay_ch[i] != i) own = 0; if (own) MS.in_mode = MI_OMNI; }
   if (MS.clk_ppq != 1 && MS.clk_ppq != 2 && MS.clk_ppq != 4 && MS.clk_ppq != 24) MS.clk_ppq = 4;
   mc_load();                                               /* CLK IN's own page */
 }
@@ -116,6 +121,17 @@ static int midi_in_note(const vibe_event *e)
    and the RPN being addressed */
 static struct { uint8_t semis, cents, rpn_msb, rpn_lsb, ready; } mi_ch[16];
 
+/* the sustain pedal (19 Dec): a track picked while it is down rings on too, and up lets every one of them go. by: 1 the PEDAL jack, 2 CC 64 in OMNI */
+static uint8_t sus_by; static uint16_t sus_on;
+static void sus_join(int l) { if (sus_by && l >= 0 && l < OF_LAYERS && !((sus_on >> l) & 1)) { sus_on |= (uint16_t)(1u << l); cmd_send(C_SUSTAIN, (uint8_t)l, 1, 0, 0.0f); } }
+static void sus_pedal(int by, int down, int l)
+{
+  if (down) { sus_by |= (uint8_t)by; sus_join(l); return; }
+  if (!(sus_by & by)) return;
+  sus_by &= (uint8_t)~by; if (sus_by) return;
+  for (int i = 0; i < OF_LAYERS; i++) if ((sus_on >> i) & 1) cmd_send(C_SUSTAIN, (uint8_t)i, 0, 0, 0.0f);
+  sus_on = 0;
+}
 /* a channel's message to the layers it plays: by channel, or (OMNI) the selected one */
 static void mi_one(int i, int kind, int a, float v)
 {
@@ -123,9 +139,32 @@ static void mi_one(int i, int kind, int a, float v)
   else if (kind == C_PAN) u_pan[i] = v;
   cmd_send((uint8_t)kind, (uint8_t)i, (uint8_t)a, 0, v);
 }
+/* the wheels and the pressure: a track left while bent follows until they are back at rest (else it stayed bent) */
+static void mi_wheel(int l, int ch, int kind, int a, float v)
+{
+  static uint16_t off[3]; int k = kind == C_BEND ? 0 : kind == C_MOD ? 1 : 2; int rest = v > -0.0001f && v < 0.0001f;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    if (i != l && !((off[k] >> i) & 1)) continue;
+    if (i != l && MS.in_mode != MI_OMNI && (MS.lay_ch[i] & 15) != ch) continue;
+    if (PUB.role[i]) mi_one(i, kind, a, v);
+    if (rest) off[k] &= (uint16_t)~(1u << i); else off[k] |= (uint16_t)(1u << i);
+  }
+}
 static void mi_to_layers(int ch, int kind, int a, float v)
 {
-  if (MS.in_mode == MI_OMNI) { if (PUB.role[u_sel]) mi_one(u_sel, kind, a, v); return; }
+  int wheel = kind == C_BEND || kind == C_MOD || kind == C_AT;
+  if (MS.in_mode == MI_OMNI) {
+    if (kind == C_SUSTAIN) { sus_pedal(2, a, u_sel); return; }
+    if (wheel) { mi_wheel(u_sel, ch, kind, a, v); return; }
+    if (kind == C_SOUND_OFF || kind == C_CTL_RESET || kind == C_NOTES_OFF) {   /* (the panic: every track, nothing hangs) */
+      if (kind != C_SOUND_OFF) sus_pedal(2, 0, -1);
+      for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i]) mi_one(i, kind, a, v);
+      return;
+    }
+    if (PUB.role[u_sel]) mi_one(u_sel, kind, a, v);
+    return;
+  }
+  if (wheel && MS.in_mode == MI_CH_ONE) { mi_wheel(mi_active(ch), ch, kind, a, v); return; }
   if (MS.in_mode == MI_CH_ONE && kind != C_SUSTAIN && kind != C_SOUND_OFF && kind != C_CTL_RESET && kind != C_NOTES_OFF) {
     int i = mi_active(ch); if (i >= 0) mi_one(i, kind, a, v); return;   /* (the pedal and the panic reach them all: nothing hangs) */
   }
