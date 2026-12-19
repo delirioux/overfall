@@ -50,6 +50,7 @@ everything stays on the knobs and keys too:
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
   CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). A new groove is named last, on a keyboard on the screen.
+  Below them, to listen to: THE DEMO, THE OVERFALL SONG and the holiday's tune.
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
   at power-on (four clicks first, then the band); MENU › SYSTEM › AT POWER-ON switches that to the start page or the
   last groove – the screen says so as the demo starts.
@@ -355,7 +356,8 @@ The top track is the groove itself. Its pages:
   BUILD counts its last ten beats down, fireworks on the 1 – on HOME, LIVE and the stage, not in THE DEMO. CHRISTMAS:
   Jingle Bells, holly and bells. The tune never plays with the band. **PLAY THE HOLIDAY TUNE** plays it again.
 - **AT POWER-ON:** the start page (ASK), each of its choices – NEW EMPTY GROOVE, LOAD A GROOVE, GENERATE A GROOVE,
-  COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST GROOVE or THE DEMO.
+  COMPOSE A GROOVE (rolled when you press PLAY), GENERATE STEP BY STEP – THE LAST GROOVE, THE DEMO, THE OVERFALL SONG (both play at once) or THE HOLIDAY
+  TUNE (the start page, with the tune, also when HOLIDAY is OFF).
 - **DATA IN LISTS** (which way turns down), **MESSAGES** (how long they stay).
 - **ABOUT:** the version, the device, the load, the memory, and the credits. Top right on every page, two small bars:
   the upper one the LOAD (worked out from the voices sounding – the SDK has no clock to measure the processor; empty

@@ -716,7 +716,7 @@ static void ss_work(void)
     gs_demo = ss_slot == SS_XSLOT && ss_play_after && !dz_which;   /* (THE OVERFALL SONG: a groove of yours) */     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
-      if (ss_play_after) { ss_play_after = 0; demo_msg(); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */
+      if (ss_play_after) { ss_play_after = 0; if (pw_mode == PW_DEMO && !dz_which) demo_msg(); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */
       else toast("THE GROOVE IS IN: PRESS PLAY");
     }
     else toast("LOADED");
@@ -736,11 +736,11 @@ static int gs_last(void)
   return b;
 }
 
-/* power-on with THE DEMO (25 Nov): unpacked, stored and loaded here, before the audio runs, as the last session is */
-static int demo_unpack_sync(void);   /* (of_exportui.h) */
-static void ss_demo_boot(void)
+/* power-on with THE DEMO (25 Nov) or THE OVERFALL SONG (19 Dec: which 1; it comes in as a groove of yours): unpacked, stored and loaded here, before the audio runs, as the last session is */
+static int demo_unpack_sync(int which);   /* (of_exportui.h) */
+static void ss_demo_boot(int which)
 {
-  if (!demo_unpack_sync() || !ss_read_head(SS_XSLOT)) return;
+  if (!demo_unpack_sync(which) || !ss_read_head(SS_XSLOT)) return;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(SS_XSLOT);
   ss_heavy_bypass(&SSF.s);
@@ -755,7 +755,7 @@ static void ss_demo_boot(void)
   }
   cmd_send(C_PAT, 0, PO_SONG, 0, 0.0f);
   a_cin = 5; a_cin_s = 0.0;                                /* it plays at once – after four clicks (27 Nov) */
-  gs_demo = 1; gs_from_x = 1; gs_user = 0; ss_cur = -1;
+  gs_demo = !which; ss_songboot = (uint8_t)which; gs_from_x = 1; gs_user = 0; ss_cur = -1;
   ss_resumed = 1; ss_mark = 1;
 }
 
@@ -769,8 +769,8 @@ static void ss_resume(void)
   /* the start page begins empty (THE LAST SESSION waits in LOAD A GROOVE) – but a DAW's project comes back as it was kept */
   uint8_t host = 0; vibe_store_read("hostkept", &host, 1);
   if (pw_mode == PW_LAST && !host) { int g = gs_last(); if (g > 0) ss_resume_set.slot = (uint8_t)g; }   /* (the groove used last; else the old place 0) */
-  if (pw_mode == PW_DEMO && !host) { ss_demo_boot(); return; }   /* THE DEMO, at once (house rule 1) */
-  if ((pw_mode != PW_LAST && !((pw_mode == PW_ASK || pw_mode == PW_DEMO) && host)) || !ss_read_head(ss_resume_set.slot)) return;
+  if ((pw_mode == PW_DEMO || pw_mode == PW_SONG) && !host) { ss_demo_boot(pw_mode == PW_SONG); return; }   /* THE DEMO, at once (house rule 1) */
+  if ((pw_mode != PW_LAST && !((pw_mode == PW_ASK || pw_mode == PW_DEMO || pw_mode == PW_SONG || pw_mode == PW_TUNE) && host)) || !ss_read_head(ss_resume_set.slot)) return;
   uint8_t play = a_playing;
   ss_audio_op(SS_OP_CLEAR);
   ss_fill_pools(ss_resume_set.slot);

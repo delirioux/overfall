@@ -27,9 +27,9 @@ static void xmas_init(void)
   v = 0;
   if (vibe_store_read("xmas", &v, 1) == 1) u_xmas = v == 0 ? HO_XMAS : v == 2 ? HO_NY : HO_OFF;
   XM_TUNE = u_xmas != HO_XMAS;
-  if (!u_xmas) return;
+  if (!u_xmas) { if (pw_mode == PW_TUNE && !SET.autostart) XM_REQ = 3; return; }   /* (AT POWER-ON: THE HOLIDAY TUNE, with HOLIDAY off too) */
   if (!u_theme_set) u_theme = th_holiday(u_xmas);
-  if (!SET.autostart && !gs_demo) XM_REQ = 3;          /* (not when THE DEMO starts at power-on: it would play under it – 15 Dec) */
+  if (!SET.autostart && !gs_demo && !ss_songboot) XM_REQ = 3;          /* (not when THE DEMO starts at power-on: it would play under it – 15 Dec) */
 }
 static void xmas_set(int h)
 {
