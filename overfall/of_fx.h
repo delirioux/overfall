@@ -53,17 +53,19 @@ static inline void delay_tick(float in, float len, float fb, float *ol, float *o
 static float mc_env, mc_gain = 1.0f;
 /* COMP (7 Dec, MIXER: SHIFT + knob 1): how hard the glue works, 0..1 – 0.5 is the bus as it always was (3:1 above -16 dBFS,
    +6.4 dB make-up). Down: gentler, lower threshold out of the way, less make-up; up: a higher ratio and a lower threshold,
-   the make-up NOT raised – more squeeze is never louder than the default, and the -1 dBFS limiter after it stays.
+   the make-up raised by what that takes off a full band – as loud as the default, and the -1 dBFS limiter after it stays.
    The control flow's; every power-on 0.5, not kept in a groove. */
 static volatile float MC_AMT = 0.5f;
 static float mc_last = -1.0f, mc_th = 0.158f, mc_ex = 1.0f / 3.0f - 1.0f, mc_mk = 2.1f;
+#define MC_REF 0.33f                                 /* a full band's level on the bus */
 static inline void mc_amount(void)
 {
   float a = vd_clamp(MC_AMT, 0.0f, 1.0f); mc_last = MC_AMT;
   if (a == 0.5f) { mc_th = 0.158f; mc_ex = 1.0f / 3.0f - 1.0f; mc_mk = 2.1f; return; }   /* (the default: exactly the bus as it was) */
   mc_th = 0.158f * vd_exp2(-12.0f * (a - 0.5f) / 6.0206f);   /* -10 .. -16 .. -22 dBFS */
   mc_ex = 1.0f / (1.0f + 4.0f * a) - 1.0f;                   /* 1:1 .. 3:1 .. 5:1 */
-  mc_mk = a < 0.5f ? 2.1f * vd_exp2(6.4f * (a - 0.5f) * 2.0f / 6.0206f) : 2.1f;   /* 0 .. +6.4 dB, never more */
+  mc_mk = a < 0.5f ? 2.1f * vd_exp2(6.4f * (a - 0.5f) * 2.0f / 6.0206f) : 2.1f;   /* 0 .. +6.4 dB */
+  if (a > 0.5f) mc_mk = 2.1f * vd_pow(MC_REF / 0.158f, 1.0f / 3.0f - 1.0f) / vd_pow(MC_REF / mc_th, mc_ex);   /* (what the harder squeeze takes from a full band, given back: as loud as the default, denser – 19 Dec: it got 5 dB softer) */
 }
 static float mc_att, mc_rel, mc_lrel;
 
