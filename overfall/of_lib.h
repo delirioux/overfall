@@ -175,7 +175,8 @@ static of_patch lib_tape(int lr, int md)
   static const float AGE[MD_COUNT]  = { 0.45f, 0.30f, 0.10f, 0.15f, 0.35f, 0.20f };
   m->tone = TONE[md]; m->wobble = WOB[md]; m->age = AGE[md];
   m->attack = md == MD_DREAMY ? 0.35f : md == MD_HARD ? 0.02f : 0.10f;
-  m->length = 8.0f; m->release = md == MD_DREAMY ? 0.5f : 0.15f;   /* (a real one stops as the key lets the tape go) */ m->vel = 1;
+  m->length = 0.0f;   /* (18 Dec: AS HELD, as the REEL ones – at 8 s a long or tied chord fell silent until the next) */
+  m->release = md == MD_DREAMY ? 0.5f : 0.15f;   /* (a real one stops as the key lets the tape go) */ m->vel = 1;
   return p;
 }
 

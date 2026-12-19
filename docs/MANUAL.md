@@ -10,7 +10,8 @@ controls, the SCOPES, the mixer and the MENU. DATA picks a track; a DATA push op
 pages. On a track's pages, turning DATA and a DATA push go page by page (a push after the last page: HOME; ◀ ▶ too);
 what a page switches itself – an LFO or ARP on (F1 / F2), a SEQ step, a sample played – is a DATA push or the F key
 named on the screen (ENTER too). Holding DATA pushed 0.6 s: FOCUS, DATA walks every control on the screen. On every page the four knobs under the screen turn the four values above them, and
-F1 to F6 do what is written above them. RETURN goes back.
+F1 to F6 do what is written above them. RETURN goes back to the page you came from, and from the first one to the tracks
+(pages turned with DATA are one step: back to where you began turning); HOME, or RETURN held, goes to the tracks at once.
 
 ## Ways to use it
 
@@ -72,7 +73,7 @@ everything stays on the knobs and keys too:
 - **GENERATE (F4):** the picked track's part written new, on the chords there are. A drum track gets its own kick
   figure, backbeat, hats, a percussion voice and fill each time, all within the groove's style. While a chain plays, the chain goes
   on and the new part stays in the part it was made in. On the GROOVE track: new chords and every part new (a new
-  groove from here: the chain stops).
+  groove from here: the chain stops). SHIFT + F4 (HOW) opens the track's GENERATE page: how busy, how high, which beat or bass line.
 - **EVOLVE (F5):** the band keeps varying as it plays, a little every few bars. In a chain it stops the chain and
   varies the part you are in; PATTERNS (F6), F1 plays the chain again.
 - **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal, trap, melodic EDM, EPIC SCORE and SCI-FI. A style
@@ -170,7 +171,8 @@ The top track is the groove itself. Its pages:
   page: knob 1 this bar or ALL BARS, knob 2 BUSY (0–100 %, AS IT IS: the track's DENSITY), knob 3 HEIGHT (up to two
   octaves down or up; not on drums); knob 4 on a drums track BEAT (AUTO as the style has it, FOUR, DISCO, BREAK, 80S,
   LATIN, SPARSE, DNB, SWING, MARCH, BOSSA, METAL, TRAP), on a bass BASS LINE (AUTO, OFFBEAT, OCTAVE, ROLL, TUMBAO, SUSTAIN,
-  WALK, OOMPAH, BOSSA, RIFF, 808) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). F1
+  WALK, OOMPAH, BOSSA, RIFF, 808) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). SUSTAIN is one long note a bar; ENERGY or
+  BUSY well up makes it two, four or six, each held to the next. F1
   GENERATE writes it, F2 KEEP MINE / REPLACE MINE (the notes you set), F3 UNDO. A pad and SFX have no BUSY.
 - **EDIT (F2 with a track picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
   and length; copy, shift and clear bars. **ROLL:** hold a pad and press F2 (or turn knob 2 on drums): the step plays

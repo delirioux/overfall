@@ -721,14 +721,17 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 
 /* AMBIENT (the style): a chord held as long as it lasts, the parts slow – no pulse anywhere */
 static int amb(void) { return S.style == ST_CALM; }
-static int chord_start(int bar) { return bar == 0 || S.h.prog[bar - 1] != S.h.prog[bar]; }
-static int chord_run(int bar)
+/* (18 Dec) a step holds 255 quarter steps at most: a chord that stays longer is struck again every so many bars (W steps each; four of 4/4) */
+static int chord_max(int W) { int m = 64 / W; return m < 1 ? 1 : m; }
+static int chord_in(int bar) { int p = 0; while (bar - p > 0 && S.h.prog[bar - p - 1] == S.h.prog[bar]) p++; return p; }   /* bars into it */
+static int chord_start(int bar, int W) { return chord_in(bar) % chord_max(W) == 0; }
+static int chord_run(int bar, int W)
 {
-  int L = prog_len(&S.h), n = 1;
-  while (bar + n < L && S.h.prog[bar + n] == S.h.prog[bar]) n++;
+  int L = prog_len(&S.h), n = 1, m = chord_max(W) - chord_in(bar) % chord_max(W);
+  while (n < m && bar + n < L && S.h.prog[bar + n] == S.h.prog[bar]) n++;
   return n;
 }
-static int amb_len(int bar) { int q = chord_run(bar) * 64 - 1; return q > 255 ? 255 : q; }   /* a step's length in quarter steps */
+static int amb_len(int bar) { int q = chord_run(bar, OF_STEPS) * 64 - 1; return q > 255 ? 255 : q; }   /* a step's length in quarter steps */
 /* the four chords at the start of the bars (S.h.prog/hx/hq 0-3) laid out as the style holds them: a bar each, or two
  * (8 bars) – and the progression's length */
 static void prog_fit(void)
@@ -801,6 +804,28 @@ static void bass_808(of_step *b, int bar, int W, int root, int vel, float cx, ui
     step_set(&b[s], nt, i ? vel - 6 : vel, fr_len(next - s));
   }
 }
+/* (18 Dec) SUSTAIN with ENERGY or BUSY (DENSITY) turned up: more notes, each held to the next – 0 as it is, 1 to 3 busier.
+   Measured from what the style itself asks (sty_feel, of_style.h), so a style's own bass stays as it was. */
+static float sty_feel(int f);
+static int bass_more(const of_layer *ly)
+{
+  float a = 0.0f;
+  for (int k = 0; k < 2; k++) {
+    int f = k ? F_DENSITY : F_ENERGY;
+    float lo = sty_feel(f); if (lo < 0.5f) lo = 0.5f;
+    lo += 0.15f; if (lo > 0.95f) lo = 0.95f;               /* (a new track's own spread is +-0.1) */
+    float x = (ly->feel[f] - lo) / (1.0f - lo); if (x > a) a = x;
+  }
+  return a <= 0.0f ? 0 : a < 0.34f ? 1 : a < 0.67f ? 2 : 3;
+}
+static int fr_len(int steps);
+static void bass_held(of_step *b, const uint8_t *at, int n, int W, int root, int fifth, int vel, uint32_t *r)
+{
+  for (int i = 0; i < n; i++) {
+    int nx = i + 1 < n ? at[i + 1] : W, o = i ? of_ri(r, 4) : 3;   /* the root; now and then the fifth or the octave */
+    step_set(&b[at[i]], o == 0 ? fifth : o == 1 ? root + 12 : root, i ? vel - 10 : vel - 5, fr_len(nx - at[i]));
+  }
+}
 static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
 {
   float e = ly->feel[F_ENERGY], cx = ly->feel[F_COMPLEX];
@@ -817,7 +842,12 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     step_set(&b[6], fifth, vel, 22); step_set(&b[12], root, vel - 5, 16);
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, 6);
     break;
-  case BS_SUSTAIN: step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14); break;
+  case BS_SUSTAIN: {
+    static const uint8_t AT[3][6] = { { 0, 8 }, { 0, 4, 8, 12 }, { 0, 3, 6, 8, 11, 14 } };
+    int m = bass_more(ly);
+    if (m) { bass_held(b, AT[m - 1], m * 2, 16, root, fifth, vel, r); break; }
+    step_set(&b[0], root, vel - 5, 60); if (of_rf(r) < cx * 0.4f) step_set(&b[12], fifth, vel - 15, 14);
+    break; }
   case BS_OOMPAH:                                          /* the tuba: the root on one, the fifth on three, a pickup on four */
     step_set(&b[0], root, vel, 6); step_set(&b[8], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, 6);
     if (of_rf(r) < cx * 0.6f) step_set(&b[12], root + 12 > 52 ? root : root + 12, vel - 18, 3);
@@ -960,7 +990,7 @@ static void gen_bass(of_layer *ly, int bar, uint32_t *r)
 static void gen_bass_w(of_layer *ly, int bar, uint32_t *r)
 {
   if (amb()) {                                           /* the drone: the chord's root, low, held */
-    if (!chord_start(bar)) return;
+    if (!chord_start(bar, OF_STEPS)) return;
     int root = sc_note(S.h.prog[bar], 1); if (root < 31) root += 12;
     step_set(&ly->part[bar * OF_STEPS], root, 62, amb_len(bar));
     return;
@@ -1016,7 +1046,7 @@ static void gen_pad(of_layer *ly, int bar, uint32_t *r)
 {
   if (amb()) {                                           /* one swell per chord, held to the next */
     of_step *b = &ly->part[bar * OF_STEPS];
-    if (!chord_start(bar)) return;
+    if (!chord_start(bar, OF_STEPS)) return;
     uint8_t c[4];
     cs_plain();
     int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
@@ -1041,7 +1071,7 @@ static void gen_texture(of_layer *ly, int bar, uint32_t *r)
 {
   of_step *b = &ly->part[bar * OF_STEPS];
   (void)r;
-  if (amb()) { if (chord_start(bar)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
+  if (amb()) { if (chord_start(bar, OF_STEPS)) { int deg = S.h.prog[bar]; step_add(&b[0], sc_note(deg + 4, 4), 48, amb_len(bar)); } return; }
   if (ly->engine == E_PHYS && ly->patch.p.pm.type == PM_SCRATCH) {   /* SCRATCHES: the DJ answers the riff – the bar's end, more as it gets loud */
     float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY];
     int n = sc_note(S.h.prog[bar], 4), ve = (int)(70 + 40 * e);
@@ -1403,9 +1433,9 @@ static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   of_step *b = &ly->part[bar * f->W];
   int W = f->W, nb = f->nb, P = f->ps;
   if (amb()) {
-    if (!chord_start(bar)) return;
+    if (!chord_start(bar, W)) return;
     int root = sc_note(S.h.prog[bar], 1); if (root < 31) root += 12;
-    step_set(&b[0], root, 62, fr_len(chord_run(bar) * W));
+    step_set(&b[0], root, 62, fr_len(chord_run(bar, W) * W));
     return;
   }
   float e = ly->feel[F_ENERGY], dn = ly->feel[F_DENSITY], cx = ly->feel[F_COMPLEX];
@@ -1424,7 +1454,16 @@ static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     step_set(&b[f->at[nb - 1]], root, vel - 5, fr_len(W - f->at[nb - 1]));
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, fr_len(P));
     return; }
-  case BS_SUSTAIN: step_set(&b[0], root, vel - 5, fr_len(W)); if (nb > 2 && of_rf(r) < cx * 0.4f) step_set(&b[f->at[nb - 1]], fifth, vel - 15, fr_len(W - f->at[nb - 1])); return;
+  case BS_SUSTAIN: {
+    int m = bass_more(ly);
+    if (m) {                                              /* (18 Dec) the middle beat too, every beat, every pulse */
+      uint8_t at[32]; int k = 0;
+      if (m == 1) { at[k++] = 0; if (nb > 1) at[k++] = f->at[nb / 2]; }
+      else if (m == 2) for (int i = 0; i < nb && k < 32; i++) at[k++] = f->at[i];
+      else for (int s = 0; s < W && k < 32; s += P) at[k++] = (uint8_t)s;
+      bass_held(b, at, k, W, root, fifth, vel, r); return;
+    }
+    step_set(&b[0], root, vel - 5, fr_len(W)); if (nb > 2 && of_rf(r) < cx * 0.4f) step_set(&b[f->at[nb - 1]], fifth, vel - 15, fr_len(W - f->at[nb - 1])); return; }
   case BS_OOMPAH:                                         /* the tuba: the root on one, the fifth on each group's start, a pickup */
     step_set(&b[0], root, vel, fr_len(P * 2));
     for (int i = 1; i < nb; i++) if (f->acc[i] == 1 || (nb == 4 && i == 2)) step_set(&b[f->at[i]], fifth - 12 >= 28 ? fifth - 12 : fifth, vel - 8, fr_len(P * 2));
@@ -1499,12 +1538,12 @@ static void fg_pad(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   of_step *b = &ly->part[bar * f->W];
   uint8_t c[4];
   (void)r;
-  if (amb() && !chord_start(bar)) return;
+  if (amb() && !chord_start(bar, f->W)) return;
   cs_plain();
   int n = chord_notes(S.h.prog[bar], S.h.sevenths, 58, c);
   n = chord_mood(ly, S.h.prog[bar], n, 58, c);
   var_voice(ly, c, n);
-  int len = fr_len((amb() ? chord_run(bar) : 1) * f->W);
+  int len = fr_len((amb() ? chord_run(bar, f->W) : 1) * f->W);
   for (int k = 0; k < n; k++) step_add(&b[0], c[k], (int)((amb() ? 50 : 55) + (amb() ? 25 : 30) * ly->feel[F_ENERGY]), len);
   if (!b[0].hand) b[0].len = (uint8_t)len;
 }
@@ -1514,7 +1553,7 @@ static void fg_texture(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
   of_step *b = &ly->part[bar * f->W];
   (void)r;
   int deg = S.h.prog[bar];
-  if (amb()) { if (chord_start(bar)) step_add(&b[0], sc_note(deg + 4, 4), 48, fr_len(chord_run(bar) * f->W)); return; }
+  if (amb()) { if (chord_start(bar, f->W)) step_add(&b[0], sc_note(deg + 4, 4), 48, fr_len(chord_run(bar, f->W) * f->W)); return; }
   if (bar % 2) return;
   { int iv = ly->var ? (int[3]){ 4, 2, 5 }[ly->var % 3] : 4, oc = ly->var / 3 % 2;   /* VARIATION: a fifth, a third, a sixth; higher */
     step_add(&b[0], sc_note(deg, 4 + oc), 60, fr_len(2 * f->W));
