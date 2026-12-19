@@ -55,7 +55,7 @@ static void nav_event(const vibe_event *e, const nav_place *was, int kept)   /* 
   nav_turn++;
   if (nav_same(was, &now)) return;
   int btn = e->type == VIBE_EV_BUTTON;
-  if (btn && e->id == VB_RETURN) {
+  if (btn && (e->id == VB_RETURN || (e->id == VB_F6 && (was->page == PG_CHORDS || was->page == PG_PERF)))) {   /* (F6 there: BACK) */
     if (u_page == PG_MAIN && was->page != PG_NAME && was->page != PG_START && was->page != PG_WIZ && was->page != PG_EXPORT && nav_back()) return;
     if (u_page == PG_MAIN) nav_n = nav_walk = 0;
     else if (nav_n && nav_same(&nav_st[nav_n - 1], &now)) nav_drop();
