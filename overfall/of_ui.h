@@ -993,7 +993,7 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
   kb_oct_button(e);
-  if (u_page == PG_MAIN) nav_n = nav_walk = 0;           /* (RETURN held, or a page that closed itself) */
+  if (u_page == PG_MAIN) nav_n = 0;           /* (RETURN held, or a page that closed itself) */
   nav_place was = nav_here(); int kept = nav_keeps(&was); unsigned nt = nav_turn;   /* (where this event finds you: RETURN's way back) */
   if (e->type == VIBE_EV_NOTE && e->midi[1] == VIBE_NOTE_KEYS && e->id < 128 && (kb_low || kb_off[e->id])) {
     vibe_event n = *e;
