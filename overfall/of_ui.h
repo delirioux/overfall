@@ -925,14 +925,15 @@ static void draw_demo_msg(void)
 {
   if (!u_demo_msg || vibe_frames() >= u_demo_msg) return;
   vg_round(20, 96, 440, 104, 8, TEAL_D);
-  of_text_fit("DEMO CAN BE TURNED OFF", 240, 108, VG_BIG, FOAM, VG_CENTER, 420);
-  of_text_fit("IN MENU > SYSTEM", 240, 150, VG_BIG, FOAM, VG_CENTER, 420);
+  of_text_fit("SONGS AT STARTUP CAN BE", 240, 108, VG_BIG, FOAM, VG_CENTER, 420);
+  of_text_fit("TURNED OFF IN MENU > SYSTEM", 240, 150, VG_BIG, FOAM, VG_CENTER, 420);
 }
 /* the boot screen gone: with THE DEMO playing at start, 5 s to say where it is turned off (25 Nov) */
 static void boot_done(void)
 {
   u_boot = 0;
-  if (pw_mode == PW_DEMO && gs_demo) demo_msg();
+  if ((pw_mode == PW_DEMO && gs_demo) || (pw_mode == PW_SONG && ss_songboot)) demo_msg();
+  else if (pw_mode == PW_TUNE) toast("SONGS AT STARTUP CAN BE TURNED OFF IN MENU > SYSTEM");   /* (small: the start page's list is under it) */
 }
 static void draw_boot(uint16_t *fb)
 {

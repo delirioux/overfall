@@ -716,7 +716,7 @@ static void ss_work(void)
     gs_demo = ss_slot == SS_XSLOT && ss_play_after && !dz_which;   /* (THE OVERFALL SONG: a groove of yours) */     /* (THE DEMO: loaded to play at once; a song file of yours: not) */
     if (ss_slot == SS_XSLOT) {
       if (u_page == PG_SAMPLES) { cmd_send(C_PREVIEW, 0, 255, 0, 0.0f); u_page = PG_MAIN; }
-      if (ss_play_after) { ss_play_after = 0; if (pw_mode == PW_DEMO && !dz_which) demo_msg(); if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */
+      if (ss_play_after) { ss_play_after = 0; if (!u_playing) { u_playing = 1; cmd_send(C_PLAY, 0, 3, 0, 0.0f); } }   /* (3: four clicks first) */
       else toast("THE GROOVE IS IN: PRESS PLAY");
     }
     else toast("LOADED");
