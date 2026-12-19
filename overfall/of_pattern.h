@@ -122,7 +122,7 @@ static void pt_capture(int k, int bars)
   }
   uint8_t tk = p->used ? (uint8_t)(p->_r & PT_TEMPO) : 0; float tb = p->h.bpm;   /* (its own TEMPO stays, saved again or not) */
   p->h = S.h; p->h.meter1 = (uint8_t)(S.meter % MT_COUNT + 1);   /* (its METER: the song may change it) */
-  { int st = S.h.plen == 2 * OF_BARS && S.h.prog[0] == S.h.prog[1] && S.h.prog[2] == S.h.prog[3] ? 2 : 1;   /* the chords' colour, kept */
+  { int st = S.h.plen >= 2 * OF_BARS && S.h.prog[0] == S.h.prog[1] && S.h.prog[2] == S.h.prog[3] ? 2 : 1;   /* the chords' colour, kept */
     for (int i = 0; i < 4; i++) { S.ptc[k][i] = S.hx[i * st]; S.ptc[k][4 + i] = S.hq[i * st]; }
     p->_r = (uint8_t)st; }                               /* (saved by hand: yours, no longer the composer's) */
   if (tk) { p->_r |= PT_TEMPO; p->h.bpm = tb; }
@@ -236,7 +236,8 @@ static void pt_apply_p(const of_pat *p, int k)
   pt_glide_from = bpm;
   { int st = (p->_r & 3) == 2 ? 2 : 1;                     /* the chords' colour */
     memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
-    for (int b = 0; b < OF_MAXBARS; b++) if (b / st < 4) { S.hx[b] = S.ptc[k][b / st]; S.hq[b] = S.ptc[k][4 + b / st]; } }
+    for (int b = 0; b < OF_MAXBARS; b++) if (b / st < 4) { S.hx[b] = S.ptc[k][b / st]; S.hq[b] = S.ptc[k][4 + b / st]; }
+      else if (!S.h.user && S.h.prog[b] == S.h.prog[b - 4 * st]) { S.hx[b] = S.hx[b - 4 * st]; S.hq[b] = S.hq[b - 4 * st]; } }   /* (round again, before a TRUGSCHLUSS) */
   memset(ARP, 0, sizeof ARP);
   pt_sect(k);
   pt_cur = (int8_t)k; pt_bar = 0;
@@ -504,9 +505,9 @@ static void pt_from_form(int playing)
       if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); pt_capture(k, pb); PT[k]._r |= 0x80;
         int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
     }
-    if (map[t] >= 0 && S.arc_on) {                       /* ARC: a section that comes back, a step further – the band evolved once */
+    if (map[t] >= 0 && (S.arc_on || trug_at(i))) {         /* (or it has a TRUGSCHLUSS: a pattern of its own) */                       /* ARC: a section that comes back, a step further – the band evolved once */
       int k = -1; for (int j = 0; j < PT_N; j++) if (!PT[j].used) { k = j; break; }
-      if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); comp_evolve(); pt_capture(k, pb); PT[k]._r |= 0x80; map[t] = k;
+      if (k >= 0) { S.sec = (uint8_t)i; S.sec_bar = 0; song_harmony(); if (S.arc_on) comp_evolve(); pt_capture(k, pb); PT[k]._r |= 0x80; if (S.arc_on) map[t] = k;
         int r = bars / pt_bars_of(k); if (r < 1) r = 1; SG.s[SG.n].pat = (uint8_t)k; SG.s[SG.n].reps = (uint8_t)r; SG.n++; continue; }
     }
     if (map[t] < 0) {

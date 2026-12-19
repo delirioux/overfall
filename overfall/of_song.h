@@ -59,6 +59,33 @@ static const of_sec FORMS[FORM_COUNT][FORM_MAX] = {
 
 static int sec_type(void) { return S.form == FORM_LOOP || !S.nsec ? -1 : S.sec_type[S.sec % S.nsec]; }
 
+/* a section's pattern: how many bars of it there are before it comes round (pt_from_form) */
+static int sec_pbars(int i) { int b = S.sec_len[i] ? S.sec_len[i] : 8; return b >= 16 ? 16 : b >= 8 ? 8 : b >= 4 ? 4 : b >= 2 ? 2 : 1; }
+/* TRUGSCHLUSS (4 Dec): before the last chorus and at the song's end, now and then (more with COMPLEX) the section's last
+   four bars go V - vi - IV - V: the dominant lands on vi (in minor bVI) instead of home, one more phrase, then home.
+   (19 Dec) In every style: it asked for chords of eight bars, which most never have. Likelier before the last chorus.
+   Does section i have it? (from the groove's seed: the same each time) */
+static int trug_at(int i)
+{
+  if (S.h.user || S.nsec < 2 || i >= S.nsec || sec_pbars(i) < 4) return 0;
+  int t = S.sec_type[i], nx = i + 1, before_last = 0, at_end = nx >= S.nsec || (nx == S.nsec - 1 && S.sec_type[nx] == SC_OUTRO);
+  if (t == SC_INTRO || t == SC_OUTRO) return 0;
+  if (nx < S.nsec && S.sec_type[nx] == SC_CHORUS) { before_last = 1; for (int k = nx + 1; k < S.nsec; k++) if (S.sec_type[k] == SC_CHORUS) before_last = 0; }
+  if (!before_last && (!at_end || sec_pbars(i) < 8)) return 0;   /* (the end: a last chorus of four bars would be nothing else, and never be home) */
+  float cx = 0.5f; for (int k = 0; k < OF_LAYERS; k++) if (S.L[k].role == R_CHORDS) { cx = S.L[k].feel[F_COMPLEX]; break; }
+  uint32_t h = (S.seed * 2654435761u) ^ ((uint32_t)(i + 1) * 0x9E3779B9u); h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
+  return (float)(h % 1000u) < 1000.0f * ((before_last ? 0.5f : 0.25f) + 0.5f * cx);
+}
+/* its chords, round and round as they were, up to the last four of its n bars (4, 8, 16) */
+static void trug_put(int n)
+{
+  static const uint8_t TG[4] = { 4, 5, 3, 4 };            /* V vi IV V (scale degrees: in minor bVI and iv) */
+  int L = prog_len(&S.h);
+  for (int b = L; b < n; b++) { S.h.prog[b] = S.h.prog[b - L]; S.hx[b] = S.hx[b - L]; S.hq[b] = S.hq[b - L]; }
+  for (int k = 0; k < 4; k++) { int b = n - 4 + k; S.h.prog[b] = TG[k]; S.hx[b] = 0; S.hq[b] = (uint8_t)(S.hq[b] & 0xF0); }
+  S.h.plen = (uint8_t)n;
+}
+
 /* the chords of the current section into the harmony; the harmonic layers written again */
 static void song_harmony(void)
 {
@@ -67,21 +94,7 @@ static void song_harmony(void)
   if (!S.h.user) prog_take(SECT_PROG[t]);   /* (yours: every section plays it) */
   int last_chorus = 0;
   if (S.keychg && t == SC_CHORUS) { last_chorus = 1; for (int i = S.sec + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) last_chorus = 0; }
-  /* TRUGSCHLUSS (4 Dec): before the last chorus and at the song's end, now and then (more with COMPLEX) the section's last
-     phrase goes V – vi – IV – V: the dominant lands on vi (in minor bVI) instead of home, one more phrase, then home */
-  if (!S.h.user && S.nsec > 1) {
-    int nx = S.sec + 1, before_last = 0, at_end = nx >= S.nsec || (nx == S.nsec - 1 && S.sec_type[nx] == SC_OUTRO);
-    if (nx < S.nsec && S.sec_type[nx] == SC_CHORUS) { before_last = 1; for (int i = nx + 1; i < S.nsec; i++) if (S.sec_type[i] == SC_CHORUS) before_last = 0; }
-    int len = S.h.plen ? S.h.plen : 4;
-    if ((before_last || at_end) && len >= 8 && t != SC_INTRO && t != SC_OUTRO) {
-      float cx = 0.5f; for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == R_CHORDS) { cx = S.L[i].feel[F_COMPLEX]; break; }
-      uint32_t h = (S.seed * 2654435761u) ^ ((uint32_t)(S.sec + 1) * 0x9E3779B9u); h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
-      if ((float)(h % 1000u) < 1000.0f * (0.25f + 0.5f * cx)) {
-        static const uint8_t TG[4] = { 4, 5, 3, 4 };      /* V vi IV V (scale degrees: in minor bVI and iv) */
-        for (int k = 0; k < 4; k++) { int b = len - 4 + k; S.h.prog[b] = TG[k]; S.hx[b] = 0; S.hq[b] = (uint8_t)(S.hq[b] & 0xF0); }
-      }
-    }
-  }
+  if (trug_at(S.sec)) trug_put(sec_pbars(S.sec));
   S.h.root = (uint8_t)((S.root0 + (last_chorus ? 2 : 0)) % 12);
   for (int i = 0; i < OF_LAYERS; i++) {
     int r = S.L[i].role;
