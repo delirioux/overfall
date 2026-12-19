@@ -112,7 +112,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] Grooves: make two new grooves (each changed, 45 s apart): LOAD A GROOVE shows both, the last on top; change one and
   start a new groove at once: "SAVING THIS GROOVE FIRST", then both are there; F2 twice on one: gone
 - [x] AUTOSAVE: play for two minutes, change things, reload without saving: the last state is back (AUTOSAVE saves every 45 s when something changed)
-- [ ] UNDO / REDO (SHIFT + STOP / SHIFT + REC; HOME: SHIFT + F2 / F3) through ten changes and back: each step is what it says
+- [x] UNDO / REDO (SHIFT + STOP / SHIFT + REC; HOME: SHIFT + F2 / F3) through ten changes and back: each step is what it says [19 Dec, emulator: ten sound and volume changes, back and forth, each step right]
 - [ ] A generated groove playing its sections: change a track's sound, level and pedals while it plays; when the next section
   comes in, everything you changed stays (and after SAVE and LOAD); a second one kept beside it keeps its own
 - [ ] MENU > IMPORT: a WAV becomes a new audio track, TRIM opens on it; a .overfall (songs/) loads as a groove, the one you had still in LOAD A GROOVE – and the same dropped on the window
@@ -149,7 +149,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [x] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
-- [ ] A MIDI keyboard, OMNI: hold a note, pick another track, let go – nothing hangs, also with the pedal and the pitch wheel [19 Dec: in the emulator, by its sound: MIDI, keys, pads, pedal, wheel]
+- [ ] A MIDI keyboard, OMNI: hold a note, pick another track, let go – nothing hangs, also with the pedal and the pitch wheel [19 Dec: in the emulator, by its sound: MIDI, keys, pads, pedal, wheel] [and 46 random sessions of keys, pads, MIDI and pedal while switching tracks: all silent after letting go; the same test hangs on 1.2.4]
 - [ ] METRONOME on the device: BEFORE PLAY, BEFORE REC, WHILE IT RUNS, VOLUME; PLAY and REC held; a pedal's PLAY [19 Dec: in the emulator by its sound: every setting, held, with drums, STOP during it]
 - [ ] Chord lights: empty groove, ADD CHORDS – a lit pad plays the whole chord, knob 4 walks them, REC takes what you play [19 Dec: emulator: all 14 chords, lights, piano and sound right]
 - [ ] DEUTAN, PROTAN, TRITAN, GREY, by someone who sees colour that way: tracks and pads told apart, REC and warnings noticed [19 Dec: computed and HOME + SOUND looked at in a simulation only]
@@ -157,8 +157,8 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] Ableton Link (16 Dec; needs a VIBE and Live): PLAY, STOP, SHIFT + A and TAP on Overfall move Live, and the other way round; Start Stop Sync off and clock source LINK: Live's tempo is followed, stopped or not; leave the session: the band stops, PLAY starts it again
 - [ ] HOLIDAY (15 Dec; MENU > SYSTEM): NEW YEAR, CHRISTMAS, OFF – each its look, tune and top bar; a theme you picked stays; kept after power-off
 - [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
-- [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown
-- [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
+- [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown [19 Dec, emulator: AT POWER-ON on THE DEMO and THE OVERFALL SONG: the same sound with and without HOLIDAY; the fade still to hear]
+- [x] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away [19 Dec: the control check, 42 pages: no broken key]
 - [x] RETURN (19 Dec): K1 SOUND, K6 SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
 - [x] TRUGSCHLUSS (19 Dec): COMPOSE A GROOVE a few times, in any style: before the last chorus three songs in four go V vi IV V in the last four bars, and the chorus opens on home
 - [ ] Start page (19 Dec): PLAY THE DEMO, THE OVERFALL SONG, THE HOLIDAY TUNE below the line; MENU > SYSTEM > AT POWER-ON has all three: each plays at power-on, the tune never under the other two
@@ -167,7 +167,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it
 - [ ] CARRY ACROSS (4 Dec): STEP BY STEP with ARC, playing – ADD a track, change an instrument, a volume, a note on EDIT, the key: at every next section it all stays; UNDO takes it back everywhere
 - [ ] FM OP 1 (7 Dec): GRAND PIANO, FM PLUCK, MALLET, E PIANO on the keys – a held note dies away (the piano over a few seconds, the pluck at once); FM BASS, FM PAD, FM BRASS sound as before or close; SOUND: OP 1 LEVEL, DECAY, SUSTAIN there and acting
-- [ ] COMP (7 Dec): MIXER, hold SHIFT – COMP (ALL) 50 %; knob 1 down to 0: more dynamic, not louder; up to 100: denser, not louder; no crackle at either end; power off and on: 50 % again; save and load a groove: COMP stays as it is
+- [ ] COMP (7 Dec): MIXER, hold SHIFT – COMP (ALL) 50 %; knob 1 down to 0: more dynamic, not louder; up to 100: denser, not louder; no crackle at either end; power off and on: 50 % again; save and load a groove: COMP stays as it is [19 Dec, emulator: 0 to 100 % on THE DEMO, no clipping. Found and fixed: above 50 % it got up to 5 dB softer and less dense; now as loud as 50 %]
 - [ ] Depending settings (6 Dec): ANALOG BLEND 0 – WAVE 2, TUNE 2, DETUNE empty, BLEND up: there; ENV > CUT 0 – the FILTER ENV row empty; FM OP 3 LEVEL 0 – its RATIO/DECAY/SUSTAIN empty; a PAD: TIE, no GLIDE; a LEAD: GLIDE, no TIE; SPACE MOVE STILL – SHIFT: no SPEED/DEPTH; ORBIT: SPEED only; AMOUNT 0: no HEIGHT
 - [ ] YOURS NOW (6 Dec): a GENERATEd groove, SEQ: set a step on the BASS – the message, once; the others still vary; WRITE on the BASS: AUTO again
 - [ ] Settings that do something (6 Dec): FEEL on a drum kit – no BRIGHT; on a sample / grain track – no BRIGHT, SOUND's TONE place empty; a TAKE – no DENSITY; an INPUT – NOTHING TO SHAPE; a 16T or 8T track – no SWING
@@ -175,7 +175,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] DENSITY in a pattern (6 Dec): PATTERNS, a held pattern, a composer's track: DENSITY up – at the bar line more notes, NOT SAVED; load the pattern again: back as saved
 - [ ] SWING in 6/8 (6 Dec): METER 6/8, the drums' SWING up – the sixteenths lope; 7/8 too; 3/4 with an eighths track
 - [ ] HUMAN after GENERATE (6 Dec): the FEEL page shows HUMAN 10–20 on DRUMS/BASS/CHORDS/LEAD, 0 on a PAD; it sounds a little less mechanical, not loose
-- [ ] STOP at power-on (5 Dec): HOLIDAY on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused
+- [x] STOP at power-on (5 Dec): HOLIDAY on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused [19 Dec, emulator: the tune stops]
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
 - [ ] Mk1 controls (10 Dec): Try (no ◀ MENU ▶ or ENTER drawn) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + STOP UNDO, SHIFT + REC REDO (the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH, not ENTER
 - [ ] LEAD PHRASES (10 Dec): GENERATE, PLAY, listen to the LEAD over 16+ bars – bars 1–4 as written, then phrases whose 2nd bar sits higher or lower and whose 3rd answers upside down a little later; bar 17 the theme again; in a CHAIN it carries on over the patterns; HOLDS, or a LEAD you edited (YOURS NOW): as written
@@ -184,17 +184,17 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] MELODIC EDM (4 Dec): STYLE MELODIC EDM, GENERATE – 90 BPM, a stomp on every beat, the pad pumping, a pan flute's melody, the piano; intro, build and drop
 - [x] HOME's knobs (15 Dec): on a track knob 1 VOLUME, 2 PLACE (around you, the toast says L / R / CENTRE), 3 REVERB, 4 DELAY – heard at once; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band); the CONTROLS page says so
 - [ ] EPIC SCORE and SCI-FI without voices (15 Dec): GENERATE each a few times – never a choir or voice sound, also not on a new track; SILK STRINGS instead of the choir in EPIC SCORE
-- [ ] STOP during a click (14 Dec): REC on a track – STOP in the count-in: the click stops, nothing recorded, the band stops; STOP while recording: the take keeps what it has; a CATCH count-in the same; LOAD THE DEMO – STOP during its four clicks: the band does not come in
+- [ ] STOP during a click (14 Dec): REC on a track – STOP in the count-in: the click stops, nothing recorded, the band stops; STOP while recording: the take keeps what it has; a CATCH count-in the same; LOAD THE DEMO – STOP during its four clicks: the band does not come in [19 Dec, emulator: REC's count-in, THE DEMO's clicks, the metronome's; a CATCH count-in not yet]
 - [ ] SPACE (14 Dec): the pads and keys play the track (no floor plan any more); knobs 1–4 ANGLE, DISTANCE, HEIGHT, WIDTH move it while it plays – and stopped: the room shows each turn at once, WIDTH as the arc around the dot, a MOVE (SWAY, ORBIT, FLY-BY) as its faint path, DEPTH its size; the room shows only this track, SHIFT + F2 all of them
 - [ ] SPACE and TRACKER F-keys (14 Dec): SPACE – F1 MOVE, F2 ROOM, F3 CENTER, F4 COPY / PASTE do their own thing (COPY no longer turns WIDTH); TRACKER – F1 PING-PONG, F2 RETRIG, F3 REVERSE, F4 PLAY
 - [ ] TIE (14 Dec): on every track but DRUMS / PERC (ENV) – a BASS or LEAD with TIE ON holds a repeated note on; EPIC SCORE and SCI-FI start with TIE ON on CHORDS, PADS and BASS (SCI-FI's drone too): a chord written over a whole pattern holds on through the CHAIN without being struck again
-- [ ] OCT− below C2 (14 Dec): − from the start four times – the toast goes C2, C1, C0, C-1 and stops there; the keys play that low (a held key keeps its note when the octave moves); + back up; MIDI in unchanged
-- [ ] TRANSPOSE with the ARP on (14 Dec): a chord track, ARP on, TRANSPOSE -3 … +3 – the arpeggio moves down and up by octaves (it stayed put); held keys too
+- [x] OCT− below C2 (14 Dec): − from the start four times – the toast goes C2, C1, C0, C-1 and stops there; the keys play that low (a held key keeps its note when the octave moves); + back up; MIDI in unchanged [19 Dec, emulator, by pitch: C2, C1, C0, C-1, no lower; a held key keeps its note]
+- [x] TRANSPOSE with the ARP on (14 Dec): a chord track, ARP on, TRANSPOSE -3 … +3 – the arpeggio moves down and up by octaves (it stayed put); held keys too [19 Dec, emulator, by pitch, on a bass and a tape sound (a tape stops at the end of its range). Found and fixed: with the band stopped the ARP made no sound]
 - [ ] LOOP for editing (14 Dec): a CHAIN of two patterns (and a free groove on EVOLVES) playing – open EDIT: once a hint, SHIFT + PLAY: LOOP; with LOOP on the pattern goes round as written – no next pattern, no EVOLVE, no thinning, the LEAD as written, no fills or risers; edit a few steps at leisure; SHIFT + PLAY again: the groove goes on
 - [ ] EPIC SCORE and SCI-FI (14 Dec): STYLE EPIC SCORE, GENERATE – 72 BPM, dark and low (chords, pads and ostinato TRANSPOSE -1), a dark organ holding wide chords two bars, a dark pad and the choir, the tape strings' ostinato in eighths, a deep boom on one and toms into the fourth bar, no hats; STYLE SCI-FI – 60 BPM, slow and mysterious, no drums: brass swelling on dark minor chords, a soft lead singing on top (gliding, vibrato, echoes; 2 dB under the chords, no fright), a cold pad and drone, rain all around, the arpeggio far off in eighths; no risers or impacts in either
 - [ ] TRAP and ROLL (4 Dec): STYLE TRAP, GENERATE – half time at 140, the hats rolling here and there (more with DENSITY), the 808 on the kick and sliding; EDIT: hold a pad, F2 (drums: knob 2) ROLL OFF/X2/X3/X4/X6 – the kick under a roll plays once; BEAT TRAP and BASS LINE 808 under another style
-- [ ] REC timing (3 Dec): play along with the band – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar
-- [ ] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING
+- [x] REC timing (3 Dec): play along with the band – notes on the beat you played, not one late; beat 1 a hair early still lands on beat 1; REC from stopped: a full count-in bar [19 Dec, emulator: eight notes up to 60 ms early or late all on their beat. Changed: from stopped the count-in lies before bar 1, the first note lands in bar 1 (it was bar 2)]
+- [x] A damaged groove (3 Dec): a few bytes wrong – it loads with DAMAGE: PUT RIGHT; garbage – FILE CORRUPT, not loaded, never LOADING [19 Dec, emulator: 114 files broken in 1 to 200 places: no crash, nothing loud; cut off: FILE CORRUPT; garbage: not in the list. Found and fixed: THE DEMO said DAMAGE (an unused audio slot), a sound value of millions screamed]
 
 ### From COMPOSE A SONG
 
@@ -216,7 +216,7 @@ From here only fixes, no new things.
 - [ ] README, the cheat sheet and the screenshot match what Overfall does now
 - [ ] The release on GitHub has overfall.wasm, overfall.zip and the screenshot, and that .wasm runs in the Playground
 
-**Then:** **v0.9.0**, the candidate. Anything found after it: fixed, and tagged v0.9.1, v0.9.2 ...
+**Then:** **v0.9.0**, the candidate. Anything found after it: fixed, and tagged v0.9.1, v0.9.2 ... [19 Dec: v1.2.6 has them; its .wasm plays THE DEMO to the reference hash in the emulator; the Playground still to do]
 
 ## 1.0 The entry (by 27 December 2026, 23:59 CET)
 

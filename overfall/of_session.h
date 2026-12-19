@@ -306,6 +306,23 @@ static void ck_harm(of_harmony *h)
   ck_u8(&h->meter1, 0, MT_COUNT, 0);
   ck_f(&h->bpm, 40.0f, 240.0f, 120.0f);
 }
+/* the sound's own values (19 Dec), by its pages' table – far outside a knob's range (a factory sound may go a little past it, never
+ * this far): as the factory sound has it, else the knob's middle. One of 53 million screamed */
+static void ck_sound(of_layer *ly)
+{
+  int rows; const of_prow *t = ptab(ly->patch.engine, &rows, 0);
+  const of_patch *fp = snd_ok(ly->preset) && snd_patch(ly->preset)->engine == ly->patch.engine ? snd_patch(ly->preset) : 0;
+  size_t at = offsetof(of_layer, patch);
+  for (int r = 0; t && r < rows; r++) for (int k = 0; k < 4; k++) {
+    const of_par *q = &t[r].p[k];
+    if (!q->name || q->ty != PT_F || q->off < at || q->off + sizeof(float) > at + sizeof(of_patch)) continue;
+    float v, span = 4.0f * (q->hi - q->lo); memcpy(&v, (uint8_t *)ly + q->off, sizeof v);
+    if (v >= q->lo - span && v <= q->hi + span) continue;
+    float d = 0.5f * (q->lo + q->hi); if (fp) memcpy(&d, (const uint8_t *)fp + (q->off - at), sizeof d);
+    if (d == v) continue;                                /* (the factory's own) */
+    memcpy((uint8_t *)ly + q->off, &d, sizeof d); ss_fixes++;
+  }
+}
 static void ck_layer(of_layer *ly)
 {
   if (ly->role >= R_COUNT) { memset(ly, 0, sizeof *ly); ss_fixes += 32; return; }   /* (no kind it could be: an empty track) */
@@ -316,6 +333,7 @@ static void ck_layer(of_layer *ly)
   }
   if (ly->engine != ly->patch.engine) { ly->engine = ly->patch.engine; ss_fixes++; }
   if (ly->preset >= N_SOUND) { ly->preset = 0; ss_fixes++; }
+  if (ly->role != R_INPUT && ly->role != R_AUDIO) ck_sound(ly);
   ck_u8(&ly->mute, 0, 1, 0); ck_u8(&ly->solo, 0, 1, 0);
   ck_f(&ly->level, 0.0f, 1.0f, 0.62f); ck_f(&ly->pan, -1.0f, 1.0f, 0.0f); ck_f(&ly->pump, 0.0f, 1.0f, 0.0f);
   ck_f(&ly->rev, 0.0f, 1.0f, 0.2f); ck_f(&ly->width, 0.0f, 1.0f, 0.2f); ck_f(&ly->dly, 0.0f, 1.0f, 0.0f);
@@ -396,6 +414,7 @@ static void ck_file(of_ssfile *f)                       /* the session, and what
   for (int i = 0; i < AU_SLOTS; i++) {
     of_au *a = &f->au[i];
     ck_u8(&a->used, 0, 1, 0);
+    if (!a->used) continue;                              /* (an empty slot: nothing in it to be wrong – its rate 0 made THE DEMO "damaged", 19 Dec) */
     if (a->len > REC_MAX) { a->len = REC_MAX; ss_fixes++; }
     ck_f(&a->rate, 8000.0f, 192000.0f, 48000.0f); ck_f(&a->bpm, 0.0f, 999.0f, 120.0f);
   }

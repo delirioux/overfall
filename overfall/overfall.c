@@ -355,6 +355,7 @@ static void rc_start(int li, int flip)                 /* flip: REC held – the
   if (!flip) rc_began = (uint8_t)started;
   if (started) a_cin = 0;
   rc_count = (uint8_t)(bars_in && started ? bars_in + 1 : bars_in);   /* (3 Dec: the band's own first bar line is not the count-in's end) */
+  if (started && bars_in && pt_mode != PT_SONG) { a_pos = OF_CYCLE - bars_in * g_bl; a_next = (int)a_pos; }   /* (the count-in lies before bar 1: what you play first is the part's bar 1 – 19 Dec: it was bar 2) */
   rc_state = rc_count ? RQ_COUNT : RQ_REC;
   if (rc_state == RQ_REC && RCS.mode == RM_CLEAN) rc_clear_part(ly, rc_bars);
   rc_publish();
@@ -1904,6 +1905,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       int quiet = 1;
       for (int i = 0; i < OF_LAYERS && quiet; i++) if (S.L[i].role && lq_n[i] < 4800) quiet = 0;
       for (int i = 0; i < SPV_N && quiet; i++) if (SPV[i].on) quiet = 0;
+      for (int i = 0; i < OF_LAYERS && quiet; i++) if (ARP[i].hn || ARP[i].pn) quiet = 0;   /* (a key held for the ARP: no voice yet – it never came, the band stopped, 19 Dec) */
       for (int i = 0; i < OF_VOICES && quiet; i++) if (V[i].active) quiet = 0;   /* (a key played just now: this block, not the next) */
       for (int i = 0; i < OF_DVOICES && quiet; i++) if (DV[i].active) quiet = 0;
       if (quiet) {
@@ -1958,7 +1960,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
             if (sec_new && S.form != FORM_LOOP && S.nsec) { int t = sec_type(); if (lo->once == 1 || lo->once == 2 + t) go = 1; }   /* (a pattern: the section it is) */
             if (go) { a_once_at[i] = (int32_t)a_barno; a_once_pend[i] = 0; }
           }
-          if (bar % OF_BARS == 0 && a_started && pt_mode == PT_FREE && S.composer == CM_EVOLVES && !sec_loop) {   /* a pattern holds, and SONG / HOLDS: nothing varies; LOOP: nothing either (14 Dec) */
+          if (bar % OF_BARS == 0 && a_started && rc_state != RQ_COUNT && pt_mode == PT_FREE && S.composer == CM_EVOLVES && !sec_loop) {   /* a pattern holds, and SONG / HOLDS: nothing varies; LOOP: nothing either (14 Dec) */
             comp_evolve();
             if (fw_cycle()) { for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role && S.L[i].role != R_TAKE && S.L[i].role != R_INPUT && S.L[i].comp == LC_AUTO) gen_layer(i); publish_session(); }
           }
