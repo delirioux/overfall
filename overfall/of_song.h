@@ -76,13 +76,32 @@ static int trug_at(int i)
   uint32_t h = (S.seed * 2654435761u) ^ ((uint32_t)(i + 1) * 0x9E3779B9u); h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12;
   return (float)(h % 1000u) < 1000.0f * ((before_last ? 0.5f : 0.25f) + 0.5f * cx);
 }
+/* the cadence's chords over the last four of n bars, and their colour: in a minor key the V is major (19 Dec; the leading
+   note pulls home, so missing home is heard), whatever CHORD COLOUR says */
+static const uint8_t TRUG_P[4] = { 4, 5, 3, 4 };          /* V vi IV V (scale degrees: in minor bVI and iv) */
+static void trug_hue(int n)
+{
+  int v = SCALE[S.h.scale % S_COUNT][4], maj = v == 7 && deg_kind(0) == CQ_MIN && deg_kind(4) == CQ_MIN;
+  for (int k = 0; k < 4; k++) {
+    int b = n - 4 + k, on = maj && TRUG_P[k] == 4;
+    S.hx[b] = (uint8_t)(on ? v + 1 : 0); S.hq[b] = (uint8_t)((S.hq[b] & 0xF0) | (on ? CQ_MAJ : 0));
+  }
+}
+/* a pattern called back (it keeps the colour of four chords): do its last four bars hold the cadence, after others? */
+static void trug_again(void)
+{
+  int n = prog_len(&S.h); if (S.h.user || n < 8) return;
+  int at = 1, same = 1;
+  for (int k = 0; k < 4; k++) { if (S.h.prog[n - 4 + k] != TRUG_P[k]) at = 0; if (S.h.prog[k] != TRUG_P[k]) same = 0; }
+  if (at && !same) trug_hue(n);
+}
 /* its chords, round and round as they were, up to the last four of its n bars (4, 8, 16) */
 static void trug_put(int n)
 {
-  static const uint8_t TG[4] = { 4, 5, 3, 4 };            /* V vi IV V (scale degrees: in minor bVI and iv) */
   int L = prog_len(&S.h);
   for (int b = L; b < n; b++) { S.h.prog[b] = S.h.prog[b - L]; S.hx[b] = S.hx[b - L]; S.hq[b] = S.hq[b - L]; }
-  for (int k = 0; k < 4; k++) { int b = n - 4 + k; S.h.prog[b] = TG[k]; S.hx[b] = 0; S.hq[b] = (uint8_t)(S.hq[b] & 0xF0); }
+  for (int k = 0; k < 4; k++) S.h.prog[n - 4 + k] = TRUG_P[k];
+  trug_hue(n);
   S.h.plen = (uint8_t)n;
 }
 

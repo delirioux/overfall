@@ -238,6 +238,7 @@ static void pt_apply_p(const of_pat *p, int k)
     memset(S.hx, 0, sizeof S.hx); memset(S.hq, 0, sizeof S.hq);
     for (int b = 0; b < OF_MAXBARS; b++) if (b / st < 4) { S.hx[b] = S.ptc[k][b / st]; S.hq[b] = S.ptc[k][4 + b / st]; }
       else if (!S.h.user && S.h.prog[b] == S.h.prog[b - 4 * st]) { S.hx[b] = S.hx[b - 4 * st]; S.hq[b] = S.hq[b - 4 * st]; } }   /* (round again, before a TRUGSCHLUSS) */
+  trug_again();
   memset(ARP, 0, sizeof ARP);
   pt_sect(k);
   pt_cur = (int8_t)k; pt_bar = 0;
