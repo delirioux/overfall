@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "1.2.4"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "1.2.5"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -125,7 +125,7 @@ static void menu_change(int i, float t)
   case M_SAVE: { int v = m_save_slot + (d > 0 ? 1 : -1); if (v < 1) v = 1; if (v > SS_XSLOT - 1) v = SS_XSLOT - 1; m_save_slot = v; m_confirm = -1; break; }
   case M_LOAD: { int v = m_load_slot + (d > 0 ? 1 : -1); if (v < -1) v = -1;   /* (-1: THE DEMO, always there, first) */ if (v > SS_XSLOT) v = SS_XSLOT; m_load_slot = v; m_confirm = -1; break; }
   case M_RESUME: {                                       /* (27 Nov: the start page's choices in its order, then THE LAST SESSION, THE DEMO) */
-    static const uint8_t O[] = { PW_ASK, PW_HAND, PW_GIG, PW_RANDOM, PW_COMPOSE, PW_NEWSONG, PW_LAST, PW_DEMO };
+    static const uint8_t O[] = { PW_ASK, PW_HAND, PW_GIG, PW_RANDOM, PW_COMPOSE, PW_NEWSONG, PW_LAST, PW_DEMO, PW_SONG, PW_TUNE };
     const int n = (int)sizeof O; int k = 0; for (int i = 0; i < n; i++) if (O[i] == pw_mode) k = i;
     k = (k + d % n + n) % n; pw_mode = O[k]; pw_save(); break; }   /* (START CLEAN: the empty groove, as PLAY FREELY's) */
   case M_THEME: u_theme = (u_theme + d + N_THEME) % N_THEME; theme_save(); break;

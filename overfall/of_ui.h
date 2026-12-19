@@ -110,9 +110,10 @@ static int u_song;                         /* the SONG lane is picked (u_sel kee
 static int u_page = PG_MAIN;
 /* AT POWER-ON (MENU > SESSIONS): the start page (the last session behind it, when there is one), the last session,
  * a clean start, a rolled groove, or NEW SONG step by step; kept on the device ("power") */
-enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COMPOSE, PW_COUNT };   /* (COMPOSE: 27 Nov – all the start page's) */   /* (new ones at the end: a stored choice stays) */
-static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST GROOVE", "NEW EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "NEW EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
+enum { PW_ASK, PW_LAST, PW_CLEAN, PW_RANDOM, PW_NEWSONG, PW_GIG, PW_HAND, PW_DEMO, PW_COMPOSE, PW_SONG, PW_TUNE, PW_COUNT };   /* (COMPOSE: 27 Nov – all the start page's) */   /* (new ones at the end: a stored choice stays) */
+static const char *const PW_NAME[PW_COUNT] = { "ASK (THE START PAGE)", "THE LAST GROOVE", "NEW EMPTY GROOVE", "GENERATE A GROOVE", "GENERATE STEP BY STEP", "LOAD A GROOVE", "NEW EMPTY GROOVE", "THE DEMO", "COMPOSE A GROOVE", "THE OVERFALL SONG", "THE HOLIDAY TUNE" };   /* (START CLEAN and PLAY FREELY: both the empty groove now) */
 static uint8_t pw_mode = PW_ASK;
+static uint8_t ss_songboot;             /* THE OVERFALL SONG came in at power-on (19 Dec) */
 static uint8_t u_roll_play;              /* power-on's random groove waits for PLAY (the moment is the dice); 2: COMPOSE A GROOVE's */
 static uint8_t ss_repaired;              /* the last read was put right: said once it has loaded (ss_said_repair) */
 static uint8_t ss_corrupt;               /* 1: the last read was beyond putting right (or cut short): not loaded */
@@ -233,14 +234,14 @@ static void ui_init(void)
     for (int k = 0, done = 0; k < 5 && !done; k++) for (int i = 0; i < OF_LAYERS; i++) if (PUB.role[i] == PREF[k]) { u_sel = i; done = 1; break; } }
   if (!u_playing) { u_toast = U_PLAY_HINT; u_toast_until = (uint64_t)(SR * toast_secs(4.0f)); }
   /* AT POWER-ON: the start page, a clean start or NEW SONG (the last session and a rolled groove are in already) */
-  if (pw_mode == PW_ASK) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
+  if (pw_mode == PW_ASK || pw_mode == PW_TUNE) { if (!ss_resumed) empty_groove(); u_page = PG_START; u_toast = 0; }   /* empty until you choose */
   else if (pw_mode == PW_CLEAN) by_hand();               /* (the empty groove, as the start page's) */
   else if (pw_mode == PW_RANDOM && !ss_resumed && !u_playing) u_roll_play = 1;
   else if (pw_mode == PW_COMPOSE && !ss_resumed && !u_playing) u_roll_play = 2;
   else if (pw_mode == PW_NEWSONG) wz_open();
   else if (pw_mode == PW_GIG) { if (!ss_resumed) empty_groove(); gig_open(); }
   else if (pw_mode == PW_HAND) by_hand();
-  else if (pw_mode == PW_DEMO && gs_demo) { u_page = PG_MAIN; u_playing = 1; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
+  else if ((pw_mode == PW_DEMO && gs_demo) || (pw_mode == PW_SONG && ss_songboot)) { u_page = PG_MAIN; u_playing = 1; u_toast = 0; }   /* THE DEMO, playing (of_session.h ss_demo_boot; a DAW project comes back as kept) */
   if (ss_corrupt || ss_repaired) {                       /* the last groove at power-on (3 Dec): damaged – said on HOME, after the splash */
     u_toast = ss_corrupt ? "FILE CORRUPT: THE LAST GROOVE CAN'T LOAD" : "THIS GROOVE HAD DAMAGE: PUT RIGHT";
     u_toast_until = (uint64_t)(SR * toast_secs(4.0f)) + (uint64_t)(SR * 2.0f); ss_corrupt = 0; ss_repaired = 0;
@@ -924,14 +925,15 @@ static void draw_demo_msg(void)
 {
   if (!u_demo_msg || vibe_frames() >= u_demo_msg) return;
   vg_round(20, 96, 440, 104, 8, TEAL_D);
-  of_text_fit("DEMO CAN BE TURNED OFF", 240, 108, VG_BIG, FOAM, VG_CENTER, 420);
-  of_text_fit("IN MENU > SYSTEM", 240, 150, VG_BIG, FOAM, VG_CENTER, 420);
+  of_text_fit("SONGS AT STARTUP CAN BE", 240, 108, VG_BIG, FOAM, VG_CENTER, 420);
+  of_text_fit("TURNED OFF IN MENU > SYSTEM", 240, 150, VG_BIG, FOAM, VG_CENTER, 420);
 }
 /* the boot screen gone: with THE DEMO playing at start, 5 s to say where it is turned off (25 Nov) */
 static void boot_done(void)
 {
   u_boot = 0;
-  if (pw_mode == PW_DEMO && gs_demo) demo_msg();
+  if ((pw_mode == PW_DEMO && gs_demo) || (pw_mode == PW_SONG && ss_songboot)) demo_msg();
+  else if (pw_mode == PW_TUNE) toast("SONGS AT STARTUP CAN BE TURNED OFF IN MENU > SYSTEM");   /* (small: the start page's list is under it) */
 }
 static void draw_boot(uint16_t *fb)
 {

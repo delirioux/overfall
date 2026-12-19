@@ -157,6 +157,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away
 - [x] RETURN (19 Dec): K1 SOUND, K6 SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
 - [x] TRUGSCHLUSS (19 Dec): COMPOSE A GROOVE a few times, in any style: before the last chorus three songs in four go V vi IV V in the last four bars, and the chorus opens on home
+- [ ] Start page (19 Dec): PLAY THE DEMO, THE OVERFALL SONG, THE HOLIDAY TUNE below the line; MENU > SYSTEM > AT POWER-ON has all three: each plays at power-on, the tune never under the other two
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
 - [ ] What 0.6 and 0.7 found: checked again
 - [ ] THE OVERFALL SONG (4 Dec): LOAD A GROOVE, the second row – it plays at once: intro, rise, groove, theme, break, build, theme, outro; 3:25, then it stops; change something, save it

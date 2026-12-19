@@ -453,9 +453,9 @@ static void song_start(void)
    host draws or not (the plugin with its window closed); of_session.h loads it as the last session would be */
 static int xi_sync, xi_sync_ok;
 static void xi_work(void);
-static int demo_unpack_sync(void)
+static int demo_unpack_sync(int which)
 {
-  dz_which = 0;
+  dz_which = (uint8_t)which;
   if (!demo_unpack()) return 0;
   xi_sync = 1; xi_sync_ok = 0;
   for (int g = 0; g < 100000 && XI.on; g++) xi_work();

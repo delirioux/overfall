@@ -13,12 +13,12 @@
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
 
-enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_SONG, SP_N, SP_DEMO };   /* (THE DEMO: in LOAD A GROOVE, first) */
+enum { SP_FREE, SP_GIG, SP_CLEAN, SP_RANDOM, SP_SETUP, SP_SONG, SP_DEMO, SP_OSONG, SP_TUNE, SP_N };   /* (19 Dec: THE DEMO, THE OVERFALL SONG and the holiday's tune here too, to listen to) */
 static const char *const SP_NAME[SP_N] = { "NEW EMPTY GROOVE", "LOAD A GROOVE", "", "GENERATE A GROOVE",
-                                           "GENERATE A GROOVE STEP BY STEP", "COMPOSE A GROOVE" };
-static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 1, 1, 0 };   /* (GENERATE: its settings first – 25 Nov) */   /* '>': a page of its own comes next */
+                                           "GENERATE A GROOVE STEP BY STEP", "COMPOSE A GROOVE", "PLAY THE DEMO", "PLAY THE OVERFALL SONG", "PLAY THE HOLIDAY TUNE" };
+static const uint8_t SP_MORE[SP_N] = { 0, 1, 0, 1, 1, 0, 0, 0, 0 };   /* (GENERATE: its settings first – 25 Nov) */   /* '>': a page of its own comes next */
 /* (START CLEAN: the empty groove now; COMPOSE A SONG – intro to outro on an ARC, 23 Nov – after GENERATE) */
-static int sp_items(int *it) { static const uint8_t O[] = { SP_FREE, SP_GIG, SP_RANDOM, SP_SONG, SP_SETUP }; for (int i = 0; i < (int)sizeof O; i++) it[i] = O[i]; return (int)sizeof O; }
+static int sp_items(int *it) { static const uint8_t O[] = { SP_FREE, SP_GIG, SP_RANDOM, SP_SONG, SP_SETUP, SP_DEMO, SP_OSONG, SP_TUNE }; for (int i = 0; i < (int)sizeof O; i++) it[i] = O[i]; return (int)sizeof O; }
 
 static void nm_open(int then);   /* (of_nameui.h) */
 /* the choice made: a new groove gets its NAME first (the NAME page), then is made (sp_do) */
@@ -31,11 +31,13 @@ static void sp_do(int what)
   case SP_SETUP: wz_open(); u_from_start = 1; break;
   case SP_SONG: new_groove(); cmd_send(C_ARC, 0, 0, 0, (float)FORM_AUTO); PUB.composer = CM_EVOLVES; go_home(); toast("A GROOVE FROM INTRO TO OUTRO: ITS ARC ON THE GROOVE TRACK"); break;
   case SP_DEMO: go_home(); demo_start(); break;
+  case SP_OSONG: go_home(); song_start(); break;
   case SP_FREE: by_hand(); break;
   }
 }
 static void sp_go(int what)
 {
+  if (what == SP_TUNE) { if (!xmas_band()) XM_REQ = 1; else toast("STOP THE BAND FIRST: THE TUNE PLAYS ON ITS OWN"); return; }   /* (stays here) */
   if (gs_hold(sp_go, what)) return;                      /* (the groove now saved first) */
   if (what == SP_FREE || what == SP_CLEAN) nm_open(what);   /* (an empty groove: named first) */
   else if (what == SP_RANDOM || what == SP_SONG) { sp_do(what); nm_open_after(-1); }   /* generated: named once made (24 Nov) */
@@ -107,10 +109,11 @@ static void draw_start(void)
   xmas_snow();
   int y = 58;
   for (int r = 0; r < n; r++) {
-    int sel = r == sp_sel, rh = 36;
+    int sel = r == sp_sel, rh = 27;
+    if (it[r] == SP_DEMO) { vg_rect(16, y + 1, 448, 1, LINE); y += 5; }   /* (to play above, to listen below) */
     if (sel) { vg_rect(10, y, 460, rh - 3, PANEL2); vg_rect(10, y, 3, rh - 3, TEAL); }
-    vg_text(SP_NAME[it[r]], 24, y + (sel ? 2 : 6), sel ? VG_BIG : VG_MED, sel ? FOAM : TEXT2, VG_LEFT);   /* the one picked big, as on HOME */
-    if (SP_MORE[it[r]]) vg_text(">", 462, y + 6, VG_MED, sel ? TEAL : DIM, VG_RIGHT);
+    vg_text(SP_NAME[it[r]], 24, y + (sel ? 0 : 2), sel ? VG_BIG : VG_MED, sel ? FOAM : TEXT2, VG_LEFT);   /* the one picked big, as on HOME */
+    if (SP_MORE[it[r]]) vg_text(">", 462, y + 2, VG_MED, sel ? TEAL : DIM, VG_RIGHT);
     y += rh;
   }
   xmas_start(y);
