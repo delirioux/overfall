@@ -738,6 +738,41 @@ static void nav_pages(int d)
 /* an ANSWER lane in the band: the pads stay PLAY (it listens to what you play) */
 static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.comp[l] == LC_ANSWER) return 1; return 0; }
 
+/* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – press them
+ * together – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
+static int ck_i; static uint64_t ck_until;
+static int ck_on(int l)
+{
+  return !u_song && l >= 0 && l < OF_LAYERS && PUB.style1 == 254 && (PUB.role[l] == R_CHORDS || PUB.role[l] == R_PAD) && PUB.engine[l] != E_DRUM && !spg_lane(l);
+}
+/* its notes as semitones above the key's note, and the pads they are on (counted from the bottom left, as pad_event); returns how many */
+static int ck_notes(int semi[4], int place[4])
+{
+  const int8_t *sc = SCALE[PUB.scale % S_COUNT]; int d = ck_i % 7, n = ck_i >= 7 ? 4 : 3;
+  for (int k = 0; k < n; k++) {
+    int g = d + 2 * k, s = sc[g % 7] + 12 * (g / 7);
+    if (PUB.free && s > 15) s -= 12;                     /* (FREE: sixteen semitones of pads – the top note goes below) */
+    semi[k] = s; place[k] = PUB.free ? s : g;
+  }
+  return n;
+}
+static int ck_pad(int pad) { int s[4], p[4], n = ck_notes(s, p), at = (3 - pad / 4) * 4 + pad % 4; for (int k = 0; k < n; k++) if (p[k] == at) return 1; return 0; }
+static void ck_turn(float t)
+{
+  static float acc; acc += t; int st = (int)acc; acc -= (float)st;
+  if (!st) return;
+  ck_i = ((ck_i + st) % 14 + 14) % 14; ck_until = vibe_frames() + (uint64_t)(SR * 3.0f);
+}
+static void ck_draw(int x, int y, int w, int h)
+{
+  int s[4], p[4], n = ck_notes(s, p), lo = 99, ww = w / 14; uint32_t lit = 0;
+  for (int k = 0; k < n; k++) if (s[k] < lo) lo = s[k];
+  for (int k = 0; k < n; k++) { int q = PUB.root % 12 + s[k] - (PUB.root % 12 + lo >= 12 ? 12 : 0); if (q >= 0 && q < 24) lit |= 1u << q; }
+  static const uint8_t W[7] = { 0, 2, 4, 5, 7, 9, 11 }, B[5] = { 1, 3, 6, 8, 10 }, BX[5] = { 1, 2, 4, 5, 6 };
+  vg_rect(x - 2, y - 1, w + 5, h + 2, WELL);
+  for (int i = 0; i < 14; i++) vg_rect(x + i * ww, y, ww - 1, h, lit >> (W[i % 7] + 12 * (i / 7)) & 1 ? TEAL : TEXT2);
+  for (int i = 0; i < 10; i++) { int bx = x + (BX[i % 5] + 7 * (i / 5)) * ww - 4; vg_rect(bx - 1, y, 9, h * 3 / 5 + 1, WELL); if (lit >> (B[i % 5] + 12 * (i / 5)) & 1) vg_rect(bx, y, 7, h * 3 / 5, TEAL); }
+}
 static void pad_event(int pad, int down, float vel)
 {
   /* no pad modes (26 Nov): the page says what the pads do – the LIVE page the LIVE map, PATTERNS the patterns (of_songui.h),
@@ -1323,6 +1358,7 @@ static void vibe_on_event_(const vibe_event *e)
       if (e->id == VE_2) { float a = PUB.spb_az[l] + t * 3.0f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; PUB.spb_az[l] = a; sp_set(l, 0, a);
         int d = (int)(a + (a < 0 ? -0.5f : 0.5f)); home_knob_toast(d < 0 ? "PLACE L " : d > 0 ? "PLACE R " : "PLACE CENTRE", d < 0 ? -d : d, d ? "" : 0); }
       else if (e->id == VE_3) { PUB.rev[l] = vd_clamp(PUB.rev[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 0, 0, PUB.rev[l]); home_knob_toast("REVERB ", (int)(PUB.rev[l] * 100.0f + 0.5f), " %"); }
+      else if (ck_on(l)) ck_turn(t);                     /* (an empty groove's chords track: the chord the pads show) */
       else { PUB.dly[l] = vd_clamp(PUB.dly[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 1, 0, PUB.dly[l]); home_knob_toast("DELAY ", (int)(PUB.dly[l] * 100.0f + 0.5f), " %"); }
     } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); user_tempo(b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
     else if (u_song && e->id == VE_3) { float s = vd_clamp(PUB.swing + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, s); home_knob_toast("SWING ", (int)(s * 100.0f + 0.5f), " %"); }
@@ -1766,6 +1802,8 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
     any = mask != 0;                                     /* (another grid: these are its steps – it plays) */
   }
+  int ck = ck_on(li) && !mute && (!any || vibe_frames() < ck_until);   /* (nothing in it yet, or knob 4 turned: the chord to play) */
+  if (ck) ck_draw(X0, Y0, 16 * SW - 2, H);
   /* its state, the note or chord now */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
   const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
@@ -1773,7 +1811,8 @@ static void draw_lane(int y, int li, int step)
   t[0] = 0;
   if ((role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) && PUB.composer != CM_OFF) bar_name(PUB.chord_bar, t);   /* (composer off: the note played) */
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */
-  if (t[0] && !mute && !sits_out && any) of_text_fit(t, 400, y + 20, VG_BOLD, FOAM, VG_RIGHT, 30);
+  if (ck) { char cn[16]; chord_name(ck_i % 7, ck_i >= 7, cn); of_text_fit(cn, 400, y + 20, VG_BOLD, TEAL, VG_RIGHT, 46); }
+  else if (t[0] && !mute && !sits_out && any) of_text_fit(t, 400, y + 20, VG_BOLD, FOAM, VG_RIGHT, 30);
   { char db[16]; lane_db(li, db); vg_text(db, 470, y + 18, VG_BOLD, mute ? FAINT : FOAM, VG_RIGHT); }   /* its volume: knob 1 */
 }
 
@@ -1926,7 +1965,7 @@ static void update_leds(void)
     } else if (spg_lane(u_sel)) {                        /* a sample lane: its effects, a colour a row (bank 2: its six) */
       static const uint32_t RC[4] = { 0x4FC3F7, 0xB388FF, 0xFF8A65, 0xFFD54F };
       if (!spg_bank) { c = RC[p / 4]; lv = 0.4f; } else if (p < SX_N - SX_ROBOT) { c = 0x80CBC4; lv = 0.45f; }
-    } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = 0.35f; }
+    } else { c = ROLE_COLOUR[PUB.role[u_sel] % R_COUNT]; lv = !ck_on(u_sel) ? 0.35f : ck_pad(p) ? 1.0f : 0.07f; }   /* (the chord's pads lit) */
     vibe_led_pad(p, c, lv);
   }
   vibe_led_button(VB_PLAY, PUB.sec_loop ? WARN : TEAL, PUB.playing ? 1.0f : 0.15f);

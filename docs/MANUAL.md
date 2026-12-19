@@ -200,6 +200,9 @@ The top track is the groove itself. Its pages:
 ## Playing
 
 - **Keys:** play the picked track, in its scale.
+- **Chord lights:** in an empty groove a CHORDS or PAD track (still empty or not) lights the pads that make a chord of the
+  groove's key: press them together. Knob 4 on HOME goes to the next chord – the key's seven triads, then its sevenths –
+  and the track shows its name and its keys on a small piano, for who plays the keys. Nothing is written until you REC.
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
@@ -320,7 +323,7 @@ The top track is the groove itself. Its pages:
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
 - **HOME's knobs:** on a track (as on a mixer channel) 1 VOLUME, 2 PLACE (around you: Siren Space's angle), 3 REVERB,
-  4 DELAY; on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
+  4 DELAY (in an empty groove, on a CHORDS or PAD track: the next chord, see Playing); on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
 - **Meters:** HOME again shows the controls, then the SCOPES – every track's wave over its sound in eight bands, in its
   colour, the peaks hanging a moment (worked out only while they are on the screen) – then the mixer, then the MENU; the TEMPO page has a vinyl-style
   stereo meter (phase scope, correlation, VU).

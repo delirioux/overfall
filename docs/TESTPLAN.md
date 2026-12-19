@@ -149,6 +149,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [x] A TAPE pad held over the same chord at any tempo: never falls silent (18 Dec)
 - [ ] FEEL has six sliders (no MOOD, COMPLEX; a pad and SFX no DENSITY); a disco or house bass with BUSY high, GENERATE: it moves at the bar ends
 - [ ] Every page at the bigger text sizes (TRACKER, the sample browser too): nothing cut off or overlapping
+- [ ] Chord lights: empty groove, ADD CHORDS – the lit pads are easy to grip on the device, knob 4 walks them, REC takes what you play [19 Dec: emulator: all 14 chords, lights, piano and sound right]
 - [ ] DEUTAN, PROTAN, TRITAN, GREY, by someone who sees colour that way: tracks and pads told apart, REC and warnings noticed [19 Dec: computed and HOME + SOUND looked at in a simulation only]
 - [ ] Every look (DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL, DISCOBALL, ROMANTIC, CHRISTMAS, THEONE, NEW YEAR): every page readable [19 Dec: HOME and SOUND in every look are]
 - [ ] Ableton Link (16 Dec; needs a VIBE and Live): PLAY, STOP, SHIFT + A and TAP on Overfall move Live, and the other way round; Start Stop Sync off and clock source LINK: Live's tempo is followed, stopped or not; leave the session: the band stops, PLAY starts it again
