@@ -588,8 +588,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   itself; wasmtest, `{"seconds": 410, "store": "<empty dir>", "steps": []}`, the `out_hash` of its output (peak 0.98,
   RMS 0.2502). A fix that should not change the sound must keep it (replaces ba283415: the power-on jingle no longer
   plays under THE DEMO)
-- [ ] The repository public
-- [ ] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
+- [x] The repository public
+- [x] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Once it is on the hub: a "Try it in your browser" link in the README to the Playground (play.thefirmwarehub.com,
   Overfall picked in its top bar – one click); the emulator itself may not be put online (SDK rule 8)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
@@ -598,7 +598,7 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 
 ## 1.0 The entry (by 27 December 2026, 23:59 CET – moved from the 18th)
 
-- [ ] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
+- [x] Submitted on The Firmware Hub with "Enter it in the VIBE Box Challenge" ticked
 
 ## After the contest
 

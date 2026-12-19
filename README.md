@@ -12,11 +12,11 @@ Nothing to install. More on [its page on The Firmware Hub](https://thefirmwarehu
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall: MENU, THE START PAGE, a SCI-FI groove made step by step"></p>
 
-**Overfall on a VIBE FM** (75 s, with sound)
+**The screen, step by step** (75 s, with sound)
 
 https://github.com/user-attachments/assets/b486baa8-5148-46ee-a1ba-013023b6e374
 
-**The screen, step by step** (75 s, with sound)
+**Overfall on a VIBE FM** (75 s, with sound)
 
 https://github.com/user-attachments/assets/214e9f44-7462-441f-acf4-d85fa08d417d
 

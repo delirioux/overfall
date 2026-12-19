@@ -825,7 +825,7 @@ static const char *ud_word(int c)
   case C_TAKE_KILL: return "DELETE"; case C_SEND: return "SEND"; case C_TAPE: return "SAMPLE"; case C_TRACKER: return "TRACKER";
   case C_FORM: return "FORM"; case C_KEYCHG: return "KEY CHANGE"; case C_PRESET: case C_PARAM: return "SOUND";
   case C_SPACE: return "SPACE"; case C_VAR: return "VARIATION"; case C_STEP: return "STEPS"; case C_LFO: return "LFO";
-  case C_KIT_SOUND: return "KIT"; case C_COMPOSER: case C_LCOMP: return "COMPOSER"; case C_WRITE: return "WRITE";
+  case C_KIT_SOUND: return "KIT"; case C_COMPOSER: case C_LCOMP: return "COMPOSER"; case C_WRITE: return "GENERATE";
   case C_TRIM: return "TRIM"; case C_ONCE: return "PLAYS ONCE"; case C_RATE: return "GRID"; case C_ANSWER: return "ANSWER";
   case C_FOLLOW: return "FOLLOW";
   default: return "A CHANGE";
