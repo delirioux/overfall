@@ -13,7 +13,8 @@ typedef struct {
   uint32_t bg, panel, panel2, line, teal, teal_d, foam, dim, faint, warn, hot, text2;
   uint32_t well, selbg;                  /* a scope's or a list's sunken ground; a picked row on it */
   uint8_t square;                        /* corners square, not round */
-  uint8_t mono;                          /* every colour drawn becomes one of the theme's tints (THEONE: greens) */
+  uint8_t mono;                          /* every colour drawn becomes one of the theme's tints (THEONE: greens; 2, GREY: greys) */
+  uint8_t cb;                            /* a look for colour-blind eyes: the set of fixed colours it uses (ROLE_PAL: 1 DEUTAN, 2 PROTAN, 3 TRITAN, 4 GREY) */
 } of_theme;
 static const of_theme THEMES[] = {
   { "OVERFALL", 0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x1FB8C9, 0x0E5560, 0xE8F4F2, 0x6F8A96, 0x3A5260, 0xE8A33C, 0xE5484D, 0xB8C8CE, 0x0A1218, 0x12303A, 0 },
@@ -25,10 +26,16 @@ static const of_theme THEMES[] = {
   { "DISCOBALL", 0x0A0A0C, 0x15151A, 0x22222A, 0x3A3A46, 0xF5C542, 0x5C4A12, 0xF5F5FA, 0xA0A0B4, 0x50505E, 0xFF4FD8, 0xFF3B3B, 0xD8D8E4, 0x0E0E12, 0x3A3220, 0 },
   { "ROMANTIC",  0x14070C, 0x220C14, 0x32121E, 0x4E2232, 0xFF7A9C, 0x6A2238, 0xFFEFF2, 0xC08A98, 0x6A3A48, 0xF7C59F, 0xFF4060, 0xEAC9D2, 0x18080E, 0x4A1A2A, 0 },
   { "CHRISTMAS", 0x061008, 0x0C1B10, 0x142A19, 0x234329, 0xE53935, 0x5A1416, 0xFBF7EE, 0x8FAF95, 0x3E5E44, 0xF4C542, 0xFF8A65, 0xD9E6D5, 0x081409, 0x3A1416, 0 },
-  /* NEW YEAR (15 Dec) stands last: the device keeps a theme by its number */
+  /* (the device keeps a theme by its number: a new one goes at the end) */
   /* THEONE: every green there is, on black – the code rain's look, square like a terminal */
   { "THEONE",    0x000000, 0x010A03, 0x03160A, 0x0A3A18, 0x00FF41, 0x00661C, 0xD0FFD8, 0x3FBF5F, 0x165C2A, 0xB6FF3C, 0xE8FFE8, 0x86E89A, 0x000502, 0x0B4A1E, 1, 1 },
   { "NEW YEAR",  0x050818, 0x0B1230, 0x16204A, 0x2A376C, 0xF4C95D, 0x57461A, 0xFFF8E6, 0x8F9AC4, 0x46527E, 0xFF9F6B, 0xFF4F7B, 0xCDD4F0, 0x070B20, 0x3A3318, 0 },
+  /* for colour-blind eyes (19 Dec): green-weak, red-weak, blue-weak, and no colour at all. Their accent, warning and alarm, the
+   * track colours and the other fixed colours were picked by computing how such eyes see them (Machado 2009, full strength) */
+  { "DEUTAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x5AC8FF, 0x1C4E78, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFD24A, 0xFF6A1A, 0xC0CED6, 0x0A1218, 0x16324A, 0, 0, 1 },
+  { "PROTAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x5AC8FF, 0x1C4E78, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFD24A, 0xFF6A1A, 0xC0CED6, 0x0A1218, 0x16324A, 0, 0, 2 },
+  { "TRITAN",    0x070D12, 0x0D1820, 0x122230, 0x1E3442, 0x20C8C8, 0x0E5A5E, 0xF4F8FA, 0x7E95A2, 0x40566A, 0xFFB9A0, 0xFF2E3C, 0xC0CED6, 0x0A1218, 0x12363A, 0, 0, 3 },
+  { "GREY",      0x000000, 0x0C0C0C, 0x242424, 0x4A4A4A, 0xDCDCDC, 0x505050, 0xFFFFFF, 0xA4A4A4, 0x6E6E6E, 0xBEBEBE, 0xFFFFFF, 0xD0D0D0, 0x060606, 0x383838, 0, 2, 4 },
 };
 #define N_THEME (int)(sizeof THEMES / sizeof THEMES[0])
 static int u_theme;                       /* kept on the device ("theme") */
@@ -47,6 +54,8 @@ static int u_theme;                       /* kept on the device ("theme") */
 #define TEXT2   (TH->text2)
 #define WELL    (TH->well)
 #define SELBG   (TH->selbg)
+#define ROLE_COLOUR (ROLE_PAL[TH->cb])   /* a role's colour, in the look worn */
+#define VIOLET  (TH->cb == 1 || TH->cb == 2 ? 0xA060FFu : 0xB07CFFu)   /* from outside the key */
 static uint8_t u_theme_set;              /* a theme was picked (else the HOLIDAY's, while one is on, is the look) */
 static void theme_load(void) { uint8_t t = 0; if (vibe_store_read("theme", &t, 1) == 1 && t < N_THEME) { u_theme = t; u_theme_set = 1; } }
 static void theme_save(void) { uint8_t t = (uint8_t)u_theme; u_theme_set = 1; vibe_store_write("theme", &t, 1); }
@@ -65,6 +74,10 @@ static void sxp_set(int fx, int v)
 static uint32_t th_col(uint32_t c)
 {
   if (!TH->mono) return c;
+  if (TH->mono == 2) {                                    /* GREY: as bright as the eye takes it for */
+    uint32_t y = (77u * (c >> 16 & 255) + 150u * (c >> 8 & 255) + 29u * (c & 255)) >> 8;
+    return y << 16 | y << 8 | y;
+  }
   float r = (float)(c >> 16 & 255) / 255.0f, g = (float)(c >> 8 & 255) / 255.0f, b = (float)(c & 255) / 255.0f;
   float mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b), d = mx - mn;
   if (g >= r && g >= b && d > 0.15f) return c;           /* (a green already) */
@@ -99,6 +112,8 @@ static inline int thg_text(const char *s, int x, int y, int font, uint32_t c, in
 /* a theme with square corners draws every rounded box square */
 static inline void of_round(int x, int y, int w, int h, int r, uint32_t c) { vg_round(x, y, w, h, TH->square ? 0 : r, th_col(c)); }
 #define vg_round of_round
+static inline int thg_text_fit(const char *t, int x, int y, int font, uint32_t c, int align, int maxw) { return of_text_fit(t, x, y, font, th_col(c), align, maxw); }
+#define of_text_fit thg_text_fit              /* (19 Dec: drew past the look – a groove's name stayed orange in THEONE) */
 
 /* ---- the control flow's own state ----------------------------------------------------------------------------- */
 enum { PM_PLAY, PM_MUTE, PM_DROP, PM_SCENE, PM_SELECT, PMODE_N };   /* (the pad modes, gone 26 Nov: u_padmode stays PLAY) */

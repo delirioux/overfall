@@ -87,7 +87,7 @@ static void draw_cpop(void)
     int i = top + r, y = Y0 + r * RH, sel = i == at, out = lst[i] >= 100;
     char rn[8], nm[16]; ch_item_name(lst[i], rn, nm);
     if (sel) { vg_rect(8, y, 462, RH - 1, PANEL2); vg_rect(8, y, 3, RH - 1, TEAL); }
-    vg_text(rn, 22, y + 3, OF_SEL(VG_MED, sel), out ? 0xB07CFF : sel ? FOAM : TEXT2, VG_LEFT);   /* (from outside the key: violet, as the bars) */
+    vg_text(rn, 22, y + 3, OF_SEL(VG_MED, sel), out ? VIOLET : sel ? FOAM : TEXT2, VG_LEFT);   /* (from outside the key: violet, as the bars) */
     vg_text(nm, 120, y + 3, OF_SEL(VG_MED, sel), sel ? FOAM : TEXT2, VG_LEFT);
     if (i == 7) vg_rect(14, y - 1, 450, 1, LINE);       /* (where the key ends) */
   }
@@ -199,7 +199,7 @@ static void draw_chords(void)
     char t[16]; vg_itoa(b + 1, t);
     vg_text(t, x + 6, y + 4, VG_SMALL, sel ? FOAM : DIM, VG_LEFT);
     char rn[8]; bar_name(b, t); bar_roman(b, rn);
-    uint32_t rc = PUB.hx[b] ? 0xB07CFF : sel ? TEAL : DIM;  /* (from outside the key: violet) */
+    uint32_t rc = PUB.hx[b] ? VIOLET : sel ? TEAL : DIM;  /* (from outside the key: violet) */
     if (ch >= 80) {
       of_text_fit(t, x + w / 2, y + ch / 2 - 16, VG_BIG, play || sel ? FOAM : TEXT2, VG_CENTER, w - 6);
       vg_text(rn, x + w / 2, y + ch / 2 + 12, VG_BOLD, rc, VG_CENTER);
@@ -239,7 +239,7 @@ static void ch_leds(void)
   for (int p = 0; p < 16; p++) {
     int item = p < 7 ? lst[p] : (p >= 8 && p < 13 && 7 + p - 8 < n) ? lst[7 + p - 8] : -1;
     if (item < 0) { vibe_led_pad(p, 0, 0.0f); continue; }
-    vibe_led_pad(p, item == now ? FOAM : item >= 100 ? 0xB07CFF : TEAL, item == now ? 1.0f : 0.3f);   /* the key's: teal, outside it: violet */
+    vibe_led_pad(p, item == now ? FOAM : item >= 100 ? VIOLET : TEAL, item == now ? 1.0f : 0.3f);   /* the key's: teal, outside it: violet */
   }
 }
 

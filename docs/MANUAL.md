@@ -351,7 +351,10 @@ The top track is the groove itself. Its pages:
 
 ## System (MENU › SYSTEM)
 
-- **THEME:** eleven looks. **HOLIDAY:** NEW YEAR (on by default), CHRISTMAS or OFF – a look of its own (unless you
+- **THEME:** fifteen looks. Four are for colour-blind eyes – **DEUTAN** (green-weak, the most common), **PROTAN**
+  (red-weak), **TRITAN** (blue-weak) and **GREY** (no colours, brightness only): tracks, pads, warnings and REC in
+  colours that stay apart for those eyes.
+- **HOLIDAY:** NEW YEAR (on by default), CHRISTMAS or OFF – a look of its own (unless you
   picked another), a tune at power-on and something in the top bar. NEW YEAR: Auld Lang Syne and fireworks, and LIVE's
   BUILD counts its last ten beats down, fireworks on the 1 – on HOME, LIVE and the stage, not in THE DEMO. CHRISTMAS:
   Jingle Bells, holly and bells. The tune never plays with the band. **PLAY THE HOLIDAY TUNE** plays it again.

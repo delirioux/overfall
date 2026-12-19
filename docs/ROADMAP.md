@@ -499,6 +499,7 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 - [x] HOLIDAY (15 Dec; in CHRISTMAS' place): OFF, CHRISTMAS or NEW YEAR (a fresh device's) – the NEW YEAR theme, Auld
   Lang Syne at power-on, fireworks in the top bar and on the start page, and a countdown over BUILD's last ten beats
   with fireworks on the 1 (the device and the stage). The tune stops for THE DEMO, its count-in included
+- [x] Looks for colour-blind eyes (19 Dec): DEUTAN, PROTAN, TRITAN, GREY – their own track, pad, envelope and tempo colours
 - [x] THEMES (MENU > SYSTEM > THEME, kept on the device): OVERFALL, DAYLIGHT, AMBER, CONTRAST, NEON, NIGHTFALL,
   DISCOBALL, ROMANTIC, CHRISTMAS, THEONE (every green, 18 Nov) – every page and
   the stage; AMBER, CONTRAST and THEONE with square corners

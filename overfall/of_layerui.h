@@ -738,7 +738,13 @@ static void big_knob(int cx, int cy, int r, float v, uint32_t on)
 /* ---- the envelope, drawn: ATTACK, DECAY / LENGTH / RING, SUSTAIN, RELEASE as one shape, VELOCITY as its softer
  * copies; each knob's part of the shape in the knob's colour (the sound pages whose knobs make a note's shape) ---- */
 enum { EV_A, EV_D, EV_S, EV_R, EV_LEN, EV_RING, EV_VEL, EV_N };
-static const uint32_t EV_COL[EV_N] = { 0x3DDC84, 0xF2A33A, 0x5B8CFF, 0xFF4F5E, 0xF2A33A, 0xF2A33A, 0xB07CFF };
+static const uint32_t EV_PAL[5][EV_N] = {    /* (the usual set, and the looks' for colour-blind eyes) */
+  { 0x3DDC84, 0xF2A33A, 0x5B8CFF, 0xFF4F5E, 0xF2A33A, 0xF2A33A, 0xB07CFF },
+  { 0xFFF3A0, 0xFFA820, 0x4A7CFF, 0xC83C10, 0xFFA820, 0xFFA820, 0x9FE0FF },
+  { 0xFFF3A0, 0xFFA820, 0x4A7CFF, 0xC83C10, 0xFFA820, 0xFFA820, 0x9FE0FF },
+  { 0x3DDC84, 0xFFB9A0, 0x2F6FD0, 0xFF2E3C, 0xFFB9A0, 0xFFB9A0, 0x9040E0 },
+  { 0xFFFFFF, 0xC4C4C4, 0x8A8A8A, 0xE4E4E4, 0xC4C4C4, 0xC4C4C4, 0x6C6C6C } };
+#define EV_COL (EV_PAL[TH->cb])
 static int ev_kind(const char *n)
 {
   static const char *const N[EV_N] = { "ATTACK", "DECAY", "SUSTAIN", "RELEASE", "LENGTH", "RING", "VELOCITY" };
