@@ -359,6 +359,11 @@ The top track is the groove itself. Its pages:
 
 ## System (MENU › SYSTEM)
 
+- **MENU › METRONOME:** the click, for each moment on its own. **BEFORE PLAY** (OFF, 1 or 2 bars; OFF as it comes): a count-in
+  when the band starts, from a pause too; never while a DAW, Link or a clock leads. **BEFORE REC** (1 bar as it comes): the same
+  as COUNT-IN in REC SET. **WHILE IT RUNS:** OFF, REC, IF NO DRUMS PLAY (as it comes: a click while you record notes, until a
+  drum track gives the beat), or ALWAYS. **VOLUME:** 10–200 %. This once the other way: **hold PLAY** (or **REC**) half a
+  second – with a count-in if it is off, at once if it is on. With HEADPHONES on PRIVATE CUE only you hear it.
 - **THEME:** fifteen looks. Four are for colour-blind eyes – **DEUTAN** (green-weak, the most common), **PROTAN**
   (red-weak), **TRITAN** (blue-weak) and **GREY** (no colours, brightness only): tracks, pads, warnings and REC in
   colours that stay apart for those eyes.
