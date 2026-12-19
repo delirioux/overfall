@@ -738,8 +738,8 @@ static void nav_pages(int d)
 /* an ANSWER lane in the band: the pads stay PLAY (it listens to what you play) */
 static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.comp[l] == LC_ANSWER) return 1; return 0; }
 
-/* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – press them
- * together – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
+/* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – any of
+ * them plays it – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
 static int ck_i; static uint64_t ck_until;
 static int ck_on(int l)
 {
@@ -773,8 +773,27 @@ static void ck_draw(int x, int y, int w, int h)
   for (int i = 0; i < 14; i++) vg_rect(x + i * ww, y, ww - 1, h, lit >> (W[i % 7] + 12 * (i / 7)) & 1 ? TEAL : TEXT2);
   for (int i = 0; i < 10; i++) { int bx = x + (BX[i % 5] + 7 * (i / 5)) * ww - 4; vg_rect(bx - 1, y, 9, h * 3 / 5 + 1, WELL); if (lit >> (B[i % 5] + 12 * (i / 5)) & 1) vg_rect(bx, y, 7, h * 3 / 5, TEAL); }
 }
+/* a lit pad plays the whole chord (one finger, or the mouse); it sounds until the last lit pad held goes up. Struck once for
+ * all of them; another chord picked meanwhile: the next press changes it */
+static uint16_t ck_held; static uint8_t ck_nt[4], ck_nn, ck_ln, ck_was;
+static void ck_off(void) { for (int k = 0; k < ck_nn; k++) { cmd_send(C_NOTE_OFF, ck_ln, ck_nt[k], 0, 0.0f); sv_note(ck_ln, 0); } ck_nn = 0; }
+static int ck_press(int pad, int down, float vel)
+{
+  uint16_t bit = (uint16_t)(1u << pad);
+  if (!down) { if (!(ck_held & bit)) return 0; ck_held &= (uint16_t)~bit; if (!ck_held) ck_off(); return 1; }
+  if (u_page == PG_PERF || !ck_on(u_sel) || !ck_pad(pad)) return 0;
+  int same = ck_held && ck_nn && ck_ln == u_sel && ck_was == ck_i;
+  ck_held |= bit;
+  if (same) return 1;
+  ck_off();
+  int s[4], p[4], n = ck_notes(s, p), o = 4 + kb_octave() - 1; o = o < 0 ? 0 : o > 7 ? 7 : o;
+  ck_ln = (uint8_t)u_sel; ck_was = (uint8_t)ck_i;
+  for (int k = 0; k < n; k++) { int nt = 12 * (o + 1) + PUB.root % 12 + s[k]; if (nt > 127) nt -= 12; ck_nt[ck_nn++] = (uint8_t)nt; layer_note(nt, 1, vel > 0.0f ? vel : 0.8f); }
+  return 1;
+}
 static void pad_event(int pad, int down, float vel)
 {
+  if (pad >= 0 && pad < 16 && ck_press(pad, down, vel)) return;   /* (CHORD LIGHTS) */
   /* no pad modes (26 Nov): the page says what the pads do – the LIVE page the LIVE map, PATTERNS the patterns (of_songui.h),
      the GROOVE picked mute and solo, a lane picked plays it. SHIFT + a pad saves the band as that pattern (vibe_on_event). */
   if (u_page == PG_PERF) { df_pad(pad, down, vel); return; }
@@ -1178,6 +1197,7 @@ static void vibe_on_event_(const vibe_event *e)
     else if (PUB.rec_state) sq_rec_toggle();
     else if (u_page == PG_LAYER && spg_lane(u_sel)) lane_rec(u_sel);
     else if (u_on_layer_page() || u_page == PG_SEQ) sq_rec_toggle();
+    else if (u_page == PG_MAIN && ck_on(u_sel)) sq_rec_toggle();   /* (CHORD LIGHTS: knob 4 is on HOME, so REC is too) */
     else toast("REC: OPEN A TRACK (DATA PUSH), THEN REC");
     return;
   }
@@ -1802,12 +1822,14 @@ static void draw_lane(int y, int li, int step)
     for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
     any = mask != 0;                                     /* (another grid: these are its steps – it plays) */
   }
-  int ck = ck_on(li) && !mute && (!any || vibe_frames() < ck_until);   /* (nothing in it yet, or knob 4 turned: the chord to play) */
+  int ck = ck_on(li) && !mute && (!any || PUB.rec_state || vibe_frames() < ck_until);   /* (nothing in it yet, REC, or knob 4 turned: the chord to play) */
   if (ck) ck_draw(X0, Y0, 16 * SW - 2, H);
   /* its state, the note or chord now */
   if (!(ul_for == li && role < R_TAKE)) any = PUB.bar_mask[li] != 0;
   const char *state = spg_lane(li) && ul_for == li && UL.byhand == 1 ? "BY HAND" : PUB.hand[li] ? "HAND" : mute ? "MUTED" : solo ? "SOLO" : PUB.once[li] ? (PUB.once_on[li] == 1 ? "ONCE" : "WAITS") : sits_out ? "RESTS" : any ? "PLAYS" : "EMPTY";
-  vg_text(state, 400, y + 4, VG_SMALL, mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
+  int rec = PUB.rec_state && li == PUB.rec_layer;         /* (REC runs, on HOME too – 19 Dec) */
+  if (rec) state = "REC";
+  vg_text(state, 400, y + 4, VG_SMALL, rec ? HOT : mute ? WARN : solo ? TEAL : sits_out ? FAINT : DIM, VG_RIGHT);
   t[0] = 0;
   if ((role == R_CHORDS || role == R_PAD || (last_n >= 3 && !drums)) && PUB.composer != CM_OFF) bar_name(PUB.chord_bar, t);   /* (composer off: the note played) */
   else if (!drums && last_note >= 0) note_name(last_note, t);   /* (of_catchui.h) */

@@ -201,8 +201,9 @@ The top track is the groove itself. Its pages:
 
 - **Keys:** play the picked track, in its scale.
 - **Chord lights:** in an empty groove a CHORDS or PAD track (still empty or not) lights the pads that make a chord of the
-  groove's key: press them together. Knob 4 on HOME goes to the next chord – the key's seven triads, then its sevenths –
-  and the track shows its name and its keys on a small piano, for who plays the keys. Nothing is written until you REC.
+  groove's key: press one and the whole chord sounds; the other pads play their own note. Knob 4 on HOME goes to the next chord – the key's seven triads, then its sevenths –
+  and the track shows its name and its keys on a small piano, for who plays the keys. REC on HOME records it: a count-in, play, turn knob 4 between
+  the chords, REC again stops.
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
@@ -233,7 +234,7 @@ The top track is the groove itself. Its pages:
 - **REC on a track:** on any of the track's pages, REC records notes – a count-in (1, 2, 3, 4, or as the
   TIME SIG counts), then play the keys, the pads or MIDI; REC again stops. REC SET (F5 on SEQ): overdub or replace, the
   count-in, the length, the quantise. On a sample track's SAMPLE page REC records the sample. On HOME REC records
-  nothing (it says so); a recording running, REC stops it anywhere.
+  nothing (it says so; only a track with chord lights it does); a recording running, REC stops it anywhere.
   Notes land where you heard the music as you played them: the device's (or DAW's) delay to your ears is taken off before
   quantising, so playing along doesn't push notes a step late. Beat 1 hit a hair early (in the count-in's last eighth)
   counts as beat 1. REC from a stopped band counts in a full bar first.
