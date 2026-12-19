@@ -32,7 +32,7 @@ static void ms_default(volatile of_midiset *m)
 {
   m->clock_src = CK_AUTO; m->clk_ppq = 4; m->clock_out = 0;
   m->notes_out = 0; m->thru = 0; m->cc_out = 0;
-  m->in_mode = MI_CH_LAYER; m->cv_layer = 255; m->gate_mode = GT_NOTES;
+  m->in_mode = MI_OMNI; m->cv_layer = 255; m->gate_mode = GT_NOTES;
   for (int i = 0; i < OF_LAYERS; i++) { m->lay_out[i] = 1; m->lay_ch[i] = (uint8_t)i; }
   for (int c = 0; c < 16; c++) m->act[c] = 255;
 }

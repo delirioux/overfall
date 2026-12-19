@@ -575,23 +575,53 @@ static int spx_held = -1;               /* the sample pad held: DATA turns its e
 
 /* ---- events --------------------------------------------------------------------------------------------------- */
 static int u_note_midi;                  /* the note being sent came from MIDI or the DAW (HAND PLAY can let those play along) */
+/* what a key, a MIDI note or a pad started, so letting it go ends that – also when another track (or page) was picked meanwhile:
+ * the old sound rings until then, the new track plays at once (19 Dec: it rang for ever) */
+enum { LN_KEYS, LN_PADS, LN_MIDI, LN_HOST, LN_PAD, LN_N };  /* (by source: the first four as vibe_note_source; LN_PAD: a pad by its number) */
+static struct { uint8_t lane, note, key; } ln_own[LN_N][128];  /* lane + 1; key: SX_KEY + 1 or the sample pad's effect + 1, else 0 */
+static int ln_src = -1, ln_id, ln_up, ln_show;           /* the event being handled; ln_show: a note shown as a key goes up (EDIT: a tap) */
+static void ln_end(int s, int id)
+{
+  int l = (int)ln_own[s][id].lane - 1; if (l < 0) return;
+  ln_own[s][id].lane = 0;
+  if (ln_own[s][id].key) { cmd_send(C_SPAD, (uint8_t)l, (uint8_t)(ln_own[s][id].key - 1), ln_own[s][id].note, -1.0f); return; }
+  cmd_send(C_NOTE_OFF, (uint8_t)l, ln_own[s][id].note, 0, 0.0f);
+  sv_note(l, 0);
+}
+static void ln_take(int l, int note, int key)
+{
+  if (ln_src < 0 || ln_up) return;
+  ln_end(ln_src, ln_id);
+  ln_own[ln_src][ln_id].lane = (uint8_t)(l + 1); ln_own[ln_src][ln_id].note = (uint8_t)note; ln_own[ln_src][ln_id].key = (uint8_t)key;
+}
 static void layer_note(int note, int down, float vel)
 {
-  if (!PUB.role[u_sel]) return;
-  if (u_song && down) {                                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
+  if (down) ln_show = ln_src >= 0 && ln_up;
+  if (!down && ln_src >= 0 && !ln_show) {                            /* let go: what this key started (ended by vibe_on_event_ already, if its own) */
+    if (!ln_up && ln_own[ln_src][ln_id].lane && !ln_own[ln_src][ln_id].key) ln_end(ln_src, ln_id);   /* (a note only shown: EDIT) */
+    return;
+  }
+  int l = u_sel;
+  if (u_song && down && !u_note_midi) {                  /* the GROOVE picked: nothing plays (24 Nov) – a lane must be picked */
     static uint64_t said; if (vibe_frames() - said > (uint64_t)(SR * 3.0f)) { said = vibe_frames(); toast("PICK A TRACK TO PLAY IT"); }
     return;
   }
-  if (spg_lane(u_sel)) {                                 /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
-    cmd_send(C_SPAD, (uint8_t)u_sel, SX_KEY, (uint8_t)note, down ? vd_clamp(vel, 0.1f, 1.0f) : -1.0f);
+  if (!PUB.role[l]) {                                    /* (MIDI, with the GROOVE picked: the track picked last – gone: the first there is) */
+    if (!u_song) return;
+    for (l = 0; l < OF_LAYERS && !PUB.role[l]; l++) ;
+    if (l >= OF_LAYERS) return;
+  }
+  if (spg_lane(l)) {                                     /* a sample lane (28 Nov): the keys play the sample, middle C as it was recorded */
+    if (down) ln_take(l, note, SX_KEY + 1);
+    cmd_send(C_SPAD, (uint8_t)l, SX_KEY, (uint8_t)note, down ? vd_clamp(vel, 0.1f, 1.0f) : -1.0f);
     return;
   }
-  { int kk = sl_track(u_sel) ? PUB.kit[u_sel] : -1;      /* SLICES' CHOP (2 Dec): the keys play its slice at pitch – middle C as recorded */
+  { int kk = sl_track(l) ? PUB.kit[l] : -1;              /* SLICES' CHOP (2 Dec): the keys play its slice at pitch – middle C as recorded */
     if (kk >= 0 && KIT[kk].spare[KS_CHOP] >= 1.0f) { note += CHOP_C - 60; if (note < CHOP_N) note += 12 * ((CHOP_N - note + 11) / 12); if (note > 127) note = 127; } }
-  if (down) sq_heard(u_sel, note);
-  if (down) cmd_send(C_NOTE_ON, (uint8_t)u_sel, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
-  else cmd_send(C_NOTE_OFF, (uint8_t)u_sel, (uint8_t)note, 0, 0.0f);
-  sv_note(u_sel, down);
+  if (down) { ln_take(l, note, 0); sus_join(l); sq_heard(l, note); }
+  if (down) cmd_send(C_NOTE_ON, (uint8_t)l, (uint8_t)note, (uint8_t)vd_clamp(vel * 127.0f, 1.0f, 127.0f), u_note_midi ? 1.0f : 0.0f);
+  else cmd_send(C_NOTE_OFF, (uint8_t)l, (uint8_t)note, 0, 0.0f);
+  sv_note(l, down);
 }
 
 /* LIVE (23 Nov; was DROP / FILL): one page for what you do live – two banks of 16 pads, top row first. DRUMS: the fills
@@ -795,7 +825,7 @@ static int ck_press(int pad, int down, float vel)
   ck_off();
   int s[4], p[4], n = ck_notes(s, p), o = 4 + kb_octave() - 1; o = o < 0 ? 0 : o > 7 ? 7 : o;
   ck_ln = (uint8_t)u_sel; ck_was = (uint8_t)ck_i;
-  for (int k = 0; k < n; k++) { int nt = 12 * (o + 1) + PUB.root % 12 + s[k]; if (nt > 127) nt -= 12; ck_nt[ck_nn++] = (uint8_t)nt; layer_note(nt, 1, vel > 0.0f ? vel : 0.8f); }
+  for (int k = 0; k < n; k++) { int nt = 12 * (o + 1) + PUB.root % 12 + s[k]; if (nt > 127) nt -= 12; ck_nt[ck_nn++] = (uint8_t)nt; int src = ln_src; ln_src = -1; layer_note(nt, 1, vel > 0.0f ? vel : 0.8f); ln_src = src; }
   return 1;
 }
 static void pad_event(int pad, int down, float vel)
@@ -808,7 +838,7 @@ static void pad_event(int pad, int down, float vel)
     int fx = spg_bank ? SX_ROBOT + pad : pad;
     if (fx >= SX_N) return;
     if (down) spx_held = fx; else if (spx_held == fx) spx_held = -1;   /* (held: DATA sets it – 29 Nov) */
-    cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, down ? vd_clamp(vel, 0.3f, 1.0f) : -1.0f);
+    if (down) { ln_take(u_sel, 0, fx + 1); cmd_send(C_SPAD, (uint8_t)u_sel, (uint8_t)fx, 0, vd_clamp(vel, 0.3f, 1.0f)); }   /* (up: ln_end) */
     if (down) toast(SX_NAME[fx]);
     return;
   }
@@ -1084,7 +1114,21 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   if (nt == nav_turn) nav_event(e, &was, kept);
   cmd_heard = h0; cmd_hk = k0;                           /* (an event made inside another keeps the outer one's) */
 }
+static void vibe_on_event_in(const vibe_event *e);
 static void vibe_on_event_(const vibe_event *e)
+{
+  int s0 = ln_src, i0 = ln_id, u0 = ln_up;                /* (an event made inside another: K1-K6's notes) */
+  ln_src = e->type == VIBE_EV_NOTE && e->midi[1] < LN_PAD && e->id < 128 ? e->midi[1] : e->type == VIBE_EV_PAD && e->id < 16 ? LN_PAD : -1;
+  ln_id = e->id; ln_up = !e->down; ln_show = 0;
+  int mine = 0;
+  if (ln_src >= 0 && ln_up) {
+    mine = ln_own[ln_src][ln_id].lane != 0; ln_end(ln_src, ln_id);
+    if (ln_src == LN_PAD) { if (spx_held == ln_id || spx_held == SX_ROBOT + ln_id) spx_held = -1; mine |= ck_press(ln_id, 0, 0.0f); }
+  }
+  if (!(mine && ln_src == LN_PAD)) vibe_on_event_in(e);  /* (a pad that played has nothing else to do as it goes up: it muted a track, GROOVE picked meanwhile) */
+  ln_src = s0; ln_id = i0; ln_up = u0;
+}
+static void vibe_on_event_in(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { daw_param(e->id, e->value); return; }   /* SDK 11: the mixer from outside */
   if (e->type == VIBE_EV_ENCODER && u_toast_knob >= 0 && e->id == u_toast_knob) { u_toast_until = 0; u_toast_knob = -1; }   /* (the hint done) */

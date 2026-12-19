@@ -204,6 +204,10 @@ The top track is the groove itself. Its pages:
   groove's key: press one and the whole chord sounds; the other pads play their own note. Knob 4 on HOME goes to the next chord – the key's seven triads, then its sevenths –
   and the track shows its name and its keys on a small piano, for who plays the keys. REC on HOME records it: a count-in, play, turn knob 4 between
   the chords, REC again stops.
+- **A MIDI keyboard:** plays the picked track, on any channel, also with the band stopped. Pick another track and that one
+  plays: a note still held rings on until you let it go, the sustain pedal works across both. With GROOVE picked it plays the
+  track you had last. So: ADD the sounds you like, each with its effects, and switch with DATA as you play. A channel for every
+  track instead: MENU › MIDI, CLOCK & CV › BY CHANNEL.
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
   they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
@@ -343,8 +347,8 @@ The top track is the groove itself. Its pages:
   and the tempo you turn or tap here go to everyone in it. Clock source AUTO does this. If the others share only their
   tempo (Ableton Live does, until you switch on Start Stop Sync), set the clock source to LINK: Overfall then takes
   that tempo over too.
-- **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (by channel, all tracks, or a few
-  sounds on one keyboard), CV and gate.
+- **MIDI, CLOCK & CV:** clock in and out, notes and CC out per track, thru, notes in (OMNI: the picked track, from the
+  start; or by channel: all its tracks, or one of them, picked by Program Change), CV and gate.
 - **CLK IN:** the clock input set to your gear's sync standard, with a light on every pulse and the tempo they make.
 - **In a DAW (VIBE FM VST):** the DAW leads the tempo and the song position. 249 parameters it can automate: per track
   level, pan, mute, solo, its place in Siren Space (angle, distance, height, width, move, speed, depth), the reverb and
