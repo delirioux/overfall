@@ -1358,7 +1358,7 @@ static void vibe_on_event_(const vibe_event *e)
       if (e->id == VE_2) { float a = PUB.spb_az[l] + t * 3.0f; while (a > 180.0f) a -= 360.0f; while (a < -180.0f) a += 360.0f; PUB.spb_az[l] = a; sp_set(l, 0, a);
         int d = (int)(a + (a < 0 ? -0.5f : 0.5f)); home_knob_toast(d < 0 ? "PLACE L " : d > 0 ? "PLACE R " : "PLACE CENTRE", d < 0 ? -d : d, d ? "" : 0); }
       else if (e->id == VE_3) { PUB.rev[l] = vd_clamp(PUB.rev[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 0, 0, PUB.rev[l]); home_knob_toast("REVERB ", (int)(PUB.rev[l] * 100.0f + 0.5f), " %"); }
-      else if (ck_on(l)) ck_turn(t);                     /* (an empty groove's chords track: the chord the pads show) */
+      else if (ck_on(l) && !u_shift) ck_turn(t);                     /* (an empty groove's chords track: the chord the pads show; SHIFT: its DELAY) */
       else { PUB.dly[l] = vd_clamp(PUB.dly[l] + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SEND, (uint8_t)l, 1, 0, PUB.dly[l]); home_knob_toast("DELAY ", (int)(PUB.dly[l] * 100.0f + 0.5f), " %"); }
     } else if (u_song && e->id == VE_2) { float b = bpm_step(e->value); user_tempo(b); home_knob_toast("TEMPO ", (int)(b + 0.5f), " BPM"); }
     else if (u_song && e->id == VE_3) { float s = vd_clamp(PUB.swing + t * 0.01f, 0.0f, 1.0f); cmd_send(C_SWING, 0, 0, 0, s); home_knob_toast("SWING ", (int)(s * 100.0f + 0.5f), " %"); }

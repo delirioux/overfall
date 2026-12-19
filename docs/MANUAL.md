@@ -323,7 +323,7 @@ The top track is the groove itself. Its pages:
 - **The master:** a glue compressor and a limiter keep the mix together and never let it clip. Knob 1 on the
   GROOVE track is the master volume.
 - **HOME's knobs:** on a track (as on a mixer channel) 1 VOLUME, 2 PLACE (around you: Siren Space's angle), 3 REVERB,
-  4 DELAY (in an empty groove, on a CHORDS or PAD track: the next chord, see Playing); on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
+  4 DELAY (in an empty groove, on a CHORDS or PAD track: the next chord, see Playing; SHIFT + knob 4 DELAY); on the GROOVE 1 MASTER, 2 TEMPO, 3 SWING, 4 ENERGY (the whole band calmer or busier). A toast says the value.
 - **Meters:** HOME again shows the controls, then the SCOPES – every track's wave over its sound in eight bands, in its
   colour, the peaks hanging a moment (worked out only while they are on the screen) – then the mixer, then the MENU; the TEMPO page has a vinyl-style
   stereo meter (phase scope, correlation, VU).
