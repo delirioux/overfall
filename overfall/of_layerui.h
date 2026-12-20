@@ -702,7 +702,8 @@ static int sound_event(const vibe_event *e)
         const of_par *p = &R[pg_row].p[k];
         if (!p->name || p->ty == PT_FEEL) continue;
         const uint8_t *f = (const uint8_t *)&t + p->off;
-        float v = p->ty == PT_F ? *(const float *)(const void *)f : p->ty == PT_U8 ? (float)*f : (float)*(const int8_t *)f;
+        float v; uint16_t w;
+        if (p->ty == PT_F) memcpy(&v, f, 4); else if (p->ty == PT_U16) { memcpy(&w, f, 2); v = (float)w; } else v = p->ty == PT_U8 ? (float)*f : (float)*(const int8_t *)f;
         par_set(p, l, v);
       }
       toast("THIS PAGE AS THE SOUND HAD IT");

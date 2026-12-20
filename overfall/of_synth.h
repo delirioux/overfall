@@ -826,7 +826,7 @@ static void rv_room(float size, float tone)
 static inline float rv_line(int i, float d)
 {
   float p = (float)rv_pos - d; if (p < 0.0f) p += RV_MAX;
-  int a = (int)p; float f = p - a; int b = a + 1; if (b >= RV_MAX) b = 0;
+  int a = (int)p; float f = p - a; if (a >= RV_MAX) a = 0; int b = a + 1; if (b >= RV_MAX) b = 0;   /* (a hair below 0 rounds up to RV_MAX: place 0) */
   return rv_buf[i][a] + (rv_buf[i][b] - rv_buf[i][a]) * f;
 }
 static inline void reverb_tick(float inl, float inr, float *ol, float *or_)

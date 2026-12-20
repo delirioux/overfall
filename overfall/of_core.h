@@ -288,7 +288,9 @@ typedef struct {
   uint8_t byhand;                /* PLAYS BY HAND (28 Nov): a sample lane plays only from the keys and pads – no loop, no steps */
   uint8_t spare[32];             /* frozen for 1.0: new settings come out of here (zero = as before), the size stays */
 } of_layer;
-static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return g == g && g > 0.0f && g < 4.0f ? g : 0.0f; }
+/* a real number (not NaN, not infinite), by its bits: the build's -ffast-math may take x == x for always true */
+static inline int of_real(const void *f) { uint32_t u; memcpy(&u, f, 4); return (u & 0x7F800000u) != 0x7F800000u; }
+static inline float ly_glide(const of_layer *ly) { float g; memcpy(&g, ly->lglide_b, 4); return of_real(ly->lglide_b) && g > 0.0f && g < 4.0f ? g : 0.0f; }
 /* a grid's steps in a bar of the METER (a grid that doesn't divide the bar – triplets in 7/8 – : sixteenths) */
 static int rt_spb(int rate) { int r = RT_SPB[rate % RT_COUNT] * g_bl; return r % OF_STEPS ? g_bl : r / OF_STEPS; }
 static int rt_fits(int rate) { return (RT_SPB[rate % RT_COUNT] * g_bl) % OF_STEPS == 0; }

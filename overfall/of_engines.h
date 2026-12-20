@@ -246,7 +246,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
     float y = 0.0f;
     if (pm_str(p->type)) {
       float rp = (float)v->pm_w - v->pm_len; while (rp < 0.0f) rp += PM_N;
-      int i0 = (int)rp; float fr = rp - i0; int i1 = i0 + 1 >= PM_N ? 0 : i0 + 1;
+      int i0 = (int)rp; float fr = rp - i0; if (i0 >= PM_N) i0 = 0; int i1 = i0 + 1 >= PM_N ? 0 : i0 + 1;
       float x = buf[i0] + (buf[i1] - buf[i0]) * fr;
       v->pm_lp += (x - v->pm_lp) * lpk;
       float fb = v->pm_lp * (v->amp.stage == 3 ? g * 0.985f : g);
@@ -297,7 +297,7 @@ static void pm_render(of_voice *v, int vi, const pm_patch *p, const float *feel,
       v->pm_t += 1.0f / SR; if (v->pm_t >= 2.0f) v->pm_t -= 2.0f;   /* (ten turns of the 5 Hz vibrato: 1/SR steps stay exact – 3 Dec) */
       int bw = v->pm_w % 1536, jw0 = v->pm_w % 512;
       float rb = (float)bw - len; while (rb < 0.0f) rb += 1536.0f;
-      int b0 = (int)rb; float bf = rb - b0; int b1 = b0 + 1 >= 1536 ? 0 : b0 + 1;
+      int b0 = (int)rb; float bf = rb - b0; if (b0 >= 1536) b0 = 0; int b1 = b0 + 1 >= 1536 ? 0 : b0 + 1;
       float bore = buf[b0] + (buf[b1] - buf[b0]) * bf;
       /* the bore's end reflects inverted and softened (a one-pole, pole 0.7 .. brighter less) */
       float pole = 0.75f - 0.25f * bright;

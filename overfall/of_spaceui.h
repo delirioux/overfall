@@ -21,7 +21,7 @@ static float u_width_get(int l) { return PUB.width[l]; }
 static void u_width_set(int l, float t) { float w = vd_clamp(PUB.width[l] + t * 0.01f, 0.0f, 1.0f); PUB.width[l] = w; sp_set(l, 6, w); }
 
 static void sp_room_save(void) { float r[3] = { ROOM_SIZE, ROOM_TONE, SP_AMT }; vibe_store_write("room", r, sizeof r); }
-static void sp_room_load(void) { float r[3]; if (vibe_store_read("room", r, sizeof r) == (int)sizeof r) { ROOM_SIZE = vd_clamp(r[0], 0, 1); ROOM_TONE = vd_clamp(r[1], 0, 1); SP_AMT = vd_clamp(r[2], 0, 1); } }
+static void sp_room_load(void) { float r[3]; if (vibe_store_read("room", r, sizeof r) == (int)sizeof r && of_real(&r[0]) && of_real(&r[1]) && of_real(&r[2])) { ROOM_SIZE = vd_clamp(r[0], 0, 1); ROOM_TONE = vd_clamp(r[1], 0, 1); SP_AMT = vd_clamp(r[2], 0, 1); } }
 
 
 static int sp_only = 1;                 /* only this track in the room (14 Dec: from the start), or all of them (SHIFT + F2) */
@@ -40,7 +40,7 @@ static int space_event(const vibe_event *e)
     if (sp_room) {
       if (e->id == VE_1) ROOM_SIZE = vd_clamp(ROOM_SIZE + t * 0.01f, 0.0f, 1.0f);
       else if (e->id == VE_2) ROOM_TONE = vd_clamp(ROOM_TONE + t * 0.01f, 0.0f, 1.0f);
-      else if (e->id == VE_3) SP_AMT = vd_clamp(SP_AMT + t * 0.01f, 0.0f, 1.0f);
+      else if (e->id == VE_3) { float a = vd_clamp(SP_AMT + t * 0.01f, 0.0f, 1.0f); SP_AMT = a < 0.0005f ? 0.0f : a; }   /* (the steps' rounding left a speck of it at 0) */
       else return 0;
       sp_room_save();
       return 1;

@@ -70,7 +70,7 @@ static int trim_load(int l)                       /* TR read for lane l (0: noth
   if (PUB.role[l] == R_AUDIO && smp >= SM_MAX) {           /* a CATCH take */
     if (ul_for != l) { toast("ONE MOMENT: THE TRACK IS BEING READ"); return 0; }
     const of_au *a = &AU[UL.au % AU_SLOTS];
-    if (!a->used || a->copied <= (uint32_t)a->lat + 64) { toast("NOTHING RECORDED TO TRIM"); return 0; }
+    if (!a->used || a->lat < 0 || a->copied <= (uint32_t)a->lat + 64) { toast("NOTHING RECORDED TO TRIM"); return 0; }
     TR.kind = 1; TR.p = au_pool[UL.au % AU_SLOTS] + a->lat; TR.n = a->copied - (uint32_t)a->lat; TR.rate = a->rate;
     uint32_t ts, te; memcpy(&ts, UL.trim, 4); memcpy(&te, UL.trim + 4, 4);
     TR.a = ts < TR.n ? ts : 0; TR.b = te && te <= TR.n && te > TR.a ? te : TR.n;

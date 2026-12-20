@@ -74,6 +74,7 @@ static void sp_prepare(int i, const of_layer *ly, double pos)
   of_spc *k = &SPC[i];
   k->gl = vd_sin(pan + 0.25f); k->gr = vd_sin(pan);
   float itd = 0.00026f * SR * amt;                      /* up to ~0.26 ms */
+  if (itd > SP_D - 2) itd = SP_D - 2;                   /* (192 kHz: the line's length) */
   k->dl = s > 0.0f ? s * itd : 0.0f; k->dr = s < 0.0f ? -s * itd : 0.0f;
   float back = c < 0.0f ? -c : 0.0f;
   float shadow = vd_absf(s) * amt;
@@ -113,6 +114,7 @@ static inline void sp_tick(int i, float x, float *l, float *r)
   float rl = (float)sp_w - k->dl; if (rl < 0.0f) rl += SP_D;
   float rr = (float)sp_w - k->dr; if (rr < 0.0f) rr += SP_D;
   int il = (int)rl, ir = (int)rr; float fl = rl - il, fr = rr - ir;
+  if (il >= SP_D) il = 0; if (ir >= SP_D) ir = 0;         /* (a hair below 0 rounds up to SP_D itself: that is place 0; compared as whole numbers – -ffast-math may drop the same test on the float) */
   float lol = b[il] + (b[(il + 1) % SP_D] - b[il]) * fl, lor = b[ir] + (b[(ir + 1) % SP_D] - b[ir]) * fr;
   sp_sl[i] += (hi - sp_sl[i]) * k->shl; sp_sr[i] += (hi - sp_sr[i]) * k->shr;
   *l = (lol + sp_sl[i]) * k->gl * k->dg;
