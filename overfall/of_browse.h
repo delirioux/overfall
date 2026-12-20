@@ -59,6 +59,7 @@ static void br_tags(int e, unsigned *moods, int *fam, uint16_t *roles)
   int md = MD_WARM;
   if (e < N_PRESET) lib_tag_preset(e, &md, fam);
   else if (e < SND_GEN) br_tag_patch(&US[e - SND_USER].patch, &md, fam);
+  else if (e >= SND_DSN) br_tag_patch(snd_patch(e), &md, fam);   /* (the SOUND page's PRESETS: by their patch) */
   else { md = GEN[e - SND_GEN].mood; *fam = GEN[e - SND_GEN].fam; }
   *moods = MB(md); *roles = snd_roles(e);
 }

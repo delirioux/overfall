@@ -52,7 +52,7 @@ static void ss_info_load(void)
     memset(f, 0, sizeof *f);
     if (vibe_store_read_at(nm, 0, &h, sizeof h) != (int)sizeof h) continue;
     f->ok = ss_head_ok(&h) ? 1 : 2;                         /* 2: there, but from another build */
-    f->nlay = h.nlay; f->root = h.root; f->scale = h.scale; f->bpm = h.bpm;
+    f->nlay = h.nlay; f->root = h.root; f->scale = h.scale; f->bpm = of_real(&h.bpm) ? vd_clamp(h.bpm, 0.0f, 999.0f) : 0.0f;
     if (f->ok == 1) { vibe_store_read_at(nm, (int)(offsetof(of_ssfile, s) + offsetof(of_session, name)), f->name, sizeof f->name); f->name[13] = 0; }   /* (its NAME) */
   }
   ss_info_ok = 1;
@@ -292,8 +292,8 @@ static int ck_u8(uint8_t *v, int lo, int hi, int def) { if (*v < lo || *v > hi) 
 static int ck_i8(int8_t *v, int lo, int hi, int def) { if (*v < lo || *v > hi) { *v = (int8_t)def; ss_fixes++; return 1; } return 0; }
 static void ck_f(float *v, float lo, float hi, float def)
 {
+  if (!of_real(v)) { *v = def; ss_fixes++; return; }       /* (NaN or infinite) */
   float x = *v;
-  if (!(x == x) || x > 1e30f || x < -1e30f) { *v = def; ss_fixes++; return; }   /* (NaN or infinite) */
   if (x < lo) { *v = lo; ss_fixes++; } else if (x > hi) { *v = hi; ss_fixes++; }
 }
 static void ck_harm(of_harmony *h)
@@ -317,7 +317,7 @@ static void ck_sound(of_layer *ly)
     const of_par *q = &t[r].p[k];
     if (!q->name || q->ty != PT_F || q->off < at || q->off + sizeof(float) > at + sizeof(of_patch)) continue;
     float v, span = 4.0f * (q->hi - q->lo); memcpy(&v, (uint8_t *)ly + q->off, sizeof v);
-    if (v >= q->lo - span && v <= q->hi + span) continue;
+    if (of_real((uint8_t *)ly + q->off) && v >= q->lo - span && v <= q->hi + span) continue;
     float d = 0.5f * (q->lo + q->hi); if (fp) memcpy(&d, (const uint8_t *)fp + (q->off - at), sizeof d);
     if (d == v) continue;                                /* (the factory's own) */
     memcpy((uint8_t *)ly + q->off, &d, sizeof d); ss_fixes++;
@@ -326,7 +326,10 @@ static void ck_sound(of_layer *ly)
 static void ck_layer(of_layer *ly)
 {
   if (ly->role >= R_COUNT) { memset(ly, 0, sizeof *ly); ss_fixes += 32; return; }   /* (no kind it could be: an empty track) */
-  if (!ly->role) return;
+  if (!ly->role) {                                       /* (an empty track: clean, or wiped) */
+    if (!of_real(&ly->level) || !of_real(&ly->pan) || ly->pan < -1.0f || ly->pan > 1.0f || ly->engine >= E_COUNT || ly->board_n > OF_PEDALS) { memset(ly, 0, sizeof *ly); ss_fixes++; }
+    return;
+  }
   if (ly->patch.engine >= E_COUNT) {                     /* (a sound no engine plays: the one its name says, else gone) */
     ss_fixes++;
     if (snd_ok(ly->preset)) ly->patch = *snd_patch(ly->preset); else { memset(ly, 0, sizeof *ly); ss_fixes += 31; return; }
@@ -370,10 +373,14 @@ static void ck_layer(of_layer *ly)
   for (int i = 0; i < 2; i++) {
     of_lfo *o = &ly->lfo[i];
     ck_u8(&o->shape, 0, LFS_COUNT - 1, LFS_SINE); ck_u8(&o->dest, 0, LFD_COUNT - 1, LFD_NONE);
-    if (o->sync && o->rate == o->rate && (o->rate < 0.0f || o->rate > LF_NSYNC - 1)) { o->rate = 4.0f; ss_fixes++; }
+    if (o->sync && of_real(&o->rate) && (o->rate < 0.0f || o->rate > LF_NSYNC - 1)) { o->rate = 4.0f; ss_fixes++; }
     ck_f(&o->rate, 0.0f, 100.0f, 1.0f); ck_f(&o->depth, -1.0f, 1.0f, 0.0f);
     ck_f(&o->lo, -1e6f, 1e6f, 0.0f); ck_f(&o->hi, -1e6f, 1e6f, 1.0f);
-    if (o->off + sizeof(float) > sizeof(of_layer)) { o->dest = LFD_NONE; o->off = 0; ss_fixes++; }
+    if (o->dest == LFD_SOUND) {                          /* (its place is its setting's own: it writes there) */
+      int n, ok = 0; const of_prow *t = ptab(o->pid >> 8, &n, 0);
+      for (int r = 0; t && r < n; r++) for (int j = 0; j < 4; j++) if (t[r].p[j].name && t[r].p[j].ty == PT_F && t[r].p[j].off == o->off) ok = 1;
+      if (!ok) { o->dest = LFD_NONE; o->pid = 0; o->off = 0; ss_fixes++; }
+    }
   }
   ck_u8(&ly->comp, 0, LC_COUNT - 1, LC_AUTO); ck_u8(&ly->hum, 0, 100, 0);
   if (ly->once > 1 && ly->once - 2 >= SC_COUNT) { ly->once = 0; ss_fixes++; }
@@ -404,18 +411,25 @@ static void ck_file(of_ssfile *f)                       /* the session, and what
 {
   ck_session(&f->s);
   ck_u8(&f->h.nsmp, 0, SM_MAX, 0); ck_u8(&f->h.nkit, 0, KIT_MAX, 0);
+  for (int i = 0; i < f->h.nsmp; i++) {
+    of_ssmp *m = &f->smp[i];
+    if (m->len > SM_POOL) { m->len = 0; ss_fixes++; }      /* (longer than all the memory: no length at all) */
+    ck_f(&m->rate, 1000.0f, 5e6f, 48000.0f); ck_f(&m->root, 0.0f, 200.0f, 0.0f);
+  }
   for (int i = 0; i < f->h.nkit; i++) {
     of_kit *k = &f->kit[i].k;
     ck_u8(&k->n, 0, KIT_E, 0);
     for (int n = 0; n < 128; n++) if (k->map[n] >= KIT_E && k->map[n] != 255) { k->map[n] = 255; ss_fixes++; }
     ck_f(&k->att, 0.0f, 10.0f, 0.0f); ck_f(&k->rel, 0.0f, 10.0f, 0.0f);
     for (int e = 0; e < KIT_E; e++) ck_f(&k->e[e].root, 0.0f, 127.0f, 60.0f);
+    for (int e = 0; e < 4; e++) ck_f(&k->spare[e], 0.0f, (float)KIT_E, 0.0f);
   }
   for (int i = 0; i < AU_SLOTS; i++) {
     of_au *a = &f->au[i];
     ck_u8(&a->used, 0, 1, 0);
     if (!a->used) continue;                              /* (an empty slot: nothing in it to be wrong – its rate 0 made THE DEMO "damaged", 19 Dec) */
     if (a->len > REC_MAX) { a->len = REC_MAX; ss_fixes++; }
+    if (a->lat < 0 || (uint32_t)a->lat > a->len) { a->lat = 0; ss_fixes++; }
     ck_f(&a->rate, 8000.0f, 192000.0f, 48000.0f); ck_f(&a->bpm, 0.0f, 999.0f, 120.0f);
   }
 }
@@ -449,7 +463,7 @@ static void ss_fill_pools(int slot)
   for (int i = 0; i < SSF.h.nsmp; i++) {
     of_ssmp *m = &SSF.smp[i];
     uint32_t len = m->len;
-    if (sm_top + len > SM_POOL) len = SM_POOL - sm_top;
+    if (len > SM_POOL - sm_top) len = SM_POOL - sm_top;
     ss_name(nm, slot, "s", i);
     int got = vibe_store_read(nm, sm_pool + sm_top, (int)(len * 2u));
     if (got < 0) got = 0;

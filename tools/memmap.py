@@ -24,7 +24,7 @@ GROUPS = [
     ('Session and patterns', '#B07CFF', 'the session, 16 patterns, saving and loading, the demo', ['S', 'PT', 'SSF', 'ss_pt', 'ss_tmp', 'LD', 'DEMO_Z']),
     ('Sound engines', '#F2A33A', 'voices, the physical models, wavetables, the presets and kits', ['pm_buf', 'wt_tab', 'V', 'GEN', 'PRESET', 'KIT']),
 ]
-OTHER = ('Everything else', '#8A9BA3', 'tables, state, small buffers, the Christmas jingle')
+OTHER = ('Everything else', '#8A9BA3', 'tables, state, small buffers, the holiday tunes')
 STACK_G = ('Stack', '#5A6B73', 'the C stack (fixed by the build)')
 
 

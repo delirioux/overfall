@@ -156,7 +156,9 @@ static void sm_render(of_voice *v, const sm_patch *p, const of_layer *ly, float 
     const of_kitent *en = &kt->e[e];
     if (en->smp >= sm_n) { v->active = 0; return; }
     const of_smp *s = &SMP[en->smp];
-    d = &sm_pool[s->off + en->off]; len = en->len;
+    uint32_t sl = s->len;                                 /* (its sample may have been trimmed shorter since the kit was cut) */
+    if (en->off >= sl) { v->active = 0; return; }
+    d = &sm_pool[s->off + en->off]; len = en->len > sl - en->off ? sl - en->off : en->len;
     if (en->off == 0 && s->le > s->ls && s->le <= len) { lps = s->ls; lpe = s->le; }
     step = s->rate / SR * (p->mode == SM_MULTI ? vd_exp2(((float)v->note - en->root) / 12.0f) * lay_pmul[v->layer] : 1.0f);
     if (p->mode == SM_SLICE) {                            /* a slice's own: PITCH, LEVEL, REVERSE (and CHOP's note) */

@@ -2238,6 +2238,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
       float d1 = (0.0085f + 0.0030f * vd_sin(en_ph)) * SR, d2 = (0.0125f + 0.0030f * vd_sin(en_ph + 0.37f)) * SR;
+      d1 = vd_minf(d1, (float)(en_n - 2)); d2 = vd_minf(d2, (float)(en_n - 2));
       float cu = 0.0f;
       for (int i = 0; i < OF_LAYERS; i++) {
         if (lq[i]) continue;                                   /* (QUIET) */
@@ -2273,7 +2274,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
         if (xp_on) xp_layer(i, sl * gs[i], sr * gs[i]);
       }
-      if (++en_pos >= EN_N) en_pos = 0;
+      if (++en_pos >= en_n) en_pos = 0;
       if (++sp_w >= SP_D) sp_w = 0;
       pump_env = pump_env > pump_c ? pump_env - pump_c : 0.0f;
       float dlo_l, dlo_r;
@@ -2363,7 +2364,7 @@ void vibe_on_init(float sample_rate)
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */
   st_init();                                             /* the stage (SDK 23): a bigger picture in the plugin and the browser */
   reverb_init();
-  fx_init();
+  fx_init(); ch_n = SR > 100000.0f ? CH_N : 2048;
   board_default(board, &board_n);
   board_default(board2, &board2_n);
   au_publish();
@@ -2390,6 +2391,12 @@ void vibe_on_init(float sample_rate)
     SET.tempo_min = st.tempo_min; SET.tempo_max = st.tempo_max; SET.key = st.key; SET.mood = st.mood;
     if (sr_ >= 28) { SET.form = st.form; SET.keychg = st.keychg; SET.all_scales = st.all_scales; }
   }
+  if (SET.tempo_min < 40 || SET.tempo_min > 240) SET.tempo_min = 40;   /* (a damaged file: back in range) */
+  if (SET.tempo_max < SET.tempo_min || SET.tempo_max > 240) SET.tempo_max = 240;
+  if (SET.key < -1 || SET.key > 11) SET.key = -1;
+  if (SET.mood < -1 || SET.mood > 1) SET.mood = -1;
+  if (SET.form < 0 || SET.form >= FORM_COUNT) SET.form = 0;
+  SET.keychg = SET.keychg != 0; SET.all_scales = SET.all_scales != 0;
   a_playing = (uint8_t)(SET.autostart != 0);                 /* the band waits for PLAY, unless asked to start */
   comp_new(starts * 2654435761u ^ 0x0F4E7A11u);
   song_new(starts * 2654435761u ^ 0x0F4E7A11u);

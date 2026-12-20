@@ -592,6 +592,15 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   itself; wasmtest, `{"seconds": 410, "store": "<empty dir>", "steps": []}`, the `out_hash` of its output (peak 0.98,
   RMS 0.2502). A fix that should not change the sound must keep it (replaces ba283415: the power-on jingle no longer
   plays under THE DEMO)
+- [x] A new reference hash (20 Dec, 1.2.8): **fec09af0**, the same 410 s run. The old one had the delay lines' stray
+  samples in it (below); against a reference with every delay position in double precision the new sound is within 5 of
+  32768, the old one was off by up to 3905
+- [x] Every read and write checked (20 Dec, 1.2.8): `tools/memcheck.sh` builds the firmware for the computer with clang's
+  memory and bounds checkers and plays it by random hands – every page, MIDI LEARN, damaged saves, songs and WAVs, 44.1 to
+  192 kHz. Found and fixed: the delay lines (Siren Space, WIDTH, the reverb, the delay, the pedals, strings and wind) read
+  one place past their end now and then; WIDTH and CHORUS too short above 100 kHz; HUMANIZE on FEEL wrote into the next
+  track's ENERGY; BROWSE read past the sound list; a short sample in GRAIN, a trimmed sample in a kit; and what a damaged
+  save, settings file or WAV could still get past the load check
 - [x] The repository public
 - [x] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
 - [ ] Once it is on the hub: a "Try it in your browser" link in the README to the Playground (play.thefirmwarehub.com,

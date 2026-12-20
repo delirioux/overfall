@@ -62,7 +62,7 @@ static int board2_n;
 static float lv_r[OF_SUB];              /* the right side of a stereo input, beside lbuf[slot] */
 
 /* pedal state, per side */
-#define CH_N 2048
+#define CH_N 4096                       /* (2048 of it up to 100 kHz: ch_n) */
 #define FL_N 1024
 #define TP_N 4096
 
@@ -171,10 +171,12 @@ static of_pbs *P = &pbs[0];
 #define wh_c (P->wh_c_)
 #define cr_ph (P->cr_ph_)
 
+static int ch_n = 2048;                  /* the chorus line's length at this rate (15 ms; vibe_on_init) */
 static inline float rd_frac(const float *b, int n, int pos, float d)
 {
   float p = pos - d; while (p < 0.0f) p += n;
-  int i = (int)p; float f = p - i; int j = i + 1; if (j >= n) j = 0;
+  int i = (int)p; float f = p - i; if (i >= n) i = 0;      /* (a hair below 0 rounds up to n: place 0) */
+  int j = i + 1; if (j >= n) j = 0;
   return b[i] + (b[j] - b[i]) * f;
 }
 
@@ -368,7 +370,7 @@ static inline float pedal_tick(const of_pedal *pd, int i, float x, int s)
     ch_buf[s][ch_pos] = x;
     float ph = ch_ph + (s ? p[2] * 0.25f : 0.0f);
     float d = (0.007f + 0.008f * p[1] * (0.5f + 0.5f * vd_sin(ph))) * SR;
-    y = rd_frac(ch_buf[s], CH_N, ch_pos, d);
+    y = rd_frac(ch_buf[s], ch_n, ch_pos, d);
     break; }
   case PD_FLANGER: {
     float ph = fl_ph + (s ? 0.25f : 0.0f);
@@ -489,7 +491,7 @@ static inline float pedal_tick(const of_pedal *pd, int i, float x, int s)
     if (dl_t[s] <= 0.0f) dl_t[s] = k[0];
     dl_t[s] += (k[0] - dl_t[s]) * 0.0004f;                 /* a new TIME glides there, as a tape echo's */
     float q = (float)dl_pos - dl_t[s]; while (q < 0.0f) q += PDL_N;
-    int i0 = (int)q, i1 = (i0 + 1) & (PDL_N - 1); float fr = q - i0;
+    int i0 = (int)q; float fr = q - i0; if (i0 >= PDL_N) i0 = 0; int i1 = (i0 + 1) & (PDL_N - 1);
     float r = (b[i0] + (b[i1] - b[i0]) * fr) * (1.0f / 16384.0f);
     dl_lp[s] += (r - dl_lp[s]) * k[2];                     /* TONE: each echo a little darker */
     float w = vd_clamp(x + dl_lp[s] * k[1], -1.99f, 1.99f);
@@ -615,7 +617,7 @@ static inline void pb_voice(const of_pbscan *c, float a)
 
 static inline void pb_advance(const of_pbscan *c)
 {
-  if (++ch_pos >= CH_N) ch_pos = 0;
+  if (++ch_pos >= ch_n) ch_pos = 0;
   if (++fl_pos >= FL_N) fl_pos = 0;
   if (++tp_pos >= TP_N) tp_pos = 0;
   ch_ph += c->rate_ch / SR; if (ch_ph >= 1.0f) ch_ph -= 1.0f;

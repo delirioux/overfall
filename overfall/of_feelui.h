@@ -56,7 +56,7 @@ static int fl_last;                      /* the feel control turned last (DATA p
 static void fl_set(int l, int f, float v)
 {
   v = vd_clamp(v, 0.0f, 1.0f);
-  PUB.feel_to[l][f] = v;                /* shown at once; the audio flow publishes it again */
+  if (f < F_COUNT) PUB.feel_to[l][f] = v;   /* (HUMANIZE is hum's, below) shown at once; the audio flow publishes it again */
   if (f == F_ENERGY) u_energy[l] = v;
   if (f == F_COUNT) PUB.hum[l] = (uint8_t)(v * 100.0f + 0.5f);
   cmd_send(C_FEEL, (uint8_t)l, (uint8_t)f, 0, v);

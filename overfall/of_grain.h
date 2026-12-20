@@ -38,7 +38,10 @@ static void gr_render(of_voice *v, const gr_patch *p, float *out, int n)
       if (v->ga[g] >= v->gl[g]) continue;
       float w = gr_win[(int)((float)v->ga[g] / v->gl[g] * 511.0f)];
       uint32_t k = (uint32_t)v->gp[g]; float fr = v->gp[g] - k;
-      if (k + 1 >= len) { v->gp[g] -= len - 2; k = (uint32_t)v->gp[g]; }
+      if (k + 1 >= len) {                                   /* round to its start (a short source read fast: more than once round) */
+        v->gp[g] -= len - 2; k = (uint32_t)v->gp[g];
+        if (k + 1 >= len) { k %= len - 2; v->gp[g] = k + fr; }
+      }
       float s = isrc ? (isrc[k] + (isrc[k + 1] - isrc[k]) * fr) * (1.0f / 32768.0f) : fsrc[k] + (fsrc[k + 1] - fsrc[k]) * fr;
       y += s * w;
       v->gp[g] += v->gs[g]; v->ga[g]++;

@@ -28,14 +28,14 @@ The table is measured from the build (`llvm-nm` on the objects), not estimated:
 | Export | 6.07 MB | 9.5 % | song files, WAV and stems: the rings and the import buffer |
 | UNDO | 2.74 MB | 4.3 % | 24 steps of the session, 40 patterns' room |
 | Screens | 2.40 MB | 3.8 % | the device's 480 x 320, the stage's 1280 x 720, the fonts |
-| Effects | 2.27 MB | 3.5 % | delay, reverb, ENERGY, DROP / FILL's ring |
-| Pedalboards | 3.65 MB | 5.7 % | LIVE 1, LIVE 2 and eleven tracks' boards (pitch shifters, springs, vocoders), three DELAYs |
+| Effects | 2.39 MB | 3.7 % | delay, reverb, ENERGY, DROP / FILL's ring |
+| Pedalboards | 3.85 MB | 6.0 % | LIVE 1, LIVE 2 and eleven tracks' boards (pitch shifters, springs, vocoders), three DELAYs |
 | Session and patterns | 0.95 MB | 1.5 % | the session, 16 patterns, saving and loading, the demo |
 | Sound engines | 0.77 MB | 1.2 % | voices, the physical models, wavetables, the presets and kits |
-| Everything else | 0.66 MB | 1.0 % | tables, state, small buffers, the holiday tunes |
+| Everything else | 0.84 MB | 1.3 % | tables, state, small buffers, the holiday tunes |
 | Stack | 0.25 MB | 0.4 % | the C stack (fixed by the build) |
-| **Used** | **62.74 MB** | **98.0 %** | |
-| **Free** | **1.26 MB** | **2.0 %** | room for what comes |
+| **Used** | **63.25 MB** | **98.8 %** | |
+| **Free** | **0.75 MB** | **1.2 %** | room for what comes |
 <!-- /MEMMAP -->
 
 ## Reading it

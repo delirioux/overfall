@@ -9,9 +9,9 @@
 #include "of_core.h"
 
 /* ---- width: a two-tap ensemble per layer ---------------------------------------------------------------------- */
-#define EN_N 2048
+#define EN_N 4096                       /* (2048 of it up to 96 kHz: en_n) */
 static float en_buf[OF_LAYERS][EN_N];
-static int en_pos;
+static int en_pos, en_n = 2048;
 static float en_ph;
 
 /* x in, returns the wet left and right (without the dry) */
@@ -19,11 +19,12 @@ static inline void ensemble_tick(int li, float x, float *wl, float *wr, float d1
 {
   float *b = en_buf[li];
   b[en_pos] = x;
-  float p1 = en_pos - d1; if (p1 < 0.0f) p1 += EN_N;
-  float p2 = en_pos - d2; if (p2 < 0.0f) p2 += EN_N;
+  float p1 = en_pos - d1; if (p1 < 0.0f) p1 += en_n;
+  float p2 = en_pos - d2; if (p2 < 0.0f) p2 += en_n;
   int i1 = (int)p1, i2 = (int)p2;
   float f1 = p1 - i1, f2 = p2 - i2;
-  int j1 = (i1 + 1) % EN_N, j2 = (i2 + 1) % EN_N;
+  if (i1 >= en_n) i1 = 0; if (i2 >= en_n) i2 = 0;         /* (a hair below 0 rounds up to the end: place 0) */
+  int j1 = i1 + 1 >= en_n ? 0 : i1 + 1, j2 = i2 + 1 >= en_n ? 0 : i2 + 1;
   *wl = b[i1] + (b[j1] - b[i1]) * f1;
   *wr = b[i2] + (b[j2] - b[i2]) * f2;
 }
@@ -37,7 +38,7 @@ static float dl_lp_l, dl_lp_r;
 static inline void delay_tick(float in, float len, float fb, float *ol, float *or_)
 {
   float p = dl_pos - len; if (p < 0.0f) p += DL_N;
-  int i = (int)p; float f = p - i; int j = (i + 1) % DL_N;
+  int i = (int)p; float f = p - i; if (i >= DL_N) i = 0; int j = (i + 1) % DL_N;
   float yl = dl_l[i] + (dl_l[j] - dl_l[i]) * f;
   float yr = dl_r[i] + (dl_r[j] - dl_r[i]) * f;
   dl_lp_l += (yl - dl_lp_l) * 0.45f;
@@ -72,6 +73,7 @@ static float mc_att, mc_rel, mc_lrel;
 static void fx_init(void)
 {
   memset(en_buf, 0, sizeof en_buf); memset(dl_l, 0, sizeof dl_l); memset(dl_r, 0, sizeof dl_r);
+  en_n = SR > 100000.0f ? EN_N : 2048;   /* (15.5 ms, up to 192 kHz) */
   en_pos = 0; dl_pos = 0; en_ph = 0.0f;
   mc_att = vd_coef(0.008f, SR); mc_rel = vd_coef(0.18f, SR); mc_lrel = vd_coef(0.12f, SR);
 }

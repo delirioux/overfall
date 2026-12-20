@@ -78,7 +78,7 @@ static int wav_walk(of_wav *w)
       if (!w->have_fmt) { w->state = -1; break; }
       w->data_off = w->off + 8; w->data_len = size;
       int ok = (w->fmt == 1 && (w->bits == 8 || w->bits == 16 || w->bits == 24 || w->bits == 32)) || (w->fmt == 3 && w->bits == 32);
-      w->state = ok && w->ch >= 1 && w->ch <= 8 && w->rate >= 4000.0f ? 2 : -1;
+      w->state = ok && w->ch >= 1 && w->ch <= 8 && w->rate >= 4000.0f && w->rate <= 768000.0f ? 2 : -1;
       break;
     }
     w->off += 8 + (uint64_t)size + (size & 1);
@@ -259,7 +259,7 @@ static float sb_loop_bpm;
 #define FV_L 200
 typedef struct { uint8_t n; char p[FV_N][FV_L]; } of_favs;
 static of_favs FV; static int fv_loaded;
-static void fv_load(void) { if (fv_loaded) return; fv_loaded = 1; if (vibe_store_read("favs", &FV, sizeof FV) != (int)sizeof FV) FV.n = 0; if (FV.n > FV_N) FV.n = 0; }
+static void fv_load(void) { if (fv_loaded) return; fv_loaded = 1; if (vibe_store_read("favs", &FV, sizeof FV) != (int)sizeof FV) FV.n = 0; if (FV.n > FV_N) FV.n = 0; for (int i = 0; i < FV_N; i++) FV.p[i][FV_L - 1] = 0; }
 static int fv_find(const char *path) { fv_load(); for (int i = 0; i < FV.n; i++) if (!strcmp(FV.p[i], path)) return i; return -1; }
 static int sb_fav_mode(void) { return sb_path[0] == '*'; }
 static int sb_sort;                      /* 0 NAME (as the host lists), 1 SIZE */
@@ -509,7 +509,7 @@ static int kit_slices(int idx)
   kit_publish(k);
   return k;
 }
-static int sl_track(int l) { int k = PUB.engine[l] == E_SAMPLE ? PUB.kit[l] : 255; return l >= 0 && l < OF_LAYERS && k < (int)kit_n && KIT[k].kind == SM_SLICE; }   /* a SLICES track */
+static int sl_track(int l) { if (l < 0 || l >= OF_LAYERS) return 0; int k = PUB.engine[l] == E_SAMPLE ? PUB.kit[l] : 255; return k < (int)kit_n && KIT[k].kind == SM_SLICE; }   /* a SLICES track */
 
 /* a note name in a file name ("PIANO_C3", "Eb4", "A#2"): the MIDI note with C4 = 60, or -1 */
 static int name_note(const char *nm)
