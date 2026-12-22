@@ -83,7 +83,7 @@ Every feature, a few lines each: [docs/MANUAL.md](docs/MANUAL.md). The quick how
 All seven things the FM-1 can't do:
 
 - **Audio inputs:** INPUT tracks (an input as a track through up to ten pedals, two at most), CATCH (a phrase sung or played becomes notes, chords
-  or an audio track) and FOLLOW.
+  or an audio track), FOLLOW, GRAB and RESAMPLE.
 - **The 480 x 320 screen:** the tracks, the tabs, TIMELINE, Siren Space – and touch: tap a track, a page, a list row;
   and a 1280 x 720 stage in the plugin and the browser.
 - **Encoders A and B:** A picks the track, B its sound; with SHIFT the tempo and the swing.

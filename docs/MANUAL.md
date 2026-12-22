@@ -299,7 +299,8 @@ The top track is the groove itself. Its pages:
   new one): each slice stops the one before – tight; off, they ring out. F3 CHOP: the keys play the picked slice at
   pitch, middle C as recorded – a melody of your own voice; again: the keys play the slices.
 - **SAMPLE page:** a sample track's own page (in place of TRACK), the sample always in view. Empty, it says so:
-  REC (F1) both starts and stops the recording. After REC you are back here with the silence already cut off both
+  REC (F1) both starts and stops the recording; SHIFT + F1 LOAD opens the SAMPLES browser instead, for a WAV from the
+  card or the stick on this very track (on a kit or sliced track F6 SAMPLES does the same). After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in
   on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around (PLAY and the track play it backwards, from the downbeat; A stays the left marker), UNDO (F5) takes back the last CUT or
   REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is.
@@ -331,6 +332,13 @@ The top track is the groove itself. Its pages:
   filter and crush with the pad effects and its PEDALS.
 - **TRACKER (sample tracks):** fewer bits, a lower rate, the arpeggio, the slide; F1 PING-PONG (while held), F2 RETRIG
   (1/16, 1/32, off), F3 REVERSE, F4 plays it (ENTER too), F5 TRIM, F6 RESET: clean again.
+- **The SAMPLES browser** (SHIFT + F1 LOAD on a sample track): a push opens a folder or plays a file; knob 1 PREVIEW
+  (OFF, AS IT IS, IN TEMPO), 2 its LEVEL, 3 SORT by name or size, 4 LOAD AS – a LOOP in tempo, a HIT, SLICED (cut where it
+  hits, as SLICES does), an instrument to play (BASS, CHORDS, PAD, LEAD, PLUCK, SFX) or a GRAIN cloud. F1 LOAD puts it on the track you came from, F2 KIT the folder's WAVs
+  as one kit – or as one instrument across the keys when their names carry notes (PIANO_C3, Eb4) –, F3 FAV a file in or
+  out of the favourites, F4 SOURCE: back to the card and the stick, F5 GRAB, F6 RESAMPLE (SHIFT: the picked track only).
+- **RESAMPLE and GRAB:** the mix or one track recorded as a new sample from the next bar; GRAB the input's last
+  seconds. Each is named by what Overfall hears (VOX_Am_122), becomes a new track and is written to your media.
 - **IMPORT's browser:** DATA walks the card and the stick, a push (or F1 IMPORT) opens a folder or takes the WAV or
   groove file picked; F2 SOURCE goes back to the list of media. In LOAD A GROOVE, F2 twice deletes the groove picked.
 
