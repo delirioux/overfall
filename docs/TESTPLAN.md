@@ -237,14 +237,16 @@ From here only fixes, no new things.
 
 ## Tagging a version
 
-Tags cannot be pushed from Claude's session; tag on your own computer:
+A new version on `main` is tagged by itself: when `overfall/firmware.json` and `overfall/of_menu.h` (AB_VERSION) hold a
+version without a tag, the release workflow builds Overfall, makes the tag on that commit and a release with
+overfall.wasm, overfall.zip, the icon and the screenshot. The same version again on `main` makes nothing new, so only
+raise it on `main` when it may go out.
+
+By hand still works:
 
 ```sh
-git fetch origin && git tag v0.6.0 origin/dev && git push origin v0.6.0
+git fetch origin && git tag v1.0.0 origin/main && git push origin v1.0.0
 ```
-
-Or on GitHub: Releases > Draft a new release > a new tag `v0.6.0` on `dev` > Publish. Either way the release workflow
-builds Overfall and adds overfall.wasm, overfall.zip, the icon and the screenshot to the release.
 
 ## The control check (automatic, 23 Nov)
 

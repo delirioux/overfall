@@ -607,7 +607,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   track's ENERGY; BROWSE read past the sound list; a short sample in GRAIN, a trimmed sample in a kit; and what a damaged
   save, settings file or WAV could still get past the load check
 - [x] The repository public
-- [x] A GitHub release with the `.wasm` and a screenshot (the release job builds it from a `v*` tag)
+- [x] A GitHub release with the `.wasm` and a screenshot (the release job tags a new version on `main` by itself, or
+  builds it from a `v*` tag pushed by hand)
 - [ ] Once it is on the hub: a "Try it in your browser" link in the README to the Playground (play.thefirmwarehub.com,
   Overfall picked in its top bar – one click); the emulator itself may not be put online (SDK rule 8)
 - [ ] Tried in the VIBE FM Playground and in the VIBE FM plugin: no crash in normal use (the rules ask for both)
