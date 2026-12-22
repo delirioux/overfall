@@ -1,34 +1,60 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# A version tag (v0.5.0, v1.0.0 ...) builds Overfall with the pinned SDK, runs vibe-check and makes a GitHub release
-# with the .wasm and the .zip: the release the VIBE Box Challenge asks for. The screenshot is docs/screenshot.png.
+# A new version on main (overfall/firmware.json) that has no tag yet, or a version tag pushed by hand (v1.0.0 ...),
+# builds Overfall with the pinned SDK, runs vibe-check and makes the tag and a GitHub release with the .wasm and the
+# .zip: the release the VIBE Box Challenge asks for. The screenshot is docs/screenshot.png.
 name: release
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - name: Which version
+        id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; exit 0; fi
+          V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' overfall/firmware.json)
+          M=$(sed -n 's/.*case AB_VERSION:.*s = "\([^"]*\)".*/\1/p' overfall/of_menu.h)
+          if ! echo "$V" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || [ "$V" != "$M" ]; then
+            echo "::error title=release::firmware.json says '$V', of_menu.h says '$M'"; exit 1
+          fi
+          R=0; git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null || R=$?
+          case $R in
+            0) echo "v$V is out already: nothing to release";;
+            2) echo "tag=v$V" >> "$GITHUB_OUTPUT";;
+            *) echo "::error title=release::cannot read the tags"; exit 1;;
+          esac
       - uses: actions/setup-node@v5
+        if: steps.v.outputs.tag
         with:
           node-version: 22
       - name: Zig 0.13.0
+        if: steps.v.outputs.tag
         run: pip install --break-system-packages ziglang==0.13.0
       - name: Build and vibe-check
+        if: steps.v.outputs.tag
         run: sh tools/build.sh
       - name: Release
+        if: steps.v.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
           F="build/overfall.wasm build/overfall.zip overfall/icon.png docs/screenshot.png"
           # a release made on GitHub's page first (it makes the tag): the files are added to it
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then gh release upload "$GITHUB_REF_NAME" $F --clobber
-          else gh release create "$GITHUB_REF_NAME" $F --title "Overfall $GITHUB_REF_NAME" \
-            --notes "Overfall $GITHUB_REF_NAME for the VIBE FM. Drop overfall.wasm onto the device in the VIBE FM Playground, or load overfall.zip in the plugin."
+          if gh release view "$TAG" >/dev/null 2>&1; then gh release upload "$TAG" $F --clobber
+          else gh release create "$TAG" $F --target "$GITHUB_SHA" --title "Overfall $TAG" \
+            --notes "Overfall $TAG for the VIBE FM. Drop overfall.wasm onto the device in the VIBE FM Playground, or load overfall.zip in the plugin."
           fi
