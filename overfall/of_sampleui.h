@@ -110,6 +110,19 @@ static int xi_is_song(const char *n);
 static void xi_start(const char *path);
 static void kb_next(void);
 static void kit_build(void);
+static int sb_into = -1, sb_onto;        /* the sample track the browser was opened from (SHIFT + F1 LOAD), or -1: a new track; sb_onto: the last load went onto it */
+static void ml_drop_sound(int l, int pid);
+/* where a loaded WAV or kit goes: the track it was opened from (emptied first, as DELETE does), else the first free one */
+static int sb_slot(void)
+{
+  int l = sb_into; sb_into = -1; sb_onto = 0;
+  if (l >= 0 && l < OF_LAYERS && PUB.role[l] && PUB.engine[l] == E_SAMPLE) {
+    cmd_send(C_TAKE_KILL, (uint8_t)l, 1, 0, 0.0f); ml_drop_sound(l, -1);   /* (the queue keeps the order: empty, then the new sample) */
+    u_lboard_n[l] = 0; sb_onto = 1; return l;
+  }
+  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) return i;
+  toast("ALL 16 TRACKS ARE IN USE"); return -1;
+}
 
 static void ld_start(const char *path, int then)
 {
@@ -611,14 +624,13 @@ static void kit_build(void)
   if (!kt->n) { toast("NO SAMPLES FOR A KIT HERE"); kb_target = -1; return; }
   if (kb_target >= 0) { pk_built(k); return; }           /* the pack's: onto the layer it was asked for */
   kit_publish(k);
-  int slot = -1;
-  for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-  if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
+  int slot = sb_slot();
+  if (slot < 0) return;
   int role = sb_as >= AS_BASS ? sb_as - AS_BASS + 2 : 0;  /* the role a multisample plays as (AS_ROLE2 in the audio flow) */
   cmd_send(C_SAMPLE_MAKE, (uint8_t)slot, (uint8_t)k, (uint8_t)((kb_multi ? 9 : 8) | (role << 4)), 0.0f);
   u_sel = slot;
   tape_ui_new(slot);
-  toast(kb_multi ? "A NEW MULTISAMPLED INSTRUMENT" : "A NEW KIT");
+  toast(sb_onto ? (kb_multi ? "ON THIS TRACK: A MULTISAMPLED INSTRUMENT" : "ON THIS TRACK: A KIT") : kb_multi ? "A NEW MULTISAMPLED INSTRUMENT" : "A NEW KIT");
 }
 
 static void kb_next(void)
@@ -701,9 +713,8 @@ static void sb_after_load(int idx)
     int g = (int)(vd_exp2(sb_pv_db / 6.0206f) * 255.0f); if (g > 255) g = 255;
     cmd_send(C_PREVIEW, (uint8_t)idx, (uint8_t)idx, (uint8_t)g, ratio);
   } else if (LD.then == THEN_LAYER) {
-    int slot = -1;
-    for (int i = 0; i < OF_LAYERS; i++) if (!PUB.role[i]) { slot = i; break; }
-    if (slot < 0) { toast("ALL 16 TRACKS ARE IN USE"); return; }
+    int slot = sb_slot();
+    if (slot < 0) return;
     if (sb_as == AS_SLICED) {
       int k = kit_slices(idx);
       if (k < 0) return;
@@ -717,7 +728,8 @@ static void sb_after_load(int idx)
     u_lboard_n[slot] = 0; tape_ui_new(slot);
     if (sb_as != AS_SLICED) sm_pinned[idx] = 1;
     u_sel = slot;
-    toast(sb_as == AS_LOOP ? "A NEW LOOP TRACK" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT TRACK" : "A NEW SAMPLE TRACK");
+    if (sb_onto) toast(sb_as == AS_LOOP ? "ON THIS TRACK: A LOOP" : sb_as == AS_SLICED ? "ON THIS TRACK: A SLICED LOOP" : "ON THIS TRACK: THE SAMPLE");
+    else toast(sb_as == AS_LOOP ? "A NEW LOOP TRACK" : sb_as == AS_SLICED ? "A NEW SLICED LOOP" : sb_as == AS_HIT ? "A NEW HIT TRACK" : "A NEW SAMPLE TRACK");
   }
   LD.then = THEN_NONE;
 }
@@ -725,8 +737,9 @@ static void sb_after_load(int idx)
 static int sb_songs, sf_sel;             /* LOAD A GROOVE: the browser as a loader (THE DEMO, the saved slots, the song files) */
 static int sb_imp;                      /* IMPORT (MENU): the browser as a WAV picker – ENTER makes it an audio lane, nothing else */
 static void sb_open(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 0; }
-static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; sb_imp = 0; }
-static void sb_open_import(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 1; }   /* the song files: straight to the first VIBE FM/overfall that has some */
+static void sb_open_for(int l) { sb_into = l; sb_open(); u_page = PG_SAMPLES; }   /* (22 Dec) a sample track's SHIFT + F1 LOAD (F6 SAMPLES on a kit's): LOAD and KIT put it on that track */
+static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; sb_imp = 0; sb_into = -1; }
+static void sb_open_import(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 1; sb_into = -1; }   /* the song files: straight to the first VIBE FM/overfall that has some */
 
 /* the work of a frame (and of READY) */
 static void sb_work(void)

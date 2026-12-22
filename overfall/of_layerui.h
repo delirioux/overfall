@@ -363,7 +363,7 @@ static int layer_event(const vibe_event *e)
   case VB_F3: lpage_key(VB_K5); return 1;
   case VB_F4: u_page = PG_SPACE; sp_room = 0; return 1;
   case VB_F5: if (PUB.role[l] == R_INPUT) { in_dry(l); return 1; } u_page = PG_FEEL; return 1;
-  case VB_F6: if (PUB.role[l] == R_INPUT) return 1; br_open(); return 1;                      /* SOUNDS: every sound, by mood, kind and style */
+  case VB_F6: if (PUB.role[l] == R_INPUT) return 1; if (PUB.engine[l] == E_SAMPLE) { sb_open_for(l); return 1; } br_open(); return 1;   /* SOUNDS: every sound, by mood, kind and style; a sample track: SAMPLES, the card's and the stick's */
   case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } if (PUB.role[l] == R_AUDIO) return 0;   /* (its SOUND is this page: the next one) */
     if (PUB.role[l] == R_INPUT) open_fx(); else lpage_key(VB_K1); return 1;
   default: return 0;
@@ -398,8 +398,9 @@ static void draw_layer(void)
   }
   const char *Vv[4] = { b, a, c, d };
   knobs4(PUB.role[l] == R_INPUT ? KI : K, Vv, 0);
-  static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SOUNDS" }, *const FI[6] = { "FOLLOW", "GATE", "FX", "SPACE", "DRY", 0 };
-  fkeys(PUB.role[l] == R_INPUT ? FI : F, PUB.role[l] == R_INPUT ? (in_pub(l)->follow ? 1 : 0) | (in_pub(l)->dry ? 16 : 0) : 0);
+  static const char *const F[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SOUNDS" }, *const FI[6] = { "FOLLOW", "GATE", "FX", "SPACE", "DRY", 0 },
+    *const FS[6] = { "SOUND", "ARP/GATE", "FX", "SPACE", "FEEL", "SAMPLES" };
+  fkeys(PUB.role[l] == R_INPUT ? FI : PUB.engine[l] == E_SAMPLE ? FS : F, PUB.role[l] == R_INPUT ? (in_pub(l)->follow ? 1 : 0) | (in_pub(l)->dry ? 16 : 0) : 0);
 }
 
 /* drums, kits, slices: no transposing, no arp */

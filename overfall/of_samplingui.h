@@ -186,7 +186,7 @@ static int sample_lane_add(void)
   int idx = sm_publish_new(len, SR, nm, fnv(nm) ^ (uint32_t)vibe_frames());
   sample_into(slot, idx, AS_HIT, 2, PUB.bpm);
   u_page = PG_LAYER;
-  toast("A SAMPLE TRACK: REC RECORDS INTO IT");
+  toast("A SAMPLE TRACK: REC RECORDS, SHIFT + F1 LOADS");
   return slot;
 }
 static void spg_after_rec(int l);                        /* (of_trimui.h) */

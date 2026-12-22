@@ -54,7 +54,7 @@ static const of_addrow ADDROW[] = {   /* (22 Nov: by group, from the bottom up â
   { "ROLLING THUNDER", "A STORM: A ROLL NOW, THEN NOW AND THEN",               AK_READY, R_TEXTURE, "ROLLING THUNDER", AS_SPARSE },
   { "YOUR OWN", 0, AK_HEAD, 0, 0, 0 },
   { "YOUR OWN SYNTH",  "AN INIT SOUND, NO NOTES: DESIGN IT, PLAY IT",         AK_DESIGN, R_LEAD, 0, 0 },
-  { "A SAMPLE",        "AN EMPTY SAMPLE TRACK: REC RECORDS INTO IT",           AK_SAMPLE, 0, 0, 0 },
+  { "A SAMPLE",        "EMPTY: REC RECORDS, SHIFT + F1 LOADS A WAV",           AK_SAMPLE, 0, 0, 0 },
   { "SLICES",          "REC A LOOP, OKAY CUTS IT: THE PADS PLAY THE PIECES",  AK_SLICES, 0, 0, 0 },
   { "A TAKE",          "SING OR PLAY: AUDIO INTO NOTES",       AK_TAKE, 0, 0, 0 },
   { "INPUT",           "WHAT COMES IN, AS A TRACK WITH ITS PEDALS (TWO AT MOST)", AK_INPUT, 0, 0, 0 },

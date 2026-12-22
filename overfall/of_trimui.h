@@ -282,6 +282,7 @@ static int spg_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_BUTTON && e->down && u_shift && e->id == VB_F2) {   /* (SHIFT + F2 as ENTER: the Mk1 has no ENTER, 10 Dec) */
     vibe_event f = *e; f.id = VB_ENTER; u_shift = 0; int r = trim_event(&f); u_shift = 1; return r; }
+  if (e->type == VIBE_EV_BUTTON && e->down && u_shift && e->id == VB_F1) { sb_open_for(l); return 1; }   /* SHIFT + F1 LOAD (22 Dec): a WAV from the card or the stick, onto this track */
   if (e->type != VIBE_EV_BUTTON || !e->down || u_shift) return 0;
   switch (e->id) {
   case VB_ENTER: spg_bank = !spg_bank; toast(spg_bank ? "PADS: ROBOT, RADIO, OCTAVE, CHOP, FORMANT" : "PADS: SPEED, STRETCH, REVERSE, GLITCH"); return 1;
@@ -360,7 +361,7 @@ static void draw_spg(void)
     K[0] = "TUNE"; V[0] = tv; K[2] = "PLAYS TUNE"; V[2] = u_tp[l].keep ? "PITCH ONLY" : "WITH SPEED";
   }
   knobs4(K, V, 0xF);
-  const char *F[6] = { "REC", "PLAY", "REVERSE", "CUT", "UNDO", "OKAY" };
+  const char *F[6] = { u_shift ? "LOAD" : "REC", "PLAY", "REVERSE", "CUT", "UNDO", "OKAY" };
   fkeys(F, 0);
 }
 #endif

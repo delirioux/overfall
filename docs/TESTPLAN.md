@@ -227,6 +227,14 @@ From here only fixes, no new things.
   one-line description, the VIBE features used (from the README), the repository and the release
 - [ ] The entry's page on the hub opened and played once from there
 
+## The SAMPLES browser (1.2.9, 22 Dec)
+
+- [ ] ADD › A SAMPLE, SHIFT held: F1 says LOAD; SHIFT + F1: the browser, STICK and CARD
+- [ ] A WAV, F1 LOAD: "ON THIS TRACK", the same track plays it; LOAD AS LOOP, HIT, SLICED each once
+- [ ] A folder of notes (STEINWAY), F2 KIT: one instrument across the keys on that track
+- [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
+- [ ] RETURN out of the browser: back on the track, nothing changed
+
 ## Tagging a version
 
 Tags cannot be pushed from Claude's session; tag on your own computer:
