@@ -49,7 +49,9 @@ everything stays on the knobs and keys too:
 - **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
-  CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). A new groove is named last, on a keyboard on the screen.
+  CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). In it F6 or a push goes on, F5 back; on the song's sections
+  F3 INSERT puts a copy after the picked one and F4 DELETE takes it out, on its tracks F3 ADD and F4 REMOVE. A new
+  groove is named last, on a keyboard on the screen.
   Below them, to listen to: THE DEMO, THE OVERFALL SONG and the holiday's tune.
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
   at power-on (four clicks first, then the band); MENU › SYSTEM › AT POWER-ON switches that to the start page or the
@@ -103,7 +105,7 @@ The top track is the groove itself. Its pages:
   bass, chords – for an empty groove too. Turning knob 4 or F6 STYLE opens the list: DATA through it, a push takes it,
   RETURN not (a tap on a row picks it, a second tap takes it). Nothing already written changes; a part of another style
   (as in THE DEMO) keeps its own. F1 NAME, F2 HAND PLAY (what the band does while you play a track yourself).
-- **TAP:** tap the tempo.
+- **TAP:** tap the tempo; F2 /2 halves it, F3 x2 doubles it (40–240).
 - **F1–F4 under the knobs:** on any page, an F-key with nothing of its own steps the knob above it one notch (SHIFT +
   that key: back) – its button shows the knob's name, faintly. TIME SIG, SCALE, the ARC's SHAPE: tap instead of turn.
 - **A and B** (as on every Vibe): A picks the track (the GROOVE on top), B its sound (on its
@@ -113,7 +115,9 @@ The top track is the groove itself. Its pages:
   own chord, CHORDS can't be edited – the pads play all twelve notes and EDIT › NOTE moves in semitones. F1 again:
   chords back (GENERATE on GROOVE writes new ones). Knob 1 KEY moves the whole band a semitone up or down.
 - **CHORDS:** the progression by hand, a chord a bar – the key's own or from outside it (bVI, bVII, a dominant …),
-  with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key.
+  with sevenths up to 13ths. CHORD COLOUR sets how often the composer reaches outside the key. F1 LOCK: your chords –
+  nothing rewrites them (again: the composer's); F2 SAVE and F3 LOAD a progression in the SLOT on knob 4 (the tracks
+  follow from the next bar); F4 BARS 4, 8 or 16 (SHIFT + F4: bars 1–4 copied over the rest); F5 NEW: another idea.
 - **NEW:** new chords or a new groove from here.
 - **ARC:** the song's sections (intro, verse, chorus, build, drop, bridge, outro), their length (SHORT to start with) and where it peaks.
 - **SAVE (F2 with GROOVE picked):** the band as it is now into a pattern – tap a pad (the taken ones light in their
@@ -135,7 +139,10 @@ The top track is the groove itself. Its pages:
   you can still push it live.
 - **NEXT (F3 on PATTERNS):** keep the part you are in and go on to the next one (COPY, VARY, BUILD, BREAK or
   NEW CHORDS), stored in the next free pad – a long groove part by part.
-- **TIMELINE:** the whole groove in one line, a row per track.
+- **TIMELINE:** the whole groove in one line, a row per track (dark where it rests), the playhead running along. Knobs 1
+  and 2 move the cursor by pattern and by bar, knob 3 picks the track. F1 START, F2 << and F3 >> the pattern before and
+  after, F4 GO HERE (from the cursor at the next bar line; stopped: PLAY starts there), F5 EDIT (that pattern loops from
+  the cursor and the track's SEQ opens there: a note you change sticks), F6 PLAY SEQ (the chain on from the cursor).
 - **XFADE:** into another saved groove, as a band changes songs. Knob 1 picks the groove, knob 2 the length (2, 4 or 8
   bars), F1 starts it: from the next bar this groove keeps its drums and bass, the rest fades out and the tempo glides
   to the new one's. On the bar after, the new groove takes over without a stop – its drums and bass at once, the rest
@@ -164,7 +171,8 @@ The top track is the groove itself. Its pages:
   again – on every track but the drums: a bass or lead holds a repeated note on; over a pattern change and the CHAIN too
   (same sound). On NOTES after the envelopes, or beside GLIDE on FM. The composer picks it once for a pad, EPIC SCORE
   and SCI-FI start with it on their chords, pads and bass; yours stays.
-- **LFO (K3):** two LFOs per track, in time or in Hz, on the level, the place, the pitch or any SOUND setting.
+- **LFO (K3):** two LFOs per track, on the level, the place, the pitch or any SOUND setting. F1, F2 switch LFO 1 and 2
+  on and off; F3 SYNC / FREE: in time or in Hz; F4 INVERT: the other way round.
 - **ARP and GATE (K4):** the arpeggiator on the chords and held keys (MODE: UP, DOWN, UP + DOWN, DOWN + UP, RANDOM,
   AS PLAYED, CHORD, CONVERGE from the outside in, DIVERGE from the inside out, THUMB with the lowest note between each,
   PINKY with the highest, STRUM the chord low to high; ADD's ARP picks a mode, rate and range by its ENERGY); the trance gate – its 16 steps: F4 STEP > (SHIFT:
@@ -177,12 +185,17 @@ The top track is the groove itself. Its pages:
   WALK, OOMPAH, BOSSA, RIFF, 808) – how GENERATE writes them from now on, as STEP BY STEP's (STYLE sets both to its own). SUSTAIN is one long note a bar; ENERGY or
   BUSY well up makes it two, four or six, each held to the next. F1
   GENERATE writes it, F2 KEEP MINE / REPLACE MINE (the notes you set), F3 UNDO. A pad and SFX have no BUSY.
+  The tab after it, PLAYS: knob 2 GRID (1/8, 1/8T, 1/16, QUINT – five to a beat –, 1/16T, 1/32; the part moved onto
+  it), and when the track plays – every pass, or ONCE: its bars once when a section starts (any, or one kind: the
+  chorus, the drop …) and then silent, or from the next bar at F1 FIRE. A riser before the drop, a crash on the 1.
 - **EDIT (F2 with a track picked):** the steps on the pads – tap to add or remove, the knobs set the note, velocity
   and length; copy, shift and clear bars. **ROLL:** hold a pad and press F2 (or turn knob 2 on drums): the step plays
   2, 3, 4 or 6 quick hits instead of one (OFF, X2, X3, X4, X6) – the 1/32 and 1/64 hi-hats of trap; on a drums track
   the kick plays once, the rest rolls.
 - **SPACE:** where the track is in Siren Space (see The mix). The knobs place it – ANGLE, DISTANCE, HEIGHT, WIDTH – and the pads and keys play it, so you hear it there; the room shows only this track, SHIFT + F2 all of them (ENTER too).
-- **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); F6 RESET puts them all back, SHIFT + F6
+- **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); F3 TO ALL puts this
+  track's feel on every track, F4 COPY and then PASTE on another, F5 RANDOM a new feel for the band (every track
+  nudged the same way, each a little its own); F6 RESET puts them all back, SHIFT + F6
   (ENTER) only the one turned last; a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar
   (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it. A slider is only
@@ -209,7 +222,8 @@ The top track is the groove itself. Its pages:
   track you had last. So: ADD the sounds you like, each with its effects, and switch with DATA as you play. A channel for every
   track instead: MENU › MIDI, CLOCK & CV › BY CHANNEL.
 - **Pads:** they play the selected track. With GROOVE selected they mute (tap) and solo (hold) the tracks; on the LIVE page
-  they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar); on CHAIN a tap adds one.
+  they are the LIVE map; on PATTERNS the patterns (a tap plays one from the next bar; an empty pad, or one held, saves
+  the band there); on CHAIN a tap adds one.
   **SHIFT + a pad** saves the band as that pattern, from any page – the quick way live: it saves over a pattern
   without asking (SHIFT + STOP takes it back). Holding SHIFT lights the pads in the patterns'
   colours: one colour per TEMPO, so every pattern at the same tempo has the same colour (grey: SAME; the tempos used,
@@ -250,11 +264,17 @@ The top track is the groove itself. Its pages:
   works on it). OVERDUB (F3) plays the track and records over it: new notes are added, what was there stays (dim on the
   screen); UNDO takes the overdub back. FIT BAND (F4) makes the band follow the take: its key (KEY, knob 1, can be
   corrected first) and the chord of every bar where you played it; the composer's tracks are made again on them, your
-  own tracks stay. UNDO takes that back too. Keep it (OKAY), RETRY or UNDO.
+  own tracks stay. UNDO takes that back too. Keep it (OKAY), RETRY or UNDO. SHIFT + F2: the take as a new AUDIO track
+  instead, SHIFT + F3: as a SAMPLE.
 - **FOLLOW:** the band listens to an input and follows it: what you play over four bars becomes the key and the
   chords of the next four.
-- **The pedal input:** a footswitch and an expression pedal, set per track in MENU › CONNECTIONS › PEDAL (the
-  expression pedal can be the wah, the energy, the filter …).
+- **The pedal input:** a footswitch and an expression pedal, set per track in MENU › CONNECTIONS › PEDAL. The
+  footswitch: SUSTAIN, CATCH, MUTE, SOLO, BYPASS, FOLLOW, TAP TEMPO, PLAY / STOP or OFF; the expression pedal:
+  EXPRESSION, ENERGY, DENSITY, BRIGHT, MOOD, PUMP, WAH or OFF. AUTO, as they come, picks by the track: drums, percussion
+  and audio MUTE and ENERGY, an input CATCH and WAH, the rest SUSTAIN and EXPRESSION. F1 ALL AUTO sets every track back
+  to AUTO; F2 WORKS ON: the selected track, or always INPUT 1 or INPUT 2 – whatever is selected, as a guitarist's feet
+  want. CATCH on an input track records a take, then F1 TRACK (its notes as a new track), F2 SEED (the band follows it)
+  or F3 BOTH; SHIFT: AUDIO, SAMPLE.
 
 ## Samples and audio
 
@@ -270,8 +290,7 @@ The top track is the groove itself. Its pages:
 - **SLICES** (ADD › SLICES): an empty track to REC a loop into, as a sample track (the same SAMPLE page: cut,
   reverse, UNDO). OKAY cuts it where it hits – the hits found wherever they are, each put on its nearest step, 32 at
   most – and the track becomes SLICES: pad n and key n play slice n, and its steps stand where the hits were, so it
-  plays as you recorded it until you move them on SEQ (a break rearranged). The SAMPLES browser's SLICED does the
-  same with a WAV from the card. GENERATE chops it anew: the rhythm of the hits stays, bar 1's downbeat its own slice,
+  plays as you recorded it until you move them on SEQ (a break rearranged). GENERATE chops it anew: the rhythm of the hits stays, bar 1's downbeat its own slice,
   the rest shuffled – and with BUSY a stutter at a bar's end and hits in between; UNDO takes it back.
 - **SLICES page** (a SLICES track's, after its TRACK page): the wave with its cuts; a pad or a tap on the wave picks a
   slice and plays it. Knob 1 SENSITIVITY (how fine it cuts at hits) and knob 2 CUT (HITS, or 8, 16, 32 equal parts)
@@ -306,12 +325,14 @@ The top track is the groove itself. Its pages:
   there. **PLAYS TUNE** (SHIFT + knob 3): WITH SPEED – higher is faster and shorter, as a sampler or a tape (in the
   LOOP it ends sooner, or is cut off at the loop's end); PITCH ONLY – as long as recorded. With SHIFT, encoders A and B
   still move the cut finely.
-- **TRIM:** cut a take to where it should start and end; RESET brings it all back.
+- **TRIM:** cut a take to where it should start and end. F1 AUTO CUT takes the silence off both ends (SHIFT + knob 2
+  THRESHOLD: what counts as silence), F2 PLAY listens, F5 RESET brings it all back.
 - **Audio tracks:** a recording follows the tempo and keeps its pitch. Reverse it on its SAMPLE page; chop, stretch,
   filter and crush with the pad effects and its PEDALS.
-- **TRACKER (sample tracks):** fewer bits, a lower rate, the arpeggio, the slide, ping-pong, retrigger; F4 plays it (ENTER too).
-- **RESAMPLE and GRAB:** the mix or one track recorded as a new sample from the next bar; GRAB the input's last
-  seconds. Each is named by what Overfall hears (VOX_Am_122) and written to your media.
+- **TRACKER (sample tracks):** fewer bits, a lower rate, the arpeggio, the slide; F1 PING-PONG (while held), F2 RETRIG
+  (1/16, 1/32, off), F3 REVERSE, F4 plays it (ENTER too), F5 TRIM, F6 RESET: clean again.
+- **IMPORT's browser:** DATA walks the card and the stick, a push (or F1 IMPORT) opens a folder or takes the WAV or
+  groove file picked; F2 SOURCE goes back to the list of media. In LOAD A GROOVE, F2 twice deletes the groove picked.
 
 ## The mix
 
@@ -333,7 +354,8 @@ The top track is the groove itself. Its pages:
   colour, the peaks hanging a moment (worked out only while they are on the screen) – then the mixer, then the MENU; the TEMPO page has a vinyl-style
   stereo meter (phase scope, correlation, VU).
 - **Headphones:** MENU › CONNECTIONS › HEADPHONES set to PRIVATE CUE: previews, the click and cued tracks (SHIFT +
-  DATA push) in your ears only.
+  DATA push) in your ears only. MENU › CONNECTIONS › CUE switches SHIFT + DATA push's cue on or off.
+- **FIRMWARE LIBRARY** (MENU › CONNECTIONS): the device's own list of firmwares.
 
 ## Keeping and sharing
 
@@ -361,8 +383,8 @@ The top track is the groove itself. Its pages:
 
 - **MENU › METRONOME:** the click, for each moment on its own. **BEFORE PLAY** (OFF, 1 or 2 bars; OFF as it comes): a count-in
   when the band starts, from a pause too; never while a DAW, Link or a clock leads. **BEFORE REC** (1 bar as it comes): the same
-  as COUNT-IN in REC SET. **WHILE IT RUNS:** OFF, REC, IF NO DRUMS PLAY (as it comes: a click while you record notes, until a
-  drum track gives the beat), or ALWAYS. **VOLUME:** 10–200 %. This once the other way: **hold PLAY** (or **REC**) half a
+  as COUNT-IN in REC SET. **WHILE IT RUNS:** OFF, REC IF NO DRUMS PLAY (as it comes: a click while you record notes, until a
+  drum track gives the beat) or ALWAYS. **VOLUME:** 10–200 %. This once the other way: **hold PLAY** (or **REC**) half a
   second – with a count-in if it is off, at once if it is on. With HEADPHONES on PRIVATE CUE only you hear it.
 - **THEME:** fifteen looks. Four are for colour-blind eyes – **DEUTAN** (green-weak, the most common), **PROTAN**
   (red-weak), **TRITAN** (blue-weak) and **GREY** (no colours, brightness only): tracks, pads, warnings and REC in

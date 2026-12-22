@@ -571,7 +571,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 - [x] GRID per track (the PLAYS tab, knob 2): 1/8, 1/8T, 1/16, QUINT, 1/16T, 1/32, each step its own note; the composer
   writes triplet grids in threes, the others in sixteenths moved onto them; jazz, big band, lo-fi and latin percussion and a drum & bass lead now and then
   on triplets by themselves
-- [ ] Manual and cheat sheet complete
+- [x] Manual and cheat sheet complete (22 Dec: checked against the code – every page's F keys, the MENU, the pedal
+  choices; GRAB, RESAMPLE and the sample browser's LOAD AS are no longer reachable and left the docs)
 - [x] Logo and `icon.png` (16:9)
 - [x] The new logo (25 Nov): `docs/logo/` – logo.svg, header.png, github-logo.png, bootscreen.svg; `icon.png` made from it; the boot screen at start-up (2 s, a press skips it); overfall.ico and the cheat sheet's emblem new; docs/screenshot.png retaken (Overfall theme, today's pages)
 - [x] The top bar's name is the logo's wordmark (over foam, fall teal; of_boot.h WM_IMG)
