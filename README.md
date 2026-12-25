@@ -77,6 +77,8 @@ Released, and entered in the VIBE Box Challenge (submissions close 27 December 2
   Christmas (Jingle Bells)
 
 Every feature, a few lines each: [docs/MANUAL.md](docs/MANUAL.md). The quick how-to: the cheat sheet.
+Where each button takes you, on one page: the
+[Overfall button map basic](docs/button-map-basic.png).
 
 ## What of the VIBE it uses
 
