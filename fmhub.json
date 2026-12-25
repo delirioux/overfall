@@ -4,7 +4,7 @@
   "kinds": [
     "groove"
   ],
-  "image": "docs/logo/github-logo.png",
+  "image": "docs/logo/hub-card.png",
   "color": "#1FB8CC",
   "sounds": "licensed: the Overfall Pack (pack/) – VCSL and VSCO 2 CE samples, a Steinway, CC0 1.0 and CC BY 4.0, see pack/Overfall Pack/CREDITS.txt",
   "video": "https://cdn.jsdelivr.net/gh/delirioux/overfall@v1.2.1/docs/video/overfall-vibe-fm-3d.mp4"
