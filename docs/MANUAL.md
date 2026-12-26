@@ -110,7 +110,7 @@ The top track is the groove itself. Its pages:
   that key: back) – its button shows the knob's name, faintly. TIME SIG, SCALE, the ARC's SHAPE: tap instead of turn.
 - **A and B** (as on every Vibe): A picks the track (the GROOVE on top), B its sound (on its
   TRACK page the INSTRUMENT list opens: a push keeps, RETURN puts it back); SHIFT + A the tempo, SHIFT + B the swing.
-  On the GROOVE B skips through the chain. On SEQ: A the step, B the note, the DATA push sets or clears it.
+  On the GROOVE B skips through the chain. On SEQ: A the step, B the note, the DATA push sets or clears it (not on drums: those in EDIT).
 - **KEY:** the key and the scale. **FREE** (F1, on in a new empty groove): no chord progression – every bar the key's
   own chord, CHORDS can't be edited – the pads play all twelve notes and EDIT › NOTE moves in semitones. F1 again:
   chords back (GENERATE on GROOVE writes new ones). Knob 1 KEY moves the whole band a semitone up or down.
@@ -178,7 +178,8 @@ The top track is the groove itself. Its pages:
   PINKY with the highest, STRUM the chord low to high; ADD's ARP picks a mode, rate and range by its ENERGY); the trance gate – its 16 steps: F4 STEP > (SHIFT:
   back), F5 SET (the pads play the track, as everywhere).
 - **FX (K5):** the track's own pedalboard (see Pedals).
-- **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). Its next tab is its GENERATE
+- **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). On a drums track SEQ shows
+  the steps but does not change them: drums are set step by step in EDIT (F2 on HOME), a drum at a time. Its next tab is its GENERATE
   page: knob 1 this bar or ALL BARS, knob 2 BUSY (0–100 %, AS IT IS: the track's DENSITY), knob 3 HEIGHT (up to two
   octaves down or up; not on drums); knob 4 on a drums track BEAT (AUTO as the style has it, FOUR, DISCO, BREAK, 80S,
   LATIN, SPARSE, DNB, SWING, MARCH, BOSSA, METAL, TRAP), on a bass BASS LINE (AUTO, OFFBEAT, OCTAVE, ROLL, TUMBAO, SUSTAIN,

@@ -577,6 +577,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   opened it, so LOAD AS, KIT, FAV, GRAB and RESAMPLE were out of reach. Now SHIFT + F1 LOAD on a sample track's SAMPLE
   page (F6 SAMPLES on a kit or sliced track): LOAD and KIT put it on that track, emptied first as DELETE does; opened
   any other way, a new track as before. Tested natively: a WAV, a multisample folder, a new track, GRAB, RESAMPLE
+- [x] Drums on SEQ (1.2.10, 26 Dec): SEQ only shows a drums track's steps; they are set in EDIT, a drum at a time (on SEQ a
+  tap cleared the whole step, every drum on it). A sliced loop keeps SEQ's pads (EDIT does not take it).
 - [x] The hub card's video (25 Dec): docs/video/overfall-minute.mp4, from an empty groove to the drop in about a minute
   (the hub asks for about 60 s), the five parts of the long video at 124 BPM, the arp before the chords, no flashes, no tape stop; tools/video/minute.
 - [x] Logo and `icon.png` (16:9)

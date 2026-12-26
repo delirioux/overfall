@@ -235,6 +235,12 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## Drums on SEQ (1.2.10, 26 Dec)
+
+- [ ] A drums track, K6 SEQ: a pad tap says "DRUMS: STEP BY STEP IN EDIT (F2 ON HOME)", the steps stay; only knob 1 shown
+- [ ] REC, UNDO, CLEAR and the GENERATE and PLAYS tabs still work on that drums track
+- [ ] A bass track's SEQ and a sliced loop's SEQ: pads still set and clear steps
+
 ## Tagging a version
 
 A new version on `main` is tagged by itself: when `overfall/firmware.json` and `overfall/of_menu.h` (AB_VERSION) hold a
