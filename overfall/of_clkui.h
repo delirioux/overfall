@@ -59,7 +59,7 @@ static int clkin_event(const vibe_event *e)
     if (e->id == VE_1) { ck_change(ck_sel, d); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) {   /* ENTER: the next choice, round */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) {   /* a push: the next choice, round */
     int before = ck_sel == CK_R_SRC ? MS.clock_src : ck_sel == CK_R_PPQ ? ck_ppq_index() : ck_sel == CK_R_MUL ? MC.mul : ck_sel == CK_R_START ? MC.start
                : ck_sel == CK_R_STOP ? MC.stop : ck_sel == CK_R_FIRST ? MC.first : MC.smooth;
     ck_change(ck_sel, 1);

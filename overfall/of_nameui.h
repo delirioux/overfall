@@ -3,8 +3,8 @@
  *
  * Overfall – NAME: the groove's name. Before a new groove from the start page (PLAY FREELY, COMPOSE …), and from the
  * GROOVE's TEMPO page (F1 NAME). A keyboard on the display:
- *   DATA, ◀ ▶, knob 1   along the keys          knob 2   up and down a row
- *   ENTER, DATA pushed  types the key (DONE, picked first: the name as it is)            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
+ *   DATA, knob 1        along the keys          knob 2   up and down a row
+ *   DATA pushed         types the key (DONE, picked first: the name as it is)            F1 DELETE (the last letter)   F2 SPACE   F3 abc / ABC
  *   F5 CLEAR            F6 DONE                  RETURN   back (nothing changed)
  * A new groove starts as Groove001, Groove002 … (COMPOSE A SONG: Song001; STEP BY STEP: named once built, the style's
  * proposed, Downtempo001); no name at all: the groove shows its style.
@@ -141,10 +141,7 @@ static int name_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON) return 0;
   if (!e->down) return 1;
   switch (e->id) {
-  /* Mk1: DATA, KNOB 1 (KNOB 2 by rows) */
-  case VB_LEFT: nm_key = (nm_key + nk - 1) % nk; if (nm_key == NM_DONE + 1) nm_key = NM_DONE; return 1;
-  case VB_RIGHT: nm_key =   /* Mk1: as above */  (nm_key + 1) % nk; if (nm_key == NM_DONE + 1) nm_key = 0; return 1;
-  case VB_ENTER: case VB_DATA_PUSH: if (nm_key == NM_DONE) { nm_done(); return 1; }
+  case VB_DATA_PUSH: if (nm_key == NM_DONE) { nm_done(); return 1; }
     if (nm_len < NM_LEN) { nm_buf[nm_len++] = nm_char(nm_key); nm_buf[nm_len] = 0; } return 1;
   case VB_F1: if (nm_len > 0) nm_buf[--nm_len] = 0; return 1;
   case VB_F2: if (nm_len > 0 && nm_len < NM_LEN) { nm_buf[nm_len++] = ' '; nm_buf[nm_len] = 0; } return 1;

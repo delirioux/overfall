@@ -61,7 +61,7 @@ static int space_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if ((e->id == VB_ENTER && !u_shift) || (e->id == VB_F2 && u_shift)) { sp_only = !sp_only;   /* (SHIFT + F2: the Mk1 has no ENTER, 10 Dec) */ toast(sp_only ? "ONLY THIS TRACK" : "ALL TRACKS"); return 1; }
+  if (e->id == VB_F2 && u_shift) { sp_only = !sp_only;   /* (SHIFT + F2) */ toast(sp_only ? "ONLY THIS TRACK" : "ALL TRACKS"); return 1; }
   switch (e->id) {
   case VB_F1: if (PUB.role[l]) { int mv = (PUB.spb_move[l] + 1) % MV_COUNT; sp_set(l, 3, (float)mv); toast(MOVE_NAME[mv]); } return 1;
   case VB_F2: sp_room = !sp_room; return 1;

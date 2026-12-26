@@ -80,7 +80,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] PATTERNS: F1 SAVE, the pads blink, tap a pad: the band is saved there, nothing switches; F1 again / RETURN: NOT SAVED
 - [ ] SONG: tap the saved pads in order, F1 PLAY: they play in order, LOOP
 - [ ] NEW EMPTY GROOVE: ADD a track, F4 GENERATE: notes and chords; MENU has no COMPOSER, FORM, SECTION, KEY CHANGE
-- [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / ENTER,
+- [ ] NAME: every new groove from the start page asks first (Groove001, then 002 …); type with DATA / knobs / a push,
   DELETE, SPACE, abc, CLEAR; DONE: the GROOVE track shows it big, key / chord / tempo small; RETURN: back, nothing made
 - [ ] Rename on the GROOVE's TEMPO page (F1); CLEAR + DONE: the style shows; wait 45 s: LOAD A GROOVE lists it by
   name; load it back: the name is there
@@ -91,7 +91,7 @@ where they were). **Then:** fixes, **v0.9.0**.
   and goes on while the drum track is muted
 - [ ] The LFOs on a pad and a bass, every shape, RATE and DEPTH end to end: no clicks, no runaway
 - [ ] Percussion: each new ADD row in LATIN, BOSSA, DISCO and a 6/8 groove; the congas' tumbao and the clave line up with the beat
-- [ ] The Mk1 without ◀ MENU ▶ ENTER (Try or the Playground): reach every page and function – MENU (HOME round), MIDI LEARN, MUTE / SOLO, LIVE and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, CHAIN
+- [ ] The Mk1's buttons only (Try or the Playground): reach every page and function – MENU (HOME round), MIDI LEARN, MUTE / SOLO, LIVE and SCENES, SEQ steps, GATE steps, PATTERNS SAVE, CHAIN
 - [ ] LIVE page (one map since 25 Nov): each pad while the band plays – FILLS, DROPS, MOVES, STUTTER; a build-up into a chorus; knob 1 FADE at every length
 - [ ] The F keys' captions on the device follow every page
 - [ ] INPUT 1 and INPUT 2 at the same time, each through three or four pedals: no crackle
@@ -128,7 +128,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 
 ### From 0.8
 
-- [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's < > on the screen, ADD, a list row, the instrument does what a DATA push does
+- [ ] Tracks and touch: "track" everywhere; a tap on a track, a page's arrows on the screen, ADD, a list row, the instrument does what a DATA push does
 - [ ] A and B: A steps through the tracks (GROOVE only on HOME), B the instrument (on GROOVE: the chain); SHIFT + A tempo, SHIFT + B swing
 - [ ] The INSTRUMENT list: turn through it (each plays), a DATA push keeps, RETURN puts the old one back as it was
 - [ ] REC on a track: pick it on HOME or open it (DATA push), REC, count-in, play keys / pads / MIDI: the notes land in the part; REC with GROOVE picked says what to do; a sample track with a sample in it keeps it on HOME
@@ -140,7 +140,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] NOT SAVED: call a pattern, GENERATE a track – the dot after P01 and NOT SAVED; F2 SAVE on its pad – gone; F6 opens CHAIN, a chain says CHAIN on HOME
 - [ ] Patterns keep only what plays: turn a volume, mute a track, change a sound – call another pattern: they stay
 - [ ] Patterns: F2 SAVE on GROOVE (a pad, or F2 again: the next free); add or delete a track, SAVE to another pad, call the first back: as it was saved
-- [ ] GROOVE's first page TEMPO & STYLE: knob 4 or F6 opens the STYLE list, ENTER takes it, a new GENERATE follows it; KEY only on the KEY page
+- [ ] GROOVE's first page TEMPO & STYLE: knob 4 or F6 opens the STYLE list, a push takes it, a new GENERATE follows it; KEY only on the KEY page
 - [ ] F1–F4 under the knobs: on ARC, KEY, SPACE, LEVELS, XFADE an empty F-key shows the knob's name and steps it; SHIFT + it steps back
 - [ ] SLICES page: a pad picks a slice; SENSITIVITY and CUT cut again; PITCH, LEVEL, REVERSE on one slice; CHOKE; CHOP on the keys; GENERATE chops anew, UNDO back
 - [ ] STEP BY STEP: TIME SIG, BARS, CHORDS (TRIADS .. 13THS), LOCK, NEW on F1 – the names as on the pages after
@@ -177,7 +177,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] HUMAN after GENERATE (6 Dec): the FEEL page shows HUMAN 10–20 on DRUMS/BASS/CHORDS/LEAD, 0 on a PAD; it sounds a little less mechanical, not loose
 - [x] STOP at power-on (5 Dec): HOLIDAY on, the band on WAIT FOR PLAY – turn on, the jingle plays: STOP stops it at once; then PLAY, STOP: paused [19 Dec, emulator: the tune stops]
 - [ ] SCOPES after a stop (4 Dec): play, STOP on another page, wait a few seconds, HOME to the SCOPES – the bars are down; play again: they move
-- [ ] Mk1 controls (10 Dec): Try (no ◀ MENU ▶ or ENTER drawn) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + STOP UNDO, SHIFT + REC REDO (the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH, not ENTER
+- [ ] Mk1 controls (10 Dec): Try (drawn as the Mk1) and the hub's Playground – HOME on the tracks: controls, SCOPES, mixer, MENU, then the tracks; SHIFT + STOP UNDO, SHIFT + REC REDO (the toast says what); EDIT: DATA moves half a bar on a fine grid; SPACE and SAMPLE: SHIFT + F2 (only this track / the second pad bank); FEEL: SHIFT + F6 only the last slider back; TRACKER: F4 plays; MENU › MIDI LEARN, RETURN cancels; DATA held 0.6 s: FOCUS; the screens say PUSH
 - [ ] LEAD PHRASES (10 Dec): GENERATE, PLAY, listen to the LEAD over 16+ bars – bars 1–4 as written, then phrases whose 2nd bar sits higher or lower and whose 3rd answers upside down a little later; bar 17 the theme again; in a CHAIN it carries on over the patterns; HOLDS, or a LEAD you edited (YOURS NOW): as written
 - [ ] ARP modes (10 Dec): a chord track, ARP on, MODE through DOWN + UP, CONVERGE, DIVERGE, THUMB, PINKY, STRUM (the chord low to high, a hair apart); ADD a track with ARP a few times: other modes, rates and ranges, a calm groove slower than a busy one
 - [ ] LEAD on top (4 Dec): GENERATE in a few styles (MELODIC EDM first) – the melody stands just over the band, not buried, not shouting

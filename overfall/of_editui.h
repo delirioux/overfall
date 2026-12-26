@@ -7,7 +7,7 @@
  *   PAD held + KEYS      that step plays those notes (several: a chord); drums: that instrument too
  *   PAD held + KNOB 1-4  the step's NOTE (in the key), OCTAVE, LENGTH, VELOCITY
  *   KEYS (no pad held)   play – a melody: the next note a tap puts in; drums: which instrument the pads show
- *   < > / DATA / KNOB 1  the bar      KNOB 2 (drums)  the instrument
+ *   DATA / KNOB 1        the bar      KNOB 2 (drums)  the instrument
  *   F1 COPY the bar onto the next   F3 CLEAR the bar   F4 UNDO   F6 DONE (RETURN too)
  * Steps are written with C_STEP (SO_*); what you set is yours – the composer leaves the lane alone (as SEQ). */
 #ifndef OF_EDITUI_H
@@ -121,7 +121,7 @@ static int edit_event(const vibe_event *e)
       else if (e->id == VE_4 && st && st->n) { int v = st->vel + d * 8; if (v < 1) v = 1; if (v > 127) v = 127; st->vel = (uint8_t)v; cmd_send(C_STEP, (uint8_t)l, (uint8_t)ed_step, SO_VEL, (float)v); ed_touch(); }
       return 1;
     }
-    if (e->id == VE_DATA) {                              /* (10 Dec: as < > did – a finer grid: half bars first; the Mk1 has no < >) */
+    if (e->id == VE_DATA) {                              /* (10 Dec: a finer grid: half bars first) */
       int pp = sq_pp(l); d = wl(d) > 0 ? 1 : -1;
       if (pp > 1) { int h = sq_half + d; if (h >= 0 && h < pp) { sq_half = h; return 1; } }
       sq_bar = (sq_bar + d + bars) % bars; sq_half = d < 0 && pp > 1 ? pp - 1 : 0; return 1; }
@@ -130,14 +130,9 @@ static int edit_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON) return 0;
-  if (e->id == VB_SHIFT || e->id == VB_PLAY || e->id == VB_STOP || e->id == VB_REC || e->id == VB_HOME || e->id == VB_MENU) return 0;
-  if ((e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) return 0;   /* Mk1: SHIFT + STOP / REC */   /* (SHIFT + < >: UNDO / REDO, as everywhere) */
+  if (e->id == VB_SHIFT || e->id == VB_PLAY || e->id == VB_STOP || e->id == VB_REC || e->id == VB_HOME) return 0;
   if (!e->down) return 1;
   switch (e->id) {
-  case VB_LEFT: case VB_RIGHT: {                         /* Mk1: DATA, KNOB 1 */
-    int pp = sq_pp(l), d = e->id == VB_RIGHT ? 1 : -1;      /* (a finer grid: half bars first) */
-    if (pp > 1) { int h = sq_half + d; if (h >= 0 && h < pp) { sq_half = h; return 1; } }
-    sq_bar = (sq_bar + d + bars) % bars; sq_half = d < 0 && pp > 1 ? pp - 1 : 0; return 1; }
   case VB_F1:
     if (sq_bar + 1 >= bars) { toast("THE LAST BAR: NOTHING AFTER IT"); return 1; }
     cmd_send(C_STEP, (uint8_t)l, (uint8_t)sq_bar, SO_COPY, (float)(sq_bar + 1));

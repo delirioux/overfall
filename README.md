@@ -77,7 +77,7 @@ Released, and entered in the VIBE Box Challenge (submissions close 27 December 2
 - **Undo / redo:** 24 steps, while the band plays on
 - **Grooves kept by name**, back at power-on; **EXPORT** a studio WAV, **IMPORT** a WAV as a track or an `.overfall` groove file
 - **Connections:** MIDI in and out, MIDI learn, clock, CV and gate, a pedal, headphones; the tracks' mix automatable in your DAW and on a mixer controller
-- **Made for the VIBE FM Mk1:** everything on the controls it has – no ◀ MENU ▶ or ENTER needed (a controller that has them still works)
+- **Made for the VIBE FM Mk1:** everything on the controls it has, nothing else
 - **Looks:** eleven themes, and a HOLIDAY mode: New Year (Auld Lang Syne, fireworks, a countdown on the build-up) or
   Christmas (Jingle Bells)
 
@@ -114,8 +114,8 @@ On your own computer, with the VIBE FM SDK's emulator in your browser:
 - **Windows:** double-click `Try-Overfall.cmd` (needs Git for Windows and Python 3; no admin rights).
 - **Linux, macOS:** run `./Try-Overfall.sh` (or double-click it, if your file manager runs scripts)
 
-Both update the clone, build Overfall and open the emulator on it with its cheat sheet, laid out as the VIBE FM Mk1
-(no ◀ MENU ▶ or ENTER keys); press the power button, then
+Both update the clone, build Overfall and open the emulator on it with its cheat sheet, laid out as the VIBE FM Mk1;
+press the power button, then
 PLAY – the band waits for it, so you can set things first.
 The emulator is free to use on your own computer, but not to be hosted for others.
 

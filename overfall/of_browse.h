@@ -138,7 +138,7 @@ static int browse_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH: case VB_ENTER:
+  case VB_DATA_PUSH:
     if (u_shift && e->id == VB_DATA_PUSH) { cue_toggle(); return 1; }
     br_try(1); br_back(1); return 1;
   case VB_RETURN: br_back(0); return 1;

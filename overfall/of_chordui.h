@@ -107,7 +107,7 @@ static void ch_pick(int bar, int item)                   /* a degree, or a root 
 
 static int chords_event(const vibe_event *e)
 {
-  if (PUB.free && ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_DATA_PUSH && e->id != VB_LEFT && e->id != VB_RIGHT && e->id != VB_HOME && e->id != VB_RETURN && e->id != VB_SHIFT)
+  if (PUB.free && ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_DATA_PUSH && e->id != VB_HOME && e->id != VB_RETURN && e->id != VB_SHIFT)
                    || (e->type == VIBE_EV_ENCODER && e->id != VE_DATA) || e->type == VIBE_EV_PAD)) {   /* FREE (28 Nov): nothing to edit */
     if (e->type != VIBE_EV_ENCODER || e->value) toast("FREE: NO CHORDS – KEY F1 TURNS FREE OFF");
     return 1;

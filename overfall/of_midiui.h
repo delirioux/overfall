@@ -236,7 +236,7 @@ static int md_selectable(int i)
   if (i == MD_MLCLR) return ml_count() > 0;
   return i != MD_H_CLOCK && i != MD_H_OUT && i != MD_H_IN && i != MD_H_CV && i != MD_H_LAYERS && i != MD_H_LEARN;
 }
-static int md_clr_armed;                                       /* CLEAR ALL: ENTER twice */
+static int md_clr_armed;                                       /* CLEAR ALL: a push, twice */
 
 static void md_change(int i, int knob, float t)
 {
@@ -244,7 +244,7 @@ static void md_change(int i, int knob, float t)
   if (!d) return;
   switch (i) {
   case MD_SRC: MS.clock_src = (uint8_t)((MS.clock_src + CK_N + d) % CK_N); break;
-  case MD_PPQ: return;                                     /* CLK IN has a page of its own (ENTER) */
+  case MD_PPQ: return;                                     /* CLK IN has a page of its own (a push) */
   case MD_CLKOUT: MS.clock_out = d > 0; break;
   case MD_NOTES: MS.notes_out = d > 0; break;
   case MD_CC: MS.cc_out = d > 0; break;
@@ -280,8 +280,8 @@ static int midi_event(const vibe_event *e)
     if (e->id == VE_2 && MD_LAYER(md_sel)) { md_change(md_sel, 1, e->value); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) {
-    if (md_sel >= MD_ML0 && md_sel < MD_MLCLR) {               /* a binding: ENTER clears it */
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) {
+    if (md_sel >= MD_ML0 && md_sel < MD_MLCLR) {               /* a binding: a push clears it */
       ml_clear(md_sel - MD_ML0); toast("MIDI LEARN: CLEARED");
       int i = md_sel; while (i > 0 && !md_selectable(i)) i--;
       md_sel = i; return 1;
@@ -293,7 +293,7 @@ static int midi_event(const vibe_event *e)
       return 1;
     }
     if (md_sel == MD_PPQ) { u_page = PG_CLKIN; u_ret_from_midi = 1; return 1; }
-    /* ENTER flips an ON / OFF */
+    /* a push flips an ON / OFF */
     if (md_sel == MD_CLKOUT || md_sel == MD_NOTES || md_sel == MD_CC || md_sel == MD_THRU) {
       volatile uint8_t *v = md_sel == MD_CLKOUT ? &MS.clock_out : md_sel == MD_NOTES ? &MS.notes_out : md_sel == MD_CC ? &MS.cc_out : &MS.thru;
       *v = !*v; ms_save();

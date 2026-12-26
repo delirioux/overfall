@@ -93,7 +93,7 @@ static void lane_rec(int l)
 }
 
 /* turning INSTRUMENT on the lane page: the list of what suits the lane shows while you turn (24 Nov) */
-/* (29 Nov) the list stays while you listen – no timeout: turn to hear each, ENTER keeps it, RETURN puts back the sound
+/* (29 Nov) the list stays while you listen – no timeout: turn to hear each, a push keeps it, RETURN puts back the sound
    you had (as it was, your edits too: SV_BACK, as PRESETS) */
 static int u_ipop_l = -1, u_ipop_c, u_ipop_was, u_ipop_wk, u_ipop_back;
 static int ipop_on(int l) { return u_ipop_l == l; }
@@ -334,8 +334,8 @@ static int layer_event(const vibe_event *e)
 {
   int l = u_sel;
   if (spg_lane(l) && spg_event(e)) return 1;            /* a sample lane: the SAMPLE page (of_trimui.h) */
-  if (ipop_on(l)) {                                      /* the instrument list open: ENTER keeps, RETURN back; knob 1 turns; */
-    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { ipop_keep(); return 1; }   /* the keys and */
+  if (ipop_on(l)) {                                      /* the instrument list open: a push keeps, RETURN back; knob 1 turns; */
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) { ipop_keep(); return 1; }   /* the keys and */
     if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { ipop_back(); return 1; }   /* pads play it; anything else keeps it */
     if (!(e->type == VIBE_EV_ENCODER && e->id == VE_1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD && e->type != VIBE_EV_KEY
         && !(e->type == VIBE_EV_BUTTON && (e->id == VB_SHIFT || !e->down))) u_ipop_l = -1;
@@ -512,8 +512,8 @@ static int sv_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return e->type == VIBE_EV_PAD;
   switch (e->id) {
-  case VB_ENTER: case VB_DATA_PUSH:
-    if (u_shift) {                                       /* SHIFT + ENTER, twice: the slot emptied */
+  case VB_DATA_PUSH:
+    if (u_shift) {                                       /* SHIFT + DATA pushed, twice: the slot emptied */
       static uint64_t armed;
       if (!US[sv_slot].used) return 1;
       if (vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { US[sv_slot].used = 0; us_save_file(); armed = 0; toast("THE SOUND IS DELETED"); }
@@ -605,7 +605,7 @@ static int ps_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_ENCODER) return 1;
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (e->id == VB_DATA_PUSH || e->id == VB_ENTER || e->id == VB_F6 || e->id == VB_F3) { if (PUB.preset[l] >= SND_DSN) ps_close(l, 1); else ps_on = 0; return 1; }
+  if (e->id == VB_DATA_PUSH || e->id == VB_F6 || e->id == VB_F3) { if (PUB.preset[l] >= SND_DSN) ps_close(l, 1); else ps_on = 0; return 1; }
   if (e->id == VB_RETURN || e->id == VB_F5) { ps_close(l, 0); return 1; }   /* BACK: F5, KEEP: F6 (25 Nov) */
   return 1;
 }
@@ -628,7 +628,7 @@ static void draw_presets(void)
     if (on) vg_circle(20.0f, y + rh / 2.0f, 4.0f, col);
   }
   { int h = rows * rh * rows / PS_ROWS, y = y0 + rows * rh * top / PS_ROWS; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
-  static const char *const F[6] = { 0, 0, 0, 0, "BACK", "KEEP" };   /* (F3, PUSH, ENTER keep it too) */
+  static const char *const F[6] = { 0, 0, 0, 0, "BACK", "KEEP" };   /* (F3 and PUSH keep it too) */
   fkeys(F, 0);
 }
 
@@ -735,7 +735,7 @@ static void big_knob(int cx, int cy, int r, float v, uint32_t on)
   vg_circle(cx, cy, 5, PANEL2);
 }
 
-/* SOUND: one page of four settings at a time, big; DATA or < > turn the pages */
+/* SOUND: one page of four settings at a time, big; DATA turns the pages */
 
 /* ---- the envelope, drawn: ATTACK, DECAY / LENGTH / RING, SUSTAIN, RELEASE as one shape, VELOCITY as its softer
  * copies; each knob's part of the shape in the knob's colour (the sound pages whose knobs make a note's shape) ---- */
@@ -1190,9 +1190,7 @@ static int arp_event(const vibe_event *e)
     par_set(&pp, l, (float)GT_PAT[pi]);
     if (ul_for == l && !UL.gt_on) par_set(&gon, l, 1.0f);
     toast(GT_PAT_NAME[pi]); arp_row = 1; return 1; }
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
-  /* Mk1: F1 ARP, F2 GATE */
-  case VB_ENTER: if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages – 27 Nov) */
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }

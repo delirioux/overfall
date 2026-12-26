@@ -1,15 +1,14 @@
 # Overfall – the manual
 
 Everything Overfall does, a few lines each: what it is and where to find it. It is played with the controls the
-VIBE FM Mk1 has (and the hub's Playground shows): no ◀ MENU ▶ and no ENTER needed – a VIBE FM or a controller that has
-them still works as written in brackets. The quick how-to is the cheat sheet
+VIBE FM Mk1 has, as the hub's Playground shows them. The quick how-to is the cheat sheet
 (`overfall/cheatsheet.html`); why things are built the way they are is in `DESIGN.md`.
 
 **How to move around.** HOME brings you back to the tracks from anywhere; on the tracks HOME goes round the
 controls, the SCOPES, the mixer and the MENU. DATA picks a track; a DATA push opens its
-pages. On a track's pages, turning DATA and a DATA push go page by page (a push after the last page: HOME; ◀ ▶ too);
+pages. On a track's pages, turning DATA and a DATA push go page by page (a push after the last page: HOME);
 what a page switches itself – an LFO or ARP on (F1 / F2), a SEQ step, a sample played – is a DATA push or the F key
-named on the screen (ENTER too). Holding DATA pushed 0.6 s: FOCUS, DATA walks every control on the screen. On every page the four knobs under the screen turn the four values above them, and
+named on the screen. Holding DATA pushed 0.6 s: FOCUS, DATA walks every control on the screen. On every page the four knobs under the screen turn the four values above them, and
 F1 to F6 do what is written above them. RETURN goes back to the page you came from, and from the first one to the tracks
 (pages turned with DATA too, one at a time); HOME, or RETURN held, goes to the tracks at once.
 
@@ -66,8 +65,7 @@ everything stays on the knobs and keys too:
   plays, with THIS GROOVE HAD DAMAGE: PUT RIGHT. A groove too damaged to repair, or a file cut short, is not loaded:
   FILE CORRUPT: CAN'T LOAD (at power-on: FILE CORRUPT: THE LAST GROOVE CAN'T LOAD). A badly damaged pattern is left out
   and the rest loads: PATTERN Pnn IS CORRUPT: LEFT OUT.
-- **Undo / redo:** SHIFT + STOP takes back, SHIFT + REC does again, on every page; on HOME SHIFT + F2 and F3 too (and SHIFT + ◀ ▶ where
-  there are),
+- **Undo / redo:** SHIFT + STOP takes back, SHIFT + REC does again, on every page; on HOME SHIFT + F2 and F3 too,
   24 steps back, while the band plays on.
 
 ## The band
@@ -193,11 +191,11 @@ The top track is the groove itself. Its pages:
   and length; copy, shift and clear bars. **ROLL:** hold a pad and press F2 (or turn knob 2 on drums): the step plays
   2, 3, 4 or 6 quick hits instead of one (OFF, X2, X3, X4, X6) – the 1/32 and 1/64 hi-hats of trap; on a drums track
   the kick plays once, the rest rolls.
-- **SPACE:** where the track is in Siren Space (see The mix). The knobs place it – ANGLE, DISTANCE, HEIGHT, WIDTH – and the pads and keys play it, so you hear it there; the room shows only this track, SHIFT + F2 all of them (ENTER too).
+- **SPACE:** where the track is in Siren Space (see The mix). The knobs place it – ANGLE, DISTANCE, HEIGHT, WIDTH – and the pads and keys play it, so you hear it there; the room shows only this track, SHIFT + F2 all of them.
 - **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); F3 TO ALL puts this
   track's feel on every track, F4 COPY and then PASTE on another, F5 RANDOM a new feel for the band (every track
   nudged the same way, each a little its own); F6 RESET puts them all back, SHIFT + F6
-  (ENTER too) only the one turned last; a pad and SFX
+  only the one turned last; a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar
   (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it. A slider is only
   there where it does something: no DENSITY on a TAKE or an ANSWERS track, no BRIGHT on a drum kit, a sample or grains,
@@ -235,7 +233,7 @@ The top track is the groove itself. Its pages:
   STUTTER (1/4 to 1/32 repeats while held). Knob 1 sets how long a fade takes.
 - **Transport:** PLAY starts, STOP pauses, STOP again goes back to the top; SHIFT + PLAY: **LOOP** – the pattern (or section) holds as it is, for editing: the CHAIN and the sections wait, EVOLVE, the thinning on repeats, the LEAD's phrases and the ARC's fills stop, everything plays as written; LOOP shows at the top, SHIFT + PLAY again goes on. STOP also stops the Christmas jingle at power-on, a count-in (the click, nothing recorded) or a recording (what it has stays), and THE DEMO's four clicks.
 - **The keys' octave:** − and + (OCT− / OCT+) move the keys and the melody pads an octave, from C-1 (MIDI's lowest note) up – below C2 Overfall moves them itself, as far as MIDI goes; the screen says where they start. MIDI in plays the notes it sends.
-- **MIDI learn:** MENU › MIDI LEARN (SHIFT + ENTER on the tracks too), then a knob or pad, then your controller;
+- **MIDI learn:** MENU › MIDI LEARN, then a knob or pad on the tracks, then your controller;
   RETURN cancels.
 
 ## Inputs: you in the band
@@ -308,7 +306,7 @@ The top track is the groove itself. Its pages:
   **By hand:** the keys play the sample in semitones (middle C as it was recorded); the pads an effect each, held as
   long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
   BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. SHIFT + F2
-  (ENTER too) on SAMPLE: the second pad bank (PADS 2) – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
+  on SAMPLE: the second pad bank (PADS 2) – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
   DATA** to set that effect (heard at once, SHIFT: in bigger steps): the speed (×0.5 to ×0.53, say), how long, where
   FREEZE holds, the bars, the bits, the stutter's length, the tape stop's time, the scratch's rate, the grains' size,
   the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. One set for every sample
@@ -332,7 +330,7 @@ The top track is the groove itself. Its pages:
 - **Audio tracks:** a recording follows the tempo and keeps its pitch. Reverse it on its SAMPLE page; chop, stretch,
   filter and crush with the pad effects and its PEDALS.
 - **TRACKER (sample tracks):** fewer bits, a lower rate, the arpeggio, the slide; F1 PING-PONG (while held), F2 RETRIG
-  (1/16, 1/32, off), F3 REVERSE, F4 plays it (ENTER too), F5 TRIM, F6 RESET: clean again.
+  (1/16, 1/32, off), F3 REVERSE, F4 plays it, F5 TRIM, F6 RESET: clean again.
 - **The SAMPLES browser** (SHIFT + F1 LOAD on a sample track): a push opens a folder or plays a file; knob 1 PREVIEW
   (OFF, AS IT IS, IN TEMPO), 2 its LEVEL, 3 SORT by name or size, 4 LOAD AS – a LOOP in tempo, a HIT, SLICED (cut where it
   hits, as SLICES does), an instrument to play (BASS, CHORDS, PAD, LEAD, PLUCK, SFX) or a GRAIN cloud. F1 LOAD puts it on the track you came from, F2 KIT the folder's WAVs

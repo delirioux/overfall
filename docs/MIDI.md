@@ -53,11 +53,10 @@ part: for a keyboard sound, ADD › YOUR OWN SYNTH (no part) or set the track's 
 
 ## MIDI learn
 
-Any controller, whatever CCs it sends: **MENU › MIDI LEARN** (or, with an ENTER key, **SHIFT + ENTER** on the main page, a track's page, SOUND or ARP / GATE), turn
-a knob (main: instrument, level, pump, energy; the track's page: instrument, volume, transpose, variation; SOUND and
-ARP / GATE: the knob, TONE included) or press a pad (that track's mute), then move a knob or press a button on your
+Any controller, whatever CCs it sends: **MENU › MIDI LEARN**, turn
+a knob on the tracks (instrument, level, pump, energy) or press a pad (that track's mute), then move a knob or press a button on your
 controller. Up to 16 CCs, each bound to one control of one track, on any channel — as on the FM-1 firmwares. A button
-flips the mute each time it is pressed (its value crossing 64 upwards). RETURN (SHIFT + ENTER too) again cancels, as does leaving
+flips the mute each time it is pressed (its value crossing 64 upwards). RETURN cancels, as does leaving
 the main page.
 
 Never learned, as on the FM-1, because they mean something already: CC 0 / 32 (bank select), 1, 6 / 38, 11, 64,

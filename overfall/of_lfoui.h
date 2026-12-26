@@ -111,9 +111,7 @@ static int lfo_event(const vibe_event *e)
   case VB_F1: case VB_F2: { int k = e->id == VB_F2; lf_tab = k; lf_on(l, k, !(ul_for == l && UL.lfo[k].on)); return 1; }
   case VB_F3: if (ul_for == l) { int s = !UL.lfo[lf_tab].sync; lf_send(l, lf_tab, LF_SYNC, (float)s); toast(s ? "RATE: IN TIME" : "RATE: FREE (Hz)"); } return 1;
   case VB_F4: if (ul_for == l) { lf_send(l, lf_tab, LF_DEPTH, -UL.lfo[lf_tab].depth); toast("THE OTHER WAY ROUND"); } return 1;
-  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
-  /* Mk1: F1, F2 */
-  case VB_ENTER: lf_on(l, lf_tab, !(ul_for == l && UL.lfo[lf_tab].on)); return 1;
+  case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages – 27 Nov) */
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;
   }

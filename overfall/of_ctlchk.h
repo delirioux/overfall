@@ -81,7 +81,7 @@ static const ck_ctl CK_C[] = {
   { CK_BTN, VB_F1, 0, "F1" }, { CK_BTN, VB_F2, 0, "F2" }, { CK_BTN, VB_F3, 0, "F3" }, { CK_BTN, VB_F4, 0, "F4" }, { CK_BTN, VB_F5, 0, "F5" }, { CK_BTN, VB_F6, 0, "F6" },
   { CK_SHIFT, VB_F1, 0, "SHIFT+F1" }, { CK_SHIFT, VB_F2, 0, "SHIFT+F2" }, { CK_SHIFT, VB_F3, 0, "SHIFT+F3" }, { CK_SHIFT, VB_F4, 0, "SHIFT+F4" }, { CK_SHIFT, VB_F5, 0, "SHIFT+F5" }, { CK_SHIFT, VB_F6, 0, "SHIFT+F6" },
   { CK_BTN, VB_K1, 0, "K1" }, { CK_BTN, VB_K2, 0, "K2" }, { CK_BTN, VB_K3, 0, "K3" }, { CK_BTN, VB_K4, 0, "K4" }, { CK_BTN, VB_K5, 0, "K5" }, { CK_BTN, VB_K6, 0, "K6" },
-  { CK_BTN, VB_ENTER, 0, "ENTER" }, { CK_BTN, VB_DATA_PUSH, 0, "PUSH" }, { CK_BTN, VB_LEFT, 0, "LEFT" }, { CK_BTN, VB_RIGHT, 0, "RIGHT" },
+  { CK_BTN, VB_DATA_PUSH, 0, "PUSH" },
   { CK_ENC, VE_1, 1, "KNOB1+" }, { CK_ENC, VE_1, -1, "KNOB1-" }, { CK_ENC, VE_2, 1, "KNOB2+" }, { CK_ENC, VE_2, -1, "KNOB2-" },
   { CK_ENC, VE_3, 1, "KNOB3+" }, { CK_ENC, VE_3, -1, "KNOB3-" }, { CK_ENC, VE_4, 1, "KNOB4+" }, { CK_ENC, VE_4, -1, "KNOB4-" },
   { CK_ENC, VE_A, 1, "A+" }, { CK_ENC, VE_B, 1, "B+" }, { CK_ENC, VE_DATA, 1, "DATA+" }, { CK_ENC, VE_DATA, -1, "DATA-" },

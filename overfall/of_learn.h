@@ -2,7 +2,7 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – MIDI LEARN, as on the FM-1 firmwares: up to ML_N of a controller's CCs, each bound to one control of one
- * layer, whatever channel the CC comes on. SHIFT + ENTER on the main page arms it; turn a knob (1-4: level, pan, pump,
+ * layer, whatever channel the CC comes on. MENU › MIDI LEARN arms it; turn a knob (1-4: level, pan, pump,
  * energy of the selected layer) or press a pad (that layer's mute), then move a knob or press a button on the
  * controller. A learned CC is the user's: it no longer reaches the standard CC map. The CCs with a meaning of their
  * own (bank select 0/32, 1 mod, 6/38 data entry, 11 expression, 64 sustain, 96..101 (N)RPN, 120..127 the channel
@@ -23,7 +23,7 @@ static void var_set(int l, int v);
 static int arp_drum_ui(int l);
 static of_learn ML[ML_N];
 
-enum { ML_OFF, ML_PICK, ML_WAIT };                             /* SHIFT + ENTER: pick a control, then the CC */
+enum { ML_OFF, ML_PICK, ML_WAIT };                             /* MIDI LEARN: pick a control, then the CC */
 static int ml_state, ml_layer, ml_param, ml_pad_held, ml_pid;
 static char ml_msg[48];
 
@@ -72,7 +72,7 @@ static void ml_describe(const of_learn *m, char *o)
   ml_cat(o, n, p ? p->name : MLP_NAME[m->param]);
 }
 
-/* SHIFT + ENTER: arm, or (armed) cancel */
+/* MIDI LEARN: arm, or (armed) cancel */
 static void ml_arm(void)
 {
   if (ml_state != ML_OFF) { ml_state = ML_OFF; toast("MIDI LEARN: CANCELLED"); return; }

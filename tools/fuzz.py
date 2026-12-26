@@ -9,6 +9,7 @@ import json, os, random, subprocess, sys, struct, math
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'fuzz')
+MK1 = [b for b in range(25) if b not in (9, 18, 19, 20)]   # the VIBE FM Mk1's buttons: no ENTER (9), LEFT, MENU, RIGHT (18-20)
 WASM = os.path.join(ROOT, 'build', 'overfall.wasm')
 TEST = os.path.join(ROOT, '.sdk', 'tools', 'wasmtest.mjs')
 
@@ -34,9 +35,9 @@ def script(seed, seconds):
     while t < seconds - 0.5:
         k = rnd.random()
         if k < 0.40:                                   # a button: pressed, released a moment later
-            b = rnd.randint(0, 24)
+            b = rnd.choice(MK1)
             if b == 6 or rnd.random() < 0.08:         # SHIFT held around another button
-                ev(t, 3, 6, 1, 0); b2 = rnd.randint(0, 24); ev(t + 0.02, 3, b2, 1, 0); ev(t + 0.08, 3, b2, 0, 0); ev(t + 0.12, 3, 6, 0, 0)
+                ev(t, 3, 6, 1, 0); b2 = rnd.choice(MK1); ev(t + 0.02, 3, b2, 1, 0); ev(t + 0.08, 3, b2, 0, 0); ev(t + 0.12, 3, 6, 0, 0)
             else:
                 hold = rnd.choice([0.03, 0.05, 0.1, 0.3, 0.8])   # (long holds: the hold gestures)
                 ev(t, 3, b, 1, 0); ev(t + hold, 3, b, 0, 0)

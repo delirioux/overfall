@@ -80,7 +80,7 @@ static int tracker_event(const vibe_event *e)
   case VB_F2: a->retrig = (a->retrig + 1) % 3; am_send(l, 5, (float)a->retrig); toast(a->retrig ? (a->retrig == 1 ? "RETRIGGER 1/16" : "RETRIGGER 1/32") : "RETRIGGER OFF"); return 1;
   case VB_F5: trim_open(l); return 1;
   case VB_F6: memset(a, 0, sizeof *a); for (int k = 0; k < 7; k++) am_send(l, k, 0.0f); toast("CLEAN AGAIN"); return 1;
-  case VB_F4: case VB_ENTER: tk_play(l); return 1;     /* (F4: the Mk1 has no ENTER, 10 Dec) */                  /* (a push pages – 27 Nov) */
+  case VB_F4: tk_play(l); return 1;                  /* (a push pages – 27 Nov) */
   default: return 0;
   }
 }

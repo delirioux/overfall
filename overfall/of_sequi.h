@@ -87,7 +87,7 @@ static int seq_event(const vibe_event *e)
   if (!PUB.role[l]) return 0;
   int bars = sq_bars(l);
   if (sq_bar >= bars) sq_bar = bars - 1;
-  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id == VB_ENTER)) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
+  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id == VB_DATA_PUSH)) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
     int pid = e->type == VIBE_EV_PAD ? e->id : sq_cur;
     if (!e->down || pid >= 16) return 1;
     if (e->type == VIBE_EV_PAD) sq_cur = pid;

@@ -57,7 +57,7 @@ static int rec_event(const vibe_event *e)
     if (e->id == VE_1) { rp_change(rp_sel, d, 0); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { rp_change(rp_sel, 1, 1); return 1; }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) { rp_change(rp_sel, 1, 1); return 1; }
   return 0;
 }
 

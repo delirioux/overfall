@@ -209,14 +209,14 @@ static int song_event(const vibe_event *e)
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
   case VB_F3: nx_from_patterns(); return 1;               /* NEXT: the next part, on HOME (2 Dec: F2 there is SAVE) */
-  case VB_ENTER: case VB_DATA_PUSH:
+  case VB_DATA_PUSH:
     if (u_pt_arm && vibe_frames() < u_pt_arm) { u_pt_arm = 0; pt_save(u_psel); return 1; }   /* after SAVE: on knob 1's (a device without pads, 24 Nov) */
     if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: F1 SAVE, THEN PUSH"); return 1; }
     cmd_send(C_PAT, 0, PO_CUE, (uint8_t)u_psel, 0.0f); pt_say("PATTERN ", u_psel, u_playing ? " FROM THE NEXT BAR" : ""); return 1;
   default: return 0;
   }
   switch (e->id) {                                       /* SONG */
-  case VB_ENTER: case VB_DATA_PUSH:                      /* PUSH: the pattern picked on PATTERNS at the end (as its pad tapped) – without pads */
+  case VB_DATA_PUSH:                      /* PUSH: the pattern picked on PATTERNS at the end (as its pad tapped) – without pads */
     if (!pt_used(u_psel)) { pt_say("PATTERN ", u_psel, " IS EMPTY: SAVE IT ON PATTERNS"); return 1; }
     if (n >= SG_N) { toast("THE CHAIN IS FULL (64)"); return 1; }
     cmd_send(C_PAT, 0, PO_INSERT, (uint8_t)n, (float)u_psel); u_slot = n;
