@@ -280,12 +280,11 @@ static int spg_event(const vibe_event *e)
     if (e->id == VE_4 || e->id == VE_B) { spg_marker(!rv, rv ? -t : t); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && u_shift && e->id == VB_F2) {   /* (SHIFT + F2 as ENTER: the Mk1 has no ENTER, 10 Dec) */
-    vibe_event f = *e; f.id = VB_ENTER; u_shift = 0; int r = trim_event(&f); u_shift = 1; return r; }
+  if (e->type == VIBE_EV_BUTTON && e->down && u_shift && e->id == VB_F2) {   /* SHIFT + F2: the second pad bank */
+    spg_bank = !spg_bank; toast(spg_bank ? "PADS: ROBOT, RADIO, OCTAVE, CHOP, FORMANT" : "PADS: SPEED, STRETCH, REVERSE, GLITCH"); return 1; }
   if (e->type == VIBE_EV_BUTTON && e->down && u_shift && e->id == VB_F1) { sb_open_for(l); return 1; }   /* SHIFT + F1 LOAD (22 Dec): a WAV from the card or the stick, onto this track */
   if (e->type != VIBE_EV_BUTTON || !e->down || u_shift) return 0;
   switch (e->id) {
-  case VB_ENTER: spg_bank = !spg_bank; toast(spg_bank ? "PADS: ROBOT, RADIO, OCTAVE, CHOP, FORMANT" : "PADS: SPEED, STRETCH, REVERSE, GLITCH"); return 1;
   case VB_F1: lane_rec(l); return 1;
   case VB_F2: cmd_send(C_PREVIEW, (uint8_t)TR.smp, (uint8_t)TR.smp, 200, spg_rev(l) ? -1.0f : 1.0f); return 1;   /* (as it plays: reversed too) */
   case VB_F3: spg_push(l); spg_set_rev(l, !spg_rev(l)); toast(spg_rev(l) ? "REVERSED: FROM ITS END TO ITS START" : "FORWARD AGAIN"); return 1;

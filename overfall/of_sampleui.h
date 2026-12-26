@@ -735,7 +735,7 @@ static void sb_after_load(int idx)
 }
 
 static int sb_songs, sf_sel;             /* LOAD A GROOVE: the browser as a loader (THE DEMO, the saved slots, the song files) */
-static int sb_imp;                      /* IMPORT (MENU): the browser as a WAV picker – ENTER makes it an audio lane, nothing else */
+static int sb_imp;                      /* IMPORT (MENU): the browser as a WAV picker – a push makes it an audio lane, nothing else */
 static void sb_open(void) { if (!sb_asked) sb_want = 1; sb_songs = 0; sb_imp = 0; }
 static void sb_open_for(int l) { sb_into = l; sb_open(); u_page = PG_SAMPLES; }   /* (22 Dec) a sample track's SHIFT + F1 LOAD (F6 SAMPLES on a kit's): LOAD and KIT put it on that track */
 static void sb_open_songs(void) { sb_go(""); sb_seek = 1; sb_songs = 1; sf_sel = 0; sb_imp = 0; sb_into = -1; }
@@ -822,7 +822,7 @@ static int songfile_event(const vibe_event *e)
     del_armed = -99; gs_delete(-2 - i); toast("DELETED"); return 1;
   }
   del_armed = -99;
-  if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1) {
+  if (e->id == VB_DATA_PUSH || e->id == VB_F1) {
     int i = r[sf_sel % n];
     if (i == -1) { go_home(); demo_start(); return 1; }
     if (i == SF_SONG) { go_home(); song_start(); return 1; }
@@ -835,11 +835,11 @@ static int songfile_event(const vibe_event *e)
 static int sample_event(const vibe_event *e)
 {
   if (sb_songs) return songfile_event(e);
-  if (sb_imp) {                                          /* IMPORT: DATA walks, ENTER opens a folder or takes the WAV or the groove file */
+  if (sb_imp) {                                          /* IMPORT: DATA walks, a push opens a folder or takes the WAV or the groove file */
     if (e->type == VIBE_EV_ENCODER) { if (e->id == VE_DATA) sb_select(wl(u_accel(e->value))); return 1; }
     if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
     if (e->id == VB_F2) { sb_go(""); return 1; }
-    if (e->id != VB_ENTER && e->id != VB_DATA_PUSH && e->id != VB_F1) return e->id >= VB_F1 && e->id <= VB_F6;
+    if (e->id != VB_DATA_PUSH && e->id != VB_F1) return e->id >= VB_F1 && e->id <= VB_F6;
     if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { sb_enter(); return 1; }
     if (xi_is_song(sb_e[sb_sel].name)) { sb_enter(); return 1; }   /* (16 Dec) a groove file: loaded, as when it is dropped on the window */
     if (LD.state != LD_IDLE) return 1;
@@ -857,7 +857,7 @@ static int sample_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_DATA_PUSH: case VB_ENTER: sb_enter(); return 1;
+  case VB_DATA_PUSH: sb_enter(); return 1;
   case VB_F1:
     if (!sb_n || !sb_path[0] || sb_e[sb_sel].kind != 0) { sb_enter(); return 1; }
     { char p[VIBE_MEDIA_PATH]; sb_full(p, sb_sel); ld_start(p, THEN_LAYER); }

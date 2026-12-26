@@ -200,7 +200,7 @@ static int wiz_event(const vibe_event *e)
     if (to < 0) return 1;
     ev = *e; ev.id = to; e = &ev;
   }
-  int push = e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER);
+  int push = e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH);
   if (e->type == VIBE_EV_BUTTON && e->down) {
     if (e->id == VB_F1) { if (wz_step > 0) wz_step--; if (wz_step == WZ_FORM) wz_step--; wz_armed = 0; return 1; }   /* (FORM: gone – a groove is a loop) */
     if (e->id == VB_F6 || (push && wz_step != WZ_DONE)) {

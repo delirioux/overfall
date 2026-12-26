@@ -121,7 +121,7 @@ VIBE's card or a USB stick, the emulator's Media folder, the plugin's media fold
 Studio-hardware look in sea teal and foam on deep blue-black. Top bar: key, chord and the next chord, song section,
 tempo, play state, LOAD and sample memory (MEM). **HOME is the overview, where you take a direction, not fiddle** (19 Nov): the active tracks as
 a list across the whole width (name, engine, this bar's steps, mute and solo, the volume at the track's end); knob 1 alone
-(a track's volume; on the GROOVE track the master volume, after the bus, saved with the session), everything else in the track (ENTER). Encoders 1–4 above F1–F6. A track's own pages (SOUND · ENV · LFO · ARP ·
+(a track's volume; on the GROOVE track the master volume, after the bus, saved with the session), everything else in the track (a push). Encoders 1–4 above F1–F6. A track's own pages (SOUND · ENV · LFO · ARP ·
 FX · SEQ) open from the list.
 
 ![Main screen](mockups/main.png)
@@ -135,7 +135,7 @@ The sample browser and the sample editor:
 ![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
 A track's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ on K1–K6), their content per
-engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA (or < >) turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
+engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
 same pedals as LIVE. SEQ shows the part as a piano roll with the pads as the bar's 16 steps; hand edits are kept when the
 part evolves.
 
@@ -205,7 +205,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 
 - It plays at once: no setup, sound on the keys and pads straight away, music without any input.
 - The VIBE house layout on the full 480 × 320 screen; every function reachable on the base VIBE (25 keys, 16 pads, the
-  encoders and buttons) and with DATA + ENTER.
+  encoders and buttons) and with DATA turned and pushed.
 - Two flows: the sound is never interrupted by drawing, saving or analysis. Heavy analysis (Catch) runs beside the sound.
 - Within budget on the weakest host: the browser on a modest laptop.
 - Memory: the SDK gives a firmware 64 MB in all. Audio takes are 16-bit; a 16-bar take at 120 BPM is about 3 MB.
@@ -465,7 +465,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   composer's own sections (INTRO, VERSE … that COMPOSE puts on pads 1-6). A plain tap still plays a pattern; F3 again or
   RETURN: not saved.
 - **A groove has a name** (22 Nov): a new groove from the start page is named first (the NAME page: a keyboard on the
-  display, Groove001, Groove002 … filled in, its DONE key picked: one push keeps it; DATA / ◀ ▶ / knob 1 along the keys, knob 2 a row, ENTER types, F1 DELETE,
+  display, Groove001, Groove002 … filled in, its DONE key picked: one push keeps it; DATA / knob 1 along the keys, knob 2 a row, a push types, F1 DELETE,
   F2 SPACE, F3 abc / ABC, F5 CLEAR, F6 DONE); renamed on the GROOVE's TEMPO page (F1 NAME). The GROOVE track shows it big
   (none: its style) with key, chord now and tempo small under it (no big chord any more); the stage's head shows it,
   LOAD A GROOVE's slots are listed by it, EXPORT names song files after it. In the session's spare bytes (files keep
@@ -476,18 +476,15 @@ sound. (Sessions keep the sound itself as well, not only its number.)
 - **Pages, not tabs** (19 Nov): every track but the live input, and the GROOVE, is a row of pages – TRACK, the sound's
   pages (or TAPE / STRETCH, TRACKER), LFOs, ARP, GATE, a page per pedal, LEVELS, SPACE, FEEL 1-4 / 5-8, SEQ, WRITE,
   PLAYS; the GROOVE: TEMPO, CHORDS, FORM, PATTERNS, TIMELINE, XFADE. No tab row: a header names the track, the page
-  and n / N; DATA and < > page, always – a page's bar, slot or cursor is on its knobs (CHORDS: knob 1 the bar, 2-4 the
+  and n / N; DATA pages, always – a page's bar, slot or cursor is on its knobs (CHORDS: knob 1 the bar, 2-4 the
   chord, kind, extension; SHIFT + knob 4 the save / load slot); no push into a page any more.
-- **One way to move** (19 Nov): DATA chooses on the page (a row, a track); < > go to the page before /
-  after wherever there are pages (a track's pages – held: the first / the last –, TAPE / STRETCH, LIVE 1 / LIVE 2, NEW
-  SONG's steps), pick the track where the page is a track's (HOME, FEEL, SPACE, TRACKER), and elsewhere step through the
-  list as DATA does (the MENU, the start page, ADD, the browsers) – never a track changed out of sight; ENTER or a push opens or does what is chosen; RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
-- **The Mk1's controls** (10 Dec): the VIBE FM Mk1 and the hub's Playground have no ◀ MENU ▶ and no ENTER, so
-  Overfall needs none of them – they still work where there are. DATA turned and pushed page and choose (as above); A
-  picks the track; MENU is the last stop of HOME's round on the tracks (controls, SCOPES, mixer, MENU); UNDO / REDO on
-  SHIFT + DATA, to the left and to the right; what ENTER alone did is a push or an F key named on the screen (SHIFT + F2
-  on SPACE and SAMPLE, SHIFT + F6 on FEEL, F4 on TRACKER); MIDI LEARN on the MENU, RETURN cancels; FOCUS on DATA held.
-  The screens say PUSH, not ENTER. Try-Overfall's emulator is drawn the same way (tools/emu.py).
+- **One way to move** (19 Nov, the Mk1's controls 26 Dec): DATA chooses on the page (a row) and, on a track's pages,
+  turns and pushes from page to page; A picks the track; F5 / F6 are BACK / NEXT on NEW SONG's steps; a push opens or does what is chosen; RETURN goes one level up, held: HOME; the F keys are the page's actions, not its pages.
+- **The Mk1's controls** (10 Dec; 26 Dec: only those, tools/mk1check.py): Overfall is played on the VIBE FM Mk1's
+  buttons and nothing else. DATA turned and pushed page and choose (as above); A picks the track; MENU is the last stop
+  of HOME's round on the tracks (controls, SCOPES, mixer, MENU); UNDO / REDO on SHIFT + STOP / SHIFT + REC; SHIFT + F2 on
+  SPACE and SAMPLE, SHIFT + F6 on FEEL, F4 on TRACKER; MIDI LEARN on the MENU, RETURN cancels; FOCUS on DATA held.
+  The screens say PUSH. Try-Overfall's emulator is drawn the same way (tools/emu.py).
 - **The jingle, lonely** (19 Nov): not the whole song but its first phrase, remembered rather than played – a celesta
   with a faint echo, slowing as it goes, over borrowed chords (Em9, Cmaj7, Am7, Cmaj7) that end on the major seventh,
   unresolved; a bell and a sleigh far off, once at the start and once more at the end. Quiet on purpose (about -24 dB).

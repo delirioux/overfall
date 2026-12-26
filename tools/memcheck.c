@@ -114,7 +114,7 @@ static void act_page(void)
 {
   if (!ri(60) && focus != PG_TRIM) u_page = focus;
   int k = ri(100);
-  if (k < 30) { static const uint8_t B[] = { VB_F1, VB_F2, VB_F3, VB_F4, VB_F5, VB_F6, VB_ENTER, VB_DATA_PUSH, VB_LEFT, VB_RIGHT, VB_REC, VB_PLAY, VB_K1, VB_K2, VB_K3, VB_K4 }; int sh = !ri(5); if (sh) ev(3, 6, 1, 0, 0); press(B[ri(16)]); if (sh) ev(3, 6, 0, 0, 0); }
+  if (k < 30) { static const uint8_t B[] = { VB_F1, VB_F2, VB_F3, VB_F4, VB_F5, VB_F6, VB_DATA_PUSH, VB_K5, VB_K6, VB_RETURN, VB_REC, VB_PLAY, VB_K1, VB_K2, VB_K3, VB_K4 }; int sh = !ri(5); if (sh) ev(3, 6, 1, 0, 0); press(B[ri(16)]); if (sh) ev(3, 6, 0, 0, 0); }
   else if (k < 60) { int e = ri(3) ? ri(4) : 6, n = 1 + ri(12); float v = ri(2) ? 1.f : -1.f; while (n--) ev(4, e, 0, v, 0); }
   else if (k < 75) { int p = ri(16); ev(1, p, 1, 0.5f + 0.5f * rf(), 0); if (ri(2)) ev(1, p, 0, 0, 0); }
   else if (k < 85) { int p = ri(25); ev(2, p, ri(2), 0.8f, 0); }
@@ -196,7 +196,7 @@ static void act(void)
   else if (k < 983 && nmd) { int i = ri(nmd); char p[400]; snprintf(p, sizeof p, "usb-1/%s", md[i].name); if (xi_is_song(p)) xi_start(p); }
   else if (k < 990) ev(12, ri(3), ri(2), (float)ri(8), 0);
   else if (k < 992) {                                    /* MIDI LEARN, as a hand does it: armed, a knob (here or on SOUND / ARP) or a pad, a CC */
-    static const uint8_t P[] = { PG_MAIN, PG_SOUND, PG_ARP, PG_LAYER }; go_home(); ev(3, 6, 1, 0, 0); press(VB_ENTER); ev(3, 6, 0, 0, 0); if (ri(2)) u_page = P[ri(4)];
+    static const uint8_t P[] = { PG_MAIN, PG_SOUND, PG_ARP, PG_LAYER }; go_home(); ml_arm(); if (ri(2)) u_page = P[ri(4)];
     if (ri(3)) ev(4, ri(4), 0, 1, 0); else { int q = ri(16); ev(1, q, 1, 0.8f, 0); ev(1, q, 0, 0, 0); }
     int cc = ri(128); for (int i = ri(6); i >= 0; i--) ev(5, 0, 0, 0, (0xB0 | ri(16)) | cc << 8 | ri(128) << 16); }
   else if (k < 993) { int i = ri(ML_N); if (ML[i].param) ev(5, 0, 0, 0, 0xB0 | ML[i].cc << 8 | ri(128) << 16); if (!ri(40)) ml_clear(i); }

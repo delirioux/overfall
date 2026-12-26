@@ -3,10 +3,10 @@
  *
  * Overfall – a layer's pages (once tabs). Everything about a layer (a synth or a kit) is one row of pages, each one set of four knobs:
  * LAYER, the sound's pages (TONE, OSCILLATORS ... KICK, SNARE ...), LFO 1, LFO 2, ARP, GATE, a tab per pedal on its FX
- * board, SEQ. < > page through them (held: the first / the last); the header says which page, n / N; knobs 1-4 the
+ * board, SEQ. DATA pages through them; the header says which page, n / N; knobs 1-4 the
  * values; the F keys the page's actions; RETURN or HOME back to the layers. K1-K6 still jump: SOUND, ENV, LFO, ARP, FX,
  * SEQ. DATA pages too, always: a page's bars, slots and cursor are on its knobs.
- * Another lane on the same tab: ◀ ▶ or DATA.
+ * Another lane on the same tab: A.
  * (A take, a sample layer and the input keep their own pages: TAPE, TRACKER, LIVE.)
  */
 #ifndef OF_TABS_H
@@ -140,19 +140,9 @@ static const vibe_event *lt_rewrite(const vibe_event *e) { return e; }
 static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
-  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0 || ps_on) return 0;   /* (a list open over the page – SAVE, a pedal to add, PRESETS – has DATA and < >) */
-  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
-    static uint64_t at; static int dir;
-    lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);
-    if (e->down) { dir = e->id == VB_RIGHT ? 1 : -1; at = vibe_frames(); c += dir; }
-    else { if (!at || vibe_frames() - at < (uint64_t)(SR * 0.5f)) { at = 0; return 1; } c = dir > 0 ? n - 1 : 0; at = 0; }
-    if (c < 0) c = 0;
-    if (c >= n) c = n - 1;
-    lt_go(l, t[c]);
-    return 1;
-  }
-  /* pages, not tabs: DATA and < > page to page, always – a page's bars, slots and cursor are its knobs'; ENTER and a
-     DATA push are the page's */
+  if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0 || ps_on) return 0;   /* (a list open over the page – SAVE, a pedal to add, PRESETS – has DATA) */
+  /* pages, not tabs: DATA pages to page, always – a page's bars, slots and cursor are its knobs'; a DATA push is the
+     page's */
   if (e->type == VIBE_EV_ENCODER && e->id == VE_DATA && e->value) {
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n) + (e->value > 0 ? 1 : -1);
     if (c < 0) c = 0;

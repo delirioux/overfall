@@ -36,7 +36,7 @@ static int perf_event(const vibe_event *e)
   switch (e->id) {
   case VB_F1: case VB_F2: case VB_F3: return 1;           /* (25 Nov: one map, no banks) */
   case VB_F6: go_home(); return 1;
-  case VB_F4: case VB_F5: case VB_ENTER: case VB_DATA_PUSH: return 1;
+  case VB_F4: case VB_F5: case VB_DATA_PUSH: return 1;
   default: return 0;
   }
 }

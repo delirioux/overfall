@@ -53,6 +53,8 @@ static const char *const SQ_DNAME[11] = { "KICK", "SNARE", "CLAP", "HAT", "OPEN 
 static const uint8_t SQ_PN[17] = { 36, 38, 39, 42, 46, 37, 45, 47, 48, 70, 51, 49, 62, 63, 64, 56, 54 };
 static const char *const SQ_PNAME[18] = { "KICK", "SNARE", "CLAP", "HAT", "OPEN HAT", "RIM", "LOW TOM", "MID TOM", "HIGH TOM", "SHAKER", "RIDE", "CRASH",
                                           "CONGA MUTE", "CONGA HIGH", "CONGA LOW", "COWBELL", "TAMBOURINE", "CLAVES" };
+/* drums EDIT takes (not a sliced loop, a take): their steps are set in EDIT only, SEQ shows them (26 Dec) */
+static int sq_edonly(int l) { return sq_drum(l) && PUB.role[l] && PUB.role[l] < R_TAKE; }
 static int sq_named(int l) { return sq_drum(l) && PUB.kit[l] >= KIT_MAX; }
 static int sq_pc(int l) { return PUB.role[l] == R_PERC; }
 static int sq_dn_n(int l) { return sq_pc(l) ? 18 : 11; }
@@ -85,10 +87,12 @@ static int seq_event(const vibe_event *e)
   if (!PUB.role[l]) return 0;
   int bars = sq_bars(l);
   if (sq_bar >= bars) sq_bar = bars - 1;
-  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id == VB_ENTER)) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
+  if ((e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id == VB_DATA_PUSH)) && sq_tab == 0) {   /* a pad: its step; DATA pushed: knob 1's */
     int pid = e->type == VIBE_EV_PAD ? e->id : sq_cur;
     if (!e->down || pid >= 16) return 1;
     if (e->type == VIBE_EV_PAD) sq_cur = pid;
+    if (sq_edonly(l)) { toast("DRUMS: STEP BY STEP IN EDIT (F2 ON HOME)"); return 1; }   /* (26 Dec: drums are edited in EDIT only –
+                                                           a tap here cleared the whole step, every drum on it) */
     int step = sq_padstep(l, pid);
     if (step < 0 || step >= RT_STEPS_MAX) return 1;
     int has = ul_for == l && UL.part[step].n;
@@ -192,6 +196,7 @@ static int seq_event(const vibe_event *e)
       int pp = sq_pp(l), at = sq_bar * pp + sq_half % pp + d;
       if (at < 0) at = 0; if (at >= bars * pp) at = bars * pp - 1;
       sq_bar = at / pp; sq_half = at % pp; return 1; }
+    if (sq_edonly(l) && (e->id == VE_2 || e->id == VE_3 || e->id == VE_4)) return 1;   /* (drums: no pen – EDIT) */
     if (e->id == VE_2 && sq_named(l)) { int k = sq_dkl(l, sq_pen_note(l)); k = k < 0 ? 0 : k + d; if (k < 0) k = 0; if (k >= sq_dn_n(l)) k = sq_dn_n(l) - 1; sq_pen[l] = sq_dn_at(l, k); return 1; }   /* (drums: one by name) */
     if (e->id == VE_2) { int n = sq_pen_note(l) + d; sq_pen[l] = n < 0 ? 0 : n > 127 ? 127 : n; return 1; }
     if (e->id == VE_3) { int s = (sq_len + 1) / 4 + d; if (s < 1) s = 1; if (s > 16) s = 16; sq_len = s * 4 - 1; return 1; }
@@ -371,7 +376,8 @@ static void draw_seq(void)
     fkeys(F, 0);
     return;
   }
-  const char *K[4] = { "STEP (A) · PUSH: SET", "NOTE (B)", "LENGTH", "VELOCITY" };
+  int dr = sq_edonly(l);                                 /* (drums: the steps are set in EDIT – 26 Dec) */
+  const char *K[4] = { dr ? "STEP (A)" : "STEP (A) · PUSH: SET", dr ? 0 : "NOTE (B)", dr ? 0 : "LENGTH", dr ? 0 : "VELOCITY" };
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   int rec = PUB.rec_state && PUB.rec_layer == l;

@@ -2,7 +2,7 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – the MENU page: the starting groove's settings first, then the system: hardware, CPU, memory, licence and
- * credits. DATA walks the list, knob 1 changes the value in the frame, ENTER runs an action. Settings are saved on the
+ * credits. DATA walks the list, knob 1 changes the value in the frame, a push runs an action. Settings are saved on the
  * device ("settings") and used by every new groove.
  */
 #ifndef OF_MENU_H
@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "1.2.9"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "1.2.10"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -60,7 +60,7 @@ static const char *const CREDIT_LINE[][2] = {
 static void me_save(void) { of_metro c; c.pre = ME.pre; c.run = ME.run; c.vol = ME.vol; me_gain(); vibe_store_write("metro", &c, sizeof c); }
 static int m_sel = M_MIDI, m_top;
 static int sp_sel, sp_from_menu;          /* (of_startui.h) the start page's choice; opened from the MENU */
-static int m_save_slot = 1, m_load_slot = 1, m_confirm = -1;   /* the slots in the frame; m_confirm: the row waiting for a second ENTER */
+static int m_save_slot = 1, m_load_slot = 1, m_confirm = -1;   /* the slots in the frame; m_confirm: the row waiting for a second push */
 
 static void settings_save(void)
 {
@@ -213,11 +213,11 @@ static int menu_event(const vibe_event *e)
       if (i >= 0 && i < M_COUNT) m_hsel = i;
       return 1;
     }
-    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) { sec_open(m_hsel); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_F1)) { sec_open(m_hsel); return 1; }
     return e->type == VIBE_EV_ENCODER;
   }
   if (m_edit && e->type == VIBE_EV_ENCODER && e->id == VE_DATA) { if (e->value) menu_change(m_sel, e->value > 0 ? 1.0f : -1.0f); return 1; }   /* in the value: DATA changes it */
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_F1)) {
     if (m_edit) { m_edit = 0; if (m_sel != M_SAVE && m_sel != M_LOAD) return 1; }   /* done (SAVE / LOAD: the slot picked, now do it) */
     else if (MENU_KIND[m_sel] == MI_VALUE) { m_edit = 1; return 1; }              /* a push goes into a value */
     else if ((m_sel == M_SAVE || m_sel == M_LOAD) && m_confirm != m_sel) { m_edit = 1; return 1; }   /* first the slot */
@@ -236,7 +236,7 @@ static int menu_event(const vibe_event *e)
     if (e->id == VE_1) { menu_change(m_sel, e->value); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) {
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_F1)) {
     if (!ss_info_ok) ss_info_load();
     if (m_sel == M_SAVE) {
       if (gs_demo) { toast("THE DEMO IS NOT SAVED: CHANGE IT ALL YOU LIKE"); return 1; }
@@ -253,7 +253,7 @@ static int menu_event(const vibe_event *e)
       m_confirm = -1; ss_load(m_load_slot); return 1;
     }
     if (m_sel == M_EMPTY) {
-      m_confirm = -1; if (!gs_hold(empty_go, 1)) empty_go(1); return 1;   /* (this groove is kept: no ENTER AGAIN) */   /* (COMPOSE START CLEAN: the composer ON) */
+      m_confirm = -1; if (!gs_hold(empty_go, 1)) empty_go(1); return 1;   /* (this groove is kept: no second push) */   /* (COMPOSE START CLEAN: the composer ON) */
     }
     m_confirm = -1;
     if (m_sel == M_RESUME) menu_change(M_RESUME, 1.0f);
@@ -267,7 +267,7 @@ static int menu_event(const vibe_event *e)
     else if (m_sel == M_EXPORT) u_page = PG_EXPORT;
     else if (m_sel == M_IMPORT) { sb_open_songs(); u_page = PG_SAMPLES; }
     else if (m_sel == M_MIDI) u_page = PG_MIDI;
-    else if (m_sel == M_LEARN) { u_page = PG_MAIN; ml_arm(); }   /* (SHIFT + ENTER on HOME does it too – the Box has no ENTER) */
+    else if (m_sel == M_LEARN) { u_page = PG_MAIN; ml_arm(); }
     else if (m_sel == M_HAND) u_page = PG_HAND;
     else if (m_sel == M_CHORDS) { ch_from_menu = 1; u_song = 1; u_page = PG_CHORDS; }
     else if (m_sel == M_CREDITS) u_page = PG_CREDITS;
@@ -351,7 +351,7 @@ static void menu_value(int i, char *out)
   }
 }
 
-/* CREDITS: five lines at a time; DATA or < > scroll */
+/* CREDITS: five lines at a time; DATA scrolls */
 static int cr_top;
 static int credits_event(const vibe_event *e)
 {

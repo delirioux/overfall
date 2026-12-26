@@ -127,7 +127,7 @@ static void draw_song_lane(int y, int sel, int step)
 static const int SL_KNOB[4] = { M_TEMPO, M_SWING, M_TEMPO, M_COMPOSER };   /* (knob 3: METER, its own) */
 
 /* the SONG lane's own page: TEMPO, FORM and NEW (CHORDS and PATTERNS are their own pages, as tabs) */
-/* STYLE (2 Dec: F6 on the first page): the style GENERATE follows, from a list – DATA or knob 1 through it, ENTER (or F6,
+/* STYLE (2 Dec: F6 on the first page): the style GENERATE follows, from a list – DATA or knob 1 through it, a push (or F6,
    or a tap on the picked row) takes it, RETURN not. Nothing written changes. */
 static int sty_open, sty_sel;
 static void sty_take(int s)
@@ -145,7 +145,7 @@ static int sty_event(const vibe_event *e)
   }
   if (e->type == VIBE_EV_ENCODER) return 1;
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F6) { sty_open = 0; sty_take(sty_sel); return 1; }
+  if (e->id == VB_DATA_PUSH || e->id == VB_F6) { sty_open = 0; sty_take(sty_sel); return 1; }
   if (e->id == VB_RETURN || e->id == VB_HOME) { sty_open = 0; return 1; }
   return 1;
 }
@@ -224,7 +224,7 @@ static int songset_event(const vibe_event *e)
   if (ss_tab == SS_TEMPO && e->id == VB_F1) { nm_open(-1); return 1; }   /* NAME: the groove's */
   if (ss_tab == SS_TEMPO && e->id == VB_F2) { u_page = PG_HAND; return 1; }   /* HAND PLAY (25 Nov, from MENU > NOW PLAYING) */
   if (ss_tab == SS_TAP) {
-    if (e->id == VB_F1 || e->id == VB_DATA_PUSH || e->id == VB_ENTER) { tap_now(); return 1; }
+    if (e->id == VB_F1 || e->id == VB_DATA_PUSH) { tap_now(); return 1; }
     if (e->id == VB_F2 || e->id == VB_F3) {             /* /2, x2: tapped the half or the double (F2, F3 – 25 Nov) */
       float b = e->id == VB_F2 ? PUB.bpm * 0.5f : PUB.bpm * 2.0f;
       if (b < 40.0f || b > 240.0f) { toast("OUT OF RANGE: 40 - 240 BPM"); return 1; }

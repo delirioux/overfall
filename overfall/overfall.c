@@ -2358,9 +2358,9 @@ void vibe_on_init(float sample_rate)
 {
   SR = sample_rate;
   vibe_notes(VIBE_NOTES);
-  theme_load(); sxp_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA and ENTER stay Overfall's; held 0.6 s, the frame */
+  theme_load(); sxp_load(); vf_mode(VF_ON_HOLD);                                   /* FOCUS: DATA stays Overfall's; held 0.6 s, the frame */
   vibe_play_keys(0);                                     /* PLAY KEYS: Overfall's own – the groove's key and scale, all thirteen (of_ui.h) */
-  /* (10 Dec) SHIFT + DATA no longer walks FOCUS: it is UNDO / REDO now (the Mk1 has no < >); FOCUS stays on DATA held */
+  /* (10 Dec) SHIFT + DATA no longer walks FOCUS: it is UNDO / REDO now; FOCUS stays on DATA held */
   vf_clicks(1);                                          /* the plugin and the browser: a click on a key or a knob */
   st_init();                                             /* the stage (SDK 23): a bigger picture in the plugin and the browser */
   reverb_init();

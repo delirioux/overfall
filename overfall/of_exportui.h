@@ -519,7 +519,7 @@ static int export_event(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) return 1;              /* (no choices: the whole groove, one studio WAV) */
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_ENTER: case VB_DATA_PUSH: case VB_F1: if (xu_busy()) xu_stop(); else xu_wav(); return 1;
+  case VB_DATA_PUSH: case VB_F1: if (xu_busy()) xu_stop(); else xu_wav(); return 1;
   case VB_STOP: if (xu_busy()) { xu_stop(); return 1; } return 0;
   default: return 0;
   }

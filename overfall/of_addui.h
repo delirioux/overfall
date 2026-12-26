@@ -2,7 +2,7 @@
  * Copyright (C) 2026 delirioux
  *
  * Overfall – ADD (F1): a new layer of any kind in the first free slot. First the ready-made ones (a sound and a way of
- * playing: a string bed, reeltape flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push (or ENTER) takes
+ * playing: a string bed, reeltape flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push takes
  * it. A played role gets a sound that suits it and a part the composer writes to the chords there are; YOUR OWN SYNTH
  * an INIT sound and an empty part (to design on SOUND, to play and record on SEQ); the rest open their own pages.
  */
@@ -112,7 +112,7 @@ static int add_event(const vibe_event *e)
       if (k >= 0 && k < N_ADDROW) ad_sel = k; }
     return 1;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_ENTER)) { ad_ok(); return 1; }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) { ad_ok(); return 1; }
   return 0;
 }
 

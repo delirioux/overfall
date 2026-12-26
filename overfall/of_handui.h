@@ -28,7 +28,7 @@ static void hs_load(void)
 
 static int hp_rest_index(void) { for (int i = 0; i < 6; i++) if (HP_RESTS[i] == HS.rest) return i; return 2; }
 
-/* d: -1 / +1; wrap: round past the ends (ENTER) */
+/* d: -1 / +1; wrap: round past the ends (a push) */
 static void hp_change(int r, int d, int wrap)
 {
   int v, n;
@@ -62,7 +62,7 @@ static int hand_event(const vibe_event *e)
     if (e->id == VE_1) { hp_change(hp_sel, d, 0); return 1; }
     return 0;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { hp_change(hp_sel, 1, 1); return 1; }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) { hp_change(hp_sel, 1, 1); return 1; }
   return 0;
 }
 

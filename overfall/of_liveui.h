@@ -11,7 +11,7 @@
 static of_pedal u_board[BOARD_N], u_board2[BOARD_N];   /* LIVE 1's board, LIVE 2's */
 static int u_board_n, u_board2_n, u_pedal_sel, u_live_mode = -1, u_live_mode2 = -1;   /* -1: the input channel is off */
 static int u_live_asked, u_board_init, u_board2_init;
-static int u_lc;                                       /* the LIVE page shows LIVE 1 (0) or LIVE 2 (1): < > switch */
+static int u_lc;                                       /* the LIVE page shows LIVE 1 (0) or LIVE 2 (1): the input's channel */
 
 /* the board being edited: LIVE's (u_bt < 0: LIVE 1 or 2) or an audio layer's own (u_bt = the layer, the TAPE page's PEDALS) */
 static int u_bt = -1;
@@ -230,7 +230,7 @@ static int live_event(const vibe_event *e)
 {
   if (u_tun >= 0) {                                     /* the TUNER open: the knobs rest, any key closes it */
     if (e->type == VIBE_EV_ENCODER) return 1;
-    if (e->type == VIBE_EV_BUTTON && e->down && ((e->id >= VB_F1 && e->id <= VB_F6) || e->id == VB_DATA_PUSH || e->id == VB_ENTER)) { tuner_set(-1); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && ((e->id >= VB_F1 && e->id <= VB_F6) || e->id == VB_DATA_PUSH)) { tuner_set(-1); return 1; }
   }
   if (u_pick >= 0) {                                    /* ADD's chooser */
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_1)) {
@@ -239,7 +239,7 @@ static int live_event(const vibe_event *e)
       u_pick += d; if (u_pick < 0) u_pick = 0; if (u_pick >= PD_COUNT) u_pick = PD_COUNT - 1;
       return 1;
     }
-    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH || e->id == VB_F1)) { pd_add(u_pick); return 1; }
+    if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH || e->id == VB_F1)) { pd_add(u_pick); return 1; }
     if (e->type == VIBE_EV_BUTTON && e->down && e->id >= VB_F1 && e->id <= VB_F6) { u_pick = -1; return 1; }
     if (e->type == VIBE_EV_ENCODER) return 1;
   }

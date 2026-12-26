@@ -8,7 +8,7 @@
  *   COMPOSE A GROOVE                 Overfall rolls one (once A RANDOM GROOVE)
  *   COMPOSE A GROOVE STEP BY STEP >  style, tempo, form, parts (once NEW SONG, STEP BY STEP)
  *   PLAY THE DEMO
- * DATA picks, ENTER or a push goes; PLAY, HOME or RETURN leave it as it is (the last session, when there is one).
+ * DATA picks, a push goes; PLAY, HOME or RETURN leave it as it is (the last session, when there is one).
  */
 #ifndef OF_STARTUI_H
 #define OF_STARTUI_H
@@ -44,7 +44,7 @@ static void sp_go(int what)
   else sp_do(what);                                      /* (STEP BY STEP: named once built) */
 }
 
-/* GENERATE's settings (25 Nov, from MENU > NEW GROOVES): set them, then F1 / ENTER rolls the groove */
+/* GENERATE's settings (25 Nov, from MENU > NEW GROOVES): set them, then F1 or a push rolls the groove */
 static int sp_gen, sp_gsel;
 static const int SPG_ITEM[6] = { M_TMIN, M_TMAX, M_KEY, M_MOOD, M_SCALES, M_AUTOSTART };
 static const char *const SPG_NAME[6] = { "TEMPO FROM", "TEMPO UP TO", "KEY", "MOOD", "SCALES", "AT START" };
@@ -57,7 +57,7 @@ static int gen_event(const vibe_event *e)
     return 1;
   }
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
-  if (e->id == VB_F1 || e->id == VB_ENTER || e->id == VB_DATA_PUSH) { sp_gen = 0; sp_go(SP_RANDOM); return 1; }
+  if (e->id == VB_F1 || e->id == VB_DATA_PUSH) { sp_gen = 0; sp_go(SP_RANDOM); return 1; }
   if (e->id == VB_F5 || e->id == VB_RETURN) { sp_gen = 0; return 1; }
   return e->id >= VB_F1 && e->id <= VB_F6;
 }
@@ -90,7 +90,7 @@ static int start_event(const vibe_event *e)
     sp_sel += d; if (sp_sel < 0) sp_sel = 0; if (sp_sel >= n) sp_sel = n - 1;
     return 1;
   }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) {
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) {
     if (it[sp_sel % n] == SP_RANDOM) { sp_gen = 1; sp_gsel = 0; return 1; }   /* GENERATE: its settings first */
     sp_go(it[sp_sel % n]); return 1;
   }
