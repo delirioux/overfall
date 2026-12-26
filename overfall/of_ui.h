@@ -779,7 +779,7 @@ static void nav_pages(int d)
   if (u_page == PG_SOUND) { int n, env; const of_prow *R = ptab(PUB.engine[u_sel], &n, &env); if (R) { pg_row += d; if (pg_row < 0) pg_row = 0; if (pg_row >= n) pg_row = n - 1; } return; }
   if (u_page == PG_WIZ) {                                /* NEW SONG: the step before / after (BUILD stays F6 or ENTER) */
     if (d > 0 && wz_step == WZ_DONE) return;
-    vibe_event f; memset(&f, 0, sizeof f); f.type = VIBE_EV_BUTTON; f.down = 1; f.id = d > 0 ? VB_F6 : VB_F1;
+    vibe_event f; memset(&f, 0, sizeof f); f.type = VIBE_EV_BUTTON; f.down = 1; f.id = d > 0 ? VB_F6 : VB_F5;   /* (F5 is BACK: F1 is the page's own key – 26 Dec, < did ADD, INSERT, NEW) */
     wiz_event(&f); return;
   }
   /* no pages here: < > walk the list as DATA does, a step at a time – < the one before, > the next (whichever way

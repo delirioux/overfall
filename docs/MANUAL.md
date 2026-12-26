@@ -49,8 +49,8 @@ everything stays on the knobs and keys too:
 - **The start page** (at power-on, or MENU › THE START PAGE): NEW EMPTY GROOVE, LOAD a saved groove, GENERATE a
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
-  CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). In it F6 or a push goes on, F5 back; on the song's sections
-  F3 INSERT puts a copy after the picked one and F4 DELETE takes it out, on its tracks F3 ADD and F4 REMOVE. A new
+  CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). In it F6, a push or > goes on, F5 or < back; on the song's sections
+  F1 INSERT puts a copy after the picked one and F2 DELETE takes it out, on its tracks F1 ADD and F2 REMOVE. A new
   groove is named last, on a keyboard on the screen.
   Below them, to listen to: THE DEMO, THE OVERFALL SONG and the holiday's tune.
 - **THE DEMO:** a tour of nearly seven minutes through the styles, in a different key and time signature for each part. It plays
