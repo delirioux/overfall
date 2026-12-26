@@ -12,7 +12,7 @@ CUT=1.0                                                   # (the first second: t
 TP=lambda bar:P0+bar*BAR
 PX=np.memmap(WORK+'/take.px',np.uint16,'r').reshape(-1,320,480); LED=np.memmap(WORK+'/take.led',np.uint8,'r').reshape(-1,376)
 AU=np.fromfile(WORK+'/take.f32',np.float32).reshape(-1,2).mean(1)
-SB=J['stop']; DB=J['drop']; STOPT=TP(SB); END=STOPT+5.0; NF=int((END-CUT)*FPS)
+SB=J['stop']; DB=J['drop']; STOPT=TP(SB); END=STOPT+4.6; NF=int((END-CUT)*FPS)
 def F(n,s): return ImageFont.truetype('/usr/share/fonts/opentype/inter/'+n+'.otf',s)
 FB,FM,FS=lambda s:F('InterDisplay-Bold',s),lambda s:F('Inter-Medium',s),lambda s:F('Inter-SemiBold',s)
 INK=(8,13,18); TEAL=(31,184,204); ORG=(255,90,31); FOAM=(232,244,242); DIM=(138,163,174)
@@ -178,7 +178,7 @@ def caption(out,t):
     c=cur[-1]; k=ease((t-c[0])/.25)*a; dx=int((1-ease((t-c[0])/.35))*26)
     put(out,c[2],72+dx,930,'B',60,FOAM,k); put(out,c[3],76+dx,1010,'M',28,TEAL,k)
     x=1848
-    for j,nm,cc in reversed(list(zip(range(5),('DRUMS','BASS','CHORDS','ARP','LEAD'),((255,120,50),(235,70,70),(40,200,220),(80,215,130),(250,200,70))))):
+    for j,nm,cc in reversed(list(zip(range(5),('DRUMS','BASS','ARP','CHORDS','LEAD'),((255,120,50),(235,70,70),(80,215,130),(40,200,220),(250,200,70))))):
         on=ease((t-ENT[j])/.4); w=label(nm,'S',24,cc).shape[1]; x-=w; put(out,nm,x,1003,'S',24,tuple(int(q*on+b*(1-on)) for q,b in zip(cc,(70,86,94))),a)
         g=4+int(on*3); cv2.rectangle(out,(x+2,1044),(x+w-6,1044+g-3),tuple(float(z*a) for z in bgr(tuple(int(q*on+b*(1-on)) for q,b in zip(cc,(50,62,70))))),-1); x-=30
     return out
