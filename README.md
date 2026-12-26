@@ -12,6 +12,11 @@ Nothing to install. More on [its page on The Firmware Hub](https://thefirmwarehu
 
 <p align="center"><img src="docs/img/overfall.gif" alt="Overfall: MENU, THE START PAGE, a SCI-FI groove made step by step"></p>
 
+**[From an empty groove to the drop, in a minute](docs/video/overfall-minute.mp4)** (1:16, with sound; the video on the hub card)
+
+One take, no cuts: drums, bass, an arpeggio, chords and a lead at 124 BPM, each a part of its own that fits the chords, then
+the build-up and the drop on LIVE.
+
 **The screen, step by step** (75 s, with sound)
 
 https://github.com/user-attachments/assets/b486baa8-5148-46ee-a1ba-013023b6e374
