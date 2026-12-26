@@ -241,10 +241,6 @@ From here only fixes, no new things.
 - [ ] REC, UNDO, CLEAR and the GENERATE and PLAYS tabs still work on that drums track
 - [ ] A bass track's SEQ and a sliced loop's SEQ: pads still set and clear steps
 
-## STEP BY STEP: back (1.2.10, 26 Dec)
-
-- [ ] On every page after STYLE, < goes one page back (no part added, no section inserted, no new chords), as F5 does
-
 ## Tagging a version
 
 A new version on `main` is tagged by itself: when `overfall/firmware.json` and `overfall/of_menu.h` (AB_VERSION) hold a

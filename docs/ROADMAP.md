@@ -579,7 +579,6 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   any other way, a new track as before. Tested natively: a WAV, a multisample folder, a new track, GRAB, RESAMPLE
 - [x] Drums on SEQ (1.2.10, 26 Dec): SEQ only shows a drums track's steps; they are set in EDIT, a drum at a time (on SEQ a
   tap cleared the whole step, every drum on it). A sliced loop keeps SEQ's pads (EDIT does not take it).
-- [x] STEP BY STEP: < goes one page back (1.2.10, 26 Dec); it did the page's own F1 (ADD, INSERT, NEW, the meter).
 - [x] The hub card's video (25 Dec): docs/video/overfall-minute.mp4, from an empty groove to the drop in about a minute
   (the hub asks for about 60 s), the five parts of the long video at 124 BPM, the arp before the chords, no flashes, no tape stop; tools/video/minute.
 - [x] Logo and `icon.png` (16:9)
