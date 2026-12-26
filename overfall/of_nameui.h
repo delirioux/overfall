@@ -141,8 +141,9 @@ static int name_event(const vibe_event *e)
   if (e->type != VIBE_EV_BUTTON) return 0;
   if (!e->down) return 1;
   switch (e->id) {
+  /* Mk1: DATA, KNOB 1 (KNOB 2 by rows) */
   case VB_LEFT: nm_key = (nm_key + nk - 1) % nk; if (nm_key == NM_DONE + 1) nm_key = NM_DONE; return 1;
-  case VB_RIGHT: nm_key = (nm_key + 1) % nk; if (nm_key == NM_DONE + 1) nm_key = 0; return 1;
+  case VB_RIGHT: nm_key =   /* Mk1: as above */  (nm_key + 1) % nk; if (nm_key == NM_DONE + 1) nm_key = 0; return 1;
   case VB_ENTER: case VB_DATA_PUSH: if (nm_key == NM_DONE) { nm_done(); return 1; }
     if (nm_len < NM_LEN) { nm_buf[nm_len++] = nm_char(nm_key); nm_buf[nm_len] = 0; } return 1;
   case VB_F1: if (nm_len > 0) nm_buf[--nm_len] = 0; return 1;

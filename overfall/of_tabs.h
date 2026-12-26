@@ -141,6 +141,7 @@ static int lt_event(const vibe_event *e)
 {
   int l = u_sel;
   if (!lt_page(u_page) || !lt_ok(l) || sv_open || u_pick >= 0 || ps_on) return 0;   /* (a list open over the page – SAVE, a pedal to add, PRESETS – has DATA and < >) */
+  /* Mk1: DATA turned or pushed goes tab by tab */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !u_shift) {   /* < >: the tab before, after; held: the first, the last */
     static uint64_t at; static int dir;
     lt_tab t[LT_MAX]; int n = lt_build(l, t), c = lt_cur(l, t, n);

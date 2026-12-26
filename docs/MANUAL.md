@@ -197,7 +197,7 @@ The top track is the groove itself. Its pages:
 - **FEEL:** six sliders per track – ENERGY, DENSITY, SWING, GROOVE, BRIGHT, HUMAN (F1 1-4, F2 5-6); F3 TO ALL puts this
   track's feel on every track, F4 COPY and then PASTE on another, F5 RANDOM a new feel for the band (every track
   nudged the same way, each a little its own); F6 RESET puts them all back, SHIFT + F6
-  (ENTER) only the one turned last; a pad and SFX
+  (ENTER too) only the one turned last; a pad and SFX
   have no DENSITY. DENSITY is how busy GENERATE writes: more notes, and on a bass the pickups at the end of the bar
   (the third, the fifth, a step to the next chord) and now and then a fifth or an octave inside it. A slider is only
   there where it does something: no DENSITY on a TAKE or an ANSWERS track, no BRIGHT on a drum kit, a sample or grains,
@@ -308,7 +308,7 @@ The top track is the groove itself. Its pages:
   **By hand:** the keys play the sample in semitones (middle C as it was recorded); the pads an effect each, held as
   long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
   BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. SHIFT + F2
-  (ENTER) on SAMPLE: the second pad bank (PADS 2) – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
+  (ENTER too) on SAMPLE: the second pad bank (PADS 2) – ROBOT, RADIO, OCTAVE, CHOP, FORMANT bigger, FORMANT smaller. **Hold a pad and turn
   DATA** to set that effect (heard at once, SHIFT: in bigger steps): the speed (×0.5 to ×0.53, say), how long, where
   FREEZE holds, the bars, the bits, the stutter's length, the tape stop's time, the scratch's rate, the grains' size,
   the robot's Hz, the radio's drive, the octave's interval, the pieces, how much formant. One set for every sample

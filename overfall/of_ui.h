@@ -1284,6 +1284,7 @@ static void vibe_on_event_in(const vibe_event *e)
     else toast("REC: PICK A TRACK (DATA), THEN REC");
     return;
   }
+  /* Mk1: HOME on HOME goes round to MENU (the round's last stop) */
   if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_MENU) {
     if (u_help) { u_help = 0; u_page = PG_MENU; m_sec = -1; return; }
     if (u_page == PG_MENU) u_page = PG_MAIN;
@@ -1329,6 +1330,7 @@ static void vibe_on_event_in(const vibe_event *e)
   if (u_help == 3 && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) { mixer_event(e); return; }
   if ((u_help == 2 || u_help == 1) && e->type != VIBE_EV_NOTE && e->type != VIBE_EV_PAD) return;
   /* the same on every page: the layer with < > (a lane's pages: the pages; TAPE: TAPE / STRETCH), tempo on A, swing on B */
+  /* Mk1: SHIFT + STOP undo, SHIFT + REC redo */
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) {   /* SHIFT + < UNDO, SHIFT + > REDO */
     ud_ask(e->id == VB_RIGHT);
     return;
@@ -1336,9 +1338,10 @@ static void vibe_on_event_in(const vibe_event *e)
   /* < > the same everywhere: the page before / after where there are pages (a lane's tabs, TAPE / STRETCH, LIVE 1 /
      LIVE 2, a sample layer's SOUND, NEW SONG's steps); the lane where the page is a lane's (HOME, FEEL, SPACE,
      TRACKER); elsewhere a step through the list, as DATA – never a lane changed out of sight */
+  /* Mk1: DATA (pages, tabs, lists), F5 / F6 on NEW SONG's steps, A picks the track */
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && lt_page(u_page) && lt_ok(u_sel) && !sv_open && u_pick < 0) { lt_event(e); return; }
-  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !nav_lane_page()) { if (e->down) nav_pages(e->id == VB_RIGHT ? 1 : -1); return; }
-  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {
+  if (e->type == VIBE_EV_BUTTON && (e->id == VB_LEFT || e->id == VB_RIGHT) && !nav_lane_page()) {   /* Mk1: as above */ if (e->down) nav_pages(e->id == VB_RIGHT ? 1 : -1); return; }
+  if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_LEFT || e->id == VB_RIGHT)) {   /* Mk1: A */
     int list[OF_LAYERS], n = active_list(list), at = 0;
     for (int i = 0; i < n; i++) if (list[i] == u_sel) at = i;
     at += e->id == VB_RIGHT ? 1 : -1;
@@ -1489,7 +1492,7 @@ static void vibe_on_event_in(const vibe_event *e)
       else { if (PUB.pt_mode != PT_FREE) cmd_send(C_PAT, 0, PO_FREE, 0, 0.0f); cmd_send(C_COMPOSER, 0, CM_EVOLVES, 0, 0.0f); PUB.composer = CM_EVOLVES; toast(PUB.pt_mode != PT_FREE ? "EVOLVE: THIS PART VARIES, THE CHAIN STOPS (F6, F1: THE CHAIN AGAIN)" : "EVOLVE: THE BAND KEEPS VARYING (YOUR OWN TRACKS STAY)"); }
       break;
     case VB_ENTER: case VB_DATA_PUSH:                    /* the selected layer's page; SHIFT: ENTER learns, DATA cues */
-      if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN */
+      if (u_shift && e->id == VB_ENTER) { ml_arm(); break; }   /* SHIFT + ENTER: MIDI LEARN (Mk1: MENU › MIDI LEARN) */
       if (u_shift) { cue_toggle(); break; }              /* SHIFT + DATA push: CUE */
       if (u_song) { ss_tab = SS_TEMPO; u_page = PG_SONGSET; }   /* the SONG lane's tabs */
       else if (PUB.role[u_sel]) { u_page = PG_LAYER; u_push_home = e->id == VB_DATA_PUSH; }

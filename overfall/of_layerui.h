@@ -1191,6 +1191,7 @@ static int arp_event(const vibe_event *e)
     if (ul_for == l && !UL.gt_on) par_set(&gon, l, 1.0f);
     toast(GT_PAT_NAME[pi]); arp_row = 1; return 1; }
   case VB_DATA_PUSH: if (u_shift) { cue_toggle(); return 1; } return 0;   /* (a push pages; ENTER: on / off – 27 Nov) */
+  /* Mk1: F1 ARP, F2 GATE */
   case VB_ENTER: if (noarp) par_set(&gon, l, ul_for == l && UL.gt_on ? 0.0f : 1.0f); else par_set(arp_row ? &gon : &aon, l, ul_for == l && (arp_row ? UL.gt_on : UL.arp_on) ? 0.0f : 1.0f); return 1;
   case VB_F6: u_page = PG_LAYER; return 1;
   default: return 0;

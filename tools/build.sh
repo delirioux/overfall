@@ -44,5 +44,6 @@ cp "$SDK/build/overfall.wasm" build/
 [ -f "$SDK/build/overfall.zip" ] && cp "$SDK/build/overfall.zip" build/
 rm -rf "$SDK/overfall"
 
+python3 tools/mk1check.py || exit 1            # nothing may need a key the Mk1 does not have (◀ ▶ MENU ENTER)
 [ "$1" = "--no-check" ] && exit 0
 node "$SDK/tools/vibe-check.mjs" build/overfall.wasm --manifest overfall/firmware.json

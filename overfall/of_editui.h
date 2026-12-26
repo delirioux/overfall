@@ -131,10 +131,10 @@ static int edit_event(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON) return 0;
   if (e->id == VB_SHIFT || e->id == VB_PLAY || e->id == VB_STOP || e->id == VB_REC || e->id == VB_HOME || e->id == VB_MENU) return 0;
-  if ((e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) return 0;   /* (SHIFT + < >: UNDO / REDO, as everywhere) */
+  if ((e->id == VB_LEFT || e->id == VB_RIGHT) && u_shift) return 0;   /* Mk1: SHIFT + STOP / REC */   /* (SHIFT + < >: UNDO / REDO, as everywhere) */
   if (!e->down) return 1;
   switch (e->id) {
-  case VB_LEFT: case VB_RIGHT: {
+  case VB_LEFT: case VB_RIGHT: {                         /* Mk1: DATA, KNOB 1 */
     int pp = sq_pp(l), d = e->id == VB_RIGHT ? 1 : -1;      /* (a finer grid: half bars first) */
     if (pp > 1) { int h = sq_half + d; if (h >= 0 && h < pp) { sq_half = h; return 1; } }
     sq_bar = (sq_bar + d + bars) % bars; sq_half = d < 0 && pp > 1 ? pp - 1 : 0; return 1; }
