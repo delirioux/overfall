@@ -159,7 +159,7 @@ where they were). **Then:** fixes, **v0.9.0**.
 - [ ] NEW YEAR's countdown: the band plays, LIVE, BUILD – 10 to 1 on the beats, fireworks on the 1; BUILD again halfway: it goes, no fireworks; on HOME and the stage too
 - [ ] The tune and THE DEMO: AT POWER-ON on THE DEMO – no tune; on THE START PAGE – the tune plays, start THE DEMO: it fades during the four clicks; BUILD in THE DEMO: no countdown [19 Dec, emulator: AT POWER-ON on THE DEMO and THE OVERFALL SONG: the same sound with and without HOLIDAY; the fade still to hear]
 - [x] Navigation: on every page DATA (turn and push), RETURN, HOME and the F keys do what the screen says; no key does nothing, none jumps away [19 Dec: the control check, 42 pages: no broken key]
-- [x] RETURN (19 Dec): K1 SOUND, K6 SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
+- [x] RETURN (19 Dec): SOUND, SEQ, DATA two pages on: RETURN goes back a page at a time to SEQ, then SOUND, then the tracks; CHORDS' and LIVE's BACK (F6) as RETURN; after HOME it has nothing to go back to; lists (INSTRUMENT, PRESETS, SAVE) still close first
 - [x] TRUGSCHLUSS (19 Dec): COMPOSE A GROOVE a few times, in any style: before the last chorus three songs in four go V vi IV V in the last four bars, and the chorus opens on home
 - [ ] Start page (19 Dec): PLAY THE DEMO, THE OVERFALL SONG, THE HOLIDAY TUNE below the line; MENU > SYSTEM > AT POWER-ON has all three: each plays at power-on, the tune never under the other two
 - [ ] The heaviest session you can make, in the browser: no crackle; if it crackles, which tracks and pedals were on
@@ -272,7 +272,7 @@ From here only fixes, no new things.
 
 ## Drums on SEQ (1.2.10, 26 Dec)
 
-- [ ] A drums track, K6 SEQ: a pad tap says "DRUMS: STEP BY STEP IN EDIT (F2 ON HOME)", the steps stay; only knob 1 shown
+- [ ] A drums track, SEQ: a pad tap says "DRUMS: STEP BY STEP IN EDIT (F2 ON HOME)", the steps stay; only knob 1 shown
 - [ ] REC, UNDO, CLEAR and the GENERATE and PLAYS tabs still work on that drums track
 - [ ] A bass track's SEQ and a sliced loop's SEQ: pads still set and clear steps
 

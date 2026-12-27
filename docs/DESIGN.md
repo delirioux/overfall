@@ -49,7 +49,7 @@ it.
   chords) or **BOTH**.
 - **Audio track:** a take kept as audio and played as a track, following the tempo. Change its sound: pitch and speed,
   chop and reverse, filter, tape (wow, flutter, saturation), and its own pedalboard, the same pedals as LIVE. STRETCH
-  (K2) makes it longer or shorter with its pitch kept, the way the 90s samplers did it: in slices.
+  makes it longer or shorter with its pitch kept, the way the 90s samplers did it: in slices.
 - **Input tracks (INPUT 1, INPUT 2 – ADD › INPUT; once LIVE):** the audio input as a track in the mixer, like any track – a synth, guitar, drum machine,
   phone or voice, processed and mixed. IN 1 and IN 2 as two mono channels or one stereo channel, the player's choice.
   Effects as a **pedalboard**: pedals in signal order, switched and reordered by hand – filter, overdrive, fuzz, chorus,
@@ -134,7 +134,7 @@ The sample browser and the sample editor:
 
 ![Sample browser](mockups/sample-browser.png) ![Sample editor](mockups/sample-editor.png)
 
-A track's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ on K1–K6), their content per
+A track's own pages: the same six for every engine (SOUND · ENV · LFO · ARP · FX · SEQ, each on its key), their content per
 engine. SOUND is a full synth panel, one page of four settings at a time, drawn big: DATA turns the pages, encoders 1–4 turn the settings. FX is a pedalboard, the
 same pedals as LIVE. SEQ shows the part as a piano roll with the pads as the bar's 16 steps; hand edits are kept when the
 part evolves.
@@ -153,7 +153,7 @@ sections on the pads.
 
 ![FEEL](mockups/feel.png) ![SCENE](mockups/scene.png)
 
-PLAY KEYS (SDK 28, Overfall's own): SHIFT + K1-K6 play the first six steps of the groove's key and scale on the track picked; SHIFT + RETURN locks them.
+PLAY KEYS (SDK 28, Overfall's own): SHIFT + SOUND … SEQ play the first six steps of the groove's key and scale on the track picked; SHIFT + RETURN locks them.
 
 The former pad modes (gone 26 Nov), with the DROP / FILL map (now the LIVE page's DRUMS and BAND banks):
 
@@ -231,12 +231,12 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   CC out per track, thru, notes in by channel, CV + gate) and PEDAL (footswitch and expression set per track; the pedal
   works on the selected track, AUTO by role). The pedal's sustain and expression go out with the track's notes.
 - **Headphones:** MENU › HEADPHONES = PRIVATE CUE puts previews, the click and cued tracks in the headphones only.
-- **SOUND (K1)** opens the SAMPLE page on an audio track (TAPE went, 29 Nov: the pad effects, PEDALS and the SAMPLE page
+- **SOUND** opens the SAMPLE page on an audio track (TAPE went, 29 Nov: the pad effects, PEDALS and the SAMPLE page
   had it all; a loop keeps its pitch at any tempo) and TRACKER on a sample track, and the engine's panel on every other.
 - **The track's page** (15 Nov): DATA push opens it – the track alone as a scope and a spectrum, INSTR · VOL · TRANSPOSE
   · VARIATION (17 Nov: the instrument first, then how loud – on the main page too: INSTR · LEVEL · PUMP · ENERGY). Cue left DATA push for SHIFT + DATA push, with its own switch (MENU › CUE) beside PRIVATE CUE. The place
   of a track is SPACE's alone: main knob 2 became INSTR; PUMP and ENERGY stay on main (and FEEL).
-- **ARP and GATE share K4**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
+- **ARP and GATE share the ARP key**: the arp plays the part's chords and held keys on a grid in time; the trance gate opens and
   closes any track (the audio and the input too). TAPE's CHOP is something else: it rearranges the take.
 - **HOME** (15 Nov) from any page goes back to the tracks; there it shows every track's scope, again the mixer, again closes – the overview of the controls is gone
   (the cheat sheet has them). The VIBE's Protocol 3.2 asks HOME tapped to show the controls (a SHOULD); vibe-check
@@ -285,7 +285,7 @@ sound. (Sessions keep the sound itself as well, not only its number.)
   sound: nothing while the track rests in this section, nothing the section thins. TEXTURE is called SFX.
 - **One row of tabs per track** (17 Nov): everything about a synth or kit track – TRACK, the sound's pages, LFO 1 / 2,
   ARP, GATE, a tab per FX pedal, SEQ, WRITE, PLAYS – is a tab of four knobs; DATA turns the tabs, a push holds the tab
-  you are on (knobs 1-4 change it, DATA its own list where it has one, a push lets go), RETURN goes home, K1-K6 still
+  you are on (knobs 1-4 change it, DATA its own list where it has one, a push lets go), RETURN goes home, SOUND … SEQ still
   jump. A take, a sample track and the input keep TAPE, TRACKER and LIVE.
 - **The GROOVE track** (17 Nov): the song's own track on top of the tracks (not a track: no slot, nothing saved) – tempo,
   key, the form and the chord at a glance; knobs TEMPO · SWING · MOOD · COMPOSER; tabs TEMPO · CHORDS · FORM · PATTERNS ·
