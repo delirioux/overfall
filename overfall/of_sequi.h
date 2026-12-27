@@ -377,7 +377,7 @@ static void draw_seq(void)
     return;
   }
   int dr = sq_edonly(l);                                 /* (drums: the steps are set in EDIT – 26 Dec) */
-  const char *K[4] = { dr ? "STEP (A)" : "STEP (A) · PUSH: SET", dr ? 0 : "NOTE (B)", dr ? 0 : "LENGTH", dr ? 0 : "VELOCITY" };
+  const char *K[4] = { dr ? "STEP (A)" : "STEP (A) · DATA PUSH: SET", dr ? 0 : "NOTE (B)", dr ? 0 : "LENGTH", dr ? 0 : "VELOCITY" };
   const char *Vv[4] = { kv[0], kv[1], kv[2], kv[3] };
   knobs4(K, Vv, 0xF);
   int rec = PUB.rec_state && PUB.rec_layer == l;
