@@ -155,8 +155,8 @@ static void draw_clkin(void)
   vg_text("LEADS", 370, 242, VG_SMALL, DIM, VG_LEFT);
   static const char *const LD[3] = { "OVERFALL", "MIDI / DAW", "CLK IN" };
   kv_text(LD[PUB.lead % 3], 370, PUB.lead == 2 ? TEAL : FOAM);
-  of_text_sdk("RISING EDGE, ABOUT +5 V - A KORG SENDER ON 'FALL': SET IT TO 'RISE'", 240, 285, VG_SMALL, FAINT, VG_CENTER);
-  of_text_sdk("DIN SYNC'S START / STOP LINE IS NOT READ: THE PULSES START AND STOP", 240, 301, VG_SMALL, FAINT, VG_CENTER);
+  of_text_fit("RISING EDGE, ABOUT +5 V (A KORG ON 'FALL': SET 'RISE') - DIN SYNC'S START / STOP IS NOT READ", 240, 222, VG_SMALL, FAINT, VG_CENTER, 470);
+  { static const char *const F[6] = { "CHANGE", 0, 0, 0, 0, "BACK" }; fkeys(F, 0); }   /* (27 Dec: F1 as a push, F6 as RETURN) */
 }
 
 #endif

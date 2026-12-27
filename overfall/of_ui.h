@@ -769,7 +769,6 @@ static void sec_open(int h);
 static int wiz_event(const vibe_event *e);
 
 /* an ANSWER lane in the band: the pads stay PLAY (it listens to what you play) */
-static int u_answers(void) { for (int l = 0; l < OF_LAYERS; l++) if (PUB.role[l] && PUB.comp[l] == LC_ANSWER) return 1; return 0; }
 
 /* CHORD LIGHTS (19 Dec): in an empty groove, a CHORDS or PAD track lights the pads that make one of the key's chords – any of
  * them plays it – and shows it on a small piano; knob 4 walks them: the seven triads, then the seven sevenths. Nothing is written */
@@ -1104,7 +1103,7 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   vibe_event fk;                                         /* (27 Dec: the settings lists' F keys – F1 a push, F6 BACK as RETURN) */
   if (e->type == VIBE_EV_BUTTON && !u_shift && (e->id == VB_F1 || e->id == VB_F6) && !u_help
-      && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || ((u_page == PG_MENU || u_page == PG_CREDITS || (u_page == PG_SAMPLES && sb_songs)) && e->id == VB_F6))) {
+      && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || u_page == PG_CLKIN || ((u_page == PG_MENU || u_page == PG_CREDITS || (u_page == PG_SAMPLES && sb_songs)) && e->id == VB_F6))) {
     fk = *e; fk.id = e->id == VB_F1 ? VB_DATA_PUSH : VB_RETURN; e = &fk; }
   if ((u_page == PG_WIZ || u_page == PG_START || u_page == PG_NAME) && !u_help   /* (27 Dec: while a new groove is prepared – STEP BY
       STEP, the start page, its NAME – A, B and the pads leave the playing groove alone: B changed its sound, SHIFT + A / B

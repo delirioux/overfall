@@ -302,12 +302,12 @@ static int live_event(const vibe_event *e)
     return 1;
   case VB_F5: {                                         /* MOVE right; SHIFT: left */
     int to = u_pedal_sel + (u_shift ? -1 : 1);
-    if (to < 0 || to >= UBN) return 1;
+    if (to < 0 || to >= UBN) { toast(!UBN ? "NO PEDAL YET: F1 ADDS ONE" : u_shift ? "THE FIRST ALREADY" : "THE LAST ALREADY (SHIFT: MOVE LEFT)"); return 1; }   /* (27 Dec: it said nothing) */
     of_pedal t = UB[to]; UB[to] = UB[u_pedal_sel]; UB[u_pedal_sel] = t;
     u_pedal_sel = to; board_send();
     return 1; }
   case VB_F6:                                           /* the selected pedal on or off (a push pages – 27 Nov) */
-    if (!UBN) return 1;
+    if (!UBN) { toast("NO PEDAL YET: F1 ADDS ONE"); return 1; }
     UB[u_pedal_sel].on = !UB[u_pedal_sel].on;
     ub_param(u_pedal_sel, 10, UB[u_pedal_sel].on ? 1.0f : 0.0f);
     return 1;

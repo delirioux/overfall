@@ -235,6 +235,12 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## The full check (27 Dec)
+
+- [ ] CLK IN: F1 CHANGE, F6 BACK (to the MENU); its note on one line above the meters
+- [ ] STEP BY STEP on STYLE: F5 BACK leaves (to the start page or the MENU, where it came from)
+- [ ] An empty pattern, F2 CLEAR: says so; an empty chain, F6: says so; a track's FX board with no pedal, F3 MOVE / F4 BYPASS: says F1 adds one
+
 ## A new groove leaves the playing one alone (27 Dec)
 
 - [ ] A groove playing, the start page › STEP BY STEP: on every step A, B, SHIFT + A / B and the pads change nothing in the groove playing; RETURN out: it is as it was

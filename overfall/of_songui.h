@@ -204,7 +204,7 @@ static int song_event(const vibe_event *e)
     else { u_pt_arm = vibe_frames() + (uint64_t)(SR * 8.0f); toast("SAVE: TAP A PAD - F1 AGAIN: THE NEXT FREE ONE"); }
     return 1;
   case VB_F2: {                                          /* CLEAR the pattern knob 1 points at: twice */
-    int p = u_psel; if (!pt_used(p)) return 1;
+    int p = u_psel; if (!pt_used(p)) { toast("AN EMPTY PATTERN: NOTHING TO CLEAR"); return 1; }   /* (27 Dec: it said nothing) */
     if (armed_k == p && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { cmd_send(C_PAT, 0, PO_CLEAR, (uint8_t)p, 0.0f); armed_k = -1; pt_say("PATTERN ", p, " CLEARED"); }
     else { armed = vibe_frames(); armed_k = p; pt_say("F2 AGAIN: CLEAR PATTERN ", p, ""); }
     return 1; }
@@ -231,7 +231,7 @@ static int song_event(const vibe_event *e)
   case VB_F2: if (n) { cmd_send(C_PAT, 0, PO_DELETE, (uint8_t)u_slot, 0.0f); if (u_slot > 0 && u_slot >= n - 1) u_slot--; } return 1;
   case VB_F3: { int lp; { VIBE_ACQUIRE(); lp = SG.loop; } cmd_send(C_PAT, 0, PO_LOOP, 0, lp ? 0.0f : 1.0f); toast(lp ? "ONCE: THE BAND STOPS AT THE END" : "LOOP: THE CHAIN GOES ROUND"); return 1; }
   case VB_F6:                                            /* CLEAR the song: twice */
-    if (!n) return 1;
+    if (!n) { toast("THE CHAIN IS EMPTY"); return 1; }
     if (armed_k == 100 && vibe_frames() - armed < (uint64_t)(SR * 2.0f)) { for (int i = 0; i < n; i++) cmd_send(C_PAT, 0, PO_DELETE, 0, 0.0f); u_slot = 0; armed_k = -1; toast("THE CHAIN CLEARED (THE PATTERNS STAY)"); }
     else { armed = vibe_frames(); armed_k = 100; toast("F6 AGAIN: CLEAR THE CHAIN"); }
     return 1;
