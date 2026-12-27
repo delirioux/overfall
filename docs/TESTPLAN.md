@@ -235,6 +235,11 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## Two new styles (27 Dec)
+
+- [ ] SOFT GLASS (GENERATE, STEP BY STEP): no drums, no percussion; calm piano chords, soft pads, glass overtones
+- [ ] SLOW HAND ROCK: a slow rock ballad – soft kit, guitars, organ, a lead guitar
+
 ## From the FM-1 firmwares (27 Dec)
 
 - [ ] LIVE, band playing: F1 INTER (one track two bars, the band back over two), F2 DRAMA (the pads alone, in again a tone up: the KEY one tone higher), F3 END (down to the bass, then the band stops at the top); each key lit while its move runs, pressed again: off

@@ -84,7 +84,9 @@ everything stays on the knobs and keys too:
   groove from here: the chain stops). SHIFT + F4 (HOW) opens the track's GENERATE page: how busy, how high, which beat or bass line.
 - **EVOLVE (F5):** the band keeps varying as it plays, a little every few bars. In a chain it stops the chain and
   varies the part you are in; PATTERNS (F6), F1 plays the chain again.
-- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal, trap, melodic EDM, EPIC SCORE and SCI-FI. A style
+- **Styles:** over twenty, from house, trance and drum & bass to jazz, bossa nova, big band, nu-metal, trap, melodic EDM, EPIC SCORE, SCI-FI, SOFT GLASS (very calm: no drums or percussion, slow soft chords on a piano, pads
+  and strings, glass overtones from a celesta, a glass pad and glass dust) and SLOW HAND ROCK (a warm 70s rock ballad: guitars
+  picking and strumming, an organ under them, a soft kit, a singing lead guitar). A style
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
