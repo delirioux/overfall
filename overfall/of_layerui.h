@@ -1413,7 +1413,7 @@ static void lane_db(int li, char *a);   /* (of_ui.h) */
 static void draw_mixer(void)
 {
   vg_rect(0, 0, 480, 320, BG);
-  { static const char *const H[5] = { "MIXER:", "K1 MUTE", "K2 SOLO", "DATA: TRACK", "KNOBS: LEVELS" };   /* spread over the top (the knobs: below) */
+  { static const char *const H[5] = { "MIXER:", "SOUND: MUTE", "ENV: SOLO", "DATA: TRACK", "KNOBS: BELOW" };   /* spread over the top (the knobs: below) */
     int w[5], sum = 0; for (int i = 0; i < 5; i++) { w[i] = vg_text_width(H[i], VG_BOLD); sum += w[i]; }
     int gap = (464 - sum) / 4, x = 8;                   /* even gaps, edge to edge */
     for (int i = 0; i < 5; i++) { vg_text(H[i], x, 3, VG_BOLD, i ? DIM : TEAL, VG_LEFT); x += w[i] + gap; } }
