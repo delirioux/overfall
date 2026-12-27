@@ -912,7 +912,7 @@ static void draw_songfiles(void)
     if (sf_slot(i)) { char inf[32]; sf_slot_info(-2 - i, inf); vg_text(inf, 462, y + 8, VG_SMALL, sel ? TEXT2 : DIM, VG_RIGHT); }   /* its key and tempo */
   }
   if (n == 2 + sf_nslots(r, n) && !sb_want && n < 7) vg_text("NO GROOVE FILES HERE", 240, 56 + n * 32 + 12, VG_SMALL, DIM, VG_CENTER);
-  static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "" }, *const G[6] = { "LOAD", "", "", "", "", "" };
+  static const char *const F[6] = { "LOAD", "DELETE", "", "", "", "BACK" }, *const G[6] = { "LOAD", "", "", "", "", "BACK" };   /* (F6 BACK as RETURN, 27 Dec) */
   fkeys(n && sf_slot(r[sf_sel % n]) ? F : G, 0);
 }
 
