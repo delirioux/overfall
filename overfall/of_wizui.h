@@ -61,7 +61,19 @@ static void wz_roll(void)
 }
 
 /* the list's row -> the style: the styles in order, SURPRISE ME last (it keeps its number, 15, in sessions) */
-static int wz_disp(int i) { return i < ST_SURPRISE ? i : i < ST_COUNT - 1 ? i + 1 : ST_SURPRISE; }
+/* the STYLE list's order (27 Dec): by kind – the styles keep their numbers (sessions, templates), only the list
+   shows them grouped; SURPRISE ME last */
+static const uint8_t WZ_ORDER[ST_COUNT] = {
+  ST_HOUSE, ST_TECHHOUSE, ST_DEEP, ST_DISCO, ST_EURO, ST_TRANCE, ST_MELODIC, ST_AMBIENT, ST_OLDSKOOL, ST_DNB, ST_TRAP,   /* DANCE */
+  ST_80S, ST_SYNTHWAVE, ST_COSMIC, ST_LOFI, ST_DOWNTEMPO,                                                         /* SYNTH & POP */
+  ST_SLOWHAND, ST_NUMETAL, ST_NUBALLAD,                                                                          /* ROCK */
+  ST_JAZZ, ST_LOUNGE, ST_BIGBAND, ST_LATIN, ST_BOSSA,                                                            /* JAZZ & LATIN */
+  ST_CHAMBER, ST_FANFARE, ST_SCORE, ST_SCIFI, ST_CALM, ST_GLASS,                                                 /* CINEMATIC & CALM */
+  ST_SURPRISE };
+static const uint8_t WZ_GSTART[5] = { 0, 11, 16, 19, 24 };   /* where each kind starts in WZ_ORDER */
+static const char *const WZ_GNAME[5] = { "DANCE", "SYNTH & POP", "ROCK", "JAZZ & LATIN", "CINEMATIC & CALM" };
+static int wz_group(int i) { int g = 0; while (g < 4 && i >= WZ_GSTART[g + 1]) g++; return g; }
+static int wz_disp(int i) { return i >= 0 && i < ST_COUNT ? WZ_ORDER[i] : ST_SURPRISE; }
 /* the draft from a style (ST_SURPRISE – everything rolled) */
 static void wz_from_style(int st)
 {
@@ -351,9 +363,12 @@ static void draw_wiz(void)
       char w[40];
       if (i < ST_COUNT && st_real(wz_disp(i))) {
         const of_sty *sy = &STY[wz_disp(i)];
-        int k = 0; vg_itoa((int)sy->bpm, w); k = (int)strlen(w);
+        int k = 0; for (const char *g = WZ_GNAME[wz_group(i)]; *g; g++) w[k++] = *g;   /* its kind, then its tempo */
+        w[k++] = ' '; w[k++] = '-'; w[k++] = ' ';
+        vg_itoa((int)sy->bpm, w + k); k = (int)strlen(w);
         const char *q = " BPM"; while (*q) w[k++] = *q++;   /* (no FORM: every groove is a loop now) */
         w[k] = 0; what = w;
+        if (r > 0 && i < ST_COUNT - 1 && wz_group(i) != wz_group(i - 1)) vg_rect(16, y - 1, 448, 1, TEAL_D);   /* (a new kind: a line) */
       } else if (i == ST_COUNT - 1) what = "EVERYTHING ROLLED";
       vg_text(what, 464, y + 5, VG_SMALL, DIM, VG_RIGHT);
     }

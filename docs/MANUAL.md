@@ -52,7 +52,8 @@ everything stays on the knobs and keys too:
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
   CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). The groove playing stays as it is
-  until DONE builds the new one: A, B and the pads do nothing there (nor on the start page or NAME). In it F6 or a push goes on, F5 back (on STYLE, the first: out); on the song's sections
+  until DONE builds the new one: A, B and the pads do nothing there (nor on the start page or NAME). Its STYLE list is grouped by kind (DANCE, SYNTH & POP, ROCK,
+  JAZZ & LATIN, CINEMATIC & CALM; SURPRISE ME last). In it F6 or a push goes on, F5 back (on STYLE, the first: out); on the song's sections
   F1 INSERT puts a copy after the picked one and F2 DELETE takes it out, on its tracks F1 ADD and F2 REMOVE. A new
   groove is named last, on a keyboard on the screen.
   Below them, to listen to: THE DEMO, THE OVERFALL SONG and the holiday's tune.
