@@ -235,6 +235,10 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## The controls screen (27 Dec)
+
+- [ ] HOME on the tracks: HOME 4X SETTINGS (MENU) top left, the rows in the order of the work, every text fits its box
+
 ## Drums on SEQ (1.2.10, 26 Dec)
 
 - [ ] A drums track, K6 SEQ: a pad tap says "DRUMS: STEP BY STEP IN EDIT (F2 ON HOME)", the steps stay; only knob 1 shown

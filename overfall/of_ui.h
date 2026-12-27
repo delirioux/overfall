@@ -2107,18 +2107,18 @@ static void draw_frame(void)
   vg_clear(BG);
   ul_sync();
   if (u_help == 1) {                                     /* HOME on the lanes: what the controls do (SDK house rule 5) – the main ones; RETURN or HOME on */
-    static const char *const ROWS[] = {
-      "KEYS", "PLAY THE TRACK",      "PADS", "PLAY / MUTE",
-      "DATA", "PICK A TRACK",        "DATA PUSH", "ITS PAGES",
-      "SHIFT + STOP", "UNDO (+ REC: REDO)", "KNOBS 1-4", "VOL PLACE REV DLY",
-      "A / B", "TRACK / SOUND",     "F1", "ADD A TRACK",
-      "F2", "SAVE / EDIT",              "F3", "LIVE",
-      "F4", "GENERATE",             "F5", "EVOLVE",
-      "F6", "CHAIN",                "K1-K6", "SOUND ... SEQ",
-      "REC", "INTO THE TRACK",       "PLAY / STOP", "THE BAND",
-      "RETURN", "BACK (HELD: HOME)", "SHIFT + PLAY", "LOOP",
-      "HOME", "SCOPES, MIX, MENU", "HOME 4X", "START PAGE, MORE",   /* (both fit the column – 15 Dec) */
-      "SHIFT + A / B", "TEMPO / SWING", "SHIFT + F4", "HOW IT GENERATES" };
+    static const char *const ROWS[] = {                  /* (27 Dec: in the order of the work – the left column first, the settings
+                                                            at the top for a first start; then getting round, making, playing) */
+      "HOME 4X", "SETTINGS (MENU)",      "DATA", "PICK A TRACK",
+      "DATA PUSH", "ITS PAGES",          "A / B", "TRACK / SOUND",
+      "K1-K6", "SOUND ... SEQ",          "KNOBS 1-4", "VOL PLACE REV DLY",
+      "KEYS", "PLAY THE TRACK",          "PADS", "PLAY / MUTE",
+      "RETURN", "BACK (HELD: HOME)",     "SHIFT + STOP", "UNDO (+ REC: REDO)",
+      "F4", "GENERATE",                  "SHIFT + F4", "HOW IT GENERATES",
+      "F1", "ADD A TRACK",               "REC", "INTO THE TRACK",
+      "F2", "SAVE / EDIT",               "F6", "CHAIN",
+      "PLAY / STOP", "THE BAND",         "SHIFT + PLAY", "LOOP",
+      "F3 / F5", "LIVE / EVOLVE",        "SHIFT + A / B", "TEMPO / SWING" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
     return;
   }
