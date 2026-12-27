@@ -202,7 +202,9 @@ static int wiz_event(const vibe_event *e)
   }
   int push = e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH);
   if (e->type == VIBE_EV_BUTTON && e->down) {
-    if (e->id == VB_F1) { if (wz_step > 0) wz_step--; if (wz_step == WZ_FORM) wz_step--; wz_armed = 0; return 1; }   /* (FORM: gone – a groove is a loop) */
+    if (e->id == VB_F1) {                               /* BACK (F5); on STYLE, the first: out, as RETURN (27 Dec – it did nothing) */
+      if (wz_step == 0) { if (u_from_start) { u_from_start = 0; u_page = PG_START; } else u_page = PG_MENU; return 1; }
+      wz_step--; if (wz_step == WZ_FORM) wz_step--; wz_armed = 0; return 1; }   /* (FORM: gone – a groove is a loop) */
     if (e->id == VB_F6 || (push && wz_step != WZ_DONE)) {
       if (wz_step == WZ_DONE) goto build;
       wz_step++; if (wz_step == WZ_FORM) wz_step++; wz_armed = 0; return 1;

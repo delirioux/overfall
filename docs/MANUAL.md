@@ -12,7 +12,7 @@ named on the screen. Holding DATA pushed 0.6 s: FOCUS, DATA walks every control 
 F1 to F6 do what is written above them. RETURN goes back to the page you came from, and from the first one to the tracks
 (pages turned with DATA too, one at a time); HOME, or RETURN held, goes to the tracks at once. There every track shows its bar: the notes at their height (a
 melody moves, a chord is a short bar, drums in three rows: hats, snare, kick), the picked track bigger. On the settings lists (the
-MENU, MIDI, HAND PLAY, REC) and LOAD A GROOVE F6 BACK is RETURN and F1 is the push (CHANGE, OPEN, DO IT).
+MENU, MIDI, CLK IN, HAND PLAY, REC) and LOAD A GROOVE F6 BACK is RETURN and F1 is the push (CHANGE, OPEN, DO IT).
 
 ## Ways to use it
 
@@ -51,7 +51,7 @@ everything stays on the knobs and keys too:
   groove in one go (its settings are on the page), COMPOSE one part by part, STEP BY STEP (a style, a key, a tempo and
   a time signature, then a whole song from intro to outro; each setting has the name it keeps after – TIME SIG, BARS,
   CHORDS, LOCK, NEW as on TEMPO & STYLE, KEY and CHORDS). The groove playing stays as it is
-  until DONE builds the new one: A, B and the pads do nothing there (nor on the start page or NAME). In it F6 or a push goes on, F5 back; on the song's sections
+  until DONE builds the new one: A, B and the pads do nothing there (nor on the start page or NAME). In it F6 or a push goes on, F5 back (on STYLE, the first: out); on the song's sections
   F1 INSERT puts a copy after the picked one and F2 DELETE takes it out, on its tracks F1 ADD and F2 REMOVE. A new
   groove is named last, on a keyboard on the screen.
   Below them, to listen to: THE DEMO, THE OVERFALL SONG and the holiday's tune.

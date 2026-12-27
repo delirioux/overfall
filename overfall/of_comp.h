@@ -722,7 +722,7 @@ static void gen_drums_style(of_layer *ly, int bar, uint32_t *r, int ds)
 /* AMBIENT (the style): a chord held as long as it lasts, the parts slow – no pulse anywhere */
 static int amb(void) { return S.style == ST_CALM; }
 /* (18 Dec) a step holds 255 quarter steps at most: a chord that stays longer is struck again every so many bars (W steps each; four of 4/4) */
-static int chord_max(int W) { int m = 64 / W; return m < 1 ? 1 : m; }
+static int chord_max(int W) { int m = W > 0 ? 64 / W : 64; return m < 1 ? 1 : m; }   /* (W 0: never, but no division by it) */
 static int chord_in(int bar) { int p = 0; while (bar - p > 0 && S.h.prog[bar - p - 1] == S.h.prog[bar]) p++; return p; }   /* bars into it */
 static int chord_start(int bar, int W) { return chord_in(bar) % chord_max(W) == 0; }
 static int chord_run(int bar, int W)
