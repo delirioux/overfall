@@ -34,7 +34,14 @@ static int perf_event(const vibe_event *e)
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_K5 || e->id == VB_K6)) return 1;
   if (e->type != VIBE_EV_BUTTON || !e->down) return 0;
   switch (e->id) {
-  case VB_F1: case VB_F2: case VB_F3: return 1;           /* (25 Nov: one map, no banks) */
+  case VB_F1: case VB_F2: case VB_F3: {                  /* (27 Dec) the song moves: INTER, DRAMA, END – from the next bar */
+    static const uint8_t MV[3] = { DF_INTER, DF_DRAMA, DF_END };
+    static const char *const SAY[3] = { "INTER: ONE TRACK FOR TWO BARS, THEN THE BAND BACK", "DRAMA: THE PADS ALONE, THEN IN AGAIN A TONE UP", "END: DOWN TO THE BASS, THEN THE BAND STOPS" };
+    int k = e->id - VB_F1;
+    if (!u_playing && !PUB.playing) { toast("PLAY FIRST: A SONG MOVE STARTS ON THE NEXT BAR"); return 1; }
+    cmd_send(C_DF, 0, MV[k], 1, 0.0f);
+    toast(PUB.mv_now == MV[k] ? "OFF AGAIN" : SAY[k]);
+    return 1; }
   case VB_F6: go_home(); return 1;
   case VB_F4: case VB_F5: case VB_DATA_PUSH: return 1;
   default: return 0;
@@ -61,8 +68,8 @@ static void draw_perf(void)
   { const char *q = LV_FADE_NAME[lv_fade % 5]; int n = 0; while (*q) kv[n++] = *q++; kv[n] = 0; }
   const char *K[4] = { "FADE", 0, 0, 0 }, *Vv[4] = { kv, 0, 0, 0 };
   knobs4(K, Vv, 0);
-  static const char *const F[6] = { 0, 0, 0, 0, 0, "BACK" };
-  fkeys(F, 0);
+  static const char *const F[6] = { "INTER", "DRAMA", "END", 0, 0, "BACK" };   /* (27 Dec: the song moves, lit while one runs) */
+  fkeys(F, PUB.mv_now == DF_INTER ? 1 : PUB.mv_now == DF_DRAMA ? 2 : PUB.mv_now == DF_END ? 4 : 0);
 }
 
 #endif

@@ -22,7 +22,8 @@ There are no modes to switch between: these mix freely, even within one groove.
    the pads, SEQ, or REC from the keys and MIDI.
 2. **You perform.** The LIVE map (fills, drops, moves, stutter), the pads on GROOVE (mute, solo) and PATTERNS to mix the band live, CHAIN
    and NEXT to shape the song as it plays, XFADE into the next groove.
-3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts. EVOLVE (F5) keeps them
+3. **The band writes.** GENERATE, STEP BY STEP or COMPOSE, and the composer writes the parts (a GENERATEd groove nudges
+   its FM sounds a little – the modulators' levels and decays, the feedback – so no two sound quite the same). EVOLVE (F5) keeps them
    varying; HOLDS keeps the band as you hear it until you GENERATE again. A composed LEAD moves on in 4-bar phrases
    from PLAY, over a CHAIN's patterns too: every fourth phrase as written, in the others its second bar a step or two
    away and its third an answer upside down, a little later (only what plays: the part stays as saved; not on HOLDS).
@@ -87,7 +88,8 @@ everything stays on the knobs and keys too:
   decides the instruments, how the drums and the bass play, the tempo, the swing and how colourful the chords are.
   The classics where they belong: OLDSKOOL a HOOVER lead, RAVE STAB chords and an ACID LINE bass; TRANCE a SUPERSAW
   LEAD over a TRANCE ANTHEM pad; DRUM & BASS a REESE; SYNTHWAVE a JUNO PAD and a MIAMI LEAD; 80S POP DX ELECTRIC
-  keys; COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE dark and low (an octave down to start with) – a DARK KEYS ORGAN holding wide chords over a DARK PAD SOFT and SILK STRINGS, REEL STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI slow and mysterious, a neon city in the rain, no drums – CS BRASS swelling on dark minor chords, a SOFT LEAD singing slowly on top with glides and vibrato, a DARK PAD GLASS, a COLD DRONE GLASS, RAIN all around, a SYNTHWAVE ARP far off in eighths with long echoes, at 60. Neither ever takes a choir or voices – soft, wide instruments only (GENERATE and the INSTRUMENT list's STYLE filter too). WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
+  keys (80S POP and SYNTHWAVE give the drums a GATED ROOM: their reverb a dense room the hits open and a gate cuts off
+  after a quarter second, the 80s drum sound); COSMIC SYNTH a MOOG ROUND bass; TRAP an 808 BASS that plays on the kick and slides, under hats that roll; MELODIC EDM a PAN FLUTE melody over a GRAND PIANO and a hard-pumping TRANCE ANTHEM, slow and heavy at 90; EPIC SCORE dark and low (an octave down to start with) – a DARK KEYS ORGAN holding wide chords over a DARK PAD SOFT and SILK STRINGS, REEL STRINGS running in eighths and only a deep boom for drums (BEAT SCORE), slow at 72; SCI-FI slow and mysterious, a neon city in the rain, no drums – CS BRASS swelling on dark minor chords, a SOFT LEAD singing slowly on top with glides and vibrato, a DARK PAD GLASS, a COLD DRONE GLASS, RAIN all around, a SYNTHWAVE ARP far off in eighths with long echoes, at 60. Neither ever takes a choir or voices – soft, wide instruments only (GENERATE and the INSTRUMENT list's STYLE filter too). WOBBLE, CHIPTUNE and the G-funk SINE WHISTLE are yours to pick (INSTRUMENT).
 - **Trugschluss:** in a song with an ARC, before the last chorus (three times in four; COMPLEX on the CHORDS track: from half to
   always) and at its end (half the time, from eight bars on), the section's last four bars let the dominant land on vi instead of home (minor: bVI)
   – V vi IV V – and only then comes home: the deceptive cadence. In a minor key its V is a major chord, which pulls home harder. Chords you set yourself (BARS too) stay as they are.
@@ -235,7 +237,11 @@ The top track is the groove itself. Its pages:
 - **HAND PLAY:** playing a track yourself takes its part over for a while; the band goes on around you.
 - **LIVE (F3):** one map of pads – FILLS (roll, toms, kicks, a crash), DROPS (drums, bass, both, the band: a tap is a
   bar, a double tap holds it, a tap again ends it at once), MOVES (riser, build-up, filter sweep, tape stop) and
-  STUTTER (1/4 to 1/32 repeats while held). Knob 1 sets how long a fade takes.
+  STUTTER (1/4 to 1/32 repeats while held). Knob 1 sets how long a fade takes. The song moves on F1-F3, from the next
+  bar (pressed again: off): **INTER** – the band out in a beat but one track (the drums, else the bass) for two bars, back
+  in over two more; **DRAMA** – the band out but the pads and textures (a drone) for two bars, then in again a whole tone
+  up; **END** – the band out over two bars but the bass (else the drums), two bars of it alone, out over one, and the band
+  stops (back to the top).
 - **Transport:** PLAY starts, STOP pauses, STOP again goes back to the top; SHIFT + PLAY: **LOOP** – the pattern (or section) holds as it is, for editing: the CHAIN and the sections wait, EVOLVE, the thinning on repeats, the LEAD's phrases and the ARC's fills stop, everything plays as written; LOOP shows at the top, SHIFT + PLAY again goes on. STOP also stops the Christmas jingle at power-on, a count-in (the click, nothing recorded) or a recording (what it has stays), and THE DEMO's four clicks.
 - **The keys' octave:** − and + (OCT− / OCT+) move the keys and the melody pads an octave, from C-1 (MIDI's lowest note) up – below C2 Overfall moves them itself, as far as MIDI goes; the screen says where they start. MIDI in plays the notes it sends.
 - **MIDI learn:** MENU › MIDI LEARN, then a knob or pad on the tracks, then your controller;

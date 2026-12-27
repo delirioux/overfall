@@ -15,7 +15,7 @@
 #define OF_DROPFILL_H
 
 enum { DF_FILL, DF_DDRUMS, DF_DBASS, DF_DBOTH, DF_RISER, DF_SWEEP, DF_TAPE, DF_DALL, DF_REP4, DF_REP8, DF_REP16, DF_REP32,
-       DF_FROLL, DF_FTOMS, DF_FKICKS, DF_FOHAT, DF_BUILD2, DF_BUILD4, DF_CUT, DF_FADE };   /* (LIVE, 23 Nov: a fill picked, a build-up, a drum part out, a lane faded) */
+       DF_FROLL, DF_FTOMS, DF_FKICKS, DF_FOHAT, DF_BUILD2, DF_BUILD4, DF_CUT, DF_FADE, DF_INTER, DF_DRAMA, DF_END };   /* (LIVE, 23 Nov: a fill picked, a build-up, a drum part out, a lane faded) */
 enum { DG_DRUMS, DG_BASS, DG_ALL, DG_N };
 
 static int df_fill, df_fill_from; static uint32_t df_fill_bar, df_crash_bar;
@@ -35,8 +35,37 @@ static int df_tape; static double df_tp_read; static float df_tp_speed = 1.0f;
 static uint32_t df_bld_from = DF_OPEN, df_bld_len; static float df_bld_amt = 0.7f;
 static uint8_t df_cutmask, df_cutwant;                   /* (the parts out now; asked for, from the next beat) */
 static float df_lf[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, df_lt[OF_LAYERS] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, df_lr[OF_LAYERS];
+/* LIVE's song moves (27 Dec, from the FM-1 firmwares), from the next bar, on F1-F3 of the LIVE page – pressed again: off.
+ *   INTER  the band out in a beat but one track (the drums, else the bass), for two bars; back in over two more
+ *   DRAMA  the band out but the pads and textures (a drone), two bars; on the line after, in again – a whole tone up
+ *   END    the band out over two bars but the bass (else the drums); two bars of it alone, out over one: the band stops */
+static int df_mv; static uint32_t df_mv_bar; static int df_mv_keep = -1, df_mv_keyed;
+static uint8_t df_mv_ends;
+static void band_key(int d);                             /* (overfall.c: the band d semitones up, as KEY) */
+static int df_mv_lane(int pref1, int pref2)              /* the track a move keeps: the first of role pref1, else pref2 */
+{
+  for (int p = 0; p < 2; p++) for (int i = 0; i < OF_LAYERS; i++) if (S.L[i].role == (p ? pref2 : pref1) && !S.L[i].mute) return i;
+  return -1;
+}
+static float df_mv_gain(int i, float p)                  /* a lane's level in the move, p bars into it */
+{
+  int role = S.L[i].role;
+  if (p < 0.0f || !df_mv) return 1.0f;
+  if (df_mv == DF_INTER) {
+    if (i == df_mv_keep) return 1.0f;
+    return p < 0.25f ? 1.0f - p * 4.0f : p < 2.0f ? 0.0f : p < 4.0f ? (p - 2.0f) * 0.5f : 1.0f;
+  }
+  if (df_mv == DF_DRAMA) {
+    if (role == R_PAD || role == R_TEXTURE || role == R_INPUT) return 1.0f;
+    return p < 0.25f ? 1.0f - p * 4.0f : p < 2.0f ? 0.0f : 1.0f;
+  }
+  /* END */
+  if (i == df_mv_keep) return p < 4.0f ? 1.0f : p < 5.0f ? 5.0f - p : 0.0f;
+  return p < 2.0f ? 1.0f - p * 0.5f : 0.0f;
+}
 static void df_live_reset(void)                          /* (a new groove, a load: everything in – 24 Nov: and every LIVE effect off) */
 {
+  df_mv = 0; df_mv_keep = -1;
   df_bld_from = DF_OPEN; df_cutmask = df_cutwant = 0;
   for (int i = 0; i < OF_LAYERS; i++) { df_lf[i] = df_lt[i] = 1.0f; df_lr[i] = 0.0f; df_gain[i] = 1.0f; }
   for (int g = 0; g < DG_N; g++) { df_g[g].from = df_g[g].to = 0; df_g[g].held = df_g[g].latch = df_g[g].skip_up = 0; }
@@ -118,6 +147,13 @@ static void df_cmd(int act, int down, float sps, int lane, float f)
     if (df_bld_amt > 0.5f && a_playing) { df_ris_t = 0; df_ris_out = 0; df_ris_len = (uint32_t)(sps * (g_bl - step % g_bl + g_bl * (int)df_bld_len)); }   /* (strong: the riser with it, to the line after) */
     break;
   case DF_CUT: df_cutwant = (uint8_t)(down & 15); if (!a_playing) df_cutmask = df_cutwant; break;
+  case DF_INTER: case DF_DRAMA: case DF_END:              /* a song move: from the next bar; the same again (or another): off */
+    if (down != 1) break;
+    if (df_mv) { int was = df_mv; df_mv = 0; df_mv_keep = -1; if (was == act) break; }
+    if (!a_playing) break;
+    df_mv = act; df_mv_bar = a_barno + 1; df_mv_keyed = 0;
+    df_mv_keep = act == DF_INTER ? df_mv_lane(R_DRUMS, R_BASS) : act == DF_END ? df_mv_lane(R_BASS, R_DRUMS) : -1;
+    break;
   case DF_FADE:
     if (lane < 0 || lane >= OF_LAYERS) break;
     df_lt[lane] = down ? 1.0f : 0.0f;
@@ -265,9 +301,18 @@ static void df_block(int m)
 {
   int all = df_on(DG_ALL), bass = df_on(DG_BASS);
   float k = 1.0f - vd_exp2(-m / (0.008f * SR) * 1.4427f);
+  float mp = -1.0f;                                      /* (a song move: the bars into it, to the step) */
+  if (df_mv && !a_playing) { df_mv = 0; df_mv_keep = -1; }
+  if (df_mv && a_barno >= df_mv_bar) {
+    mp = (float)(a_barno - df_mv_bar) + (float)(PUB.step < 0 ? 0 : PUB.step % g_bl) / (float)g_bl;
+    if (df_mv == DF_DRAMA && mp >= 2.0f && !df_mv_keyed) { df_mv_keyed = 1; band_key(2); }   /* (the break-in: a tone up) */
+    if ((df_mv == DF_INTER && mp >= 4.0f) || (df_mv == DF_DRAMA && mp >= 2.0f)) { df_mv = 0; df_mv_keep = -1; mp = -1.0f; }
+    else if (df_mv == DF_END && mp >= 5.0f && !df_mv_keyed) { df_mv_keyed = 1; df_mv_ends++; }   /* (out: it stays out until the band stops – the view stops it) */
+  }
+  PUB.mv_now = (uint8_t)df_mv; PUB.mv_end = df_mv_ends;
   for (int i = 0; i < OF_LAYERS; i++) {
     int role = S.L[i].role;
-    float to = 1.0f;                                     /* (the drums: their notes are left out, their tails ring) */
+    float to = df_mv_gain(i, mp);                        /* (the drums: their notes are left out, their tails ring) */
     if (all && role != R_PAD && role != R_TEXTURE && role != R_INPUT && role != R_DRUMS && role != R_PERC) to = 0.0f;
     if (bass && role == R_BASS) to = 0.0f;
     df_gain[i] += (to - df_gain[i]) * k;

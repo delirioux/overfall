@@ -576,6 +576,7 @@ typedef struct {
   volatile uint8_t df_cut, df_build;      /* LIVE (23 Nov): the drum parts out (KICK 1, SNARE 2, HATS 4, PERC 8; asked: << 4); a build-up on */
   volatile uint8_t df_left, df_end;       /* the build-up's beats to go, this one counted (0: none); bumps when one ends on its 1 (it wraps: compare, never order) */
   volatile uint16_t lv_out;               /* LIVE: the lanes faded out (or fading) */
+  volatile uint8_t mv_now, mv_end;        /* (27 Dec) LIVE's song move running (DF_INTER …, 0: none); END done: bumps (compare) */
   volatile uint8_t pt_ended;              /* bumps when the song came to its end and stopped the band */
   volatile uint32_t pt_seq;               /* bumps when a pattern came in (the control flow refreshes its copies) */
   volatile uint8_t hand[OF_LAYERS];       /* HAND PLAY: bars the layer's own part still rests (0: it plays) */

@@ -829,6 +829,42 @@ static inline float rv_line(int i, float d)
   int a = (int)p; float f = p - a; if (a >= RV_MAX) a = 0; int b = a + 1; if (b >= RV_MAX) b = 0;   /* (a hair below 0 rounds up to RV_MAX: place 0) */
   return rv_buf[i][a] + (rv_buf[i][b] - rv_buf[i][a]) * f;
 }
+/* GATED ROOM (27 Dec, from Snapper on the FM-1): the 80s drum sound – a dense room, cut short by a gate the drums open.
+   80S POP and SYNTHWAVE send their drum tracks' reverb here instead of the hall. Four combs, two allpasses, the gate held
+   0.28 s after each hit, closed in 15 ms */
+#define GRM_N 8704                                         /* (a comb's longest: 44 ms at 192 kHz) */
+static float gr_c[4][GRM_N], gr_lp[4], gr_ap[2][1024], gr_env, gr_gate, gr_hold;
+static int gr_w, gr_aw;
+static const float GR_MS[4] = { 29.7f, 37.1f, 41.1f, 43.7f };
+static inline void gated_tick(float in, float *ol, float *or_)
+{
+  float a = vd_absf(in);                                  /* the gate: opened by the loud hits only (kick, snare, toms –
+                                                            the hats are well under the last seconds' peak), held, then shut */
+  gr_env = a > gr_env ? a : gr_env * (1.0f - 1.0f / (2.0f * SR));
+  if (a > 0.02f && a > gr_env * 0.55f && gr_hold < 0.2f * SR) gr_hold = 0.28f * SR;
+  if (gr_hold > 0.0f) { gr_hold -= 1.0f; gr_gate += (1.0f - gr_gate) * 0.05f; }
+  else gr_gate -= gr_gate * (1.0f / (0.015f * SR)) * 4.0f;
+  float y[4];
+  for (int j = 0; j < 4; j++) {
+    int len = (int)(GR_MS[j] * 0.001f * SR); if (len >= GRM_N) len = GRM_N - 1; if (len < 1) len = 1;
+    int r = gr_w - len; if (r < 0) r += GRM_N;
+    float v = gr_c[j][r];
+    gr_lp[j] += (v - gr_lp[j]) * 0.45f;                  /* (darker each time round) */
+    gr_c[j][gr_w] = in + gr_lp[j] * 0.86f + 1e-20f;
+    y[j] = v;
+  }
+  if (++gr_w >= GRM_N) gr_w = 0;
+  float l = y[0] + y[2] - y[1] * 0.5f, r = y[1] + y[3] - y[2] * 0.5f;
+  for (int q = 0; q < 2; q++) {                           /* two allpasses: denser */
+    int len = (int)((q ? 1.7f : 5.0f) * 0.001f * SR); if (len >= 1024) len = 1023; if (len < 1) len = 1;
+    int rd = gr_aw - len; if (rd < 0) rd += 1024;
+    float *b = gr_ap[q], z = b[rd], x = (q ? r : l);
+    float o = -x * 0.6f + z; b[gr_aw] = x + o * 0.6f;
+    if (q) r = o; else l = o;
+  }
+  if (++gr_aw >= 1024) gr_aw = 0;
+  *ol = l * gr_gate * 0.35f; *or_ = r * gr_gate * 0.35f;
+}
 static inline void reverb_tick(float inl, float inr, float *ol, float *or_)
 {
   /* the pre-delay, and the lows out of what goes in (a clear room, not a boomy one) */

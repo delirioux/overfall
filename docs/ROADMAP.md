@@ -579,6 +579,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
   any other way, a new track as before. Tested natively: a WAV, a multisample folder, a new track, GRAB, RESAMPLE
 - [x] Drums on SEQ (1.2.10, 26 Dec): SEQ only shows a drums track's steps; they are set in EDIT, a drum at a time (on SEQ a
   tap cleared the whole step, every drum on it). A sliced loop keeps SEQ's pads (EDIT does not take it).
+- [x] From the FM-1 firmwares (27 Dec): the song moves INTER, DRAMA, END on the LIVE page's F1-F3 (Makohai, Snapper); the
+  GATED ROOM for the drums in 80S POP and SYNTHWAVE (Snapper); FM sounds nudged in a GENERATEd groove (Makohai).
 - [x] Only the Mk1's buttons (26 Dec): every trace of ◀ ▶ MENU ENTER out of the firmware, the tests and the docs (their
   handlers, the control check, the fuzz and memory tests); tools/mk1check.py, run by tools/build.sh, fails the build on any.
   MIDI LEARN binds the knobs on the tracks (MENU › MIDI LEARN); a track page's or SOUND's knobs needed SHIFT + ENTER.
@@ -607,6 +609,8 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 - [x] A new reference hash (20 Dec, 1.2.8): **fec09af0**, the same 410 s run. The old one had the delay lines' stray
   samples in it (below); against a reference with every delay position in double precision the new sound is within 5 of
   32768, the old one was off by up to 3905
+- [x] A new reference hash (27 Dec, 1.2.17): **343cf61b**, the same 410 s run – THE DEMO's 80s part has the GATED ROOM
+  now; with it switched off the run gives fec09af0 again, so nothing else in the sound changed
 - [x] Every read and write checked (20 Dec, 1.2.8): `tools/memcheck.sh` builds the firmware for the computer with clang's
   memory and bounds checkers and plays it by random hands – every page, MIDI LEARN, damaged saves, songs and WAVs, 44.1 to
   192 kHz. Found and fixed: the delay lines (Siren Space, WIDTH, the reverb, the delay, the pedals, strings and wind) read
@@ -628,6 +632,7 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 
 ## After the contest
 
+- [ ] Tuna's composer (the FM-1 firmware Tuna): bring its composer over as a composer to pick, as a tool when wanted (asked 27 Dec)
 - [ ] An INSTRUMENT file (EXPORT): one track's sound – settings and all its samples (a multisample, a kit) – in one file,
   loaded again through ADD › A SAMPLE as a whole instrument, on another device too (asked 23 Nov)
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
