@@ -548,6 +548,7 @@ static void set_pump(int li, float v)  { u_pump[li] = vd_clamp(v, 0.0f, 1.0f); c
 static void set_energy(int li, float v){ u_energy[li] = vd_clamp(v, 0.0f, 1.0f); cmd_send(C_FEEL, (uint8_t)li, F_ENERGY, 0, u_energy[li]); }
 #include "of_params.h"
 #include "of_learn.h"
+static void fkeys(const char *const F[6], int lit);   /* (of_layerui.h: the F rows of MIDI, HAND PLAY, REC, MENU) */
 #include "of_midiui.h"
 #include "of_clkui.h"
 #include "of_handui.h"
@@ -1101,6 +1102,10 @@ static void kb_oct_button(const vibe_event *e)
 void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was heard as it was touched – REC puts a note there) */
 {
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
+  vibe_event fk;                                         /* (27 Dec: the settings lists' F keys – F1 a push, F6 BACK as RETURN) */
+  if (e->type == VIBE_EV_BUTTON && !u_shift && (e->id == VB_F1 || e->id == VB_F6) && !u_help
+      && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || ((u_page == PG_MENU || u_page == PG_CREDITS) && e->id == VB_F6))) {
+    fk = *e; fk.id = e->id == VB_F1 ? VB_DATA_PUSH : VB_RETURN; e = &fk; }
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
   kb_oct_button(e);
   if (u_page == PG_MAIN) nav_n = 0;           /* (RETURN held, or a page that closed itself) */

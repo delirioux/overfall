@@ -3,7 +3,7 @@
  *
  * Overfall – ADD (F1): a new layer of any kind in the first free slot. First the ready-made ones (a sound and a way of
  * playing: a string bed, reeltape flutes, an arpeggio ...), then the eight roles, your own synth, a sample, a take, the input. DATA picks the kind, DATA push takes
- * it. A played role gets a sound that suits it and a part the composer writes to the chords there are; YOUR OWN SYNTH
+ * it; F1-F5 go to a group (again: its next), F6 BACK. A played role gets a sound that suits it and a part the composer writes to the chords there are; YOUR OWN SYNTH
  * an INIT sound and an empty part (to design on SOUND, to play and record on SEQ); the rest open their own pages.
  */
 #ifndef OF_ADDUI_H
@@ -104,6 +104,18 @@ static void ad_ok(void)
   else { u_page = PG_MAIN; toast(a->style == AS_ANSWER ? ad_answer_msg() : PUB.style1 == 254 && (a->role == R_CHORDS || a->role == R_PAD) ? "A LIT PAD: THE CHORD - KNOB 4: THE NEXT" : PUB.style1 == 254 ? "EMPTY: PLAY IT, OR GENERATE (F4 ON HOME)" : a->kind == AK_READY ? "IT PLAYS ALONG" : "A NEW TRACK"); }
 }
 
+/* the F keys (27 Dec): F1 PERC, F2 BASS, F3 HARMONY, F4 MELODY, F5 MORE (ATMOSPHERE and YOUR OWN) go to their group's
+   first, again: its next, round; F6 BACK. Key k's rows: from its group's name to the next key's group's name. */
+static int ad_head(int n) { for (int i = 0; i < N_ADDROW; i++) if (ADDROW[i].kind == AK_HEAD && !n--) return i; return N_ADDROW; }
+static int ad_key(int i) { for (int k = 4; k >= 0; k--) if (i > ad_head(k)) return k; return 0; }   /* (the group's key) */
+static void ad_fkey(int k)
+{
+  int a = ad_head(k) + 1, b = k < 4 ? ad_head(k + 1) : N_ADDROW, i = ad_sel;
+  if (ad_key(ad_sel) != k) i = a;
+  else { i++; while (i < b && ADDROW[i].kind == AK_HEAD) i++; if (i >= b) i = a; }
+  ad_sel = i;
+}
+
 static int add_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_ENCODER) {
@@ -113,6 +125,8 @@ static int add_event(const vibe_event *e)
     return 1;
   }
   if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_DATA_PUSH)) { ad_ok(); return 1; }
+  if (e->type == VIBE_EV_BUTTON && e->down && !u_shift && e->id >= VB_F1 && e->id <= VB_F5) { ad_fkey(e->id - VB_F1); return 1; }
+  if (e->type == VIBE_EV_BUTTON && e->down && !u_shift && e->id == VB_F6) { u_page = PG_MAIN; return 1; }   /* BACK (as RETURN) */
   return 0;
 }
 
@@ -140,8 +154,9 @@ static void draw_add(void)
   }
   if (N_ADDROW > rows) { int h = rows * rh * rows / N_ADDROW, y = y0 + rows * rh * top / N_ADDROW; vg_rect(477, y0, 2, rows * rh, LINE); vg_rect(477, y, 2, h, DIM); }
   vg_rect(0, 254, 480, 26, PANEL);
-  vg_text("DATA: CHOOSE   PUSH: OK   RETURN: BACK", 240, 260, VG_SMALL, DIM, VG_CENTER);
-  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+  vg_text("DATA OR F1-F5: CHOOSE   PUSH: OK   F6: BACK", 240, 260, VG_SMALL, DIM, VG_CENTER);
+  static const char *const F[6] = { "PERC", "BASS", "HARMONY", "MELODY", "MORE", "BACK" };
+  fkeys(F, 1 << ad_key(ad_sel));
 }
 
 #endif

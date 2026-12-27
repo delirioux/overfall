@@ -38,7 +38,7 @@ static void about_value(int k, char *out)
     const char *s = " loaded, "; while (*s) out[n++] = *s++;
     vg_ftoa(sm_top * 2.0f / 1048576.0f, 1, b); for (const char *p = b; *p; p++) out[n++] = *p;
     s = " of 16 MB"; while (*s) out[n++] = *s++; out[n] = 0; break; }
-  case AB_VERSION: { const char *s = "1.2.11"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
+  case AB_VERSION: { const char *s = "1.2.12"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   case AB_LICENSE: { const char *s = "GPL-3.0-only"; int n = 0; while (*s) out[n++] = *s++; out[n] = 0; break; }
   default: break;
   }
@@ -387,7 +387,7 @@ static void draw_credits(void)
     int h = 220 * 5 / n, y = 54 + (220 - h) * cr_top / (n - 5);
     vg_rect(470, 54, 2, 220, LINE); vg_rect(470, y, 2, h, TEAL);
   }
-  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+  { static const char *const F[6] = { 0, 0, 0, 0, 0, "BACK" }; fkeys(F, 0); }   /* (27 Dec: F6 as RETURN) */
 }
 
 /* the menu's first page: its sections, each with what is in it */
@@ -408,7 +408,7 @@ static void draw_menu_sections(void)
     vg_text(">", 462, y + (sel ? 10 : 3), VG_BIG, sel ? TEAL : LINE, VG_RIGHT);
     y += rh;
   }
-  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+  { static const char *const F[6] = { "OPEN", 0, 0, 0, 0, "BACK" }; fkeys(F, 0); }   /* (27 Dec: F1 as a push, F6 as RETURN) */
 }
 
 static int m_tx;
@@ -469,12 +469,12 @@ static void draw_menu(void)
     }
     kv_text(Vv[i], x + 10, FOAM);
   }
-  static const char *const F[6] = { "DO IT", "", "", "", "", "" };
+  static const char *const F[6] = { "DO IT", "", "", "", "", "BACK" };   /* (27 Dec: F6 BACK, as RETURN) */
   int act = m_sel == M_NEWSONG || m_sel == M_EXPORT || m_sel == M_IMPORT || m_sel == M_DEMO || m_sel == M_JINGLE || m_sel == M_EMPTY || m_sel == M_NEW || m_sel == M_SAVE || m_sel == M_LOAD;
   for (int i = 0; i < 6; i++) {
     int x = i * 80;
     vg_round(x + 3, 287, 74, 28, 4, PANEL2);
-    if (F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, act ? FOAM : FAINT, VG_CENTER);
+    if (F[i][0]) vg_text(F[i], x + 40, 293, VG_BOLD, (act && i == 0) ? FOAM : i == 5 ? DIM : FAINT, VG_CENTER);
   }
 }
 

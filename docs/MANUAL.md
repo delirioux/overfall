@@ -10,7 +10,8 @@ pages. On a track's pages, turning DATA and a DATA push go page by page (a push 
 what a page switches itself – an LFO or ARP on (F1 / F2), a SEQ step, a sample played – is a DATA push or the F key
 named on the screen. Holding DATA pushed 0.6 s: FOCUS, DATA walks every control on the screen. On every page the four knobs under the screen turn the four values above them, and
 F1 to F6 do what is written above them. RETURN goes back to the page you came from, and from the first one to the tracks
-(pages turned with DATA too, one at a time); HOME, or RETURN held, goes to the tracks at once.
+(pages turned with DATA too, one at a time); HOME, or RETURN held, goes to the tracks at once. On the settings lists (the
+MENU, MIDI, HAND PLAY, REC) F6 BACK is RETURN and F1 is the push (CHANGE, OPEN, DO IT).
 
 ## Ways to use it
 
@@ -71,7 +72,9 @@ everything stays on the knobs and keys too:
 ## The band
 
 - **Tracks:** up to 16, each one instrument: drums, percussion, bass, chords, pad, lead, pluck, SFX, a sample, an audio
-  take or an input. F1 ADD a track picks a kind (BASS, STRING BED, ARPEGGIO, RAIN …) and it starts playing along.
+  take or an input. F1 ADD a track picks a kind (BASS, STRING BED, ARPEGGIO, RAIN …) and it starts playing along: DATA or
+  F1 PERC, F2 BASS, F3 HARMONY, F4 MELODY, F5 MORE (atmosphere, your own) to a group – again: its next –, a push takes it,
+  F6 BACK.
 - **GENERATE (F4):** the picked track's part written new, on the chords there are. A drum track gets its own kick
   figure, backbeat, hats, a percussion voice and fill each time, all within the groove's style. While a chain plays, the chain goes
   on and the new part stays in the part it was made in. On the GROOVE track: new chords and every part new (a new
