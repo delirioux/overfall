@@ -121,7 +121,7 @@ static void instr_pick(int l, int c)                     /* TOUCH: that one in t
 }
 static void instr_step(int l, int d)
 {
-  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO TRACK: ITS SOUND IS ITS SAMPLE (K1)" : "A SAMPLE TRACK: ANOTHER SAMPLE WITH ADD (F1)"); return; }
+  if (!instr_ok(l)) { toast(PUB.role[l] == R_AUDIO ? "AN AUDIO TRACK: ITS SOUND IS ITS SAMPLE (SOUND)" : "A SAMPLE TRACK: ANOTHER SAMPLE WITH ADD (F1)"); return; }
   int role = PUB.role[l], cur = ipop_on(l) ? u_ipop_c : PUB.preset[l];   /* (turning fast: on from the one picked, not the one heard) */
   if (role == R_PERC && (PUB.engine[l] != E_SAMPLE)) {    /* PERC: the instrument in the kit (24 Nov; the kit: SOUNDS) */
     int k = ipop_on(l) ? u_ipop_c : PUB.pk[l]; if (k < 1 || k >= PK_COUNT) k = PK_SHAKER;

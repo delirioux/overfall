@@ -1181,7 +1181,7 @@ static void vibe_on_event_in(const vibe_event *e)
      recorded, followed, answered as any; SHIFT + RETURN locks them (K1-K6 play without SHIFT), again: back */
   { static int lock; static uint8_t held[6];
     if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && u_shift) {
-      if (e->down) { lock = !lock; toast(lock ? "PLAY KEYS: K1-K6 PLAY THE KEY (SHIFT + RETURN: BACK)" : "PLAY KEYS OFF: K1-K6 ARE THE PAGES AGAIN"); }
+      if (e->down) { lock = !lock; toast(lock ? "PLAY KEYS: SOUND ... SEQ PLAY THE KEY (SHIFT + RETURN: BACK)" : "PLAY KEYS OFF: SOUND ... SEQ ARE THE PAGES AGAIN"); }
       return; }
     if (e->type == VIBE_EV_BUTTON && e->id >= VB_K1 && e->id <= VB_K6 && (u_shift || lock || held[e->id - VB_K1])) {
       int k = e->id - VB_K1;
@@ -2148,7 +2148,7 @@ static void draw_frame(void)
                                                             at the top for a first start; then getting round, making, playing) */
       "HOME 4X", "SETTINGS (MENU)",      "DATA", "PICK A TRACK",
       "DATA PUSH", "ITS PAGES",          "A / B", "TRACK / SOUND",
-      "K1-K6", "SOUND ... SEQ",          "KNOBS 1-4", "VOL PLACE REV DLY",
+      "SOUND ... SEQ", "THE TRACK'S PAGES", "KNOBS 1-4", "VOL PLACE REV DLY",
       "KEYS", "PLAY THE TRACK",          "PADS", "PLAY / MUTE",
       "RETURN", "BACK (HELD: HOME)",     "SHIFT + STOP", "UNDO (+ REC: REDO)",
       "SHIFT + A / B", "TEMPO / SWING",  /* (the left column is 11 rows, the right 9) */

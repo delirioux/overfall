@@ -162,7 +162,7 @@ The top track is the groove itself. Its pages:
 - **TRACK:** the track alone as a scope and a spectrum; INSTRUMENT, VOLUME, TRANSPOSE, VARIATION. Turning INSTRUMENT
   opens the list of what suits the track and plays each one as you turn – take your time, play the keys and pads:
   A push keeps it, RETURN puts back the sound you had, as it was (your own edits too). Anything else keeps it.
-- **SOUND (K1):** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
+- **SOUND:** the synth itself, a page of four settings at a time, with a drawing of what they do. F5 saves your
   own sound. **GLIDE** (analog, FM, WAVE, PHYS) lets the notes slide into each other. On an audio track (a recorded
   sample) SOUND is its SAMPLE page, on a sample-kit track TRACKER.
   A setting that only acts through another shows when that one lets it (its place stays empty until then): WAVE 2,
@@ -172,18 +172,18 @@ The top track is the groove itself. Its pages:
   on WAVE ITS TIME with ENV > POS or ENV > CUT, LFO RATE with LFO > POS; GLIDE where one note plays at a time (VOICES
   ONE NOTE, or a bass or a lead AS THE PART – not on bars, bells or nature), TIE on every track but the drums; on PHYS VIBRATO only
   BLOWN, no BODY on the E-GUITAR. SPACE: SPEED with a MOVE, DEPTH with SWAY or FLY-BY, HEIGHT with the room's AMOUNT.
-- **ENV (K2):** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
+- **ENV:** the envelopes, and **TIE** (ON / OFF): the notes two chords share sound on instead of being struck
   again – on every track but the drums: a bass or lead holds a repeated note on; over a pattern change and the CHAIN too
   (same sound). On NOTES after the envelopes, or beside GLIDE on FM. The composer picks it once for a pad, EPIC SCORE
   and SCI-FI start with it on their chords, pads and bass; yours stays.
-- **LFO (K3):** two LFOs per track, on the level, the place, the pitch or any SOUND setting. F1, F2 switch LFO 1 and 2
+- **LFO:** two LFOs per track, on the level, the place, the pitch or any SOUND setting. F1, F2 switch LFO 1 and 2
   on and off; F3 SYNC / FREE: in time or in Hz; F4 INVERT: the other way round.
-- **ARP and GATE (K4):** the arpeggiator on the chords and held keys (MODE: UP, DOWN, UP + DOWN, DOWN + UP, RANDOM,
+- **ARP and GATE:** the arpeggiator on the chords and held keys (MODE: UP, DOWN, UP + DOWN, DOWN + UP, RANDOM,
   AS PLAYED, CHORD, CONVERGE from the outside in, DIVERGE from the inside out, THUMB with the lowest note between each,
   PINKY with the highest, STRUM the chord low to high; ADD's ARP picks a mode, rate and range by its ENERGY); the trance gate – its 16 steps: F4 STEP > (SHIFT:
   back), F5 SET (the pads play the track, as everywhere).
-- **FX (K5):** the track's own pedalboard (see Pedals).
-- **SEQ (K6):** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). On a drums track SEQ shows
+- **FX:** the track's own pedalboard (see Pedals).
+- **SEQ:** the part as a piano roll; REC records the keys or MIDI into it (overdub or replace). On a drums track SEQ shows
   the steps but does not change them: drums are set step by step in EDIT (F2 on HOME), a drum at a time. Its next tab is its GENERATE
   page: knob 1 this bar or ALL BARS, knob 2 BUSY (0–100 %, AS IT IS: the track's DENSITY), knob 3 HEIGHT (up to two
   octaves down or up; not on drums); knob 4 on a drums track BEAT (AUTO as the style has it, FOUR, DISCO, BREAK, 80S,
@@ -313,7 +313,7 @@ The top track is the groove itself. Its pages:
   card or the stick on this very track (on a kit or sliced track F6 SAMPLES does the same). After REC you are back here with the silence already cut off both
   ends. Knobs 3 and 4 (or A and B) set where the sample starts and ends, CUT (F4) makes that the sample and zooms in
   on it, so you can cut finer. PLAY (F2) listens, REVERSE (F3) turns it around (PLAY and the track play it backwards, from the downbeat; A stays the left marker), UNDO (F5) takes back the last CUT or
-  REVERSE, OKAY (F6) keeps it and goes HOME; K1 opens TRACKER. While PLAY sounds, a line shows where it is.
+  REVERSE, OKAY (F6) keeps it and goes HOME; SOUND opens TRACKER. While PLAY sounds, a line shows where it is.
   **By hand:** the keys play the sample in semitones (middle C as it was recorded); the pads an effect each, held as
   long as the pad – SPEED ×0.5 ×0.75 ×1.5 ×2; STRETCH (the pitch stays) half as long, twice as long, FREEZE, TO THE
   BAR; REVERSE, REVERSE + CRUSH, REVERSE + STRETCH, PING-PONG; STUTTER 1/16, TAPE STOP, SCRATCH, GRAIN CLOUD. SHIFT + F2
