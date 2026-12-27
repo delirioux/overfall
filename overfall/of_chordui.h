@@ -194,17 +194,19 @@ static void draw_chords(void)
   for (int b = 0; b < L; b++) {
     int x = 6 + (b % 4) * 117, y = 50 + (b / 4) * (ch + 4), w = 113;
     int sel = b == ch_bar, play = b == now;
-    vg_round(x, y, w, ch, 5, play ? TEAL_D : sel ? PANEL2 : PANEL);
+    vg_round(x, y, w, ch, 5, sel ? PANEL2 : PANEL);       /* (27 Dec: the bar playing is a thin line under it, not a fill –
+                                                           the one picked stays the one picked while the band plays) */
     if (sel) { vg_rect(x, y, w, 2, FOAM); vg_rect(x, y + ch - 2, w, 2, FOAM); }
+    if (play) vg_rect(x + 8, y + ch + 1, w - 16, 2, TEAL);
     char t[16]; vg_itoa(b + 1, t);
     vg_text(t, x + 6, y + 4, VG_SMALL, sel ? FOAM : DIM, VG_LEFT);
     char rn[8]; bar_name(b, t); bar_roman(b, rn);
     uint32_t rc = PUB.hx[b] ? VIOLET : sel ? TEAL : DIM;  /* (from outside the key: violet) */
     if (ch >= 80) {
-      of_text_fit(t, x + w / 2, y + ch / 2 - 16, VG_BIG, play || sel ? FOAM : TEXT2, VG_CENTER, w - 6);
+      of_text_fit(t, x + w / 2, y + ch / 2 - 16, VG_BIG, sel ? FOAM : TEXT2, VG_CENTER, w - 6);
       vg_text(rn, x + w / 2, y + ch / 2 + 12, VG_BOLD, rc, VG_CENTER);
     } else {
-      of_text_fit(t, x + w / 2, y + 14, VG_MED, play || sel ? FOAM : TEXT2, VG_CENTER, w - 6);
+      of_text_fit(t, x + w / 2, y + 14, VG_MED, sel ? FOAM : TEXT2, VG_CENTER, w - 6);
       vg_text(rn, x + w - 6, y + 4, VG_SMALL, rc, VG_RIGHT);
     }
   }

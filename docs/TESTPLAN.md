@@ -235,6 +235,10 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## CHORDS while playing (27 Dec)
+
+- [ ] CHORDS with the band running: the bar playing has a thin teal line under it, no fill; the picked bar keeps its frame and its knobs change it
+
 ## F keys on ADD and the settings lists (27 Dec)
 
 - [ ] ADD: F1 PERC, F2 BASS, F3 HARMONY, F4 MELODY, F5 MORE go to their group, again its next (round); F6 BACK; the group's key lit
