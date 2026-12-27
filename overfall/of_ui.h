@@ -2077,6 +2077,9 @@ void vibe_on_draw(uint16_t *fb)
   u_fk = u_fk_now; u_kn = u_kn_now; u_fk_now = u_kn_now = 0;   /* (F1–F4 under the knobs: the last frame's) */
   for (int i = 0; i < 4; i++) { int n = 0; if (u_kn >> i & 1) for (const char *q = u_kn_nm[i]; q && *q && n < 15; q++) u_kn_txt[i][n++] = *q; u_kn_txt[i][n] = 0; }
   if (u_boot) { if (vibe_frames() < (uint64_t)(SR * 2.0f)) { draw_boot(fb); return; } boot_done(); }
+  { static uint8_t mv_seen; if (PUB.mv_end != mv_seen) {   /* (27 Dec) END done: the band stops, back to the top – as STOP twice */
+      mv_seen = PUB.mv_end;
+      if (u_playing || PUB.playing) { ln_play(0); u_playing = 0; cmd_send(C_PLAY, 0, 0, 0, 0.0f); cmd_send(C_PLAY, 0, 2, 0, 0.0f); toast("THE END"); } } }
 #ifdef OF_MKDEMO
   mk_tick();
 #endif

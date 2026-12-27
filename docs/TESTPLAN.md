@@ -235,6 +235,12 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## From the FM-1 firmwares (27 Dec)
+
+- [ ] LIVE, band playing: F1 INTER (one track two bars, the band back over two), F2 DRAMA (the pads alone, in again a tone up: the KEY one tone higher), F3 END (down to the bass, then the band stops at the top); each key lit while its move runs, pressed again: off
+- [ ] 80S POP and SYNTHWAVE: the snare's room cut short (gated), the other styles' drums as before
+- [ ] Two GENERATEd grooves of one style with the same FM sounds: a little different (SOUND's levels, decays, feedback)
+
 ## The full check (27 Dec)
 
 - [ ] CLK IN: F1 CHANGE, F6 BACK (to the MENU); its note on one line above the meters

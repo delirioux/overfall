@@ -985,6 +985,37 @@ static void apply_cmd(const of_cmdmsg *m)
   if (m->type == C_UNDO && ud_was_big) return;           /* (the patterns came back with it) */
   cy_carry(m->type != C_UNDO);                           /* (an UNDO whose patterns are gone: its settings, not its notes) */
 }
+/* FM MUTATION (27 Dec, from Makohai on the FM-1): GENERATE's new groove nudges each FM sound a little – the modulators'
+   levels and decays, the feedback – so two grooves of a style don't sound the same. The carrier and the ratios stay
+   (no out-of-tune surprises); a sound you pick later is the sound as it is */
+static void fm_mutate(uint32_t seed)
+{
+  uint32_t r = seed * 2654435761u + 0x9E3779B9u;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *ly = &S.L[i];
+    if (!ly->role || ly->engine != E_FM || ly->patch.engine != E_FM) continue;
+    fm_patch *p = &ly->patch.p.fm;
+    for (int o = 1; o < 4; o++) {
+      r = r * 1664525u + 1013904223u; float a = ((float)(r >> 8) / 16777216.0f) * 2.0f - 1.0f;   /* -1 .. 1 */
+      r = r * 1664525u + 1013904223u; float b = ((float)(r >> 8) / 16777216.0f) * 2.0f - 1.0f;
+      p->level[o] = vd_clamp(p->level[o] * (1.0f + 0.18f * a), 0.0f, 1.0f);
+      p->decay[o] = vd_clamp(p->decay[o] * (1.0f + 0.25f * b), 0.01f, 8.0f);   /* (SOUND's range) */
+    }
+    r = r * 1664525u + 1013904223u;
+    p->feedback = vd_clamp(p->feedback + (((float)(r >> 8) / 16777216.0f) - 0.5f) * 0.12f, 0.0f, 1.0f);
+  }
+}
+/* the band d semitones up (down: d < 0) – every note, yours too: KEY's and DRAMA's (27 Dec: one place) */
+static void band_key(int d)
+{
+  S.h.root = (uint8_t)(((int)S.h.root + 120 + d) % 12); S.root0 = S.h.root;
+  for (int i = 0; i < OF_LAYERS; i++) {
+    of_layer *l2 = &S.L[i];
+    if (!l2->role || l2->role >= R_TAKE || l2->role == R_DRUMS || l2->role == R_PERC) continue;
+    for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { of_step *st = &l2->part[s2]; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n2 = st->note[k] + d; st->note[k] = (uint8_t)(n2 < 0 ? 0 : n2 > 127 ? 127 : n2); } }
+  }
+  all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
+}
 static void apply_cmd_(const of_cmdmsg *m)
 {
   int li = m->layer % OF_LAYERS;
@@ -1355,6 +1386,7 @@ static void apply_cmd_(const of_cmdmsg *m)
     groove_clean();                                      /* a new groove: nothing of the old one goes on (its patterns hold its band) */
     uint32_t seed = (uint32_t)m->a << 24 ^ (uint32_t)m->b << 16 ^ (S.seed * 1103515245u + 12345u);
     comp_new(seed);
+    fm_mutate(seed);                                     /* (27 Dec: its FM sounds a little its own) */
     band_fit_all();                                      /* (the band listens: of_band.h) */
     song_new(seed);
     pt_from_form(0);                                     /* the form as the composer's patterns in a sequence */
@@ -1364,16 +1396,7 @@ static void apply_cmd_(const of_cmdmsg *m)
     ud_init();                                           /* (UNDO: the steps before were another groove's) */
     publish_session(); publish_bar(0);
     break; }
-  case C_KEY: {                                         /* KEY (the TEMPO page): the band a semitone up / down – every note, yours too */
-    int d = m->a ? 1 : -1;
-    S.h.root = (uint8_t)((S.h.root + 12 + d) % 12); S.root0 = S.h.root;
-    for (int i = 0; i < OF_LAYERS; i++) {
-      of_layer *l2 = &S.L[i];
-      if (!l2->role || l2->role >= R_TAKE || l2->role == R_DRUMS || l2->role == R_PERC) continue;
-      for (int s2 = 0; s2 < RT_STEPS_MAX; s2++) { of_step *st = &l2->part[s2]; for (int k = 0; k < st->n && k < OF_POLY; k++) { int n2 = st->note[k] + d; st->note[k] = (uint8_t)(n2 < 0 ? 0 : n2 > 127 ? 127 : n2); } }
-    }
-    all_off(); publish_session(); publish_bar(((int)rc_pos() / g_bl) % OF_MAXBARS);
-    break; }
+  case C_KEY: band_key(m->a ? 1 : -1); break;           /* KEY (the TEMPO page): the band a semitone up / down – every note, yours too */
   case C_SCALE: {                                       /* SCALE (the KEY page, 23 Nov): a = S_*; every note moves to the new scale's same step, yours too */
     int o = S.h.scale % S_COUNT, nw = m->a % S_COUNT;
     if (o == nw) break;
@@ -2208,7 +2231,8 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     /* the mix */
     int band_off = ct_band_muted();
     float gs[OF_LAYERS];
-    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS];
+    float gl[OF_LAYERS], gr[OF_LAYERS], rs[OF_LAYERS], pm[OF_LAYERS], gw[OF_LAYERS], gd[OF_LAYERS], cg[OF_LAYERS], grs[OF_LAYERS];
+    int gated = S.style == ST_80S || S.style == ST_SYNTHWAVE;   /* (27 Dec) the drums' reverb: the GATED ROOM, of_synth.h) */
     int any_cue = 0;
     uint8_t lq[OF_LAYERS];
     for (int i = 0; i < OF_LAYERS; i++) {
@@ -2233,7 +2257,9 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       gl[i] = g * vd_sin(a + 0.25f); gr[i] = g * vd_sin(a);
       gs[i] = g;                                              /* the mono layers go through Siren Space */
       if (ly->role && (lq_n[i] < 4800 || (sp_w & 255) < m)) sp_prepare(i, ly, sub_pos);   /* (QUIET: every 256 samples – the SPACE page still follows) */
-      rs[i] = g * (ly->rev + SPC[i].rs); pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
+      rs[i] = g * (ly->rev + SPC[i].rs); grs[i] = 0.0f;
+      if (gated && (ly->role == R_DRUMS || ly->role == R_PERC)) { grs[i] = rs[i] + g * 0.25f; rs[i] = 0.0f; }   /* (into the gated room, a little even at REV 0) */
+      pm[i] = ly->pump * 0.85f; gw[i] = ly->role ? g * ly->width * 0.75f : 0.0f; gd[i] = g * ly->dly;
       /* QUIET (29 Nov): a lane under -100 dB for 100 ms is silence – not placed, widened or sent, sample by sample, for
          nothing (stopped, the band was nearly as busy as playing). Its tails are long gone by then. */
       { float pk = 0.0f; for (int k = 0; k < m; k++) { float v = vd_absf(lbuf[i][k]); if (v > pk) pk = v; }
@@ -2246,7 +2272,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
     float xml[OF_SUB], xmr[OF_SUB], xms[OF_SUB];
     xm_render(xml, xmr, xms, m);                          /* CHRISTMAS: the jingle, beside the band */
     for (int k = 0; k < m; k++) {
-      float L = xml[k], R = xmr[k], send = xms[k], sendr = xms[k], dsend = 0.0f;   /* (the reverb's send: stereo, as Siren Space places the lane – 26 Nov) */
+      float L = xml[k], R = xmr[k], send = xms[k], sendr = xms[k], dsend = 0.0f, gsend = 0.0f;   /* (the reverb's send: stereo, as Siren Space places the lane – 26 Nov) */
       float pe = pump_env * pump_env;
       /* the ensemble's two slowly moving taps, shared by all layers */
       en_ph += 0.31f / SR; if (en_ph >= 1.0f) en_ph -= 1.0f;
@@ -2267,7 +2293,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
           float sl, sr; sp_tick(i, x, &sl, &sr);
           L += sl * gs[i] + wl * gw[i]; R += sr * gs[i] + wr * gw[i];
           if (xp_on) xp_layer(i, sl * gs[i] + wl * gw[i], sr * gs[i] + wr * gw[i]);
-          send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
+          send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i]; gsend += x * grs[i];
           continue;
         }
         if (lv_on && i == lv_slot && lv_st) {                 /* the stereo input: left and right through the balance */
@@ -2284,7 +2310,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         float ax = vd_absf(x); if (ax > lpeak[i]) lpeak[i] = ax;
         x *= 1.0f - pm[i] * pe;
         float sl, sr; sp_tick(i, x, &sl, &sr);
-        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i];
+        L += sl * gs[i]; R += sr * gs[i]; send += x * rs[i] * SPC[i].gl * 1.414f; sendr += x * rs[i] * SPC[i].gr * 1.414f; dsend += x * gd[i]; gsend += x * grs[i];
         if (xp_on) xp_layer(i, sl * gs[i], sr * gs[i]);
       }
       if (++en_pos >= en_n) en_pos = 0;
@@ -2293,7 +2319,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
       float dlo_l, dlo_r;
       /* QUIET (29 Nov): nothing into the delay and the room for 6 s – their tails long under -100 dB – they rest, and the
          master with them while it is silent (a stopped band cost nearly what a playing one did) */
-      if (vd_absf(send) + vd_absf(sendr) + vd_absf(dsend) > 1e-6f) fx_q = 0; else if (fx_q < 6 * 48000) fx_q++;
+      if (vd_absf(send) + vd_absf(sendr) + vd_absf(dsend) + vd_absf(gsend) > 1e-6f) fx_q = 0; else if (fx_q < 6 * 48000) fx_q++;
       int fx_rest = fx_q >= (int)(6.0f * SR);
       float rl = 0.0f, rr = 0.0f;
       if (fx_rest) dlo_l = dlo_r = 0.0f;
@@ -2301,6 +2327,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames)
         delay_tick(dsend, dl_len, 0.38f, &dlo_l, &dlo_r);
         reverb_tick(send * 0.5f + dlo_l * 0.08f, sendr * 0.5f + dlo_r * 0.08f, &rl, &rr);
       }
+      if (gated && !fx_rest) { float gl2, gr2; gated_tick(gsend, &gl2, &gr2); rl += gl2 * 2.0f; rr += gr2 * 2.0f; }   /* (the gated room: with the hall's return) */
       L += rl * 0.38f + dlo_l * 0.55f; R += rr * 0.38f + dlo_r * 0.55f;
       float xfl = rl * 0.38f + dlo_l * 0.55f, xfr = rr * 0.38f + dlo_r * 0.55f;
       float pv = PV.on ? pv_tick() : 0.0f;
