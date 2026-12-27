@@ -237,6 +237,7 @@ From here only fixes, no new things.
 
 ## Two new styles (27 Dec)
 
+- [ ] STEP BY STEP's STYLE list: grouped by kind, each row its kind and tempo, a line where a kind starts; the style picked is the one built
 - [ ] SOFT GLASS (GENERATE, STEP BY STEP): no drums, no percussion; calm piano chords, soft pads, glass overtones
 - [ ] SLOW HAND ROCK: a slow rock ballad – soft kit, guitars, organ, a lead guitar
 
