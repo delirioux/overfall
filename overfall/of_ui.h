@@ -1100,6 +1100,7 @@ static void kb_oct_button(const vibe_event *e)
 #include "of_nav.h"
 void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was heard as it was touched – REC puts a note there) */
 {
+  if (e->type == VIBE_EV_BUTTON && e->id >= VB_X1) return;   /* knob pushes: ignored */
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   vibe_event fk;                                         /* (27 Dec: the settings lists' F keys – F1 a push, F6 BACK as RETURN) */
   if (e->type == VIBE_EV_BUTTON && !u_shift && (e->id == VB_F1 || e->id == VB_F6) && !u_help
