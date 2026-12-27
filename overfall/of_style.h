@@ -161,6 +161,16 @@ static const of_sty STY[ST_COUNT] = {
   { 60, 0.0f, S3(S_AEOLIAN, S_PHRYGIAN, S_DORIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.30f, 0.25f, 0.35f, 0.28f,
     { { R_CHORDS, "CS BRASS", 0 }, { R_LEAD, "SOFT LEAD", 0 }, { R_PAD, "DARK PAD GLASS", 0 }, { R_PLUCK, "SYNTHWAVE ARP", 0 },
       { R_TEXTURE, "COLD DRONE GLASS", 0 }, { R_BASS, "PURE SUB", 0 }, { R_TEXTURE, "RAIN", 0 } } },
+  /* SOFT GLASS (27 Dec): very calm, no drums, no percussion – slow soft chords on a piano, a soft pad and strings, glass
+     overtones (a celesta, a glass pad, glass dust) and a deep drone under it */
+  { 64, 0.0f, S3(S_IONIAN, S_LYDIAN, S_AEOLIAN), FORM_AMBIENT, 0, DS_SPARSE, BS_SUSTAIN, 1, 0.10f, 0.16f, 0.30f, 0.35f,
+    { { R_CHORDS, "GRAND PIANO", 0 }, { R_PAD, "SOFT PAD", 0 }, { R_PAD, "GLASS PAD", 0 }, { R_PLUCK, "CELESTA", 0 },
+      { R_TEXTURE, "GLASS DUST", 0 }, { R_BASS, "DEEP DRONE", 0 }, { R_PAD, "REEL STRINGS", 0 } } },
+  /* SLOW HAND ROCK (27 Dec): a warm 70s rock ballad, unhurried – guitars picking and strumming, an organ held under them,
+     a soft kit on a slow backbeat, a round bass, a singing lead guitar */
+  { 72, 0.0f, S3(S_IONIAN, S_MIXOLYDIAN, S_IONIAN), FORM_POP, 0, DS_80S, BS_SUSTAIN, 0, 0.40f, 0.35f, 0.35f, 0.45f,
+    { { R_DRUMS, "SOFT KIT", 0 }, { R_BASS, "PICK BASS", 0 }, { R_CHORDS, "NYLON", 0 }, { R_PLUCK, "CLEAN GUITAR", 0 },
+      { R_PAD, "ORGAN", 0 }, { R_LEAD, "LEAD GUITAR", 0 } } },
 };
 static float sty_feel(int f) { const of_sty *t = &STY[S.style % ST_COUNT]; return f == F_ENERGY ? t->energy : t->density; }   /* what the style asks (bass_more) */
 
