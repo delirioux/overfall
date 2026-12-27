@@ -843,6 +843,11 @@ static void gen_bass_style(of_layer *ly, int bar, uint32_t *r, int bs)
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, 6);
     break;
   case BS_SUSTAIN: {
+    if (S.style == ST_GLASS && (bar + 1) % prog_len(&S.h) == 0) {   /* SOFT GLASS (27 Dec): the last bar walks down onto the tonic */
+      int t = sc_note(0, 1); if (t < 33) t += 12;
+      for (int i = 0; i < 4; i++) { int n = sc_note(3 - i, 1); while (n < t) n += 12; while (n - t >= 12) n -= 12; step_set(&b[i * 4], n, vel - 8 - 3 * i, 4); }   /* (3, 2, 1: the tonic on the last beat) */
+      break;
+    }
     static const uint8_t AT[3][6] = { { 0, 8 }, { 0, 4, 8, 12 }, { 0, 3, 6, 8, 11, 14 } };
     int m = bass_more(ly);
     if (m) { bass_held(b, AT[m - 1], m * 2, 16, root, fifth, vel, r); break; }
@@ -1455,6 +1460,16 @@ static void fg_bass_w(of_layer *ly, int bar, uint32_t *r, const of_frame *f)
     if (of_rf(r) < cx * 0.4f) step_set(&b[0], root, vel - 15, fr_len(P));
     return; }
   case BS_SUSTAIN: {
+    if (S.style == ST_GLASS && nb >= 2 && (bar + 1) % prog_len(&S.h) == 0) {   /* SOFT GLASS (27 Dec): the progression's last bar walks
+                                                            down the scale, a note a beat, onto the tonic on the next one */
+      int t = sc_note(0, 1); if (t < 33) t += 12;
+      for (int i = 0; i < nb; i++) {
+        int n = sc_note(nb - 1 - i, 1); while (n < t) n += 12; while (n - t >= 12) n -= 12;   /* (the tonic on the last beat) */
+        int to = i + 1 < nb ? f->at[i + 1] : W;
+        step_set(&b[f->at[i]], n, vel - 8 - 3 * i, fr_len(to - f->at[i]));
+      }
+      return;
+    }
     int m = bass_more(ly);
     if (m) {                                              /* (18 Dec) the middle beat too, every beat, every pulse */
       uint8_t at[32]; int k = 0;

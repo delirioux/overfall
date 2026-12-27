@@ -239,6 +239,13 @@ static void comp_tmpl(uint32_t seed)
       if (role == R_CHORDS || role == R_PAD || role == R_PLUCK) ly->oct = -1;   /* low and dark to begin with (TRANSPOSE -1; up by hand) */
       if (role == R_CHORDS || role == R_PAD || role == R_BASS) { ly->tie = 1; ly->tie_set = 1; }   /* TIE: long chords hold on */
     }
+    if (t.style == ST_GLASS) {                             /* SOFT GLASS (27 Dec): the pads far under the piano and the glass, wide */
+      of_layer *ly = &S.L[i]; ly->pump = 0.0f;
+      if (role == R_PAD) { ly->level *= 0.45f; if (ly->width < 0.8f) ly->width = 0.8f; }
+      if (role == R_TEXTURE) ly->level *= 0.7f;
+      if (role == R_CHORDS) ly->level *= 0.65f;            /* (the chords softer too – the celesta's glass on top) */
+      if (role != R_BASS && ly->rev < 0.45f) ly->rev = 0.45f;
+    }
     if (t.style == ST_SCIFI) {                             /* SCI-FI: a big dark room, the arpeggio far off in eighths with long echoes */
       of_layer *ly = &S.L[i]; ly->pump = 0.0f;
       if (role != R_BASS) { if (ly->width < 0.85f) ly->width = 0.85f; if (ly->rev < 0.70f) ly->rev = 0.70f; }
