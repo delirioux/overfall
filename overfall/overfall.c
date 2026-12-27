@@ -232,7 +232,20 @@ static void publish_bar(int gbar)
     uint16_t m = 0;
     if (ly->role && ly->comp == LC_ANSWER) { bar = an_lbar(ly, i); if (bar < 0) { PUB.bar_mask[i] = 0; continue; } }   /* (ANSWERS: its answer's bar, or nothing) */
     int spb = ly_spb(ly);                                /* (another grid: each step on the sixteenth it falls in) */
-    for (int s = 0; s < spb; s++) if (ly->part[(bar * spb + s) % RT_STEPS_MAX].n) m |= (uint16_t)(1u << (s * OF_STEPS / spb));   /* (16 places, whatever the bar */
+    int drums = ly->role == R_DRUMS || ly->role == R_PERC;
+    uint8_t lo[16], hi[16]; memset(lo, 0, sizeof lo); memset(hi, 0, sizeof hi);
+    for (int s = 0; s < spb; s++) {
+      const of_step *st = &ly->part[(bar * spb + s) % RT_STEPS_MAX];
+      if (!st->n) continue;
+      int p = s * OF_STEPS / spb; if (p > 15) p = 15;
+      m |= (uint16_t)(1u << p);   /* (16 places, whatever the bar */
+      for (int k = 0; k < st->n && k < OF_POLY; k++) {   /* (27 Dec: its notes, for HOME's lanes) */
+        int nt = st->note[k];
+        if (drums) lo[p] |= (nt == 35 || nt == 36 || nt == 41 || nt == 43 || nt == 45) ? 1 : (nt == 38 || nt == 40 || nt == 39 || nt == 37 || nt == 47 || nt == 48 || nt == 50) ? 2 : 4;
+        else { if (!lo[p] || nt < lo[p]) lo[p] = (uint8_t)(nt ? nt : 1); if (nt > hi[p]) hi[p] = (uint8_t)nt; }
+      }
+    }
+    for (int p = 0; p < 16; p++) { PUB.bar_lo[i][p] = lo[p]; PUB.bar_hi[i][p] = hi[p]; }
     PUB.bar_mask[i] = m;
   }
   for (int i = 0; i < OF_LAYERS; i++) for (int f = 0; f < F_COUNT; f++) {

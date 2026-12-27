@@ -1104,7 +1104,7 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   uint32_t h0 = cmd_heard; uint8_t k0 = cmd_hk; uint64_t fr;
   vibe_event fk;                                         /* (27 Dec: the settings lists' F keys – F1 a push, F6 BACK as RETURN) */
   if (e->type == VIBE_EV_BUTTON && !u_shift && (e->id == VB_F1 || e->id == VB_F6) && !u_help
-      && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || ((u_page == PG_MENU || u_page == PG_CREDITS) && e->id == VB_F6))) {
+      && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || ((u_page == PG_MENU || u_page == PG_CREDITS || (u_page == PG_SAMPLES && sb_songs)) && e->id == VB_F6))) {
     fk = *e; fk.id = e->id == VB_F1 ? VB_DATA_PUSH : VB_RETURN; e = &fk; }
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
   kb_oct_button(e);
@@ -1858,7 +1858,20 @@ static void draw_lane(int y, int li, int step)
     }
   } else {                                               /* (not in hand yet, or a take: the steps that play) */
     uint16_t mask = PUB.bar_mask[li];
-    for (int s = 0; s < 16; s++) if ((mask >> s) & 1) vg_rect(X0 + s * SW, Y0 + H / 2 - 4, SW - 2, 8, s == cur ? now : on);
+    if (drums) {                                         /* (27 Dec: as the picked lane – the hats up top, the snare, the kick) */
+      for (int s = 0; s < 16; s++) if ((mask >> s) & 1) for (int r = 0; r < 3; r++) if ((PUB.bar_lo[li][s] >> r) & 1)
+        vg_rect(X0 + s * SW, Y0 + 2 + (2 - r) * 16, SW - 2, 12, s == cur ? now : on);
+    } else {                                             /* the notes at their height: the lowest and the highest of each step */
+      int lo = 127, hi = 0;
+      for (int s = 0; s < 16; s++) if ((mask >> s) & 1) { if (PUB.bar_lo[li][s] < lo) lo = PUB.bar_lo[li][s]; if (PUB.bar_hi[li][s] > hi) hi = PUB.bar_hi[li][s]; }
+      for (int s = 0; s < 16; s++) if ((mask >> s) & 1) {
+        int a = PUB.bar_lo[li][s], b = PUB.bar_hi[li][s];
+        int pa = Y0 + H - 4 - (a - lo) * (H - 6) / (hi - lo > 0 ? hi - lo : 1), pb = Y0 + H - 4 - (b - lo) * (H - 6) / (hi - lo > 0 ? hi - lo : 1);
+        if (hi == lo) pa = pb = Y0 + H / 2 - 1;
+        vg_rect(X0 + s * SW, pa, SW - 2, 3, s == cur ? now : on);
+        if (pb != pa) vg_rect(X0 + s * SW, pb, SW - 2, 3, s == cur ? now : on);
+      }
+    }
     any = mask != 0;                                     /* (another grid: these are its steps – it plays) */
   }
   int has = any;                                         /* (notes in another of its bars: not EMPTY, this bar is only still – 19 Dec) */
@@ -1907,10 +1920,22 @@ static void draw_row(int y, int li, int sel, int step)
   else if (spg_lane(li) && PUB.smp[li] < sm_n) {         /* a sample lane: its wave, small (28 Nov – the steps showed notes it has not) */
     if (!spg_thumb(li, 232, y + 4, 158, 21, mute ? FAINT : TEAL)) for (int x = 232; x < 390; x += 6) vg_rect(x, y + 14, 3, 1, LINE);
   }
-  else for (int s = 0; s < 16; s++) {
-    int hit = (mask >> s) & 1;
-    uint32_t c = hit ? (mute ? FAINT : (s == cur ? FOAM : TEAL)) : (s == cur ? FAINT : LINE);
-    vg_rect(232 + s * 10, y + 5, 8, 19, c);   /* as tall as the role's name (from 232: room for the sound's name) */
+  else {                                                 /* (27 Dec: the notes at their height, as on the picked lane – a step a
+                                                            box as tall as the role's name, from 232: room for the sound's name) */
+    int drums = role == R_DRUMS || role == R_PERC, lo = 127, hi = 0;
+    for (int s = 0; s < 16; s++) if ((mask >> s) & 1) { if (PUB.bar_lo[li][s] < lo) lo = PUB.bar_lo[li][s]; if (PUB.bar_hi[li][s] > hi) hi = PUB.bar_hi[li][s]; }
+    int span = hi - lo > 0 ? hi - lo : 1;
+    for (int s = 0; s < 16; s++) {
+      int hit = (mask >> s) & 1, x = 232 + s * 10;
+      vg_rect(x, y + 5, 8, 19, s == cur ? FAINT : LINE);
+      if (!hit) continue;
+      uint32_t c = mute ? DIM : (s == cur ? FOAM : TEAL);
+      if (drums) { for (int r = 0; r < 3; r++) if ((PUB.bar_lo[li][s] >> r) & 1) vg_rect(x, y + 5 + (2 - r) * 7, 8, 5, c); }   /* the hats up top, the kick below */
+      else {                                             /* the lowest note to the highest: a chord is a bar, a note a dash */
+        int pa = hi == lo ? y + 13 : y + 20 - (PUB.bar_lo[li][s] - lo) * 15 / span, pb = hi == lo ? y + 13 : y + 20 - (PUB.bar_hi[li][s] - lo) * 15 / span;
+        vg_rect(x, pb, 8, pa - pb + 4, c);
+      }
+    }
   }
   if (mute) vg_text("M", 408, y + 6, VG_BOLD, WARN, VG_RIGHT);
   else if (solo) vg_text("S", 408, y + 6, VG_BOLD, TEAL, VG_RIGHT);
@@ -2119,11 +2144,12 @@ static void draw_frame(void)
       "K1-K6", "SOUND ... SEQ",          "KNOBS 1-4", "VOL PLACE REV DLY",
       "KEYS", "PLAY THE TRACK",          "PADS", "PLAY / MUTE",
       "RETURN", "BACK (HELD: HOME)",     "SHIFT + STOP", "UNDO (+ REC: REDO)",
+      "SHIFT + A / B", "TEMPO / SWING",  /* (the left column is 11 rows, the right 9) */
       "F4", "GENERATE",                  "SHIFT + F4", "HOW IT GENERATES",
       "F1", "ADD A TRACK",               "REC", "INTO THE TRACK",
       "F2", "SAVE / EDIT",               "F6", "CHAIN",
       "PLAY / STOP", "THE BAND",         "SHIFT + PLAY", "LOOP",
-      "F3 / F5", "LIVE / EVOLVE",        "SHIFT + A / B", "TEMPO / SWING" };
+      "F3 / F5", "LIVE / EVOLVE" };
     vg_controls("OVERFALL", ROWS, (int)(sizeof ROWS / sizeof ROWS[0] / 2));
     return;
   }

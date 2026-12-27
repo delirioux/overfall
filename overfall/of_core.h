@@ -512,6 +512,8 @@ typedef struct {
   volatile uint8_t role[OF_LAYERS], engine[OF_LAYERS];
   volatile uint8_t mute[OF_LAYERS], solo[OF_LAYERS];
   volatile uint16_t bar_mask[OF_LAYERS]; /* steps with notes in the current bar */
+  volatile uint8_t bar_lo[OF_LAYERS][16], bar_hi[OF_LAYERS][16];   /* (27 Dec) each step's lowest and highest note, for HOME's
+                                            lanes; on drums bar_lo is the rows: 1 the kick, 2 the snare, 4 the hats */
   volatile float meter[OF_LAYERS];       /* layer peak 0..1 */
   volatile float level[OF_LAYERS], pan[OF_LAYERS], pump[OF_LAYERS], energy[OF_LAYERS];
   volatile float rev[OF_LAYERS], dly[OF_LAYERS];   /* the sends (26 Nov: for the DAW) */

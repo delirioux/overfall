@@ -235,10 +235,20 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## HOME: the notes at their height (27 Dec)
+
+- [ ] HOME with the band running: every track's steps show the notes at their height (a melody moves, a chord is a short bar, drums in three rows: hats, snare, kick); the picked track as before
+- [ ] HOME 1x, the controls: F4 GENERATE heads the right column (11 rows left, 9 right)
+
+## CHORDS while playing (27 Dec)
+
+- [ ] CHORDS with the band running: the bar playing has a thin teal line under it, no fill; the picked bar keeps its frame and its knobs change it
+
 ## F keys on ADD and the settings lists (27 Dec)
 
 - [ ] ADD: F1 PERC, F2 BASS, F3 HARMONY, F4 MELODY, F5 MORE go to their group, again its next (round); F6 BACK; the group's key lit
 - [ ] HAND PLAY, MIDI, REC: F1 CHANGE as a push, F6 BACK as RETURN; the MENU: F1 OPEN / DO IT, F6 BACK; the credits: F6 BACK
+- [ ] LOAD A GROOVE (from the start page and from the MENU): F6 BACK goes back where it came from
 
 ## The controls screen (27 Dec)
 
