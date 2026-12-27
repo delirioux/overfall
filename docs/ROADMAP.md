@@ -633,6 +633,10 @@ What 0.6 to 0.8 left open, all of it testing by hand (moved here 10 Dec); the te
 ## After the contest
 
 - [ ] Tuna's composer (the FM-1 firmware Tuna): bring its composer over as a composer to pick, as a tool when wanted (asked 27 Dec)
+- [ ] Update the SDK: see what changed since our pin (af3ca4e, 13 Dec; tools/sdk.rev), then update and follow it
+- [ ] What the SDK's UI-GUIDE has and Overfall does not yet (found 28 Dec; go through the guide again after the SDK update):
+  a tap on a step of SEQ and EDIT toggles it; `vibe_led_ring` for each knob value shown (the VIBE's iPad page turns its
+  knobs along); faders and waveforms that take a drag (`"touch": "drag"`)
 - [ ] An INSTRUMENT file (EXPORT): one track's sound – settings and all its samples (a multisample, a kit) – in one file,
   loaded again through ADD › A SAMPLE as a whole instrument, on another device too (asked 23 Nov)
 - [ ] Overfall's Editor page (SDK 16): OVERVIEW and the editing tabs, through `window.vibe`
