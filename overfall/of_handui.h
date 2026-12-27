@@ -125,7 +125,7 @@ static void draw_hand(void)
     any = 1;
   }
   if (!any) vg_text("NONE: THE BAND PLAYS EVERY PART", 10, 257, VG_BOLD, FAINT, VG_LEFT);
-  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+  { static const char *const F[6] = { "CHANGE", 0, 0, 0, 0, "BACK" }; fkeys(F, 0); }   /* (27 Dec: F1 as a push, F6 as RETURN) */
 }
 
 #endif

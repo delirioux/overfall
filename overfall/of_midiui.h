@@ -406,7 +406,7 @@ static void draw_midi(void)
     vg_text(kk, x + 10, 242, VG_SMALL, DIM, VG_LEFT);
     kv_text(vv, x + 10, FOAM);
   }
-  for (int i = 0; i < 6; i++) vg_round(i * 80 + 3, 287, 74, 28, 4, PANEL2);
+  { static const char *const F[6] = { "CHANGE", 0, 0, 0, 0, "BACK" }; fkeys(F, 0); }   /* (27 Dec: F1 as a push, F6 as RETURN) */
 }
 
 #endif
