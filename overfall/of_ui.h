@@ -1106,6 +1106,10 @@ void vibe_on_event(const vibe_event *e)                  /* (3 Dec: what was hea
   if (e->type == VIBE_EV_BUTTON && !u_shift && (e->id == VB_F1 || e->id == VB_F6) && !u_help
       && (u_page == PG_HAND || u_page == PG_MIDI || u_page == PG_REC || ((u_page == PG_MENU || u_page == PG_CREDITS || (u_page == PG_SAMPLES && sb_songs)) && e->id == VB_F6))) {
     fk = *e; fk.id = e->id == VB_F1 ? VB_DATA_PUSH : VB_RETURN; e = &fk; }
+  if ((u_page == PG_WIZ || u_page == PG_START || u_page == PG_NAME) && !u_help   /* (27 Dec: while a new groove is prepared – STEP BY
+      STEP, the start page, its NAME – A, B and the pads leave the playing groove alone: B changed its sound, SHIFT + A / B
+      its tempo and swing, a pad a pattern or a mute, before the new one was made) */
+      && ((e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B)) || e->type == VIBE_EV_PAD)) return;
   if (vibe_event_heard(&fr)) { cmd_heard = (uint32_t)fr; cmd_hk = 1; } else cmd_hk = 0;
   kb_oct_button(e);
   if (u_page == PG_MAIN) nav_n = 0;           /* (RETURN held, or a page that closed itself) */

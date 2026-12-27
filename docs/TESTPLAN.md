@@ -235,6 +235,10 @@ From here only fixes, no new things.
 - [ ] F5 GRAB with something on IN 1, F6 RESAMPLE while the band plays: two new tracks, two WAVs on the card
 - [ ] RETURN out of the browser: back on the track, nothing changed
 
+## A new groove leaves the playing one alone (27 Dec)
+
+- [ ] A groove playing, the start page › STEP BY STEP: on every step A, B, SHIFT + A / B and the pads change nothing in the groove playing; RETURN out: it is as it was
+
 ## HOME: the notes at their height (27 Dec)
 
 - [ ] HOME with the band running: every track's steps show the notes at their height (a melody moves, a chord is a short bar, drums in three rows: hats, snare, kick); the picked track as before
